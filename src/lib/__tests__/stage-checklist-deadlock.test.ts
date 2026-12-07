@@ -5,10 +5,19 @@ import {
   validateDerivedStageChecklist,
   toUnifiedChecklistItems,
 } from "../shipments/stage-checklist";
-import { buildAuthoritativeTenStageJourney } from "../shipments/canonical-journey-adapter";
+import {
+  buildAuthoritativeTenStageJourney,
+  buildCustomerSevenStationJourney,
+} from "../shipments/canonical-journey-adapter";
 import { CUSTOMS_STAGE_DEFINITIONS } from "../../types/journey";
 import type { Shipment, DocumentItem, ShipmentPricing, ShipmentAcid } from "../../types";
-import type { ShipmentCustomsJourney, ShipmentRegulatoryProcedure } from "../../types/journey";
+import type {
+  CustomerCustomsJourney,
+  CustomerCustomsStage,
+  CustomsStageKey,
+  ShipmentCustomsJourney,
+  ShipmentRegulatoryProcedure,
+} from "../../types/journey";
 import type { ShipmentFinancialSummary } from "../../types/financial";
 
 function makeApprovedFinalDocs(): DocumentItem[] {
@@ -396,5 +405,139 @@ describe("Audit of all other stages for checklist deadlocks", () => {
     assert.equal(unified.find((i) => i.id === "chk_release_permit")?.isCompleted, true);
     assert.equal(unified.find((i) => i.id === "chk_cargo_exit")?.isCompleted, false);
     assert.equal(unified.find((i) => i.id === "chk_customer_delivery")?.isCompleted, false);
+  });
+});
+
+describe("Customer shipment journey Form 46 parity with Admin", () => {
+  function makeCustomerJourney000057(mode: "full_public_fields" | "approved_ref_fallback" | "completed_status_only"): CustomerCustomsJourney {
+    const statuses: Array<[CustomsStageKey, number, CustomerCustomsStage["status"], boolean]> = [
+      ["stage_1_intake", 1, "completed", true],
+      ["stage_2_pricing", 2, "completed", true],
+      ["stage_3_nafeza_acid", 3, "completed", true],
+      ["stage_4_form_46", 4, "completed", true],
+      ["stage_5_scouting", 5, "completed", true],
+      ["stage_6_inspection", 6, "completed", true],
+      ["stage_4_type_procedures", 7, "not_applicable", false],
+      ["stage_7_data_entry", 8, "completed", true],
+      ["stage_8_valuation", 9, "completed", true],
+      ["stage_9_fees_payments", 10, "in_progress", true],
+      ["stage_10_clearance_release", 11, "pending", true],
+    ];
+
+    const stages: CustomerCustomsStage[] = statuses.map(([key, order, status, isApplicable]) => {
+      const def = CUSTOMS_STAGE_DEFINITIONS[key];
+      const isForm46 = key === "stage_4_form_46";
+      return {
+        key,
+        order,
+        title: def.title,
+        shortDescription: def.shortDescription,
+        customerDescription: def.customerVisibleDescription,
+        status,
+        isApplicable,
+        completedAt: status === "completed" ? "2026-12-07T20:00:00Z" : null,
+        isCurrentActive: key === "stage_9_fees_payments",
+        isWaitingForCustomer: false,
+        customerActionRequired: null,
+        approvedPublicReference:
+          isForm46 && mode !== "completed_status_only" ? "رقم 46: 1111-111-111" : null,
+        referenceNumber:
+          isForm46 && mode === "full_public_fields" ? "1111-111-111" : null,
+        publicStageData:
+          isForm46 && mode === "full_public_fields"
+            ? { declaration_46_number: "1111-111-111" }
+            : null,
+      };
+    });
+
+    return {
+      shipmentId: "ship-1",
+      goodsCategory: "industrial",
+      categoryLabel: "شحنة صناعية",
+      stages,
+      activeStageKey: "stage_9_fees_payments",
+      activeStageTitle: CUSTOMS_STAGE_DEFINITIONS.stage_9_fees_payments.title,
+      completedStagesCount: 8,
+      applicableStagesCount: 10,
+      progressPercentage: 80,
+      isFullyCleared: false,
+      primaryActionRequired: null,
+    };
+  }
+
+  const approvedPricing = {
+    id: "p1",
+    shipment_id: "ship-1",
+    status: "customer_approved",
+    estimated_min_price: 10000,
+    estimated_max_price: 15000,
+    final_price: 12500,
+    currency: "EGP",
+    customer_approved_at: "2026-12-07T18:00:00Z",
+  } as unknown as ShipmentPricing;
+
+  const validAcid = {
+    id: "a1",
+    shipment_id: "ship-1",
+    status: "issued",
+    acid_number: "1234567890123456789",
+  } as unknown as ShipmentAcid;
+
+  it("carries Form 46 through CustomerCustomsJourney so Station 04 completes, رقم 46 is visible, and Station 06 matches Admin Stage 09", () => {
+    const tenStage = buildAuthoritativeTenStageJourney({
+      shipment: makeShipment({ status: "customs_in_progress" }),
+      pricing: approvedPricing,
+      acid: validAcid,
+      documents: makeApprovedFinalDocs(),
+      customerJourney: makeCustomerJourney000057("full_public_fields"),
+      isCustomerView: true,
+    });
+    const sevenStations = buildCustomerSevenStationJourney(tenStage);
+
+    const stage04 = tenStage.stages.find((s) => s.key === "04_documents");
+    assert.equal(tenStage.currentStageNumber, "09");
+    assert.equal(tenStage.completedCount, 8);
+    assert.equal(stage04?.status, "completed");
+    assert.equal(stage04?.form46SubProcess?.referenceNumber, "1111-111-111");
+    assert.equal(stage04?.form46SubProcess?.notes, null);
+    assert.equal(stage04?.form46SubProcess?.completedBy, null);
+    assert.equal(stage04?.checklist, undefined);
+
+    const station04 = sevenStations.stations.find((s) => s.number === "04");
+    const station05 = sevenStations.stations.find((s) => s.number === "05");
+    const station06 = sevenStations.stations.find((s) => s.number === "06");
+    assert.equal(station04?.status, "completed");
+    assert.match(station04?.metaInfo || "", /1111-111-111/);
+    assert.equal(station05?.status, "completed");
+    assert.equal(station06?.isCurrent, true);
+    assert.equal(sevenStations.currentStationNumber, "06");
+    assert.equal(sevenStations.completedCount, 5);
+  });
+
+  it("falls back to parsing approvedPublicReference for رقم 46 and respects completed stage_4_form_46 status", () => {
+    const fallbackTen = buildAuthoritativeTenStageJourney({
+      shipment: makeShipment({ status: "customs_in_progress" }),
+      pricing: approvedPricing,
+      acid: validAcid,
+      documents: makeApprovedFinalDocs(),
+      customerJourney: makeCustomerJourney000057("approved_ref_fallback"),
+      isCustomerView: true,
+    });
+    const fallbackS4 = fallbackTen.stages.find((s) => s.key === "04_documents");
+    assert.equal(fallbackS4?.status, "completed");
+    assert.equal(fallbackS4?.form46SubProcess?.referenceNumber, "1111-111-111");
+    assert.equal(fallbackTen.currentStageNumber, "09");
+
+    const statusOnlyTen = buildAuthoritativeTenStageJourney({
+      shipment: makeShipment({ status: "customs_in_progress" }),
+      pricing: approvedPricing,
+      acid: validAcid,
+      documents: makeApprovedFinalDocs(),
+      customerJourney: makeCustomerJourney000057("completed_status_only"),
+      isCustomerView: true,
+    });
+    const statusOnlyS4 = statusOnlyTen.stages.find((s) => s.key === "04_documents");
+    assert.equal(statusOnlyS4?.status, "completed");
+    assert.equal(statusOnlyTen.currentStageNumber, "09");
   });
 });

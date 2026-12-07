@@ -250,6 +250,10 @@ export function ShipmentDetailsView({
   // Group into the authoritative 7 customer progress stations
   const customerSevenStations = buildCustomerSevenStationJourney(authoritativeJourney);
 
+  const stage04Form46Number =
+    authoritativeJourney.stages.find((s) => s.key === "04_documents")?.form46SubProcess
+      ?.referenceNumber || null;
+
   const completedStationsCount = customerSevenStations.completedCount;
   const currentStationObj =
     customerSevenStations.stations.find((st) => st.isCurrent) ||
@@ -429,6 +433,19 @@ export function ShipmentDetailsView({
                         رقم غير صالح
                       </span>
                     )}
+                  </div>
+                </>
+              )}
+
+              {stage04Form46Number && (
+                <>
+                  <span className="text-neutral-300">•</span>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <DynamicIcon name="ShieldCheck" className="w-3.5 h-3.5 text-emerald-600" />
+                    <span className="text-neutral-400">رقم 46:</span>
+                    <strong dir="ltr" className="font-mono text-neutral-900">
+                      {stage04Form46Number}
+                    </strong>
                   </div>
                 </>
               )}

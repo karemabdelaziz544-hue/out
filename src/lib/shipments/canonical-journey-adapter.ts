@@ -98,22 +98,50 @@ export function buildAuthoritativeTenStageJourney(
       ? shipment.applicable_procedures.filter((p) => p && p !== "general_customs_procedure")
       : [];
 
+  const extractReferenceFromPublicLabel = (
+    stageKey: CustomsStageKey,
+    approvedPublicReference?: string | null,
+  ): string | null => {
+    if (!approvedPublicReference) return null;
+    if (stageKey === "stage_4_form_46") {
+      const match = approvedPublicReference.match(/رقم\s*46\s*[:：]\s*(.+)$/);
+      return match?.[1]?.trim() || null;
+    }
+    if (stageKey === "stage_10_clearance_release") {
+      const match = approvedPublicReference.match(/إذن إفراج\s*[:：]\s*(.+)$/);
+      return match?.[1]?.trim() || null;
+    }
+    return null;
+  };
+
   // 1. Map existing operational customs stage records by key
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const rawStages: Array<any> =
     journey?.stages && journey.stages.length > 0
       ? journey.stages
-      : (customerJourney?.stages || []).map((cs) => ({
-          stage_key: cs.key,
-          stage_order: cs.order,
-          status: cs.status as CustomsStageStatus,
-          is_applicable: cs.isApplicable,
-          completed_at: cs.completedAt,
-          assigned_to: null,
-          notes: null,
-          reference_number: null,
-          stage_data: null,
-        }));
+      : (customerJourney?.stages || []).map((cs) => {
+          const resolvedRef =
+            (typeof cs.referenceNumber === "string" && cs.referenceNumber.trim()) ||
+            extractReferenceFromPublicLabel(cs.key, cs.approvedPublicReference) ||
+            null;
+          const resolvedStageData: Record<string, unknown> | null = cs.publicStageData
+            ? { ...cs.publicStageData }
+            : cs.key === "stage_4_form_46" && resolvedRef
+            ? { declaration_46_number: resolvedRef }
+            : null;
+
+          return {
+            stage_key: cs.key,
+            stage_order: cs.order,
+            status: cs.status as CustomsStageStatus,
+            is_applicable: cs.isApplicable,
+            completed_at: cs.completedAt,
+            assigned_to: null,
+            notes: null,
+            reference_number: resolvedRef,
+            stage_data: resolvedStageData,
+          };
+        });
 
   const stagesMap = new Map(rawStages.map((s) => [s.stage_key, s]));
   const st1 = stagesMap.get("stage_1_intake");
@@ -212,7 +240,9 @@ export function buildAuthoritativeTenStageJourney(
   const isS3Done = (isInvoiceApproved && isAcidIssued) || st3?.status === "completed";
 
   // Stage 04: Shipment Documents Review (4 Final Docs) + Independent Form 46 Gate
-  const isS4Done = approvedFinalDocsCount >= 4 && effectiveForm46.isSatisfied;
+  const isS4Done =
+    st4Form46?.status === "completed" ||
+    (approvedFinalDocsCount >= 4 && effectiveForm46.isSatisfied);
 
   // Stage 05: Field Scouting (stage_5_scouting)
   const isS5Done =
@@ -1066,7 +1096,13 @@ export function buildCustomerSevenStationJourney(
 
     let metaInfo: string | null = null;
     if (isCompleted) {
-      metaInfo = "مكتملة بنجاح";
+      const form46Ref = underlyingStages
+        .find((s) => s.key === "04_documents")
+        ?.form46SubProcess?.referenceNumber;
+      metaInfo =
+        cfg.number === "04" && form46Ref
+          ? `مكتملة • رقم 46: ${form46Ref}`
+          : "مكتملة بنجاح";
     } else if (actionRequiredStage?.metaInfo) {
       metaInfo = actionRequiredStage.metaInfo;
     } else if (inProgressStage?.metaInfo) {

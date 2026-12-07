@@ -703,6 +703,8 @@ export async function getCustomerShipmentCustomsJourney(
     let isWaitingForCustomer = false;
     let customerActionRequired: string | null = null;
     let approvedPublicReference: string | null = null;
+    let publicReferenceNumber: string | null = null;
+    let publicStageData: Record<string, unknown> | null = null;
 
     if (st.stage_key === "stage_2_pricing") {
       // Fixed: shipment_pricing.status values are 'proposed' | 'final_proposed'
@@ -719,6 +721,7 @@ export async function getCustomerShipmentCustomsJourney(
     } else if (st.stage_key === "stage_3_nafeza_acid") {
       if (acid?.acid_number && acid.status === "issued") {
         approvedPublicReference = `ACID: ${acid.acid_number}`;
+        publicReferenceNumber = acid.acid_number;
       }
       let finalApproved = 0;
       let finalRevision = 0;
@@ -735,10 +738,48 @@ export async function getCustomerShipmentCustomsJourney(
         customerActionRequired = `بانتظار استكمال واعتماد المستندات المطلوبة (${finalApproved}/4)`;
       }
     } else if (st.stage_key === "stage_4_form_46") {
-      if (effectiveForm46.number) {
-        approvedPublicReference = `رقم 46: ${effectiveForm46.number}`;
+      const form46Num =
+        effectiveForm46.number ||
+        (typeof st.reference_number === "string" && st.reference_number.trim()) ||
+        (typeof st.stage_data?.declaration_46_number === "string" &&
+          st.stage_data.declaration_46_number.trim()) ||
+        null;
+      if (form46Num) {
+        approvedPublicReference = `رقم 46: ${form46Num}`;
+        publicReferenceNumber = form46Num;
+      }
+      const safeForm46Data: Record<string, unknown> = {};
+      if (form46Num) safeForm46Data.declaration_46_number = form46Num;
+      if (typeof st.stage_data?.historical_form_46_number === "string") {
+        safeForm46Data.historical_form_46_number = st.stage_data.historical_form_46_number;
+      }
+      if (typeof st.stage_data?.legacy_resolution === "string") {
+        safeForm46Data.legacy_resolution = st.stage_data.legacy_resolution;
+      }
+      if (Object.keys(safeForm46Data).length > 0) {
+        publicStageData = safeForm46Data;
+      }
+    } else if (st.stage_key === "stage_7_data_entry") {
+      if (typeof st.reference_number === "string" && st.reference_number.trim()) {
+        publicReferenceNumber = st.reference_number.trim();
+      }
+      const safeS7Data: Record<string, unknown> = {};
+      if (typeof st.stage_data?.declaration_46_number === "string") {
+        safeS7Data.declaration_46_number = st.stage_data.declaration_46_number;
+      }
+      if (typeof st.stage_data?.declaration_46_advisory === "string") {
+        safeS7Data.declaration_46_advisory = st.stage_data.declaration_46_advisory;
+      }
+      if (Object.keys(safeS7Data).length > 0) {
+        publicStageData = safeS7Data;
       }
     } else if (st.stage_key === "stage_9_fees_payments") {
+      if (
+        typeof st.stage_data?.legacy_financial_resolution === "string" &&
+        st.stage_data.legacy_financial_resolution === "exempt_terminal_shipment"
+      ) {
+        publicStageData = { legacy_financial_resolution: "exempt_terminal_shipment" };
+      }
       if (financialSummary) {
         const assessedAmount =
           financialSummary.assessed_customs_obligation > 0
@@ -794,10 +835,21 @@ export async function getCustomerShipmentCustomsJourney(
       const releaseData = st.stage_data as
         | import("@/types").ClearanceReleaseStageData
         | undefined;
+      const permitNum = releaseData?.release_permit_number || st.reference_number || null;
+      if (permitNum) {
+        publicReferenceNumber = permitNum;
+      }
+      const safeS10Data: Record<string, unknown> = {};
+      if (permitNum) safeS10Data.release_permit_number = permitNum;
+      if (releaseData?.port_exit_at) safeS10Data.port_exit_at = releaseData.port_exit_at;
+      if (releaseData?.delivered_at) safeS10Data.delivered_at = releaseData.delivered_at;
+      if (Object.keys(safeS10Data).length > 0) {
+        publicStageData = safeS10Data;
+      }
       if (releaseData?.delivered_at || st.status === "completed") {
         approvedPublicReference = "تم الإفراج والتسليم بنجاح";
-      } else if (releaseData?.release_permit_number || st.reference_number) {
-        approvedPublicReference = `إذن إفراج: ${releaseData?.release_permit_number || st.reference_number}`;
+      } else if (permitNum) {
+        approvedPublicReference = `إذن إفراج: ${permitNum}`;
       }
     }
 
@@ -814,6 +866,8 @@ export async function getCustomerShipmentCustomsJourney(
       isWaitingForCustomer,
       customerActionRequired,
       approvedPublicReference,
+      referenceNumber: publicReferenceNumber,
+      publicStageData,
       regulatoryAuthority: template.regulatoryAuthority,
       timeStatusLabel: st.time_status_label,
     };

@@ -906,6 +906,10 @@ export interface CustomerCustomsStage {
   isWaitingForCustomer: boolean;
   customerActionRequired: string | null;
   approvedPublicReference: string | null;
+  /** Customer-safe public customs reference number (e.g. Form 46, declaration, or release permit). Never contains staff-only fields. */
+  referenceNumber?: string | null;
+  /** Strictly allowlisted customer-safe stage fields (e.g. declaration_46_number, release_permit_number, port_exit_at, delivered_at). */
+  publicStageData?: Record<string, unknown> | null;
   regulatoryAuthority?: string;
   timeStatusLabel?: string | null;
 }
