@@ -33,6 +33,7 @@ import {
   type NotificationDispatchResult,
 } from "@/lib/notifications/queries";
 import { getStage9FinancialGateStatusQuery } from "./financial-queries";
+import { validateForm46Number } from "./form46-validation";
 import {
   STAGE_WORKFLOW_RULES,
   isStageApplicable,
@@ -454,18 +455,29 @@ export async function updateCustomsStageAction(
       }
     }
 
-    // ─── Stage 4 Form 46: Independent Form 46 Gate ───
+    // ─── Stage 4 Form 46: Independent Form 46 Gate (Admin Only) ───
     if (stageKey === "stage_4_form_46") {
-      const declaration46 =
+      if (user.role !== "admin") {
+        return {
+          success: false,
+          error: "تسجيل وتأكيد رقم 46 الجمركي مقصور على مدير النظام (Admin) فقط.",
+        };
+      }
+
+      const declaration46Raw =
         formData.get("declaration_46_number")?.toString().trim() ||
         referenceNumber ||
         (typeof stageData.declaration_46_number === "string"
           ? stageData.declaration_46_number.trim()
-          : null);
-      if (declaration46) {
-        referenceNumber = declaration46;
-        stageData.declaration_46_number = declaration46;
+          : "");
+
+      const form46Validation = validateForm46Number(declaration46Raw);
+      if (!form46Validation.valid) {
+        return { success: false, error: form46Validation.error };
       }
+
+      referenceNumber = form46Validation.value;
+      stageData.declaration_46_number = form46Validation.value;
     }
 
     // ─── Stage 9: Frozen Legacy JSONB (Authoritative truth is in Financial Ledger) ───
@@ -590,7 +602,7 @@ export async function updateCustomsStageAction(
     // Fetch shipment
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { data: shipmentRow, error: shipErr } = await (supabase.from("shipments") as any)
-      .select("id, status, reference_number, customer_id, goods_category, applicable_procedures")
+      .select("id, status, reference_number, customer_id, goods_category, applicable_procedures, goods_description, country_of_origin, classification_reviewed_at")
       .eq("id", shipmentId)
       .maybeSingle();
 
@@ -655,8 +667,8 @@ export async function updateCustomsStageAction(
       }
     }
 
-    // Fetch document statuses, all stages, and regulatory procedures in parallel
-    const [shipDocsRes, allStagesRes, regProcsRes] = await Promise.all([
+    // Fetch document statuses, all stages, regulatory procedures, pricing, and ACID in parallel
+    const [shipDocsRes, allStagesRes, regProcsRes, pricingRes, acidRes] = await Promise.all([
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (supabase.from("documents") as any).select("document_type, status").eq("shipment_id", shipmentId),
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -667,6 +679,16 @@ export async function updateCustomsStageAction(
       (supabase.from("shipment_regulatory_procedures") as any)
         .select("*")
         .eq("shipment_id", shipmentId),
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (supabase.from("shipment_pricing") as any)
+        .select("status, customer_approved_at")
+        .eq("shipment_id", shipmentId)
+        .maybeSingle(),
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (supabase.from("shipment_acids") as any)
+        .select("status, acid_number")
+        .eq("shipment_id", shipmentId)
+        .maybeSingle(),
     ]);
 
     const docStatusMap = new Map<string, string>();
@@ -690,6 +712,34 @@ export async function updateCustomsStageAction(
         },
       ]),
     );
+
+    // Hydrate virtual completion for Stages 1-3 from authoritative workflow tables when
+    // `shipment_customs_stages` does not yet have persisted completed rows for them.
+    const pricingRow = pricingRes?.data as { status?: string; customer_approved_at?: string | null } | null;
+    const acidRow = acidRes?.data as { status?: string; acid_number?: string | null } | null;
+
+    const s1Satisfied = Boolean(
+      shipmentRow.goods_description &&
+        shipmentRow.country_of_origin &&
+        (shipmentRow.classification_reviewed_at || shipmentRow.goods_category),
+    );
+    if (s1Satisfied && (!stagesMap.get("stage_1_intake") || stagesMap.get("stage_1_intake")?.status === "pending")) {
+      stagesMap.set("stage_1_intake", { status: "completed", is_applicable: true });
+    }
+
+    const s2Satisfied = pricingRow?.status === "customer_approved" || Boolean(pricingRow?.customer_approved_at);
+    if (s2Satisfied && (!stagesMap.get("stage_2_pricing") || stagesMap.get("stage_2_pricing")?.status === "pending")) {
+      stagesMap.set("stage_2_pricing", { status: "completed", is_applicable: true });
+    }
+
+    const s3Satisfied = acidRow?.status === "issued" && Boolean(acidRow?.acid_number?.trim());
+    if (s3Satisfied && (!stagesMap.get("stage_3_nafeza_acid") || stagesMap.get("stage_3_nafeza_acid")?.status === "pending")) {
+      stagesMap.set("stage_3_nafeza_acid", {
+        status: "completed",
+        is_applicable: true,
+        reference_number: acidRow?.acid_number || null,
+      });
+    }
 
     const regulatoryProcedures = (regProcsRes.data || []) as ShipmentRegulatoryProcedure[];
 
@@ -1008,6 +1058,19 @@ export async function updateCustomsStageAction(
           });
         }
       }
+    }
+
+    // ─── Record Form 46 Audit Entry in shipment_stage_history ───
+    if (stageKey === "stage_4_form_46" && referenceNumber) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      await (supabase.from("shipment_stage_history") as any).insert({
+        shipment_id: shipmentId,
+        action: isCompleted ? "form_46_confirmed" : "form_46_recorded",
+        note: isCompleted
+          ? `تم تسجيل وتأكيد رقم 46 الجمركي (${referenceNumber}) وإتمام المرحلة 04${notes ? ` — ${notes}` : ""}`
+          : `تم حفظ رقم 46 الجمركي (${referenceNumber})${notes ? ` — ${notes}` : ""}`,
+        performed_by: user.id,
+      });
     }
 
     // ─── Synchronize Clearance Milestones with shipment_stage_history & shipments.status ───

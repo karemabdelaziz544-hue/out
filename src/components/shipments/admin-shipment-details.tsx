@@ -238,11 +238,36 @@ export function AdminShipmentDetails({
     ? currentStageObj.title
     : `${currentStageObj.number} — ${currentStageObj.title}`;
 
-  const handleCopyRef = () => {
-    if (!shipment.reference_number) return;
-    navigator.clipboard.writeText(shipment.reference_number);
+  const handleCopyRef = async () => {
+    const refText = shipment.reference_number || shipment.id.slice(0, 8);
+    if (!refText) return;
+    try {
+      if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(refText);
+      } else {
+        const el = document.createElement("textarea");
+        el.value = refText;
+        el.setAttribute("readonly", "");
+        el.style.position = "fixed";
+        el.style.opacity = "0";
+        document.body.appendChild(el);
+        el.select();
+        document.execCommand("copy");
+        document.body.removeChild(el);
+      }
+    } catch {
+      const el = document.createElement("textarea");
+      el.value = refText;
+      el.setAttribute("readonly", "");
+      el.style.position = "fixed";
+      el.style.opacity = "0";
+      document.body.appendChild(el);
+      el.select();
+      document.execCommand("copy");
+      document.body.removeChild(el);
+    }
     setCopiedRef(true);
-    setTimeout(() => setCopiedRef(false), 2000);
+    setTimeout(() => setCopiedRef(false), 2500);
   };
 
   const categoryLabel = journey?.goods_category
@@ -321,13 +346,19 @@ export function AdminShipmentDetails({
               <button
                 type="button"
                 onClick={handleCopyRef}
-                className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-neutral-700 hover:text-neutral-950 transition-colors border border-neutral-200/60 focus-visible:ring-2 focus-visible:ring-neutral-950 shrink-0 cursor-pointer"
-                title={copiedRef ? "تم نسخ الرقم" : "نسخ رقم الشحنة"}
+                className={`inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-xl transition-colors border focus-visible:ring-2 focus-visible:ring-neutral-950 shrink-0 cursor-pointer text-xs font-bold ${
+                  copiedRef
+                    ? "bg-emerald-50 text-emerald-700 border-emerald-300"
+                    : "bg-neutral-100 hover:bg-neutral-200 text-neutral-700 hover:text-neutral-950 border-neutral-200/60"
+                }`}
+                title={copiedRef ? "تم نسخ رقم الشحنة" : "نسخ رقم الشحنة"}
+                aria-label={copiedRef ? "تم نسخ رقم الشحنة" : "نسخ رقم الشحنة"}
               >
                 <DynamicIcon
                   name={copiedRef ? "Check" : "Copy"}
                   className={`w-4 h-4 ${copiedRef ? "text-emerald-600" : ""}`}
                 />
+                {copiedRef && <span role="status">تم النسخ</span>}
               </button>
 
               <span className="text-xs font-bold px-3 py-1 rounded-lg bg-neutral-100 text-neutral-800 border border-neutral-200/80">
@@ -1216,6 +1247,14 @@ export function AdminShipmentDetails({
           onClose={() => setPreviewDoc(null)}
           document={previewDoc}
         />
+      )}
+
+      {/* Copy Confirmation Toast */}
+      {copiedRef && (
+        <div className="feedback-toast feedback-toast--success" role="status" aria-live="polite">
+          <DynamicIcon name="Check" size={16} />
+          <span>تم نسخ رقم الشحنة بنجاح</span>
+        </div>
       )}
     </div>
   );

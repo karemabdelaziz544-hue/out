@@ -748,6 +748,46 @@ function CustomerStageDetailModalContent({
                   );
                 })}
               </div>
+
+              {/* Read-only Form 46 status notice for customer (admin-only entry) */}
+              {(() => {
+                const form46Sub =
+                  stage?.form46SubProcess ||
+                  station?.underlyingStages?.find((s) => s.key === "04_documents")?.form46SubProcess;
+                const form46Num = form46Sub?.referenceNumber || null;
+                const form46Done = form46Sub?.status === "completed" || Boolean(form46Num);
+
+                return (
+                  <div
+                    className={`p-3.5 rounded-xl border text-xs leading-relaxed ${
+                      form46Done
+                        ? "bg-emerald-50/70 border-emerald-200 text-emerald-950"
+                        : "bg-amber-50/70 border-amber-200 text-amber-950"
+                    }`}
+                  >
+                    <div className="font-bold flex items-center justify-between gap-2 mb-1">
+                      <span className="flex items-center gap-1.5">
+                        <DynamicIcon name="ShieldCheck" className="w-3.5 h-3.5" />
+                        <span>رقم 46 الجمركي</span>
+                      </span>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-white/80 border border-current/20">
+                        {form46Done ? "تم التوثيق ✓" : "بانتظار فريق OUT"}
+                      </span>
+                    </div>
+                    {form46Num ? (
+                      <p className="m-0">
+                        تم استخراج وتوثيق رقم 46 الجمركي:{" "}
+                        <strong dir="ltr" className="font-mono">{form46Num}</strong>{" "}
+                        بواسطة إدارة العمليات في OUT.
+                      </p>
+                    ) : (
+                      <p className="m-0">
+                        بانتظار قيام إدارة العمليات في OUT باستخراج وتأكيد رقم 46 الجمركي بعد اعتماد المستندات النهائية الأربعة (لا يتطلب أي إدخال من العميل).
+                      </p>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
           )}
 

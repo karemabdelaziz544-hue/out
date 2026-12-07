@@ -6,6 +6,7 @@
  */
 
 import { createClient } from "@/lib/supabase/server";
+import { buildDocumentSearchOrClause } from "./search";
 import type {
   DocumentItem,
   DocumentStats,
@@ -165,9 +166,40 @@ export async function getDocuments(
 
     const trimmed = query.trim();
     if (trimmed) {
-      dbQuery = dbQuery.or(
-        `title.ilike.%${trimmed}%,file_name.ilike.%${trimmed}%,document_type.ilike.%${trimmed}%`,
-      );
+      const safeLike = trimmed.replace(/[,()]/g, "");
+      const [matchingProfilesRes, matchingShipmentsRes] = await Promise.all([
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (supabase.from("profiles") as any)
+          .select("id")
+          .or(`full_name.ilike.%${safeLike}%,email.ilike.%${safeLike}%`)
+          .limit(200),
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (supabase.from("shipments") as any)
+          .select("id")
+          .ilike("reference_number", `%${safeLike}%`)
+          .limit(200),
+      ]);
+
+      const matchingCustomerIds = (
+        (matchingProfilesRes?.data || []) as Array<{ id?: string }>
+      )
+        .map((p) => p.id)
+        .filter((id): id is string => typeof id === "string" && id.length > 0);
+
+      const matchingShipmentIds = (
+        (matchingShipmentsRes?.data || []) as Array<{ id?: string }>
+      )
+        .map((s) => s.id)
+        .filter((id): id is string => typeof id === "string" && id.length > 0);
+
+      const orClause = buildDocumentSearchOrClause({
+        query: trimmed,
+        matchingCustomerIds,
+        matchingShipmentIds,
+      });
+      if (orClause) {
+        dbQuery = dbQuery.or(orClause);
+      }
     }
 
     dbQuery = dbQuery
@@ -321,9 +353,27 @@ export async function getCustomerDocuments(
 
     const trimmed = query.trim();
     if (trimmed) {
-      dbQuery = dbQuery.or(
-        `title.ilike.%${trimmed}%,file_name.ilike.%${trimmed}%,document_type.ilike.%${trimmed}%`,
-      );
+      const safeLike = trimmed.replace(/[,()]/g, "");
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data: matchingShipments } = await (supabase.from("shipments") as any)
+        .select("id")
+        .eq("customer_id", customerId)
+        .ilike("reference_number", `%${safeLike}%`)
+        .limit(200);
+
+      const matchingShipmentIds = (
+        (matchingShipments || []) as Array<{ id?: string }>
+      )
+        .map((s) => s.id)
+        .filter((id): id is string => typeof id === "string" && id.length > 0);
+
+      const orClause = buildDocumentSearchOrClause({
+        query: trimmed,
+        matchingShipmentIds,
+      });
+      if (orClause) {
+        dbQuery = dbQuery.or(orClause);
+      }
     }
 
     dbQuery = dbQuery

@@ -58,6 +58,22 @@ export function formatDocumentTypeLabel(rawType: string | null | undefined): str
 }
 
 /**
+ * Find all stored `document_type` raw values (English keys and Arabic aliases)
+ * whose normalized Arabic label or raw key matches the search query.
+ */
+export function findMatchingDocumentTypeKeys(query: string): string[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return [];
+  const matches = new Set<string>();
+  for (const [rawKey, arLabel] of Object.entries(DOCUMENT_TYPE_LABELS)) {
+    if (rawKey.toLowerCase().includes(q) || arLabel.toLowerCase().includes(q)) {
+      matches.add(rawKey);
+    }
+  }
+  return Array.from(matches);
+}
+
+/**
  * Detect machine-generated, social-media, camera, UUID, or raw storage filenames
  * (e.g. `393596534_654558853425656_3061231584951320630_n`, `1712345678_file.pdf`, UUIDs).
  */

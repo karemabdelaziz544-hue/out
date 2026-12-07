@@ -1742,6 +1742,23 @@ describe(`Real-Session RLS & Storage Matrix (run=${runId})`, () => {
       assert.equal(ownUp.error, null, `customerA upload own folder: ${ownUp.error?.message}`);
       storageCleanup.push({ bucket: "documents", paths: [custAUploadPath] });
 
+      // Customer A CAN re-upload (replace via upsert: true) the exact same filename in own folder (Migration 0023)
+      const replacementBytes = Buffer.from("rls-storage-probe-v2-replacement", "utf8");
+      const ownReupload = await clients.customerA.storage
+        .from("documents")
+        .upload(custAUploadPath, replacementBytes, { upsert: true });
+      assert.equal(
+        ownReupload.error,
+        null,
+        `customerA re-upload same path with upsert:true should succeed (Migration 0023): ${ownReupload.error?.message}`,
+      );
+
+      // Customer B CANNOT overwrite/upsert Customer A's existing object
+      const crossReupload = await clients.customerB.storage
+        .from("documents")
+        .upload(custAUploadPath, replacementBytes, { upsert: true });
+      assert.ok(crossReupload.error, "customerB must NOT upsert/overwrite customerA's file");
+
       // Customer A CANNOT download or upload to Customer B's folder
       const crossDown = await clients.customerA.storage.from("documents").download(docStoragePathB);
       assert.ok(crossDown.error, "customerA must NOT download customerB file");

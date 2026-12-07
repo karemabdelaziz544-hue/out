@@ -9,28 +9,64 @@
  * - Interface & regional preferences
  */
 
-import React, { useState } from "react";
+import React, { useState, useTransition } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { DynamicIcon } from "@/components/ui/icon";
+import { updateNotificationPreferencesAction } from "@/lib/settings/actions";
+import {
+  DEFAULT_NOTIFICATION_PREFERENCES,
+  type NotificationPreferences,
+} from "@/lib/settings/preferences";
 import type { CurrentUser } from "@/types";
 
 interface SettingsViewProps {
   user: CurrentUser | null;
+  initialPreferences?: NotificationPreferences;
+  isReadOnly?: boolean;
 }
 
-export function SettingsView({ user }: SettingsViewProps) {
-  const [notifyShipmentStatus, setNotifyShipmentStatus] = useState(true);
-  const [notifyPricing, setNotifyPricing] = useState(true);
-  const [notifyInvoice, setNotifyInvoice] = useState(true);
-  const [notifyAcid, setNotifyAcid] = useState(true);
-  const [notifyDocs, setNotifyDocs] = useState(true);
-  const [saveSuccess, setSaveSuccess] = useState(false);
+export function SettingsView({
+  user,
+  initialPreferences = DEFAULT_NOTIFICATION_PREFERENCES,
+  isReadOnly = false,
+}: SettingsViewProps) {
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+  const [notifyShipmentStatus, setNotifyShipmentStatus] = useState(
+    initialPreferences.notifyShipmentStatus,
+  );
+  const [notifyPricing, setNotifyPricing] = useState(initialPreferences.notifyPricing);
+  const [notifyInvoice, setNotifyInvoice] = useState(initialPreferences.notifyInvoice);
+  const [notifyAcid, setNotifyAcid] = useState(initialPreferences.notifyAcid);
+  const [notifyDocs, setNotifyDocs] = useState(initialPreferences.notifyDocs);
+  const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const handleSavePreferences = () => {
-    setSaveSuccess(true);
-    setTimeout(() => {
-      setSaveSuccess(false);
-    }, 2500);
+    if (isReadOnly) return;
+    setSaveSuccess(null);
+    setSaveError(null);
+
+    startTransition(async () => {
+      const res = await updateNotificationPreferencesAction({
+        notifyShipmentStatus,
+        notifyPricing,
+        notifyInvoice,
+        notifyAcid,
+        notifyDocs,
+      });
+
+      if (res.success) {
+        setSaveSuccess(res.message || "تم حفظ تفضيلات الإشعارات بنجاح.");
+        router.refresh();
+        setTimeout(() => {
+          setSaveSuccess(null);
+        }, 3500);
+      } else {
+        setSaveError(res.error || "تعذر حفظ تفضيلات الإشعارات.");
+      }
+    });
   };
 
   return (
@@ -102,9 +138,10 @@ export function SettingsView({ user }: SettingsViewProps) {
         </Link>
       </div>
 
-      {/* Save Success Alert */}
+      {/* Save Success / Error Alert */}
       {saveSuccess && (
         <div
+          role="status"
           style={{
             padding: "0.875rem 1.25rem",
             backgroundColor: "#ecfdf5",
@@ -119,7 +156,28 @@ export function SettingsView({ user }: SettingsViewProps) {
           }}
         >
           <DynamicIcon name="CheckCircle" size={18} />
-          <span>تم حفظ التفضيلات بنجاح.</span>
+          <span>{saveSuccess}</span>
+        </div>
+      )}
+
+      {saveError && (
+        <div
+          role="alert"
+          style={{
+            padding: "0.875rem 1.25rem",
+            backgroundColor: "#fef2f2",
+            border: "1px solid #ef4444",
+            borderRadius: "var(--radius-md)",
+            color: "#991b1b",
+            display: "flex",
+            alignItems: "center",
+            gap: "0.625rem",
+            fontSize: "var(--font-size-sm)",
+            fontWeight: "var(--font-weight-medium)",
+          }}
+        >
+          <DynamicIcon name="AlertCircle" size={18} />
+          <span>{saveError}</span>
         </div>
       )}
 
@@ -182,6 +240,7 @@ export function SettingsView({ user }: SettingsViewProps) {
             <input
               type="checkbox"
               checked={notifyShipmentStatus}
+              disabled={isReadOnly || isPending}
               onChange={(e) => setNotifyShipmentStatus(e.target.checked)}
               style={{ width: "18px", height: "18px", accentColor: "var(--color-black)" }}
             />
@@ -210,6 +269,7 @@ export function SettingsView({ user }: SettingsViewProps) {
             <input
               type="checkbox"
               checked={notifyPricing}
+              disabled={isReadOnly || isPending}
               onChange={(e) => setNotifyPricing(e.target.checked)}
               style={{ width: "18px", height: "18px", accentColor: "var(--color-black)" }}
             />
@@ -238,6 +298,7 @@ export function SettingsView({ user }: SettingsViewProps) {
             <input
               type="checkbox"
               checked={notifyInvoice}
+              disabled={isReadOnly || isPending}
               onChange={(e) => setNotifyInvoice(e.target.checked)}
               style={{ width: "18px", height: "18px", accentColor: "var(--color-black)" }}
             />
@@ -266,6 +327,7 @@ export function SettingsView({ user }: SettingsViewProps) {
             <input
               type="checkbox"
               checked={notifyAcid}
+              disabled={isReadOnly || isPending}
               onChange={(e) => setNotifyAcid(e.target.checked)}
               style={{ width: "18px", height: "18px", accentColor: "var(--color-black)" }}
             />
@@ -294,6 +356,7 @@ export function SettingsView({ user }: SettingsViewProps) {
             <input
               type="checkbox"
               checked={notifyDocs}
+              disabled={isReadOnly || isPending}
               onChange={(e) => setNotifyDocs(e.target.checked)}
               style={{ width: "18px", height: "18px", accentColor: "var(--color-black)" }}
             />
@@ -301,21 +364,38 @@ export function SettingsView({ user }: SettingsViewProps) {
         </div>
 
         <div style={{ marginTop: "1.5rem" }}>
-          <button
-            type="button"
-            onClick={handleSavePreferences}
-            className="btn btn--primary"
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "0.5rem",
-              fontSize: "var(--font-size-sm)",
-              padding: "0.625rem 1.25rem",
-            }}
-          >
-            <DynamicIcon name="Save" size={16} />
-            <span>حفظ تفضيلات الإشعارات</span>
-          </button>
+          {isReadOnly ? (
+            <div
+              style={{
+                padding: "0.75rem 1rem",
+                borderRadius: "var(--radius-md)",
+                backgroundColor: "var(--color-gray-50)",
+                border: "1px solid var(--color-border)",
+                fontSize: "var(--font-size-xs)",
+                color: "var(--color-gray-600)",
+              }}
+            >
+              وضع القراءة فقط: تعديل تفضيلات الإعدادات متاح لحساب مدير النظام (Admin) فقط.
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={handleSavePreferences}
+              disabled={isPending}
+              className="btn btn--primary"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "0.5rem",
+                fontSize: "var(--font-size-sm)",
+                padding: "0.625rem 1.25rem",
+                cursor: isPending ? "not-allowed" : "pointer",
+              }}
+            >
+              <DynamicIcon name="Save" size={16} />
+              <span>{isPending ? "جاري الحفظ..." : "حفظ تفضيلات الإشعارات"}</span>
+            </button>
+          )}
         </div>
       </div>
 

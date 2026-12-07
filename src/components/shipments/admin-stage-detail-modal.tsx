@@ -35,6 +35,7 @@ import {
   adminRequestInvoiceRevisionAction,
 } from "@/lib/shipments/invoice-review-actions";
 import { validateAcidNumber, isValidAcidNumber } from "@/lib/shipments/acid-validation";
+import { validateForm46Number } from "@/lib/shipments/form46-validation";
 import {
   adminStartAcidProcessingAction,
   adminIssueAcidAction,
@@ -125,6 +126,29 @@ function AdminStageDetailModalContent({
   // Stage 04: Document revision prompt state
   const [revisionDocId, setRevisionDocId] = useState<string | null>(null);
   const [docRevisionReason, setDocRevisionReason] = useState("");
+
+  // Stage 04: Form 46 Gate state (Admin Only)
+  const form46DbRecord = journey?.stages?.find((s) => s.stage_key === "stage_4_form_46");
+  const initialForm46Number =
+    stage.form46SubProcess?.referenceNumber ||
+    form46DbRecord?.reference_number ||
+    (typeof form46DbRecord?.stage_data?.declaration_46_number === "string"
+      ? form46DbRecord.stage_data.declaration_46_number
+      : "");
+  const [form46Number, setForm46Number] = useState<string>(initialForm46Number);
+  const [form46Notes, setForm46Notes] = useState<string>(
+    stage.form46SubProcess?.notes || form46DbRecord?.notes || "",
+  );
+  const [form46FieldError, setForm46FieldError] = useState<string | null>(null);
+  const approvedFinalDocsCountForStage4 = documents.filter(
+    (d) =>
+      ["commercial_invoice", "packing_list", "bill_of_lading", "certificate_of_origin"].includes(
+        matchFinalDocumentType(d.document_type) || "",
+      ) && d.status === "approved",
+  ).length;
+  const isForm46AlreadyConfirmed =
+    stage.form46SubProcess?.status === "completed" ||
+    form46DbRecord?.status === "completed";
 
   // Generic Operational Stage Update Form State (Stages 05, 06, 07, 08, 09, 10)
   const dbRecord = stage.dbStageRecord;
@@ -416,6 +440,62 @@ function AdminStageDetailModalContent({
         router.refresh();
       } else {
         setFeedback({ type: "error", text: res.error || "فشل إرسال طلب التعديل." });
+      }
+    });
+  };
+
+  // Stage 04: Form 46 Gate Handler (Admin Only — Save or Confirm & Complete Stage 04)
+  const handleSaveOrCompleteForm46 = async (targetStatus: "in_progress" | "completed") => {
+    const validation = validateForm46Number(form46Number);
+    if (!validation.valid) {
+      setForm46FieldError(validation.error);
+      setFeedback({ type: "error", text: validation.error });
+      return;
+    }
+
+    if (targetStatus === "completed" && approvedFinalDocsCountForStage4 < 4) {
+      const msg = "يجب اعتماد المستندات النهائية الأربعة (4/4) أولاً قبل تأكيد رقم 46 وإتمام المرحلة 04.";
+      setForm46FieldError(msg);
+      setFeedback({ type: "error", text: msg });
+      return;
+    }
+
+    setForm46FieldError(null);
+    setFeedback(null);
+
+    const fd = new FormData();
+    fd.append("shipment_id", shipment.id);
+    fd.append("stage_key", "stage_4_form_46");
+    fd.append("status", targetStatus);
+    fd.append("declaration_46_number", validation.value);
+    fd.append("reference_number", validation.value);
+    fd.append(
+      "outcome",
+      targetStatus === "completed"
+        ? `تم استخراج وتأكيد رقم 46 الجمركي (${validation.value})`
+        : `تم حفظ رقم 46 الجمركي (${validation.value}) بانتظار الإتمام`,
+    );
+    if (form46Notes.trim()) {
+      fd.append("notes", form46Notes.trim());
+    }
+    if (form46DbRecord?.updated_at) {
+      fd.append("expected_updated_at", form46DbRecord.updated_at);
+    }
+
+    startTransition(async () => {
+      const res = await updateCustomsStageAction(fd);
+      if (res.success) {
+        setFeedback({
+          type: "success",
+          text:
+            targetStatus === "completed"
+              ? `تم تأكيد رقم 46 الجمركي (${validation.value}) وإتمام المرحلة 04 وفتح المرحلة 05 بنجاح.`
+              : `تم حفظ رقم 46 الجمركي (${validation.value}) بنجاح. يمكنك الآن تأكيد إتمام المرحلة 04.`,
+        });
+        router.refresh();
+      } else {
+        setForm46FieldError(res.error || "تعذر حفظ رقم 46 الجمركي.");
+        setFeedback({ type: "error", text: res.error || "تعذر حفظ رقم 46 الجمركي." });
       }
     });
   };
@@ -1302,11 +1382,128 @@ function AdminStageDetailModalContent({
                 )}
               </div>
 
-              {/* ── Section B: Conditional Type-Specific Procedures ── */}
+              {/* ── Section B: Form 46 Customs Declaration Gate (Admin Only) ── */}
+              <div className="flex flex-col gap-3 pt-3 border-t border-neutral-200">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex items-center gap-2">
+                    <span className="w-5 h-5 rounded-full bg-[#F5C500] text-neutral-950 text-[11px] font-black flex items-center justify-center">ب</span>
+                    <h3 className="text-xs sm:text-sm font-black text-neutral-950">
+                      استخراج وتأكيد رقم 46 الجمركي (بوابة المرحلة 05):
+                    </h3>
+                  </div>
+                  <span
+                    className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${
+                      isForm46AlreadyConfirmed
+                        ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                        : initialForm46Number
+                        ? "bg-yellow-50 text-yellow-900 border-yellow-300"
+                        : "bg-neutral-100 text-neutral-600 border-neutral-300"
+                    }`}
+                  >
+                    {isForm46AlreadyConfirmed
+                      ? "مؤكد ومكتمل ✓"
+                      : initialForm46Number
+                      ? "محفوظ — بانتظار إتمام المرحلة"
+                      : "بانتظار تسجيل رقم 46"}
+                  </span>
+                </div>
+
+                <div className="p-3.5 bg-neutral-50 rounded-xl border border-neutral-200 flex flex-col gap-3">
+                  <p className="text-xs text-neutral-600 leading-relaxed m-0">
+                    تسجيل وتأكيد رقم 46 الجمركي إلزامي (للمشرف فقط) قبل إتمام المرحلة 04 وفتح المرحلة 05 (الكشف الميداني).
+                  </p>
+
+                  <form
+                    noValidate
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      handleSaveOrCompleteForm46("in_progress");
+                    }}
+                    className="flex flex-col gap-3"
+                  >
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label
+                          htmlFor="stage4-form46-number"
+                          className="block text-xs font-bold text-neutral-900 mb-1"
+                        >
+                          رقم 46 الجمركي <span className="text-rose-600">*</span>
+                        </label>
+                        <input
+                          id="stage4-form46-number"
+                          type="text"
+                          dir="ltr"
+                          value={form46Number}
+                          onChange={(e) => {
+                            setForm46Number(e.target.value);
+                            if (form46FieldError) setForm46FieldError(null);
+                          }}
+                          placeholder="مثال: 46-2026-10293"
+                          aria-invalid={Boolean(form46FieldError)}
+                          className={`w-full text-xs p-2.5 rounded-lg border font-mono bg-white ${
+                            form46FieldError ? "border-rose-500 bg-rose-50/40" : "border-neutral-300"
+                          }`}
+                        />
+                        {form46FieldError && (
+                          <p role="alert" className="mt-1 text-xs font-bold text-rose-600">
+                            {form46FieldError}
+                          </p>
+                        )}
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="stage4-form46-notes"
+                          className="block text-xs font-bold text-neutral-700 mb-1"
+                        >
+                          ملاحظات التوثيق (اختياري):
+                        </label>
+                        <input
+                          id="stage4-form46-notes"
+                          type="text"
+                          value={form46Notes}
+                          onChange={(e) => setForm46Notes(e.target.value)}
+                          placeholder="مثال: رقم القيد الصادر من جمرك الإسكندرية"
+                          className="w-full text-xs p-2.5 rounded-lg border border-neutral-300 bg-white"
+                        />
+                      </div>
+                    </div>
+
+                    {approvedFinalDocsCountForStage4 < 4 && (
+                      <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-[11px] font-medium text-amber-900">
+                        المستندات النهائية المعتمدة حاليًا ({approvedFinalDocsCountForStage4}/4). يمكنك حفظ رقم 46 الآن، وسيتم تفعيل إتمام المرحلة 04 فور اعتماد المستندات الأربعة.
+                      </div>
+                    )}
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="submit"
+                        disabled={isPending}
+                        className="px-4 py-2 border border-neutral-300 bg-white hover:bg-neutral-100 text-neutral-900 font-bold rounded-xl text-xs cursor-pointer transition-colors"
+                      >
+                        {isPending ? "جاري الحفظ..." : "حفظ رقم 46"}
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={isPending || approvedFinalDocsCountForStage4 < 4}
+                        onClick={() => handleSaveOrCompleteForm46("completed")}
+                        className="flex-1 py-2 px-4 bg-neutral-950 hover:bg-neutral-900 text-[#F5C500] font-bold rounded-xl text-xs cursor-pointer border border-neutral-800 shadow-xs transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        {isForm46AlreadyConfirmed
+                          ? "تحديث رقم 46 وتأكيد إتمام المرحلة 04"
+                          : "تأكيد رقم 46 وإتمام المرحلة 04 (فتح المرحلة 05)"}
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+
+              {/* ── Section C: Conditional Type-Specific Procedures ── */}
               <div className="flex flex-col gap-3 pt-3 border-t border-neutral-200">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="w-5 h-5 rounded-full bg-[#F5C500] text-neutral-950 text-[11px] font-black flex items-center justify-center">ب</span>
+                    <span className="w-5 h-5 rounded-full bg-neutral-200 text-neutral-900 text-[11px] font-black flex items-center justify-center">ج</span>
                     <h3 className="text-xs sm:text-sm font-black text-neutral-950">
                       إجراءات حسب نوع البضاعة وجهات العرض:
                     </h3>
