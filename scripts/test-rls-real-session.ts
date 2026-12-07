@@ -836,6 +836,75 @@ describe(`Real-Session RLS & Storage Matrix (run=${runId})`, () => {
     }
   });
 
+  // ─── Section 0: Every public table must have RLS enabled & zero anon grants ─
+  it("0. Verifies every table in schema public has RLS enabled and anon holds zero table privileges", async () => {
+    const { data, error } = await serviceClient.rpc("audit_public_rls_and_grants");
+    assert.equal(
+      error,
+      null,
+      `Failed calling audit_public_rls_and_grants() (apply migration 0021 on test project): ${error?.message}`,
+    );
+
+    const rows = (data || []) as Array<{
+      table_name: string;
+      rls_enabled: boolean;
+      rls_forced: boolean;
+      anon_privileges: string;
+      authenticated_privileges: string;
+      service_role_privileges: string;
+    }>;
+
+    assert.ok(rows.length >= 21, `Expected >= 21 public tables, found ${rows.length}`);
+
+    const rlsDisabledTables = rows.filter((r) => !r.rls_enabled).map((r) => r.table_name);
+    assert.equal(
+      rlsDisabledTables.length,
+      0,
+      `Tables in schema public with RLS DISABLED: ${rlsDisabledTables.join(", ")}`,
+    );
+
+    const anonGrantedTables = rows
+      .filter((r) => r.anon_privileges.trim().length > 0)
+      .map((r) => `${r.table_name}(${r.anon_privileges})`);
+    assert.equal(
+      anonGrantedTables.length,
+      0,
+      `Tables with unexpected anon privileges: ${anonGrantedTables.join(", ")}`,
+    );
+
+    const missingAuthTables = rows
+      .filter((r) => !r.authenticated_privileges.includes("SELECT"))
+      .map((r) => r.table_name);
+    assert.equal(
+      missingAuthTables.length,
+      0,
+      `Tables missing authenticated grants: ${missingAuthTables.join(", ")}`,
+    );
+
+    const missingServiceTables = rows
+      .filter((r) => !r.service_role_privileges.includes("SELECT"))
+      .map((r) => r.table_name);
+    assert.equal(
+      missingServiceTables.length,
+      0,
+      `Tables missing service_role grants: ${missingServiceTables.join(", ")}`,
+    );
+
+    // Ensure non-service roles cannot execute service-only diagnostic audit RPC
+    for (const [roleName, client] of [
+      ["anon", clients.anon],
+      ["customerA", clients.customerA],
+      ["manager", clients.manager],
+      ["admin", clients.admin],
+    ] as const) {
+      const denied = await client.rpc("audit_public_rls_and_grants");
+      assert.ok(
+        denied.error,
+        `${roleName} must NOT be allowed to call audit_public_rls_and_grants()`,
+      );
+    }
+  });
+
   // ─── Section A: Unauthenticated (anon) ─────────────────────────────────────
   it("A. Unauthenticated anon client is denied across all tables, RPCs, and Storage buckets", async () => {
     for (const tbl of [
@@ -1191,6 +1260,50 @@ describe(`Real-Session RLS & Storage Matrix (run=${runId})`, () => {
           .eq("id", actorIds.manager)
           .select("*"),
         "manager UPDATE own role in profiles",
+      );
+      expectBlocked(
+        await clients.manager.from("notifications").insert({
+          user_id: actorIds.customerA,
+          shipment_id: shipmentAId,
+          title: "Mgr rogue notification",
+          message: "Should fail",
+          type: "info",
+        }),
+        "manager INSERT notifications",
+      );
+      expectBlocked(
+        await clients.manager
+          .from("shipment_tracking_cache")
+          .insert({
+            tracking_number: `MGR-${runId}`,
+            identifier_type: "container",
+            status: "in_transit",
+            payload: {},
+            expires_at: new Date(Date.now() + 3600_000).toISOString(),
+          }),
+        "manager INSERT shipment_tracking_cache",
+      );
+    });
+
+    it("checks manager SELECT behavior on notifications & shipment_tracking_cache (admin-only policies)", async () => {
+      // notifications has notifications_select_admin using is_admin_or_manager() (other user notifications)
+      const mgrNotifRes = await clients.manager
+        .from("notifications")
+        .select("id")
+        .eq("id", notificationAId);
+      assert.equal(mgrNotifRes.error, null, `manager SELECT notifications: ${mgrNotifRes.error?.message}`);
+      assert.ok((mgrNotifRes.data?.length ?? 0) >= 1, "manager should see notifications via is_admin_or_manager()");
+
+      // shipment_tracking_cache policy uses profiles.role = 'admin' only (0017), so manager SELECT returns 0 rows
+      const mgrTrackRes = await clients.manager
+        .from("shipment_tracking_cache")
+        .select("id")
+        .eq("id", trackingCacheId);
+      assert.equal(mgrTrackRes.error, null, mgrTrackRes.error?.message);
+      assert.equal(
+        mgrTrackRes.data?.length ?? 0,
+        0,
+        "manager cannot read shipment_tracking_cache because 0017 policy is admin-only",
       );
     });
   });
@@ -1599,6 +1712,9 @@ describe(`Real-Session RLS & Storage Matrix (run=${runId})`, () => {
           .select("*"),
         "customerA escalate own role in profiles",
       );
+    });
+
+    it("checks whether profiles_update_own blocks customerA from mutating own provisioning_status", async () => {
       expectBlocked(
         await clients.customerA
           .from("profiles")
@@ -1614,7 +1730,7 @@ describe(`Real-Session RLS & Storage Matrix (run=${runId})`, () => {
   describe("F. Storage bucket RLS policies (documents & company-documents)", () => {
     const dummyBytes = Buffer.from("rls-storage-probe", "utf8");
 
-    it("tests 'documents' bucket across customerA, customerB, colleague, admin, manager, and staff", async () => {
+    it("tests 'documents' bucket customer ownership, admin download, manager write blocks, and field staff isolation", async () => {
       // Customer A can download & upload to own folder {customerA.id}/*
       const ownDown = await clients.customerA.storage.from("documents").download(docStoragePathA);
       assert.equal(ownDown.error, null, `customerA download own doc: ${ownDown.error?.message}`);
@@ -1639,14 +1755,6 @@ describe(`Real-Session RLS & Storage Matrix (run=${runId})`, () => {
       const adminDown = await clients.admin.storage.from("documents").download(docStoragePathA);
       assert.equal(adminDown.error, null, `admin download documents: ${adminDown.error?.message}`);
 
-      // Manager read-only check on documents bucket: CANNOT upload or delete; check SELECT access accurately
-      const mgrDown = await clients.manager.storage.from("documents").download(docStoragePathA);
-      assert.equal(
-        mgrDown.error,
-        null,
-        `manager read access to 'documents' storage bucket failed (documents_storage_select_admin uses is_admin() instead of is_admin_or_manager()): ${mgrDown.error?.message}`,
-      );
-
       const mgrUp = await clients.manager.storage
         .from("documents")
         .upload(`${actorIds.customerA}/rls-${runId}/mgr-rogue.txt`, dummyBytes);
@@ -1667,6 +1775,15 @@ describe(`Real-Session RLS & Storage Matrix (run=${runId})`, () => {
           .upload(`${actorIds.customerA}/rls-${runId}/${staffRole}-rogue.txt`, dummyBytes);
         assert.ok(sUp.error, `${staffRole} should NOT upload to 'documents' bucket`);
       }
+    });
+
+    it("checks whether manager can read/download from 'documents' storage bucket", async () => {
+      const mgrDown = await clients.manager.storage.from("documents").download(docStoragePathA);
+      assert.equal(
+        mgrDown.error,
+        null,
+        `manager read access to 'documents' storage bucket failed (0002 documents_storage_select_admin checks is_admin() rather than is_admin_or_manager()): ${mgrDown.error?.message}`,
+      );
     });
 
     it("tests 'company-documents' bucket across companyA, companyB, admin, manager, and staff", async () => {
