@@ -11,6 +11,10 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { DynamicIcon } from "@/components/ui/icon";
 import { formatDateAr } from "@/lib/utils";
+import {
+  formatDocumentDisplayTitle,
+  formatDocumentTypeLabel,
+} from "@/lib/documents/formatters";
 import { AdminDocumentModal } from "./admin-document-modal";
 import type { DocumentItem } from "@/types";
 
@@ -87,29 +91,29 @@ export function DocumentsTable({
   return (
     <>
       <div className="customers-table-card">
-        <div className="customers-table-wrapper">
-          <table className="customers-table" aria-label="جدول المستندات">
+        <div className="customers-table-wrapper responsive-table-desktop">
+          <table className="customers-table data-table-compact" aria-label="جدول المستندات">
             <thead>
               <tr>
-                <th scope="col" style={{ width: "24%" }}>
+                <th scope="col" style={{ width: "22%" }}>
                   المستند
                 </th>
-                <th scope="col" style={{ width: "20%" }}>
+                <th scope="col" style={{ width: "16%" }}>
                   العميل
                 </th>
-                <th scope="col" style={{ width: "12%" }}>
+                <th scope="col" style={{ width: "14%" }}>
                   الشحنة
                 </th>
-                <th scope="col" style={{ width: "12%" }}>
+                <th scope="col" style={{ width: "13%" }}>
                   النوع
                 </th>
-                <th scope="col" style={{ width: "12%" }}>
+                <th scope="col" style={{ width: "11%" }}>
                   تاريخ الرفع
                 </th>
-                <th scope="col" style={{ width: "10%" }}>
+                <th scope="col" style={{ width: "12%" }}>
                   الحالة
                 </th>
-                <th scope="col" style={{ width: "10%", textAlign: "center" }}>
+                <th scope="col" style={{ width: "12%", textAlign: "center" }}>
                   الإجراءات
                 </th>
               </tr>
@@ -119,16 +123,18 @@ export function DocumentsTable({
                 const customerName = doc.customer_name || doc.customer_email || "غير محدد";
                 const dateStr = formatDateAr(doc.created_at);
                 const isApproved = doc.status === "approved";
+                const displayTitle = formatDocumentDisplayTitle(doc);
+                const typeLabel = formatDocumentTypeLabel(doc.document_type);
 
                 return (
                   <tr key={doc.id}>
                     {/* 1. Document title & icon */}
                     <td>
-                      <div className="customer-cell-user">
+                      <div className="customer-cell-user" style={{ minWidth: 0, gap: "0.5rem" }}>
                         <div
                           style={{
-                            width: "32px",
-                            height: "32px",
+                            width: "28px",
+                            height: "28px",
                             borderRadius: "var(--radius-md)",
                             backgroundColor: isApproved
                               ? "var(--color-yellow-light)"
@@ -142,22 +148,24 @@ export function DocumentsTable({
                             flexShrink: 0,
                           }}
                         >
-                          <DynamicIcon name={isApproved ? "Check" : "FileText"} size={16} />
+                          <DynamicIcon name={isApproved ? "Check" : "FileText"} size={14} />
                         </div>
-                        <div>
+                        <div style={{ minWidth: 0, flex: 1 }}>
                           <button
                             type="button"
                             onClick={() => setPreviewDoc(doc)}
-                            className="customer-cell-name"
+                            className="customer-cell-name table-cell-truncate"
+                            title={doc.file_name || displayTitle}
                             style={{
                               background: "none",
                               border: "none",
                               padding: 0,
                               cursor: "pointer",
                               textAlign: "right",
+                              width: "100%",
                             }}
                           >
-                            {doc.title}
+                            {displayTitle}
                           </button>
                         </div>
                       </div>
@@ -168,7 +176,8 @@ export function DocumentsTable({
                       {doc.customer_id ? (
                         <Link
                           href={`/customers/${doc.customer_id}`}
-                          className="customer-cell-name"
+                          className="customer-cell-name table-cell-truncate"
+                          title={customerName}
                           style={{ fontSize: "var(--font-size-xs)" }}
                         >
                           {customerName}
@@ -182,28 +191,52 @@ export function DocumentsTable({
 
                     {/* 3. Shipment */}
                     <td>
-                      <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-secondary)" }}>
-                        {doc.shipment_number || "—"}
-                      </span>
+                      {doc.shipment_id && doc.shipment_number ? (
+                        <Link
+                          href={`/shipments/${doc.shipment_id}`}
+                          dir="ltr"
+                          className="table-cell-truncate"
+                          title={doc.shipment_number}
+                          style={{
+                            fontSize: "11px",
+                            fontFamily: "var(--font-family-mono)",
+                            fontWeight: 600,
+                            color: "var(--color-black)",
+                            textDecoration: "underline",
+                          }}
+                        >
+                          {doc.shipment_number}
+                        </Link>
+                      ) : (
+                        <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-muted)" }}>
+                          —
+                        </span>
+                      )}
                     </td>
 
                     {/* 4. Document Type */}
                     <td>
                       <span
-                        className="status-badge"
+                        className="status-badge table-cell-truncate"
+                        title={typeLabel}
                         style={{
                           backgroundColor: "var(--color-gray-100)",
                           color: "var(--color-gray-800)",
                           border: "1px solid var(--color-gray-200)",
+                          maxWidth: "100%",
+                          fontSize: "11px",
+                          padding: "0.15rem 0.45rem",
                         }}
                       >
-                        {doc.document_type || "عام"}
+                        {typeLabel}
                       </span>
                     </td>
 
                     {/* 5. Upload Date */}
                     <td>
-                      <span className="customer-cell-date">{dateStr}</span>
+                      <span className="customer-cell-date table-cell-truncate" title={dateStr}>
+                        {dateStr}
+                      </span>
                     </td>
 
                     {/* 6. Status */}
@@ -216,6 +249,8 @@ export function DocumentsTable({
                             : "var(--color-gray-100)",
                           color: isApproved ? "#78350f" : "var(--color-gray-800)",
                           border: `1px solid ${isApproved ? "#fde68a" : "var(--color-gray-200)"}`,
+                          fontSize: "11px",
+                          padding: "0.15rem 0.45rem",
                         }}
                       >
                         <span
@@ -224,7 +259,7 @@ export function DocumentsTable({
                             backgroundColor: isApproved ? "#d97706" : "var(--color-gray-400)",
                           }}
                         />
-                        {isApproved ? "معتمد ✓" : "قيد المراجعة"}
+                        {isApproved ? "معتمد" : "مراجعة"}
                       </span>
                     </td>
 
@@ -232,16 +267,17 @@ export function DocumentsTable({
                     <td>
                       <div
                         className="customer-actions"
-                        style={{ justifyContent: "center" }}
+                        style={{ justifyContent: "center", gap: "0.25rem" }}
                       >
                         <button
                           type="button"
                           onClick={() => setPreviewDoc(doc)}
                           className="customer-action-btn"
+                          style={{ padding: "0.25rem 0.45rem", fontSize: "11px" }}
                           title="معاينة المستند والاعتماد"
-                          aria-label={`معاينة مستند ${doc.title}`}
+                          aria-label={`معاينة مستند ${displayTitle}`}
                         >
-                          <DynamicIcon name="Eye" size={14} />
+                          <DynamicIcon name="Eye" size={13} />
                           <span>معاينة</span>
                         </button>
 
@@ -249,10 +285,11 @@ export function DocumentsTable({
                           <Link
                             href={`/customers/${doc.customer_id}`}
                             className="customer-action-btn"
+                            style={{ padding: "0.25rem 0.35rem" }}
                             title="الانتقال إلى صفحة العميل"
                             aria-label={`الانتقال إلى عميل ${customerName}`}
                           >
-                            <DynamicIcon name="User" size={14} />
+                            <DynamicIcon name="User" size={13} />
                           </Link>
                         )}
                       </div>
@@ -262,6 +299,81 @@ export function DocumentsTable({
               })}
             </tbody>
           </table>
+        </div>
+
+        {/* Mobile Cards View */}
+        <div className="responsive-table-mobile" aria-label="قائمة المستندات للجوال">
+          {documents.map((doc) => {
+            const customerName = doc.customer_name || doc.customer_email || "غير محدد";
+            const dateStr = formatDateAr(doc.created_at);
+            const isApproved = doc.status === "approved";
+            const displayTitle = formatDocumentDisplayTitle(doc);
+            const typeLabel = formatDocumentTypeLabel(doc.document_type);
+
+            return (
+              <div key={doc.id} className="mobile-record-card">
+                <div className="mobile-record-card__header">
+                  <strong style={{ fontSize: "var(--font-size-sm)", color: "var(--color-black)" }}>
+                    {displayTitle}
+                  </strong>
+                  <span
+                    className="status-badge"
+                    style={{
+                      backgroundColor: isApproved ? "var(--color-yellow-light)" : "var(--color-gray-100)",
+                      color: isApproved ? "#78350f" : "var(--color-gray-800)",
+                      border: `1px solid ${isApproved ? "#fde68a" : "var(--color-gray-200)"}`,
+                      fontSize: "11px",
+                      flexShrink: 0,
+                    }}
+                  >
+                    {isApproved ? "معتمد" : "قيد المراجعة"}
+                  </span>
+                </div>
+
+                <div className="mobile-record-card__meta">
+                  <div>
+                    <span style={{ color: "var(--color-text-muted)" }}>العميل: </span>
+                    <span>{customerName}</span>
+                  </div>
+                  <div>
+                    <span style={{ color: "var(--color-text-muted)" }}>الشحنة: </span>
+                    {doc.shipment_id && doc.shipment_number ? (
+                      <Link href={`/shipments/${doc.shipment_id}`} dir="ltr" style={{ fontFamily: "var(--font-family-mono)", fontWeight: 600 }}>
+                        {doc.shipment_number}
+                      </Link>
+                    ) : (
+                      <span>—</span>
+                    )}
+                  </div>
+                  <div>
+                    <span style={{ color: "var(--color-text-muted)" }}>النوع: </span>
+                    <span>{typeLabel}</span>
+                  </div>
+                  <div>
+                    <span style={{ color: "var(--color-text-muted)" }}>التاريخ: </span>
+                    <span>{dateStr}</span>
+                  </div>
+                </div>
+
+                <div className="mobile-record-card__actions">
+                  <button
+                    type="button"
+                    onClick={() => setPreviewDoc(doc)}
+                    className="customer-action-btn"
+                  >
+                    <DynamicIcon name="Eye" size={14} />
+                    <span>معاينة</span>
+                  </button>
+                  {doc.customer_id && (
+                    <Link href={`/customers/${doc.customer_id}`} className="customer-action-btn">
+                      <DynamicIcon name="User" size={14} />
+                      <span>العميل</span>
+                    </Link>
+                  )}
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
 

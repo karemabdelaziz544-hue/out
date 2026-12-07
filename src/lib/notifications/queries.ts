@@ -2,6 +2,7 @@
  * Notification Queries & Service
  *
  * Real in-app notification queries and creation helpers.
+ * Never swallows service-role misconfiguration or DB failures silently.
  */
 
 import { createClient as createServerClient } from "@/lib/supabase/server";
@@ -9,10 +10,92 @@ import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import type { AppNotification, NotificationType } from "@/types";
 import type { Database } from "@/types/database";
 
-function getAdminClient() {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-  return createSupabaseClient<Database>(supabaseUrl, serviceRoleKey);
+export interface NotificationDispatchResult {
+  ok: boolean;
+  sentCount: number;
+  error?: string;
+  warning?: string;
+}
+
+export type ServiceRoleKeyCheck =
+  | { valid: true; role: "service_role" }
+  | { valid: false; reason: string };
+
+/**
+ * Inspect a Supabase JWT key without exposing its secret value.
+ * Ensures SUPABASE_SERVICE_ROLE_KEY is genuinely a `service_role` key, not an `anon` key.
+ */
+export function inspectServiceRoleKey(key: string | undefined): ServiceRoleKeyCheck {
+  const trimmed = key?.trim();
+  if (!trimmed) {
+    return { valid: false, reason: "missing_service_role_key" };
+  }
+
+  const parts = trimmed.split(".");
+  if (parts.length !== 3) {
+    return { valid: false, reason: "malformed_jwt" };
+  }
+
+  try {
+    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64 + "=".repeat((4 - (base64.length % 4)) % 4);
+    const decoded = JSON.parse(Buffer.from(padded, "base64").toString("utf8")) as {
+      role?: string;
+    };
+
+    if (decoded.role === "service_role") {
+      return { valid: true, role: "service_role" };
+    }
+
+    return {
+      valid: false,
+      reason: `unexpected_jwt_role:${decoded.role || "unknown"}`,
+    };
+  } catch {
+    return { valid: false, reason: "unparseable_jwt_payload" };
+  }
+}
+
+function getValidatedAdminClient(context: string): {
+  client: ReturnType<typeof createSupabaseClient<Database>> | null;
+  error?: string;
+} {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+
+  if (!supabaseUrl) {
+    const reason = "NEXT_PUBLIC_SUPABASE_URL is missing";
+    console.error(`[notifications/${context}] Misconfiguration:`, { reason });
+    return { client: null, error: reason };
+  }
+
+  const keyCheck = inspectServiceRoleKey(serviceRoleKey);
+  if (!keyCheck.valid) {
+    const reason = `SUPABASE_SERVICE_ROLE_KEY is invalid (${keyCheck.reason})`;
+    console.error(`[notifications/${context}] Misconfiguration:`, {
+      reason,
+      keyCheckReason: keyCheck.reason,
+    });
+    return { client: null, error: reason };
+  }
+
+  return {
+    client: createSupabaseClient<Database>(supabaseUrl, serviceRoleKey!, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    }),
+  };
+}
+
+/**
+ * Append a user-visible Arabic warning when an action succeeded in the DB
+ * but its associated notification failed to dispatch.
+ */
+export function appendNotificationWarning(
+  baseMessage: string,
+  result: NotificationDispatchResult | null | undefined,
+): string {
+  if (!result || result.ok) return baseMessage;
+  return `${baseMessage} (تنبيه: تعذر إرسال الإشعار الفوري، يرجى إبلاغ الطرف الآخر يدويًا.)`;
 }
 
 /**
@@ -45,7 +128,11 @@ export async function getUserNotifications(
 
   const { data, error } = await query;
   if (error) {
-    console.error("[notifications/queries] Error fetching notifications:", error.message);
+    console.error("[notifications/queries] Error fetching notifications:", {
+      userId,
+      code: error.code,
+      message: error.message,
+    });
     return [];
   }
 
@@ -65,7 +152,11 @@ export async function getUnreadNotificationCount(userId: string): Promise<number
     .eq("is_read", false);
 
   if (error) {
-    console.error("[notifications/queries] Error fetching unread count:", error.message);
+    console.error("[notifications/queries] Error fetching unread count:", {
+      userId,
+      code: error.code,
+      message: error.message,
+    });
     return 0;
   }
 
@@ -74,7 +165,8 @@ export async function getUnreadNotificationCount(userId: string): Promise<number
 
 /**
  * Create a notification for a user (called from Server Actions upon business events).
- * Uses admin client to bypass RLS when acting across user boundaries (e.g. Admin notifying Customer or vice versa).
+ * Uses validated service-role client to bypass RLS across user boundaries.
+ * Logs full structured diagnostic context on failure and returns a dispatch result.
  */
 export async function createNotification({
   userId,
@@ -90,9 +182,25 @@ export async function createNotification({
   message: string;
   type?: NotificationType;
   link?: string | null;
-}): Promise<boolean> {
+}): Promise<NotificationDispatchResult> {
+  const { client: admin, error: configError } = getValidatedAdminClient("create");
+  if (!admin) {
+    console.error("[notifications/create] Notification dropped due to configuration error:", {
+      userId,
+      shipmentId,
+      title,
+      type,
+      error: configError,
+    });
+    return {
+      ok: false,
+      sentCount: 0,
+      error: configError,
+      warning: "تعذر إرسال الإشعار المرتبط بهذا الإجراء.",
+    };
+  }
+
   try {
-    const admin = getAdminClient();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { error } = await (admin as any).from("notifications").insert({
       user_id: userId,
@@ -105,18 +213,45 @@ export async function createNotification({
     });
 
     if (error) {
-      console.error("[notifications/create] DB error:", error.message);
-      return false;
+      console.error("[notifications/create] DB insert failed:", {
+        userId,
+        shipmentId,
+        title,
+        type,
+        code: error.code,
+        message: error.message,
+        details: error.details,
+      });
+      return {
+        ok: false,
+        sentCount: 0,
+        error: error.message,
+        warning: "تعذر إرسال الإشعار المرتبط بهذا الإجراء.",
+      };
     }
-    return true;
+
+    return { ok: true, sentCount: 1 };
   } catch (err) {
-    console.error("[notifications/create] Exception:", err);
-    return false;
+    const errorMessage = err instanceof Error ? err.message : String(err);
+    console.error("[notifications/create] Unexpected exception:", {
+      userId,
+      shipmentId,
+      title,
+      type,
+      error: errorMessage,
+    });
+    return {
+      ok: false,
+      sentCount: 0,
+      error: errorMessage,
+      warning: "تعذر إرسال الإشعار المرتبط بهذا الإجراء.",
+    };
   }
 }
 
 /**
- * Notify all admins/managers about an event.
+ * Notify all active admins/managers about an event.
+ * Logs structured errors for lookup failures, empty recipient lists, and insert failures.
  */
 export async function notifyAdmins({
   shipmentId = null,
@@ -130,17 +265,62 @@ export async function notifyAdmins({
   message: string;
   type?: NotificationType;
   link?: string | null;
-}): Promise<void> {
+}): Promise<NotificationDispatchResult> {
+  const { client: admin, error: configError } = getValidatedAdminClient("notifyAdmins");
+  if (!admin) {
+    console.error("[notifications/notifyAdmins] Admin notification dropped due to configuration error:", {
+      shipmentId,
+      title,
+      type,
+      error: configError,
+    });
+    return {
+      ok: false,
+      sentCount: 0,
+      error: configError,
+      warning: "تعذر إرسال الإشعار لإدارة العمليات.",
+    };
+  }
+
   try {
-    const admin = getAdminClient();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { data: admins } = await (admin as any)
+    const { data: admins, error: adminsError } = await (admin as any)
       .from("profiles")
       .select("id")
       .in("role", ["admin", "manager"])
       .eq("is_active", true);
 
-    if (!admins || admins.length === 0) return;
+    if (adminsError) {
+      console.error("[notifications/notifyAdmins] Failed to query active admins:", {
+        shipmentId,
+        title,
+        type,
+        code: adminsError.code,
+        message: adminsError.message,
+      });
+      return {
+        ok: false,
+        sentCount: 0,
+        error: adminsError.message,
+        warning: "تعذر إرسال الإشعار لإدارة العمليات.",
+      };
+    }
+
+    if (!admins || admins.length === 0) {
+      const reason = "No active admin/manager recipients found";
+      console.error("[notifications/notifyAdmins] Zero recipients:", {
+        shipmentId,
+        title,
+        type,
+        reason,
+      });
+      return {
+        ok: false,
+        sentCount: 0,
+        error: reason,
+        warning: "تعذر إرسال الإشعار لعدم وجود مشرفين نشطين.",
+      };
+    }
 
     const rows = admins.map((a: { id: string }) => ({
       user_id: a.id,
@@ -153,8 +333,39 @@ export async function notifyAdmins({
     }));
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await (admin as any).from("notifications").insert(rows);
+    const { error: insertError } = await (admin as any).from("notifications").insert(rows);
+    if (insertError) {
+      console.error("[notifications/notifyAdmins] DB insert failed:", {
+        shipmentId,
+        title,
+        type,
+        recipientCount: rows.length,
+        code: insertError.code,
+        message: insertError.message,
+        details: insertError.details,
+      });
+      return {
+        ok: false,
+        sentCount: 0,
+        error: insertError.message,
+        warning: "تعذر إرسال الإشعار لإدارة العمليات.",
+      };
+    }
+
+    return { ok: true, sentCount: rows.length };
   } catch (err) {
-    console.error("[notifications/notifyAdmins] Error:", err);
+    const errorMessage = err instanceof Error ? err.message : String(err);
+    console.error("[notifications/notifyAdmins] Unexpected exception:", {
+      shipmentId,
+      title,
+      type,
+      error: errorMessage,
+    });
+    return {
+      ok: false,
+      sentCount: 0,
+      error: errorMessage,
+      warning: "تعذر إرسال الإشعار لإدارة العمليات.",
+    };
   }
 }

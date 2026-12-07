@@ -118,10 +118,14 @@ export class SearatesProvider implements TrackingProviderAdapter {
 
     // Check API key availability
     if (!this.isAvailable()) {
+      console.error(
+        "[tracking/searates] SEARATES_API_KEY is not configured in environment variables; returning service unavailable to client.",
+        { trackingNumber: request.number, identifierType: request.type || "unknown" },
+      );
       return {
         ...baseResult,
         status: "no_api_key",
-        userMessage: "خدمة التتبع البحري غير متاحة حالياً. يرجى المحاولة لاحقاً.",
+        userMessage: "الخدمة غير متاحة حالياً، حاول لاحقاً",
       };
     }
 

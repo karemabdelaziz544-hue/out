@@ -286,10 +286,18 @@ export async function getShipmentCustomsJourneyInternal(
       }
     }
 
-    const currentStatus =
+    let currentStatus =
       existing?.status && existing.status !== "pending"
         ? existing.status
         : calculatedStatus;
+    if (
+      stageKey === "stage_2_pricing" &&
+      pricing &&
+      pricing.status !== "customer_approved" &&
+      currentStatus === "completed"
+    ) {
+      currentStatus = "in_progress";
+    }
     const currentOutcome = existing?.outcome || outcome;
     const currentRef = existing?.reference_number || referenceNumber;
     const currentCompletedAt = existing?.completed_at ?? completedAt;
@@ -700,19 +708,19 @@ export async function getCustomerShipmentCustomsJourney(
       if (acid?.acid_number && acid.status === "issued") {
         approvedPublicReference = `ACID: ${acid.acid_number}`;
       }
-      let finalUploaded = 0;
+      let finalApproved = 0;
       let finalRevision = 0;
       for (const t of FINAL_SHIPMENT_DOCUMENT_TYPES) {
         const doc = documents.find((d) => matchFinalDocumentType(d.document_type) === t);
-        if (doc) finalUploaded++;
+        if (doc?.status === "approved") finalApproved++;
         if (doc?.status === "revision_required") finalRevision++;
       }
       if (finalRevision > 0) {
         isWaitingForCustomer = true;
         customerActionRequired = `توجد ${finalRevision} مستندات بحاجة للتعديل وإعادة الرفع`;
-      } else if (finalUploaded < 4 && acid?.status === "issued") {
+      } else if (finalApproved < 4 && acid?.status === "issued") {
         isWaitingForCustomer = true;
-        customerActionRequired = `بانتظار استكمال رفع المستندات الأربعة النهائية (${finalUploaded}/4)`;
+        customerActionRequired = `بانتظار استكمال واعتماد المستندات المطلوبة (${finalApproved}/4)`;
       }
     } else if (st.stage_key === "stage_4_form_46") {
       if (effectiveForm46.number) {

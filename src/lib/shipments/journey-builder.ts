@@ -107,21 +107,11 @@ export function buildUnifiedSevenStageJourney(params: {
     !!shipment.classification_reviewed_at ||
     st1?.status === "completed";
 
+  const hasUnresolvedPricing = !!pricing && pricing.status !== "customer_approved";
   const isS2Done =
-    pricing?.status === "customer_approved" ||
-    [
-      "awaiting_invoice_review",
-      "invoice_revision_required",
-      "invoice_approved",
-      "acid_processing",
-      "acid_issued",
-      "awaiting_shipment_documents",
-      "documents_completed",
-      "ready_for_external_stage",
-      "customs_in_progress",
-      "customs_cleared",
-      "delivered",
-    ].includes(shipment.status);
+    !hasUnresolvedPricing &&
+    (pricing?.status === "customer_approved" ||
+      (!pricing && ["customs_cleared", "delivered"].includes(shipment.status)));
 
   const isS3Done =
     preliminaryInvoiceDoc?.status === "approved" ||

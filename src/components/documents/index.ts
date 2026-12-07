@@ -2,6 +2,7 @@ export { DocumentsHeader } from "./documents-header";
 export { DocumentsStats } from "./documents-stats";
 export { DocumentsToolbar } from "./documents-toolbar";
 export { DocumentsTable } from "./documents-table";
+export { DocumentsPagination } from "./documents-pagination";
 export { DocumentPreviewModal } from "./document-preview-modal";
 export { CustomerDocumentModal } from "./customer-document-modal";
 export { AdminDocumentModal } from "./admin-document-modal";

@@ -193,6 +193,28 @@ export async function getDocuments(
     const totalCount = count ?? 0;
     const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
 
+    const rawRows = (data || []) as Array<Record<string, unknown>>;
+    const shipmentIds = Array.from(
+      new Set(
+        rawRows
+          .map((row) => row.shipment_id)
+          .filter((id): id is string => typeof id === "string" && id.length > 0),
+      ),
+    );
+
+    const shipmentRefMap = new Map<string, string>();
+    if (shipmentIds.length > 0) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data: shipRows } = await (supabase.from("shipments") as any)
+        .select("id, reference_number")
+        .in("id", shipmentIds);
+      for (const s of (shipRows || []) as Array<{ id: string; reference_number?: string | null }>) {
+        if (s.id && s.reference_number) {
+          shipmentRefMap.set(s.id, s.reference_number);
+        }
+      }
+    }
+
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const rawDocuments: DocumentItem[] = (data || []).map((row: any) => ({
       id: row.id,
@@ -213,7 +235,7 @@ export async function getDocuments(
       customer_phone: row.profiles?.phone ?? null,
       company_id: row.company_id ?? null,
       shipment_id: row.shipment_id ?? null,
-      shipment_number: null,
+      shipment_number: row.shipment_id ? (shipmentRefMap.get(row.shipment_id) ?? null) : null,
       created_at: row.created_at,
       updated_at: row.updated_at,
     }));
@@ -327,6 +349,28 @@ export async function getCustomerDocuments(
     const totalCount = count ?? 0;
     const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
 
+    const rawRows = (data || []) as Array<Record<string, unknown>>;
+    const shipmentIds = Array.from(
+      new Set(
+        rawRows
+          .map((row) => row.shipment_id)
+          .filter((id): id is string => typeof id === "string" && id.length > 0),
+      ),
+    );
+
+    const shipmentRefMap = new Map<string, string>();
+    if (shipmentIds.length > 0) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data: shipRows } = await (supabase.from("shipments") as any)
+        .select("id, reference_number")
+        .in("id", shipmentIds);
+      for (const s of (shipRows || []) as Array<{ id: string; reference_number?: string | null }>) {
+        if (s.id && s.reference_number) {
+          shipmentRefMap.set(s.id, s.reference_number);
+        }
+      }
+    }
+
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const rawDocuments: DocumentItem[] = (data || []).map((row: any) => ({
       id: row.id,
@@ -347,7 +391,7 @@ export async function getCustomerDocuments(
       customer_phone: null,
       company_id: row.company_id ?? null,
       shipment_id: row.shipment_id ?? null,
-      shipment_number: null,
+      shipment_number: row.shipment_id ? (shipmentRefMap.get(row.shipment_id) ?? null) : null,
       created_at: row.created_at,
       updated_at: row.updated_at,
     }));

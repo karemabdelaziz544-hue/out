@@ -7,6 +7,7 @@ import { RoleBadge } from "@/components/ui/badge";
 import { DynamicIcon } from "@/components/ui/icon";
 import { logoutAction } from "@/lib/auth/actions";
 import { getNavigationForRole, BOTTOM_NAVIGATION } from "@/config/navigation";
+import { hasPermission } from "@/config/permissions";
 import { cn } from "@/lib/utils";
 import type { UserRole, Profile, CurrentUser } from "@/types";
 
@@ -107,7 +108,11 @@ export function Sidebar({
       {/* ─── Bottom Navigation & Logout ─────────────────────────────────────── */}
       <div className="sidebar-bottom">
         <div className="sidebar-nav__list">
-          {BOTTOM_NAVIGATION.map((item) => (
+          {BOTTOM_NAVIGATION.filter(
+            (item) =>
+              !item.permission ||
+              (activeRole ? hasPermission(activeRole, item.permission) : false),
+          ).map((item) => (
             <SidebarItem
               key={item.id}
               item={item}
@@ -117,7 +122,7 @@ export function Sidebar({
           ))}
 
           {/* Logout Action */}
-          <form action={logoutAction} className="sidebar-logout-form">
+          <form noValidate action={logoutAction} className="sidebar-logout-form">
             <button
               type="submit"
               className={cn(

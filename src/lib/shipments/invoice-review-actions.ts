@@ -19,7 +19,11 @@ import { revalidatePath } from "next/cache";
 import { requireAuth, requireRole } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
 import { getCustomerCompany } from "@/lib/company/queries";
-import { createNotification, notifyAdmins } from "@/lib/notifications/queries";
+import {
+  createNotification,
+  notifyAdmins,
+  appendNotificationWarning,
+} from "@/lib/notifications/queries";
 
 export interface InvoiceReviewActionResult {
   success: boolean;
@@ -193,8 +197,9 @@ export async function adminApproveInvoiceAction(
       performed_at: nowIso,
     });
 
+    let approveNotif = null;
     if (shipment?.customer_id) {
-      await createNotification({
+      approveNotif = await createNotification({
         userId: shipment.customer_id,
         shipmentId,
         title: "اعتماد الفاتورة المبدئية",
@@ -213,7 +218,10 @@ export async function adminApproveInvoiceAction(
 
     return {
       success: true,
-      message: "تم اعتماد الفاتورة المبدئية وبدء مرحلة معالجة ACID بنجاح.",
+      message: appendNotificationWarning(
+        "تم اعتماد الفاتورة المبدئية وبدء مرحلة معالجة ACID بنجاح.",
+        approveNotif,
+      ),
     };
   } catch (err) {
     if (process.env.NODE_ENV === "development") {
@@ -345,8 +353,9 @@ export async function adminRequestInvoiceRevisionAction(
       performed_at: nowIso,
     });
 
+    let revNotif = null;
     if (shipment?.customer_id) {
-      await createNotification({
+      revNotif = await createNotification({
         userId: shipment.customer_id,
         shipmentId,
         title: "مطلوب تعديل الفاتورة المبدئية",
@@ -365,7 +374,10 @@ export async function adminRequestInvoiceRevisionAction(
 
     return {
       success: true,
-      message: "تم إرسال طلب تعديل الفاتورة إلى العميل بنجاح.",
+      message: appendNotificationWarning(
+        "تم إرسال طلب تعديل الفاتورة إلى العميل بنجاح.",
+        revNotif,
+      ),
     };
   } catch (err) {
     if (process.env.NODE_ENV === "development") {
@@ -555,7 +567,7 @@ export async function customerResubmitInvoiceAction(
       performed_at: nowIso,
     });
 
-    await notifyAdmins({
+    const resubNotif = await notifyAdmins({
       shipmentId,
       title: "إعادة رفع الفاتورة المبدئية",
       message: `قام العميل بإعادة رفع الفاتورة المبدئية للشحنة ${shipment?.reference_number || ""} بعد التعديل.`,
@@ -572,7 +584,10 @@ export async function customerResubmitInvoiceAction(
 
     return {
       success: true,
-      message: "تم رفع الفاتورة المحدثة بنجاح، والطلب الآن بانتظار مراجعة الإدارة.",
+      message: appendNotificationWarning(
+        "تم رفع الفاتورة المحدثة بنجاح، والطلب الآن بانتظار مراجعة الإدارة.",
+        resubNotif,
+      ),
     };
   } catch (err) {
     if (process.env.NODE_ENV === "development") {

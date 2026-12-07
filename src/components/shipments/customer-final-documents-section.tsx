@@ -1000,7 +1000,7 @@ export function CustomerFinalDocumentsSection({
               </button>
             </div>
 
-            <form onSubmit={handleUploadSubmit} style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+            <form noValidate onSubmit={handleUploadSubmit} style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
               {/* Dropzone */}
               <div
                 onDragOver={(e) => {

@@ -10,6 +10,10 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { DynamicIcon } from "@/components/ui/icon";
 import { formatDateAr } from "@/lib/utils";
+import {
+  formatDocumentDisplayTitle,
+  formatDocumentTypeLabel,
+} from "@/lib/documents/formatters";
 import { CustomerDocumentModal } from "./customer-document-modal";
 import { DocumentUploadModal } from "./document-upload-modal";
 import type { DocumentItem } from "@/types";
@@ -180,6 +184,7 @@ export function MyDocumentsTable({
                             type="button"
                             onClick={() => setPreviewDoc(doc)}
                             className="customer-cell-name"
+                            title={doc.file_name || doc.title}
                             style={{
                               background: "none",
                               border: "none",
@@ -188,7 +193,7 @@ export function MyDocumentsTable({
                               textAlign: "right",
                             }}
                           >
-                            {doc.title}
+                            {formatDocumentDisplayTitle(doc)}
                           </button>
                           <div style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-muted)" }}>
                             {formatFileSize(doc.file_size)}
@@ -207,7 +212,7 @@ export function MyDocumentsTable({
                           border: "1px solid var(--color-gray-200)",
                         }}
                       >
-                        {doc.document_type || "عام"}
+                        {formatDocumentTypeLabel(doc.document_type)}
                       </span>
                     </td>
 

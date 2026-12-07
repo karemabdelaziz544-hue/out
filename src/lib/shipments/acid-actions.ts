@@ -18,7 +18,8 @@
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
-import { createNotification } from "@/lib/notifications/queries";
+import { createNotification, appendNotificationWarning } from "@/lib/notifications/queries";
+import { validateAcidNumber } from "./acid-validation";
 
 export interface AcidActionResult {
   success: boolean;
@@ -181,24 +182,14 @@ export async function adminIssueAcidAction(
       return { success: false, error: "معرّف الشحنة غير محدد." };
     }
 
-    const acidNumber = (acidNumberRaw || "").trim();
-    if (!acidNumber) {
-      return { success: false, error: "يرجى إدخال رقم ACID الصادر." };
-    }
-
-    if (acidNumber.length < 5) {
+    const acidValidation = validateAcidNumber(acidNumberRaw);
+    if (!acidValidation.valid) {
       return {
         success: false,
-        error: "رقم ACID غير مكتمل، يجب ألا يقل عن 5 خانات.",
+        error: acidValidation.error,
       };
     }
-
-    if (acidNumber.length > 50) {
-      return {
-        success: false,
-        error: "رقم ACID يتجاوز الحد الأقصى المسموح به.",
-      };
-    }
+    const acidNumber = acidValidation.value;
 
     const supabase = await createClient();
 
@@ -340,8 +331,9 @@ export async function adminIssueAcidAction(
       .eq("id", shipmentId)
       .maybeSingle();
 
+    let notifResult = null;
     if (shipRecord?.customer_id) {
-      await createNotification({
+      notifResult = await createNotification({
         userId: shipRecord.customer_id,
         shipmentId,
         title: "تم إصدار رقم ACID بنجاح",
@@ -358,7 +350,10 @@ export async function adminIssueAcidAction(
 
     return {
       success: true,
-      message: `تم تسجيل وإصدار رقم ACID (${acidNumber}) بنجاح.`,
+      message: appendNotificationWarning(
+        `تم تسجيل وإصدار رقم ACID (${acidNumber}) بنجاح.`,
+        notifResult,
+      ),
     };
   } catch (err) {
     if (process.env.NODE_ENV === "development") {

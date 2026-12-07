@@ -254,6 +254,14 @@ export function ShipmentDetailsView({
     customerSevenStations.stations.find((st) => st.isCurrent) ||
     customerSevenStations.stations[0];
 
+  const finalDocsMap = new Map<string, DocumentItem>();
+  for (const doc of documents) {
+    const matched = matchFinalDocumentType(doc.document_type);
+    if (matched) finalDocsMap.set(matched, doc);
+  }
+  const approvedFinalDocsCount = FINAL_SHIPMENT_DOCUMENT_TYPES.filter(
+    (t) => finalDocsMap.get(t)?.status === "approved",
+  ).length;
   const approvedDocsCount = documents.filter((d) => d.status === "approved").length;
   const pendingDocsCount = documents.filter((d) => d.status === "pending" || !d.status).length;
   const revisionDocsCount = documents.filter((d) => d.status === "revision_required").length;
@@ -480,7 +488,7 @@ export function ShipmentDetailsView({
             </div>
           </div>
           <p className="text-[11px] text-neutral-500 mt-2 truncate">
-            {approvedDocsCount} من أصل {documents.length} مستندات معتمدة
+            مستندات معتمدة ({approvedFinalDocsCount}/4)
           </p>
         </div>
       </section>
@@ -660,7 +668,7 @@ export function ShipmentDetailsView({
                     </div>
 
                     {prelimDoc && (
-                      <form
+                      <form noValidate
                         onSubmit={(e) => handleCustomerResubmitInvoice(e, prelimDoc.id)}
                         className="pt-3 border-t border-rose-200/80 flex flex-col sm:flex-row sm:items-center gap-3"
                       >

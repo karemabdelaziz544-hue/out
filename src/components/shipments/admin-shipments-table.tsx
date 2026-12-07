@@ -206,9 +206,9 @@ export function AdminShipmentsTable({
             padding: 0,
           }}
         >
-          <div style={{ overflowX: "auto" }}>
+          <div className="responsive-table-desktop" style={{ overflowX: "auto" }}>
             <table
-              className="customers-table"
+              className="customers-table data-table-compact"
               style={{ width: "100%", borderCollapse: "collapse", textAlign: "right" }}
             >
               <thead>
@@ -218,25 +218,25 @@ export function AdminShipmentsTable({
                     borderBottom: "1px solid var(--color-border)",
                   }}
                 >
-                  <th style={{ padding: "0.875rem 1rem", fontSize: "var(--font-size-xs)", color: "var(--color-gray-600)" }}>
+                  <th style={{ width: "15%", color: "var(--color-gray-600)" }}>
                     الرقم المرجعي
                   </th>
-                  <th style={{ padding: "0.875rem 1rem", fontSize: "var(--font-size-xs)", color: "var(--color-gray-600)" }}>
+                  <th style={{ width: "15%", color: "var(--color-gray-600)" }}>
                     الشركة
                   </th>
-                  <th style={{ padding: "0.875rem 1rem", fontSize: "var(--font-size-xs)", color: "var(--color-gray-600)" }}>
+                  <th style={{ width: "15%", color: "var(--color-gray-600)" }}>
                     العميل
                   </th>
-                  <th style={{ padding: "0.875rem 1rem", fontSize: "var(--font-size-xs)", color: "var(--color-gray-600)" }}>
+                  <th style={{ width: "15%", color: "var(--color-gray-600)" }}>
                     وصف البضاعة
                   </th>
-                  <th style={{ padding: "0.875rem 1rem", fontSize: "var(--font-size-xs)", color: "var(--color-gray-600)" }}>
+                  <th style={{ width: "18%", color: "var(--color-gray-600)" }}>
                     الحالة والتسعير
                   </th>
-                  <th style={{ padding: "0.875rem 1rem", fontSize: "var(--font-size-xs)", color: "var(--color-gray-600)" }}>
+                  <th style={{ width: "10%", color: "var(--color-gray-600)" }}>
                     تاريخ الإنشاء
                   </th>
-                  <th style={{ padding: "0.875rem 1rem", fontSize: "var(--font-size-xs)", color: "var(--color-gray-600)", textAlign: "center" }}>
+                  <th style={{ width: "12%", color: "var(--color-gray-600)", textAlign: "center" }}>
                     الإجراءات
                   </th>
                 </tr>
@@ -250,62 +250,75 @@ export function AdminShipmentsTable({
                       transition: "background-color 0.15s ease",
                     }}
                   >
-                    <td style={{ padding: "0.875rem 1rem", whiteSpace: "nowrap" }}>
+                    <td>
                       <span
                         dir="ltr"
+                        className="table-cell-truncate"
+                        title={shipment.reference_number || ""}
                         style={{
                           fontFamily: "var(--font-family-mono)",
                           fontWeight: "var(--font-weight-semibold)",
                           color: "var(--color-black)",
+                          fontSize: "12px",
                         }}
                       >
                         {shipment.reference_number}
                       </span>
                     </td>
-                    <td style={{ padding: "0.875rem 1rem", whiteSpace: "nowrap" }}>
-                      <strong style={{ color: "var(--color-black)" }}>
+                    <td>
+                      <strong
+                        className="table-cell-truncate"
+                        title={shipment.company_name || ""}
+                        style={{ color: "var(--color-black)" }}
+                      >
                         {shipment.company_name}
                       </strong>
                     </td>
-                    <td style={{ padding: "0.875rem 1rem", whiteSpace: "nowrap" }}>
-                      <div style={{ display: "flex", flexDirection: "column" }}>
-                        <span style={{ fontSize: "var(--font-size-sm)", fontWeight: "var(--font-weight-medium)" }}>
+                    <td>
+                      <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+                        <span
+                          className="table-cell-truncate"
+                          title={shipment.customer_name || ""}
+                          style={{ fontSize: "var(--font-size-xs)", fontWeight: "var(--font-weight-medium)" }}
+                        >
                           {shipment.customer_name || "—"}
                         </span>
-                        <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-500)" }} dir="ltr">
+                        <span
+                          className="table-cell-truncate"
+                          title={shipment.customer_email || ""}
+                          style={{ fontSize: "11px", color: "var(--color-gray-500)" }}
+                          dir="ltr"
+                        >
                           {shipment.customer_email || "—"}
                         </span>
                       </div>
                     </td>
-                    <td style={{ padding: "0.875rem 1rem" }}>
+                    <td>
                       <span
+                        className="table-cell-truncate"
+                        title={shipment.goods_description || ""}
                         style={{
-                          fontSize: "var(--font-size-sm)",
+                          fontSize: "var(--font-size-xs)",
                           color: "var(--color-gray-800)",
-                          display: "-webkit-box",
-                          WebkitLineClamp: 1,
-                          WebkitBoxOrient: "vertical",
-                          overflow: "hidden",
                         }}
                       >
                         {shipment.goods_description || "—"}
                       </span>
                     </td>
-                    <td style={{ padding: "0.875rem 1rem", whiteSpace: "nowrap" }}>
-                      <div style={{ display: "flex", flexDirection: "column", gap: "0.3125rem", alignItems: "flex-start" }}>
+                    <td>
+                      <div style={{ display: "flex", flexDirection: "column", gap: "0.25rem", alignItems: "flex-start", minWidth: 0 }}>
                         <ShipmentStatusBadge status={shipment.status} />
                         {["awaiting_invoice_review", "invoice_revision_required", "invoice_approved"].includes(shipment.status) && (
                           <span
+                            className="table-cell-truncate"
                             style={{
-                              fontSize: "var(--font-size-xs)",
+                              fontSize: "11px",
                               color: "#047857",
                               fontWeight: "var(--font-weight-semibold)",
-                              display: "inline-flex",
-                              alignItems: "center",
-                              gap: "0.25rem",
+                              maxWidth: "100%",
                             }}
                           >
-                            <span>السعر:</span>
+                            السعر:{" "}
                             <strong>
                               {shipment.pricing?.final_price !== null && shipment.pricing?.final_price !== undefined
                                 ? `${shipment.pricing.final_price.toLocaleString("ar-EG")} ج.م`
@@ -319,10 +332,12 @@ export function AdminShipmentsTable({
                         )}
                         {shipment.status === "price_proposed" && shipment.pricing && (
                           <span
+                            className="table-cell-truncate"
                             style={{
-                              fontSize: "var(--font-size-xs)",
+                              fontSize: "11px",
                               color: "#1d4ed8",
                               fontWeight: "var(--font-weight-medium)",
+                              maxWidth: "100%",
                             }}
                           >
                             التقدير: {shipment.pricing.estimated_min_price.toLocaleString("ar-EG")} – {shipment.pricing.estimated_max_price.toLocaleString("ar-EG")} ج.م
@@ -330,10 +345,12 @@ export function AdminShipmentsTable({
                         )}
                         {shipment.status === "price_agreed" && shipment.pricing?.final_price !== null && shipment.pricing?.final_price !== undefined && (
                           <span
+                            className="table-cell-truncate"
                             style={{
-                              fontSize: "var(--font-size-xs)",
+                              fontSize: "11px",
                               color: "var(--color-black)",
                               fontWeight: "var(--font-weight-semibold)",
+                              maxWidth: "100%",
                             }}
                           >
                             النهائي: {shipment.pricing.final_price.toLocaleString("ar-EG")} ج.م
@@ -342,14 +359,17 @@ export function AdminShipmentsTable({
                         {shipment.acid?.acid_number && (
                           <span
                             dir="ltr"
+                            className="table-cell-truncate"
+                            title={`ACID: ${shipment.acid.acid_number}`}
                             style={{
-                              fontSize: "11px",
+                              fontSize: "10px",
                               fontFamily: "var(--font-family-mono)",
                               color: "#065f46",
                               backgroundColor: "rgba(16, 185, 129, 0.12)",
-                              padding: "0.15rem 0.4rem",
+                              padding: "0.1rem 0.35rem",
                               borderRadius: "4px",
                               fontWeight: "600",
+                              maxWidth: "100%",
                             }}
                           >
                             ACID: {shipment.acid.acid_number}
@@ -357,30 +377,92 @@ export function AdminShipmentsTable({
                         )}
                       </div>
                     </td>
-                    <td style={{ padding: "0.875rem 1rem", fontSize: "var(--font-size-xs)", color: "var(--color-gray-500)", whiteSpace: "nowrap" }}>
-                      {formatDateAr(shipment.created_at)}
+                    <td style={{ fontSize: "11px", color: "var(--color-gray-500)" }}>
+                      <span className="table-cell-truncate" title={formatDateAr(shipment.created_at)}>
+                        {formatDateAr(shipment.created_at)}
+                      </span>
                     </td>
-                    <td style={{ padding: "0.875rem 1rem", textAlign: "center", whiteSpace: "nowrap" }}>
+                    <td style={{ textAlign: "center" }}>
                       <Link
                         href={`/shipments/${shipment.id}`}
                         className="btn btn--outline"
                         style={{
-                          padding: "0.375rem 0.75rem",
-                          fontSize: "var(--font-size-xs)",
+                          padding: "0.3rem 0.55rem",
+                          fontSize: "11px",
                           textDecoration: "none",
                           display: "inline-flex",
                           alignItems: "center",
-                          gap: "0.375rem",
+                          gap: "0.25rem",
+                          whiteSpace: "nowrap",
                         }}
                       >
-                        <DynamicIcon name="Eye" size={14} />
-                        <span>عرض التفاصيل</span>
+                        <DynamicIcon name="Eye" size={13} />
+                        <span>التفاصيل</span>
                       </Link>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
+          </div>
+
+          {/* Mobile Cards View */}
+          <div className="responsive-table-mobile" aria-label="قائمة الشحنات للجوال">
+            {shipments.map((shipment) => (
+              <div key={shipment.id} className="mobile-record-card">
+                <div className="mobile-record-card__header">
+                  <span
+                    dir="ltr"
+                    style={{
+                      fontFamily: "var(--font-family-mono)",
+                      fontWeight: 700,
+                      fontSize: "var(--font-size-sm)",
+                      color: "var(--color-black)",
+                    }}
+                  >
+                    {shipment.reference_number}
+                  </span>
+                  <ShipmentStatusBadge status={shipment.status} />
+                </div>
+
+                <div className="mobile-record-card__meta">
+                  <div>
+                    <span style={{ color: "var(--color-text-muted)" }}>الشركة: </span>
+                    <strong>{shipment.company_name}</strong>
+                  </div>
+                  <div>
+                    <span style={{ color: "var(--color-text-muted)" }}>العميل: </span>
+                    <span>{shipment.customer_name || "—"}</span>
+                  </div>
+                  <div style={{ gridColumn: "1 / -1" }}>
+                    <span style={{ color: "var(--color-text-muted)" }}>البضاعة: </span>
+                    <span>{shipment.goods_description || "—"}</span>
+                  </div>
+                  <div>
+                    <span style={{ color: "var(--color-text-muted)" }}>التاريخ: </span>
+                    <span>{formatDateAr(shipment.created_at)}</span>
+                  </div>
+                </div>
+
+                <div className="mobile-record-card__actions">
+                  <Link
+                    href={`/shipments/${shipment.id}`}
+                    className="btn btn--outline"
+                    style={{
+                      padding: "0.375rem 0.75rem",
+                      fontSize: "var(--font-size-xs)",
+                      textDecoration: "none",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "0.35rem",
+                    }}
+                  >
+                    <DynamicIcon name="Eye" size={14} />
+                    <span>عرض التفاصيل</span>
+                  </Link>
+                </div>
+              </div>
+            ))}
           </div>
 
           {/* Pagination Controls */}

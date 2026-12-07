@@ -21,7 +21,7 @@ import type { CustomerCustomsObligationItem } from "@/types/financial";
 import { ShipmentDetailsView } from "@/components/shipments";
 
 export const metadata: Metadata = {
-  title: "تفاصيل الشحنة | OUT",
+  title: "تفاصيل الشحنة",
   description: "عرض تفاصيل طلب التخليص الجمركي ومستندات الشحنة والتسعير وACID.",
 };
 

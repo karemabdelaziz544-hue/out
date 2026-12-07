@@ -8,6 +8,7 @@ import { PasswordInput } from "@/components/auth/password-input";
 import { PasswordStrength } from "@/components/auth/password-strength";
 import { DynamicIcon } from "@/components/ui/icon";
 import { routes } from "@/config/app";
+import { validateRegisterForm } from "@/lib/validation/forms";
 
 const initialState: ActionResult = { success: true };
 const initialResendState: ActionResult = { success: true };
@@ -19,9 +20,15 @@ export function RegisterForm() {
     initialResendState,
   );
 
+  const [fullName, setFullName] = useState("");
+  const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [terms, setTerms] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<
+    Partial<Record<"fullName" | "phone" | "email" | "password" | "confirmPassword" | "terms", string>>
+  >({});
   const [clientError, setClientError] = useState<string | null>(null);
 
   // If email confirmation is required after successful registration
@@ -60,7 +67,7 @@ export function RegisterForm() {
 
         <div className="auth-status-card__actions">
           {email && (
-            <form action={resendAction} style={{ width: "100%" }}>
+            <form action={resendAction} style={{ width: "100%" }} noValidate>
               <input type="hidden" name="email" value={email} />
               <button
                 type="submit"
@@ -89,16 +96,26 @@ export function RegisterForm() {
   }
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    setClientError(null);
-    if (password !== confirmPassword) {
+    const result = validateRegisterForm({
+      fullName,
+      phone,
+      email,
+      password,
+      confirmPassword,
+      terms,
+    });
+    if (!result.valid) {
       e.preventDefault();
-      setClientError("كلمتا المرور غير متطابقتين.");
+      setFieldErrors(result.errors);
+      setClientError(result.errorList[0] || "يرجى تصحيح الحقول المطلوبة.");
       return;
     }
+    setFieldErrors({});
+    setClientError(null);
   };
 
   return (
-    <form action={formAction} onSubmit={handleSubmit} className="login-form">
+    <form action={formAction} onSubmit={handleSubmit} className="login-form" noValidate>
       {/* Feedback messages */}
       {(!state.success && state.error) || clientError ? (
         <div className="login-form__error" role="alert">
@@ -120,7 +137,18 @@ export function RegisterForm() {
           disabled={isPending}
           placeholder="أدخل اسمك بالكامل"
           className="login-form__input"
+          value={fullName}
+          onChange={(e) => {
+            setFullName(e.target.value);
+            if (fieldErrors.fullName) setFieldErrors((prev) => ({ ...prev, fullName: undefined }));
+          }}
+          aria-invalid={Boolean(fieldErrors.fullName)}
         />
+        {fieldErrors.fullName && (
+          <span className="input-group__error" role="alert">
+            {fieldErrors.fullName}
+          </span>
+        )}
       </div>
 
       {/* Phone Number */}
@@ -138,10 +166,22 @@ export function RegisterForm() {
           placeholder="01xxxxxxxxx"
           className="login-form__input"
           dir="ltr"
+          value={phone}
+          onChange={(e) => {
+            setPhone(e.target.value);
+            if (fieldErrors.phone) setFieldErrors((prev) => ({ ...prev, phone: undefined }));
+          }}
+          aria-invalid={Boolean(fieldErrors.phone)}
         />
-        <span className="input-group__hint">
-          رقم موبايل مصري مكون من 11 رقمًا (مثال: 01012345678)
-        </span>
+        {fieldErrors.phone ? (
+          <span className="input-group__error" role="alert">
+            {fieldErrors.phone}
+          </span>
+        ) : (
+          <span className="input-group__hint">
+            رقم موبايل مصري مكون من 11 رقمًا (مثال: 01012345678)
+          </span>
+        )}
       </div>
 
       {/* Email */}
@@ -160,8 +200,17 @@ export function RegisterForm() {
           className="login-form__input"
           dir="ltr"
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: undefined }));
+          }}
+          aria-invalid={Boolean(fieldErrors.email)}
         />
+        {fieldErrors.email && (
+          <span className="input-group__error" role="alert">
+            {fieldErrors.email}
+          </span>
+        )}
       </div>
 
       {/* Password with Strength Meter */}
@@ -177,8 +226,10 @@ export function RegisterForm() {
           value={password}
           onChange={(e) => {
             setPassword(e.target.value);
+            if (fieldErrors.password) setFieldErrors((prev) => ({ ...prev, password: undefined }));
             if (clientError) setClientError(null);
           }}
+          error={fieldErrors.password}
         />
         <PasswordStrength password={password} />
       </div>
@@ -196,8 +247,12 @@ export function RegisterForm() {
           value={confirmPassword}
           onChange={(e) => {
             setConfirmPassword(e.target.value);
+            if (fieldErrors.confirmPassword) {
+              setFieldErrors((prev) => ({ ...prev, confirmPassword: undefined }));
+            }
             if (clientError) setClientError(null);
           }}
+          error={fieldErrors.confirmPassword}
         />
       </div>
 
@@ -209,10 +264,20 @@ export function RegisterForm() {
             name="terms"
             required
             disabled={isPending}
+            checked={terms}
+            onChange={(e) => {
+              setTerms(e.target.checked);
+              if (fieldErrors.terms) setFieldErrors((prev) => ({ ...prev, terms: undefined }));
+            }}
             className="login-form__checkbox"
           />
           <span>أوافق على الشروط والأحكام وسياسة الخصوصية.</span>
         </label>
+        {fieldErrors.terms && (
+          <span className="input-group__error" role="alert">
+            {fieldErrors.terms}
+          </span>
+        )}
       </div>
 
       {/* Submit Button */}

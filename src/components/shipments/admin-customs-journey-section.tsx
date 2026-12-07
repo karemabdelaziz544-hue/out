@@ -1328,7 +1328,7 @@ export function AdminCustomsJourneySection({
               </button>
             </div>
 
-            <form onSubmit={handleSaveClassification} style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+            <form noValidate onSubmit={handleSaveClassification} style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
               {/* Category Picker */}
               <div>
                 <label style={{ display: "block", fontSize: "0.85rem", fontWeight: "var(--font-weight-bold)", marginBottom: "0.5rem" }}>
@@ -1542,7 +1542,7 @@ export function AdminCustomsJourneySection({
               </button>
             </div>
 
-            <form onSubmit={handleSaveStage} style={{ display: "flex", flexDirection: "column", gap: "1.1rem" }}>
+            <form noValidate onSubmit={handleSaveStage} style={{ display: "flex", flexDirection: "column", gap: "1.1rem" }}>
               {/* Status Select */}
               <div>
                 <label style={{ display: "block", fontSize: "0.85rem", fontWeight: "var(--font-weight-bold)", marginBottom: "0.4rem" }}>

@@ -22,7 +22,7 @@ import {
 export const instant = false;
 
 export const metadata: Metadata = {
-  title: "مستنداتي | OUT",
+  title: "مستنداتي",
 };
 
 interface MyDocumentsPageProps {

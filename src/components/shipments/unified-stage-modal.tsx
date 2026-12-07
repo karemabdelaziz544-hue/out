@@ -60,6 +60,7 @@ import {
   adminRequestInvoiceRevisionAction,
 } from "@/lib/shipments/invoice-review-actions";
 import { adminIssueAcidAction } from "@/lib/shipments/acid-actions";
+import { validateAcidNumber } from "@/lib/shipments/acid-validation";
 import {
   adminApproveShipmentDocumentAction,
   adminRequestShipmentDocumentRevisionAction,
@@ -118,6 +119,7 @@ export function UnifiedStageModal({
 
   // ── Stage 04 States: ACID ──
   const [acidNumber, setAcidNumber] = useState(acid?.acid_number || "");
+  const [acidFieldError, setAcidFieldError] = useState<string | null>(null);
   const [acidNotes, setAcidNotes] = useState(acid?.notes || "");
 
   // ── Stage 05 States: Documents Review ──
@@ -352,18 +354,22 @@ export function UnifiedStageModal({
 
   // Stage 04: Issue ACID
   const handleSaveAcid = () => {
-    if (!acidNumber.trim()) {
-      setFeedback({ type: "error", message: "يرجى إدخال رقم ACID المعتمد من منصة نافذة (19 رقماً)." });
+    const validation = validateAcidNumber(acidNumber);
+    if (!validation.valid) {
+      setAcidFieldError(validation.error);
+      setFeedback({ type: "error", message: validation.error });
       return;
     }
+    setAcidFieldError(null);
     startTransition(async () => {
       setFeedback(null);
       const fd = new FormData();
       fd.set("shipment_id", shipment.id);
-      fd.set("acid_number", acidNumber.trim());
+      fd.set("acid_number", validation.value);
       if (acidNotes) fd.set("notes", acidNotes);
       const res = await adminIssueAcidAction(fd);
       if (!res.success) {
+        setAcidFieldError(res.error || "فشل تسجيل رقم ACID.");
         setFeedback({ type: "error", message: res.error || "فشل تسجيل رقم ACID." });
       } else {
         setFeedback({ type: "success", message: "تم توثيق رقم ACID وتفعيل مرحلة استلام المستندات النهائية بنجاح." });
@@ -1206,13 +1212,25 @@ export function UnifiedStageModal({
                     </label>
                     <input
                       type="text"
+                      inputMode="numeric"
                       value={acidNumber}
-                      onChange={(e) => setAcidNumber(e.target.value)}
+                      onChange={(e) => {
+                        setAcidNumber(e.target.value);
+                        if (acidFieldError) setAcidFieldError(null);
+                      }}
                       dir="ltr"
                       maxLength={19}
-                      className="w-full text-base font-mono font-bold p-3 rounded-xl border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-[#F5C500] text-center"
+                      aria-invalid={Boolean(acidFieldError)}
+                      className={`w-full text-base font-mono font-bold p-3 rounded-xl border focus:outline-none focus:ring-2 focus:ring-[#F5C500] text-center ${
+                        acidFieldError ? "border-rose-500 bg-rose-50/40" : "border-neutral-200"
+                      }`}
                       placeholder="مثال: 1234567890123456789"
                     />
+                    {acidFieldError && (
+                      <p role="alert" className="mt-1.5 text-xs font-bold text-rose-600">
+                        {acidFieldError}
+                      </p>
+                    )}
                   </div>
                   <div>
                     <label className="text-xs font-bold text-neutral-700 block mb-1">

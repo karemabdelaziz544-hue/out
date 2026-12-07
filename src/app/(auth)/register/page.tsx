@@ -6,7 +6,7 @@ import { redirectIfAuthenticated } from "@/lib/auth/guards";
 export const instant = false;
 
 export const metadata: Metadata = {
-  title: "إنشاء حساب جديد | OUT",
+  title: "إنشاء حساب جديد",
   description: "إنشاء حساب جديد على منصة OUT للتخليص الجمركي والخدمات اللوجستية",
 };
 

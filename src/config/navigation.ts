@@ -276,15 +276,22 @@ export const BOTTOM_NAVIGATION: NavItem[] = [
     label: "الإعدادات",
     href: routes.settings,
     icon: "Settings",
+    permission: "view:settings",
   },
 ];
 
 /**
  * Get the navigation items for a specific role
  */
-export function getNavigationForRole(role?: UserRole | null): NavItem[] {
-  if (!role || !(role in ROLE_NAVIGATION)) {
-    return ROLE_NAVIGATION.customer;
+export function getNavigationForRole(
+  role?: UserRole | null,
+  options?: { trackingEnabled?: boolean },
+): NavItem[] {
+  const base = !role || !(role in ROLE_NAVIGATION)
+    ? ROLE_NAVIGATION.customer
+    : ROLE_NAVIGATION[role];
+  if (options?.trackingEnabled === false) {
+    return base.filter((item) => item.href !== routes.track);
   }
-  return ROLE_NAVIGATION[role];
+  return base;
 }

@@ -35,6 +35,7 @@ import { TenStageTimeline } from "./ten-stage-timeline";
 import { AdminStageDetailModal } from "./admin-stage-detail-modal";
 import { buildAuthoritativeTenStageJourney } from "@/lib/shipments/canonical-journey-adapter";
 import { GOODS_CATEGORY_LABELS } from "@/types/journey";
+import { FINAL_SHIPMENT_DOCUMENT_TYPES, matchFinalDocumentType } from "@/types/document";
 import { formatDateAr } from "@/lib/utils";
 import {
   submitPriceEstimateAction,
@@ -206,9 +207,20 @@ export function AdminShipmentDetails({
     }
   };
 
+  const finalDocsMap = new Map<string, DocumentItem>();
+  for (const doc of documents) {
+    const matched = matchFinalDocumentType(doc.document_type);
+    if (matched) finalDocsMap.set(matched, doc);
+  }
+  const approvedFinalDocsCount = FINAL_SHIPMENT_DOCUMENT_TYPES.filter(
+    (t) => finalDocsMap.get(t)?.status === "approved",
+  ).length;
   const approvedDocsCount = documents.filter((d) => d.status === "approved").length;
   const pendingDocsCount = documents.filter((d) => d.status === "pending" || !d.status).length;
   const revisionDocsCount = documents.filter((d) => d.status === "revision_required").length;
+  const currentStageDisplayTitle = currentStageObj.title.startsWith(currentStageObj.number)
+    ? currentStageObj.title
+    : `${currentStageObj.number} — ${currentStageObj.title}`;
 
   const handleCopyRef = () => {
     if (!shipment.reference_number) return;
@@ -388,8 +400,8 @@ export function AdminShipmentDetails({
                 <DynamicIcon name="Navigation" className="w-4 h-4" />
               </div>
             </div>
-            <div className="text-sm sm:text-base font-black text-neutral-950 truncate" title={currentStageObj.title}>
-              {currentStageObj.number} — {currentStageObj.title}
+            <div className="text-sm sm:text-base font-black text-neutral-950 truncate" title={currentStageDisplayTitle}>
+              {currentStageDisplayTitle}
             </div>
           </div>
           <p className="text-[11px] text-neutral-500 mt-2 truncate">
@@ -447,7 +459,7 @@ export function AdminShipmentDetails({
             </div>
           </div>
           <p className="text-[11px] text-neutral-500 mt-2 truncate">
-            {approvedDocsCount} من أصل {documents.length} مستندات معتمدة
+            مستندات معتمدة ({approvedFinalDocsCount}/4)
           </p>
         </div>
       </section>
@@ -842,7 +854,7 @@ export function AdminShipmentDetails({
                   )}
                 </div>
 
-                <form onSubmit={handleAdminSubmitEstimate} className="space-y-3 pt-1">
+                <form noValidate onSubmit={handleAdminSubmitEstimate} className="space-y-3 pt-1">
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-bold text-neutral-700 mb-1">الحد الأدنى للتقدير:</label>
@@ -943,7 +955,7 @@ export function AdminShipmentDetails({
                         )}
 
                         {!isFinalPriceLockedBySettlement && (
-                          <form onSubmit={handleAdminSetFinalPrice} className="space-y-3 pt-1">
+                          <form noValidate onSubmit={handleAdminSetFinalPrice} className="space-y-3 pt-1">
                             {(shipment.status === "negotiation" || pricing?.status === "negotiation_requested") && (
                               <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-900 font-medium">
                                 ⚠️ العميل طلب التفاوض على السعر. يرجى التواصل معه هاتفياً وتسجيل السعر المتفق عليه.

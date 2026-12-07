@@ -10,7 +10,8 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { RECOVERY_COOKIE_NAME } from "./constants";
 import { createClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/auth/session";
 import { routes } from "@/config/app";
@@ -316,6 +317,9 @@ export async function resetPasswordAction(
       error: "حدث خطأ أثناء تحديث كلمة المرور، يرجى المحاولة مرة أخرى أو طلب رابط جديد.",
     };
   }
+
+  const cookieStore = await cookies();
+  cookieStore.delete(RECOVERY_COOKIE_NAME);
 
   // Redirect to login with success flag
   redirect(`${routes.login}?reset=success`);

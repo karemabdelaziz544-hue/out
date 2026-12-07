@@ -167,23 +167,16 @@ export function buildAuthoritativeTenStageJourney(
     (!!shipment.goods_category && !!shipment.port_of_arrival && !["draft", "submitted"].includes(shipment.status));
 
   // Stage 02: Pricing & Customer Approval
+  // A stage must never be marked complete while pricing is open/unresolved
+  // (e.g. pending, proposed, negotiation_requested, or final_proposed).
+  const hasUnresolvedPricing = !!pricing && pricing.status !== "customer_approved";
   const isS2Done =
-    pricing?.status === "customer_approved" ||
-    !!pricing?.customer_approved_at ||
-    st2?.status === "completed" ||
-    [
-      "awaiting_invoice_review",
-      "invoice_revision_required",
-      "invoice_approved",
-      "acid_processing",
-      "acid_issued",
-      "awaiting_shipment_documents",
-      "documents_completed",
-      "ready_for_external_stage",
-      "customs_in_progress",
-      "customs_cleared",
-      "delivered",
-    ].includes(shipment.status);
+    !hasUnresolvedPricing &&
+    (pricing?.status === "customer_approved" ||
+      !!pricing?.customer_approved_at ||
+      (!pricing &&
+        (st2?.status === "completed" ||
+          ["customs_cleared", "delivered"].includes(shipment.status))));
 
   // Stage 03: Preliminary Invoice Review & Nafeza / ACID
   const latestInvoiceReview = invoiceReviews[0];
@@ -389,7 +382,7 @@ export function buildAuthoritativeTenStageJourney(
       isCompletedRaw: isS4Done,
       isApplicable: true,
       metaInfo: effectiveForm46.number
-        ? `مستندات (${approvedFinalDocsCount}/4) • رقم 46: ${effectiveForm46.number}${effectiveForm46.isHistorical ? " (تاريخي)" : ""}`
+        ? `مستندات معتمدة (${approvedFinalDocsCount}/4) • رقم 46: ${effectiveForm46.number}${effectiveForm46.isHistorical ? " (تاريخي)" : ""}`
         : `مستندات معتمدة (${approvedFinalDocsCount}/4) • بانتظار رقم 46`,
       prerequisiteText: "تتطلب مراجعة الفاتورة المبدئية وتوثيق رقم ACID من نافذة أولاً",
       mappedDbKeys: ["stage_4_form_46"],
@@ -873,11 +866,11 @@ export function buildAuthoritativeTenStageJourney(
         actionLabel = "مراجعة المستندات";
         blockedReason = "مطلوب تصحيح المستندات من العميل";
       } else if (uploadedFinalDocsCount < 4) {
-        whyActive = `في انتظار استكمال رفع المستندات المطلوبة (${uploadedFinalDocsCount}/4)`;
+        whyActive = `في انتظار استكمال واعتماد المستندات المطلوبة (${approvedFinalDocsCount}/4)`;
         whatNext = "استكمال رفع: الفاتورة التجارية، بيان العبوة، بوليصة الشحن، شهادة المنشأ";
         actionLabel = "إدارة المستندات";
       } else if (approvedFinalDocsCount < 4) {
-        whyActive = `في انتظار مراجعة واعتماد المستندات المرفوعة (${approvedFinalDocsCount}/4 معتمد)`;
+        whyActive = `في انتظار مراجعة واعتماد المستندات المطلوبة (${approvedFinalDocsCount}/4)`;
         whatNext = "تدقيق المستندات الأربعة واعتمادها لفتح مرحلة استخراج رقم 46";
         actionLabel = "تدقيق واعتماد المستندات";
       } else {

@@ -21,7 +21,11 @@ import { revalidatePath } from "next/cache";
 import { requireAuth, requireRole } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
 import { getCustomerCompany } from "@/lib/company/queries";
-import { createNotification, notifyAdmins } from "@/lib/notifications/queries";
+import {
+  createNotification,
+  notifyAdmins,
+  appendNotificationWarning,
+} from "@/lib/notifications/queries";
 import {
   FINAL_SHIPMENT_DOCUMENT_TYPES,
   FINAL_DOCUMENT_TYPE_LABELS,
@@ -312,7 +316,7 @@ export async function customerUploadShipmentDocumentAction(
       });
     }
 
-    await notifyAdmins({
+    const uploadNotif = await notifyAdmins({
       shipmentId,
       title: "مستند شحنة جديد بانتظار المراجعة",
       message: `قام العميل برفع مستند ${docTitle} للشحنة ${shipment?.reference_number || ""}.`,
@@ -327,7 +331,10 @@ export async function customerUploadShipmentDocumentAction(
 
     return {
       success: true,
-      message: `تم رفع ${docTitle} بنجاح وهو الآن قيد المراجعة.`,
+      message: appendNotificationWarning(
+        `تم رفع ${docTitle} بنجاح وهو الآن قيد المراجعة.`,
+        uploadNotif,
+      ),
       documentId,
     };
   } catch (err) {
@@ -422,8 +429,9 @@ export async function adminApproveShipmentDocumentAction(
       .eq("id", shipmentId)
       .maybeSingle();
 
+    let approveNotif = null;
     if (shipRecord?.customer_id) {
-      await createNotification({
+      approveNotif = await createNotification({
         userId: shipRecord.customer_id,
         shipmentId,
         title: allApproved ? "اكتمال مستندات الشحنة" : "اعتماد مستند شحنة",
@@ -440,9 +448,12 @@ export async function adminApproveShipmentDocumentAction(
     revalidatePath("/shipments");
     revalidatePath("/my-shipments");
 
-    const message = allApproved
-      ? "تم اعتماد المستند بنجاح، واكتملت جميع مستندات الشحنة المطلوبة ✅"
-      : "تم اعتماد المستند بنجاح.";
+    const message = appendNotificationWarning(
+      allApproved
+        ? "تم اعتماد المستند بنجاح، واكتملت جميع مستندات الشحنة المطلوبة ✅"
+        : "تم اعتماد المستند بنجاح.",
+      approveNotif,
+    );
 
     return {
       success: true,
@@ -600,8 +611,9 @@ export async function adminRequestShipmentDocumentRevisionAction(
 
     const revShipRecord = currentShipment;
 
+    let revNotif = null;
     if (revShipRecord?.customer_id) {
-      await createNotification({
+      revNotif = await createNotification({
         userId: revShipRecord.customer_id,
         shipmentId,
         title: "مطلوب تعديل مستند شحنة",
@@ -618,7 +630,10 @@ export async function adminRequestShipmentDocumentRevisionAction(
 
     return {
       success: true,
-      message: "تم إرسال طلب التعديل للعميل مع الملاحظة المحددة.",
+      message: appendNotificationWarning(
+        "تم إرسال طلب التعديل للعميل مع الملاحظة المحددة.",
+        revNotif,
+      ),
       documentId,
     };
   } catch (err) {

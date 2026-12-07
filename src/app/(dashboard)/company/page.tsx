@@ -23,7 +23,7 @@ import {
 export const instant = false;
 
 export const metadata: Metadata = {
-  title: "بيانات الشركة | OUT",
+  title: "بيانات الشركة",
 };
 
 export default async function CompanyPage() {

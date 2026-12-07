@@ -159,7 +159,7 @@ export function DocumentUploadModal({
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit}>
+        <form noValidate onSubmit={handleSubmit}>
           <div className="modal-body" style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
             {/* File Dropzone */}
             <div

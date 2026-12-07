@@ -34,6 +34,7 @@ import {
   adminApproveInvoiceAction,
   adminRequestInvoiceRevisionAction,
 } from "@/lib/shipments/invoice-review-actions";
+import { validateAcidNumber } from "@/lib/shipments/acid-validation";
 import {
   adminStartAcidProcessingAction,
   adminIssueAcidAction,
@@ -113,6 +114,7 @@ function AdminStageDetailModalContent({
 
   // Stage 03: ACID state
   const [acidInputNumber, setAcidInputNumber] = useState(acid?.acid_number || "");
+  const [acidFieldError, setAcidFieldError] = useState<string | null>(null);
   const [invoiceRevisionNote, setInvoiceRevisionNote] = useState("");
   const [showInvoiceRevisionForm, setShowInvoiceRevisionForm] = useState(false);
 
@@ -325,17 +327,24 @@ function AdminStageDetailModalContent({
 
   const handleIssueAcid = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!acidInputNumber.trim()) return;
+    const validation = validateAcidNumber(acidInputNumber);
+    if (!validation.valid) {
+      setAcidFieldError(validation.error);
+      setFeedback({ type: "error", text: validation.error });
+      return;
+    }
+    setAcidFieldError(null);
     setFeedback(null);
     const fd = new FormData();
     fd.append("shipment_id", shipment.id);
-    fd.append("acid_number", acidInputNumber.trim());
+    fd.append("acid_number", validation.value);
     startTransition(async () => {
       const res = await adminIssueAcidAction(fd);
       if (res.success) {
         setFeedback({ type: "success", text: "تم توثيق إصدار رقم ACID بنجاح." });
         router.refresh();
       } else {
+        setAcidFieldError(res.error || "فشل توثيق رقم ACID.");
         setFeedback({ type: "error", text: res.error || "فشل توثيق رقم ACID." });
       }
     });
@@ -660,7 +669,7 @@ function AdminStageDetailModalContent({
                 </div>
               </div>
 
-              <form onSubmit={handleUpdateClassification} className="flex flex-col gap-4">
+              <form noValidate onSubmit={handleUpdateClassification} className="flex flex-col gap-4">
                 <div>
                   <label className="block text-xs font-bold text-neutral-800 mb-1.5">
                     تصنيف نوع البضاعة والمسار الرقابي:
@@ -806,7 +815,7 @@ function AdminStageDetailModalContent({
                 shipment.status === "price_agreed" ||
                 pricing?.status === "final_proposed") &&
                 pricing?.status !== "customer_approved" && (
-                  <form onSubmit={handleSetFinalPrice} className="p-4 bg-amber-50/70 border border-amber-200 rounded-xl space-y-3">
+                  <form noValidate onSubmit={handleSetFinalPrice} className="p-4 bg-amber-50/70 border border-amber-200 rounded-xl space-y-3">
                     <div className="flex items-start gap-2">
                       <DynamicIcon name="PhoneCall" className="w-4 h-4 text-amber-700 mt-0.5 shrink-0" />
                       <div>
@@ -853,7 +862,7 @@ function AdminStageDetailModalContent({
                 shipment.status === "price_proposed" ||
                 isEditingEstimate ||
                 (!pricing?.estimated_min_price && pricing?.status !== "customer_approved")) && (
-                <form onSubmit={handleSubmitEstimate} className="p-4 bg-white border border-neutral-200 rounded-xl space-y-3 shadow-xs">
+                <form noValidate onSubmit={handleSubmitEstimate} className="p-4 bg-white border border-neutral-200 rounded-xl space-y-3 shadow-xs">
                   <div className="flex items-center justify-between">
                     <h4 className="text-xs font-bold text-neutral-900 flex items-center gap-1.5">
                       <DynamicIcon name="DollarSign" className="w-4 h-4 text-[#F5C500]" />
@@ -1014,7 +1023,7 @@ function AdminStageDetailModalContent({
                 )}
 
                 {showInvoiceRevisionForm && (
-                  <form onSubmit={handleRequestInvoiceRevision} className="flex flex-col gap-2 pt-2 border-t">
+                  <form noValidate onSubmit={handleRequestInvoiceRevision} className="flex flex-col gap-2 pt-2 border-t">
                     <label className="text-xs font-bold text-neutral-800">سبب طلب التعديل:</label>
                     <textarea
                       value={invoiceRevisionNote}
@@ -1058,18 +1067,32 @@ function AdminStageDetailModalContent({
                   </span>
                 </div>
 
-                <form onSubmit={handleIssueAcid} className="flex flex-col gap-3 pt-2 border-t border-neutral-200">
+                <form noValidate onSubmit={handleIssueAcid} className="flex flex-col gap-3 pt-2 border-t border-neutral-200">
                   <div>
                     <label className="block text-xs font-bold text-neutral-800 mb-1">
-                      رقم ACID الصادر (19 رقماً):
+                      رقم ACID الصادر (19 رقمًا):
                     </label>
                     <input
                       type="text"
+                      dir="ltr"
+                      inputMode="numeric"
+                      maxLength={19}
                       value={acidInputNumber}
-                      onChange={(e) => setAcidInputNumber(e.target.value)}
+                      onChange={(e) => {
+                        setAcidInputNumber(e.target.value);
+                        if (acidFieldError) setAcidFieldError(null);
+                      }}
                       placeholder="مثال: 1234567890123456789"
-                      className="w-full text-xs p-2.5 rounded-lg border border-neutral-300 font-mono tracking-wider"
+                      aria-invalid={Boolean(acidFieldError)}
+                      className={`w-full text-xs p-2.5 rounded-lg border font-mono tracking-wider ${
+                        acidFieldError ? "border-rose-500 bg-rose-50/40" : "border-neutral-300"
+                      }`}
                     />
+                    {acidFieldError && (
+                      <p role="alert" className="mt-1.5 text-xs font-bold text-rose-600">
+                        {acidFieldError}
+                      </p>
+                    )}
                   </div>
 
                   <div className="flex items-center gap-2">
@@ -1199,7 +1222,7 @@ function AdminStageDetailModalContent({
                 </div>
 
                 {revisionDocId && (
-                  <form onSubmit={handleRequestDocRevision} className="p-3.5 bg-neutral-50 rounded-xl border border-neutral-300 flex flex-col gap-2.5">
+                  <form noValidate onSubmit={handleRequestDocRevision} className="p-3.5 bg-neutral-50 rounded-xl border border-neutral-300 flex flex-col gap-2.5">
                     <label className="text-xs font-bold text-neutral-900">
                       سبب طلب تعديل المستند وإعادته للعميل:
                     </label>
@@ -1259,7 +1282,7 @@ function AdminStageDetailModalContent({
                 </div>
 
                 {(stage.typeProceduresSubProcess?.isApplicable || (typeProcRecord && typeProcRecord.status !== "not_applicable")) && (
-                  <form onSubmit={handleUpdateTypeProcedures} className="flex flex-col gap-3 p-3.5 bg-neutral-50/60 rounded-xl border border-neutral-200">
+                  <form noValidate onSubmit={handleUpdateTypeProcedures} className="flex flex-col gap-3 p-3.5 bg-neutral-50/60 rounded-xl border border-neutral-200">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
                         <label className="block text-xs font-bold text-neutral-800 mb-1">
@@ -1350,7 +1373,7 @@ function AdminStageDetailModalContent({
               STAGE 05: الكشف الميداني (Field Scouting - stage_5_scouting only)
              ══════════════════════════════════════════════════════════════════ */}
           {stage.key === "05_scouting" && (
-            <form
+            <form noValidate
               onSubmit={(e) => handleUpdateOperationalStage("stage_5_scouting", e)}
               className="flex flex-col gap-4"
             >
@@ -1450,7 +1473,7 @@ function AdminStageDetailModalContent({
               STAGE 06: المعاينة (Customs Inspection - stage_6_inspection only)
              ══════════════════════════════════════════════════════════════════ */}
           {stage.key === "06_inspection" && (
-            <form
+            <form noValidate
               onSubmit={(e) => handleUpdateOperationalStage("stage_6_inspection", e)}
               className="flex flex-col gap-4"
             >
@@ -1550,7 +1573,7 @@ function AdminStageDetailModalContent({
               STAGE 07: إدراج البيانات
              ══════════════════════════════════════════════════════════════════ */}
           {stage.key === "07_data_entry" && (
-            <form
+            <form noValidate
               onSubmit={(e) => handleUpdateOperationalStage("stage_7_data_entry", e)}
               className="flex flex-col gap-4"
             >
@@ -1653,7 +1676,7 @@ function AdminStageDetailModalContent({
               STAGE 08: التقييم الجمركي
              ══════════════════════════════════════════════════════════════════ */}
           {stage.key === "08_valuation" && (
-            <form
+            <form noValidate
               onSubmit={(e) => handleUpdateOperationalStage("stage_8_valuation", e)}
               className="flex flex-col gap-3.5"
             >
@@ -1725,7 +1748,7 @@ function AdminStageDetailModalContent({
               STAGE 09: تسوية المستحقات (Package 4.1 Enforced)
              ══════════════════════════════════════════════════════════════════ */}
           {stage.key === "09_settlement" && (
-            <form
+            <form noValidate
               onSubmit={(e) => handleUpdateOperationalStage("stage_9_fees_payments", e)}
               className="flex flex-col gap-4"
             >
@@ -1866,7 +1889,7 @@ function AdminStageDetailModalContent({
               STAGE 10: الإفراج والخروج والتسليم
              ══════════════════════════════════════════════════════════════════ */}
           {stage.key === "10_clearance_release" && (
-            <form
+            <form noValidate
               onSubmit={(e) => handleUpdateOperationalStage("stage_10_clearance_release", e)}
               className="flex flex-col gap-4"
             >

@@ -1016,7 +1016,7 @@ export function CustomerInvoiceReviewSection({
               </button>
             </div>
 
-            <form onSubmit={handleResubmit}>
+            <form noValidate onSubmit={handleResubmit}>
               {/* Dropzone */}
               <div
                 onDragOver={(e) => {

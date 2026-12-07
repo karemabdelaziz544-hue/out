@@ -963,7 +963,7 @@ export function AdminInvoiceReviewSection({
               </button>
             </div>
 
-            <form onSubmit={handleRevisionSubmit}>
+            <form noValidate onSubmit={handleRevisionSubmit}>
               <div style={{ marginBottom: "1.25rem" }}>
                 <label
                   htmlFor="revision-note-textarea"

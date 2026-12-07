@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { notFound, redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/auth/session";
+import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/auth/guards";
 import { getAdminShipmentDetails } from "@/lib/shipments/queries";
 import { AdminShipmentDetails } from "@/components/shipments";
 
 export const metadata: Metadata = {
-  title: "تفاصيل طلب التخليص الجمركي | OUT",
+  title: "تفاصيل طلب التخليص الجمركي",
   description: "مراجعة تفاصيل طلب التخليص الجمركي، العميل، الشركة، والمستندات.",
 };
 
@@ -21,20 +20,9 @@ export default async function AdminShipmentDetailsPage({
   params,
 }: AdminShipmentDetailsPageProps) {
   await connection();
-  const currentUser = await getCurrentUser();
-
-  if (!currentUser) {
-    redirect("/login");
-  }
+  await requireRole(["admin", "manager", "data_entry", "inspector", "scout"]);
 
   const { id } = await params;
-
-  // If customer navigates to /shipments/[id], route them to their customer shipment details
-  if (currentUser.role === "customer") {
-    redirect(`/my-shipments/${id}`);
-  }
-
-  await requireRole(["admin", "manager", "data_entry", "inspector", "scout"]);
 
   const details = await getAdminShipmentDetails(id);
 

@@ -157,7 +157,7 @@ export function CompanyForm({ initialCompany }: CompanyFormProps) {
         </div>
 
         {/* Card Content & Form */}
-        <form onSubmit={handleSubmit} style={{ padding: "var(--space-6)" }}>
+        <form noValidate onSubmit={handleSubmit} style={{ padding: "var(--space-6)" }}>
           {/* Error Alert */}
           {errorMessage && (
             <div

@@ -12,6 +12,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/auth/guards";
 import { getCurrentUser } from "@/lib/auth/session";
 import type { ExternalPlatform, ExternalOperationOutcome } from "@/types";
+import { validateAcidNumber } from "./acid-validation";
 
 export interface CreateExternalOperationActionResult {
   success: boolean;
@@ -67,6 +68,13 @@ export async function recordExternalOperationAction(
 
     if (!title) {
       return { success: false, error: "عنوان الإجراء مطلوب." };
+    }
+
+    if (acidNumber) {
+      const acidValidation = validateAcidNumber(acidNumber);
+      if (!acidValidation.valid) {
+        return { success: false, error: acidValidation.error };
+      }
     }
 
     // If 'other' is selected, description is mandatory

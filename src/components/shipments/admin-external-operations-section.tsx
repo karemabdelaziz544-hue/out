@@ -669,7 +669,7 @@ export function AdminExternalOperationsSection({
               </div>
             )}
 
-            <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+            <form noValidate onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
               {/* 1. Platform Selector */}
               <div>
                 <label style={{ fontSize: "var(--font-size-xs)", fontWeight: "var(--font-weight-semibold)", display: "block", marginBottom: "0.375rem" }}>

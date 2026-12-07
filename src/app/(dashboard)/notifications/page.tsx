@@ -5,7 +5,7 @@ import { getUserNotifications } from "@/lib/notifications/queries";
 import { NotificationsView } from "@/components/notifications";
 
 export const metadata: Metadata = {
-  title: "الإشعارات | OUT",
+  title: "الإشعارات",
   description: "مركز الإشعارات والتنبيهات الخاصة بشحناتك والعمليات الجمركية.",
 };
 

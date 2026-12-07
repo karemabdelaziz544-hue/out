@@ -6,7 +6,7 @@ import { getCustomerShipments } from "@/lib/shipments/queries";
 import { MyShipmentsList } from "@/components/shipments";
 
 export const metadata: Metadata = {
-  title: "شحناتي | OUT",
+  title: "شحناتي",
   description: "متابعة طلبات التخليص الجمركي والشحنات الخاصة بشركتك.",
 };
 

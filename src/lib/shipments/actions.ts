@@ -14,7 +14,7 @@ import { revalidatePath } from "next/cache";
 import { requireAuth } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
 import { getCustomerCompany } from "@/lib/company/queries";
-import { notifyAdmins } from "@/lib/notifications/queries";
+import { notifyAdmins, appendNotificationWarning } from "@/lib/notifications/queries";
 import type { ShipmentStatus, GoodsCategory } from "@/types";
 import { GOODS_CATEGORIES } from "@/types/journey";
 
@@ -320,8 +320,9 @@ export async function createOrSaveShipmentAction(
       revalidatePath(`/shipments/${shipmentId}`);
     }
 
+    let notifResult = null;
     if (actionType === "submit" && shipmentId) {
-      await notifyAdmins({
+      notifResult = await notifyAdmins({
         shipmentId,
         title: "طلب تخليص شحنة جديد",
         message: `تم إرسال طلب تخليص شحنة جديد برقم ${referenceNumber || ""} من شركة ${company.name}.`,
@@ -332,7 +333,10 @@ export async function createOrSaveShipmentAction(
 
     const message =
       actionType === "submit"
-        ? "تم إرسال طلب التخليص بنجاح، وسيتم مراجعته وتحديد السعر المبدئي."
+        ? appendNotificationWarning(
+            "تم إرسال طلب التخليص بنجاح، وسيتم مراجعته وتحديد السعر المبدئي.",
+            notifResult,
+          )
         : "تم حفظ مسودة الشحنة بنجاح.";
 
     return {

@@ -200,7 +200,7 @@ export function AdminPricingSection({
 
       {/* 1. Case: Initial Estimate Form (awaiting_pricing OR editing existing proposal) */}
       {(shipment.status === "awaiting_pricing" || isEditingEstimate) && (
-        <form onSubmit={handleEstimateSubmit}>
+        <form noValidate onSubmit={handleEstimateSubmit}>
           <div
             style={{
               padding: "1rem",
@@ -420,7 +420,7 @@ export function AdminPricingSection({
             </p>
           </div>
 
-          <form onSubmit={handleFinalPriceSubmit}>
+          <form noValidate onSubmit={handleFinalPriceSubmit}>
             <div style={{ display: "flex", alignItems: "flex-end", gap: "1rem", flexWrap: "wrap" }}>
               <div style={{ flex: "1 1 240px" }}>
                 <label

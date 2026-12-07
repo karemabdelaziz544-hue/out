@@ -61,11 +61,11 @@ const ERROR_CONFIGS: Record<string, ErrorConfig> = {
   },
   no_api_key: {
     icon: KeyRound,
-    title: "خدمة التتبع المباشر قيد الإعداد",
+    title: "الخدمة غير متاحة حالياً، حاول لاحقاً",
     description:
-      "يتطلب الربط الملاحي المباشر تفعيل مفتاح اشتراك مزود الخدمة (SeaRates API Key).",
+      "الخدمة غير متاحة حالياً، حاول لاحقاً.",
     actionHint:
-      "يرجى من مسؤول النظام مراجعة إعدادات متغيرات البيئة SEARATES_API_KEY.",
+      "يرجى إعادة المحاولة في وقت لاحق أو متابعة حالة التخليص من حسابك.",
   },
   rate_limited: {
     icon: Clock,

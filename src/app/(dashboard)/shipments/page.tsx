@@ -1,14 +1,12 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/auth/session";
 import { requireRole } from "@/lib/auth/guards";
 import { getAdminShipments } from "@/lib/shipments/queries";
 import { AdminShipmentsTable } from "@/components/shipments";
 import { DynamicIcon } from "@/components/ui/icon";
 
 export const metadata: Metadata = {
-  title: "إدارة الشحنات | OUT",
+  title: "إدارة الشحنات",
   description: "المركز الإداري لمتابعة طلبات التخليص الجمركي وإدارة الشحنات.",
 };
 
@@ -24,17 +22,6 @@ export default async function ShipmentsPage({
   searchParams,
 }: ShipmentsPageProps) {
   await connection();
-  const currentUser = await getCurrentUser();
-
-  if (!currentUser) {
-    redirect("/login");
-  }
-
-  // If customer navigates to /shipments, route them to their shipments page
-  if (currentUser.role === "customer") {
-    redirect("/my-shipments");
-  }
-
   await requireRole(["admin", "manager", "data_entry", "inspector", "scout"]);
 
   const { q, status, page } = await searchParams;

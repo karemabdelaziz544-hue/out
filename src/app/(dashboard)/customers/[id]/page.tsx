@@ -37,7 +37,7 @@ export async function generateMetadata({
   const customer = await getCustomerById(id);
   const name = customer?.full_name || customer?.email || "تفاصيل العميل";
   return {
-    title: `${name} | العملاء | OUT`,
+    title: `${name} | العملاء`,
   };
 }
 

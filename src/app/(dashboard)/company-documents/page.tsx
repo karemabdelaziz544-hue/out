@@ -1,10 +1,14 @@
+import { connection } from "next/server";
 import { redirect } from "next/navigation";
+import { requireRole } from "@/lib/auth/guards";
 import { routes } from "@/config/app";
 
 /**
- * Company Documents route redirects to Customers Management (/customers).
- * Corporate documents are managed per-customer at /customers/[id].
+ * Company Documents route requires admin role (denying non-admins to /unauthorized)
+ * before redirecting admins to Customers Management (/customers).
  */
-export default function CompanyDocumentsPage() {
+export default async function CompanyDocumentsPage() {
+  await connection();
+  await requireRole(["admin"]);
   redirect(routes.customers);
 }

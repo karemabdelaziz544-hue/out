@@ -584,7 +584,7 @@ function CustomerStageDetailModalContent({
                             </div>
                           </div>
 
-                          <form onSubmit={(e) => handleResubmitInvoice(e, doc.id)} className="pt-2 border-t border-rose-200/80 space-y-2">
+                          <form noValidate onSubmit={(e) => handleResubmitInvoice(e, doc.id)} className="pt-2 border-t border-rose-200/80 space-y-2">
                             <label className="block text-xs font-bold text-neutral-800">اختيار ملف الفاتورة المحدثة (PDF أو صور، بحد أقصى 20 ميجابايت):</label>
                             <input
                               type="file"

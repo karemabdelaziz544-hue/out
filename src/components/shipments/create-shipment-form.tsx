@@ -16,6 +16,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DynamicIcon } from "@/components/ui/icon";
 import { createOrSaveShipmentAction } from "@/lib/shipments/actions";
+import { validateNewShipmentForm, type NewShipmentField } from "@/lib/validation/forms";
 import type { Company, Shipment, DocumentItem } from "@/types";
 
 interface CreateShipmentFormProps {
@@ -69,6 +70,8 @@ export function CreateShipmentForm({
 
   // Status feedback
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<NewShipmentField, string>>>({});
+  const [errorSummaryList, setErrorSummaryList] = useState<string[]>([]);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   // Check if an invoice is already attached in this draft
@@ -204,35 +207,39 @@ export function CreateShipmentForm({
     setIsDragging(false);
   };
 
+  const clearFieldError = (field: NewShipmentField) => {
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
+
   const handleAction = (actionType: "draft" | "submit") => {
     setErrorMessage(null);
+    setErrorSummaryList([]);
+    setFieldErrors({});
     setFileError(null);
     setSuccessMessage(null);
 
-    // Submission client validation
+    // Submission client validation — show ALL missing required fields at once
     if (actionType === "submit") {
-      if (!goodsCategory) {
-        setErrorMessage("يرجى اختيار نوع الشحنة (زراعية أو صناعية).");
-        return;
-      }
-      if (!goodsDescription.trim()) {
-        setErrorMessage("يرجى إدخال وصف مختصر للبضاعة.");
-        return;
-      }
-      if (!supplierName.trim()) {
-        setErrorMessage("يرجى إدخال اسم المورد.");
-        return;
-      }
-      if (!countryOfOrigin.trim()) {
-        setErrorMessage("يرجى إدخال بلد المنشأ.");
-        return;
-      }
-      if (!portOfArrival.trim()) {
-        setErrorMessage("يرجى إدخال ميناء الوصول.");
-        return;
-      }
-      if (!selectedFile && !existingInvoice) {
-        setErrorMessage("يرجى رفع الفاتورة المبدئية لإتمام إرسال طلب التخليص.");
+      const validation = validateNewShipmentForm({
+        goodsCategory,
+        goodsDescription,
+        supplierName,
+        countryOfOrigin,
+        portOfArrival,
+        hasInvoice: Boolean(selectedFile || existingInvoice),
+      });
+      if (!validation.valid) {
+        setFieldErrors(validation.errors);
+        setErrorSummaryList(validation.errorList);
+        if (validation.errors.invoice) {
+          setFileError(validation.errors.invoice);
+        }
+        setErrorMessage("يرجى استكمال الحقول المطلوبة التالية قبل إرسال الطلب:");
         return;
       }
     }
@@ -348,14 +355,28 @@ export function CreateShipmentForm({
       </div>
 
       {/* Notifications */}
-      {errorMessage && (
+      {(errorMessage || errorSummaryList.length > 0) && (
         <div
           className="customers-error-banner"
-          style={{ marginBottom: "1.25rem" }}
+          style={{
+            marginBottom: "1.25rem",
+            flexDirection: "column",
+            alignItems: "flex-start",
+            gap: "0.5rem",
+          }}
           role="alert"
         >
-          <DynamicIcon name="AlertCircle" size={18} />
-          <span>{errorMessage}</span>
+          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontWeight: 700 }}>
+            <DynamicIcon name="AlertCircle" size={18} />
+            <span>{errorMessage || "يرجى استكمال الحقول المطلوبة التالية:"}</span>
+          </div>
+          {errorSummaryList.length > 0 && (
+            <ul style={{ margin: 0, paddingInlineStart: "1.5rem", fontSize: "var(--font-size-xs)", lineHeight: 1.7 }}>
+              {errorSummaryList.map((err) => (
+                <li key={err}>{err}</li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
 
@@ -488,7 +509,7 @@ export function CreateShipmentForm({
           border: "1px solid var(--color-border)",
         }}
       >
-        <form onSubmit={(e) => e.preventDefault()}>
+        <form noValidate onSubmit={(e) => e.preventDefault()}>
           <h2
             style={{
               fontSize: "var(--font-size-lg)",
@@ -531,7 +552,10 @@ export function CreateShipmentForm({
               >
                 <button
                   type="button"
-                  onClick={() => setGoodsCategory("agricultural")}
+                  onClick={() => {
+                    setGoodsCategory("agricultural");
+                    clearFieldError("goodsCategory");
+                  }}
                   disabled={isPending}
                   style={{
                     display: "flex",
@@ -558,7 +582,10 @@ export function CreateShipmentForm({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setGoodsCategory("industrial")}
+                  onClick={() => {
+                    setGoodsCategory("industrial");
+                    clearFieldError("goodsCategory");
+                  }}
                   disabled={isPending}
                   style={{
                     display: "flex",
@@ -584,6 +611,11 @@ export function CreateShipmentForm({
                   </div>
                 </button>
               </div>
+              {fieldErrors.goodsCategory && (
+                <p role="alert" style={{ marginTop: "0.375rem", marginBottom: 0, fontSize: "var(--font-size-xs)", color: "#dc2626", fontWeight: 600 }}>
+                  {fieldErrors.goodsCategory}
+                </p>
+              )}
             </div>
 
             {/* Goods Description */}
@@ -604,12 +636,26 @@ export function CreateShipmentForm({
                 name="goods_description"
                 rows={2}
                 value={goodsDescription}
-                onChange={(e) => setGoodsDescription(e.target.value)}
+                onChange={(e) => {
+                  setGoodsDescription(e.target.value);
+                  clearFieldError("goodsDescription");
+                }}
                 placeholder="مثال: قطع غيار سيارات، ملابس قطنية، مواد غذائية..."
                 className="customers-search-box__input"
-                style={{ width: "100%", minHeight: "70px", resize: "vertical" }}
+                aria-invalid={Boolean(fieldErrors.goodsDescription)}
+                style={{
+                  width: "100%",
+                  minHeight: "70px",
+                  resize: "vertical",
+                  borderColor: fieldErrors.goodsDescription ? "#dc2626" : undefined,
+                }}
                 disabled={isPending}
               />
+              {fieldErrors.goodsDescription && (
+                <p role="alert" style={{ marginTop: "0.375rem", marginBottom: 0, fontSize: "var(--font-size-xs)", color: "#dc2626", fontWeight: 600 }}>
+                  {fieldErrors.goodsDescription}
+                </p>
+              )}
             </div>
 
             {/* Supplier Name */}
@@ -630,12 +676,24 @@ export function CreateShipmentForm({
                 id="supplier_name"
                 name="supplier_name"
                 value={supplierName}
-                onChange={(e) => setSupplierName(e.target.value)}
+                onChange={(e) => {
+                  setSupplierName(e.target.value);
+                  clearFieldError("supplierName");
+                }}
                 placeholder="مثال: Shanghai Trading Co."
                 className="customers-search-box__input"
-                style={{ width: "100%" }}
+                aria-invalid={Boolean(fieldErrors.supplierName)}
+                style={{
+                  width: "100%",
+                  borderColor: fieldErrors.supplierName ? "#dc2626" : undefined,
+                }}
                 disabled={isPending}
               />
+              {fieldErrors.supplierName && (
+                <p role="alert" style={{ marginTop: "0.375rem", marginBottom: 0, fontSize: "var(--font-size-xs)", color: "#dc2626", fontWeight: 600 }}>
+                  {fieldErrors.supplierName}
+                </p>
+              )}
             </div>
 
             {/* Country of Origin */}
@@ -656,12 +714,24 @@ export function CreateShipmentForm({
                 id="country_of_origin"
                 name="country_of_origin"
                 value={countryOfOrigin}
-                onChange={(e) => setCountryOfOrigin(e.target.value)}
+                onChange={(e) => {
+                  setCountryOfOrigin(e.target.value);
+                  clearFieldError("countryOfOrigin");
+                }}
                 placeholder="مثال: الصين، تركيا، ألمانيا..."
                 className="customers-search-box__input"
-                style={{ width: "100%" }}
+                aria-invalid={Boolean(fieldErrors.countryOfOrigin)}
+                style={{
+                  width: "100%",
+                  borderColor: fieldErrors.countryOfOrigin ? "#dc2626" : undefined,
+                }}
                 disabled={isPending}
               />
+              {fieldErrors.countryOfOrigin && (
+                <p role="alert" style={{ marginTop: "0.375rem", marginBottom: 0, fontSize: "var(--font-size-xs)", color: "#dc2626", fontWeight: 600 }}>
+                  {fieldErrors.countryOfOrigin}
+                </p>
+              )}
             </div>
 
             {/* Port of Arrival */}
@@ -682,12 +752,24 @@ export function CreateShipmentForm({
                 id="port_of_arrival"
                 name="port_of_arrival"
                 value={portOfArrival}
-                onChange={(e) => setPortOfArrival(e.target.value)}
+                onChange={(e) => {
+                  setPortOfArrival(e.target.value);
+                  clearFieldError("portOfArrival");
+                }}
                 placeholder="مثال: ميناء الإسكندرية، ميناء العين السخنة..."
                 className="customers-search-box__input"
-                style={{ width: "100%" }}
+                aria-invalid={Boolean(fieldErrors.portOfArrival)}
+                style={{
+                  width: "100%",
+                  borderColor: fieldErrors.portOfArrival ? "#dc2626" : undefined,
+                }}
                 disabled={isPending}
               />
+              {fieldErrors.portOfArrival && (
+                <p role="alert" style={{ marginTop: "0.375rem", marginBottom: 0, fontSize: "var(--font-size-xs)", color: "#dc2626", fontWeight: 600 }}>
+                  {fieldErrors.portOfArrival}
+                </p>
+              )}
             </div>
 
             {/* Packages Count */}

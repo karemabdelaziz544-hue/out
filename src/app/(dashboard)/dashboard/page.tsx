@@ -10,7 +10,7 @@ import type { Metadata } from "next";
 export const instant = false;
 
 export const metadata: Metadata = {
-  title: "الرئيسية | OUT",
+  title: "الرئيسية",
   description: "لوحة العمليات الرئيسية لمتابعة طلبات التخليص الجمركي والشحنات والمستندات.",
 };
 

@@ -7,6 +7,7 @@ import type { ActionResult } from "@/lib/auth/actions";
 import { PasswordInput } from "@/components/auth/password-input";
 import { PasswordStrength } from "@/components/auth/password-strength";
 import { routes } from "@/config/app";
+import { validateResetPasswordForm } from "@/lib/validation/forms";
 
 const initialState: ActionResult = { success: true };
 
@@ -17,17 +18,13 @@ export function ResetPasswordForm() {
   const [clientError, setClientError] = useState<string | null>(null);
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    const result = validateResetPasswordForm({ password, confirmPassword });
+    if (!result.valid) {
+      e.preventDefault();
+      setClientError(result.errorList[0] || "يرجى التحقق من كلمة المرور.");
+      return;
+    }
     setClientError(null);
-    if (!password || password.length < 8) {
-      e.preventDefault();
-      setClientError("يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.");
-      return;
-    }
-    if (password !== confirmPassword) {
-      e.preventDefault();
-      setClientError("كلمتا المرور غير متطابقتين.");
-      return;
-    }
   };
 
   const isSessionError =
@@ -36,7 +33,7 @@ export function ResetPasswordForm() {
     (state.error.includes("جلسة") || state.error.includes("صلاحية") || state.error.includes("الرابط"));
 
   return (
-    <form action={formAction} onSubmit={handleSubmit} className="login-form">
+    <form action={formAction} onSubmit={handleSubmit} className="login-form" noValidate>
       {/* Error Message */}
       {((!state.success && state.error) || clientError) && (
         <div className="login-form__error" role="alert">

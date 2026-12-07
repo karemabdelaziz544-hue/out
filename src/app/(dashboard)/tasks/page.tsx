@@ -1,13 +1,11 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/auth/session";
 import { requireRole } from "@/lib/auth/guards";
 import { getAdminTasks } from "@/lib/tasks/queries";
 import { TasksDashboardView } from "@/components/tasks";
 
 export const metadata: Metadata = {
-  title: "إدارة المهام والعمليات | OUT",
+  title: "إدارة المهام والعمليات",
   description: "المركز الإداري لمتابعة وإدارة المهام والعمليات التشغيلية للتخليص الجمركي.",
 };
 
@@ -22,18 +20,7 @@ interface TasksPageProps {
 
 export default async function TasksPage({ searchParams }: TasksPageProps) {
   await connection();
-  const currentUser = await getCurrentUser();
-
-  if (!currentUser) {
-    redirect("/login");
-  }
-
-  // Customers are redirected away to dashboard
-  if (currentUser.role === "customer") {
-    redirect("/dashboard");
-  }
-
-  // Only authorized operational roles can access the tasks management center
+  // Only authorized operational roles can access the tasks management center; denied users land on /unauthorized
   await requireRole(["admin", "manager", "data_entry", "scout", "inspector"]);
 
   const { q, status, role, page } = await searchParams;

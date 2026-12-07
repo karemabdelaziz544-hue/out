@@ -7,7 +7,7 @@ import type { Metadata } from "next";
 export const instant = false;
 
 export const metadata: Metadata = {
-  title: "لوحة التحكم | OUT",
+  title: "لوحة التحكم",
 };
 
 export default async function DashboardLayout({

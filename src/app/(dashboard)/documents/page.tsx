@@ -16,12 +16,13 @@ import {
   DocumentsStats,
   DocumentsToolbar,
   DocumentsTable,
+  DocumentsPagination,
 } from "@/components/documents";
 
 export const instant = false;
 
 export const metadata: Metadata = {
-  title: "المستندات | OUT",
+  title: "المستندات",
 };
 
 interface DocumentsPageProps {
@@ -134,6 +135,14 @@ export default async function DocumentsPage({
         documents={documentsData.documents}
         totalCount={documentsData.totalCount}
         isFiltered={isFiltered}
+      />
+
+      {/* 5. Pagination with Total Count */}
+      <DocumentsPagination
+        page={documentsData.page}
+        pageSize={documentsData.pageSize}
+        totalCount={documentsData.totalCount}
+        totalPages={documentsData.totalPages}
       />
     </div>
   );

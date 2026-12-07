@@ -6,7 +6,7 @@ import { redirectIfAuthenticated } from "@/lib/auth/guards";
 export const instant = false;
 
 export const metadata: Metadata = {
-  title: "نسيت كلمة المرور | OUT",
+  title: "نسيت كلمة المرور",
   description: "استعادة كلمة المرور لمنصة OUT للتخليص الجمركي",
 };
 

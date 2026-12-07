@@ -5,7 +5,7 @@ import { DynamicIcon } from "@/components/ui/icon";
 import { routes } from "@/config/app";
 
 export const metadata: Metadata = {
-  title: "غير مصرح بالوصول | OUT",
+  title: "غير مصرح بالوصول",
   description: "ليس لديك الصلاحية للوصول إلى هذه الصفحة على منصة OUT",
 };
 
@@ -54,7 +54,7 @@ export default function UnauthorizedPage() {
                   العودة إلى لوحة التحكم
                 </Link>
 
-                <form action={logoutAction} style={{ width: "100%" }}>
+                <form noValidate action={logoutAction} style={{ width: "100%" }}>
                   <button
                     type="submit"
                     className="auth-btn-secondary"

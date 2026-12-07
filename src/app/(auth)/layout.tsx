@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 export const instant = false;
 
 export const metadata: Metadata = {
-  title: "المصادقة | OUT",
+  title: "المصادقة",
 };
 
 export default function AuthLayout({

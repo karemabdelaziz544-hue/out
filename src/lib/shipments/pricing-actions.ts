@@ -19,7 +19,12 @@ import { revalidatePath } from "next/cache";
 import { requireAuth, requireRole } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
 import { getCustomerCompany } from "@/lib/company/queries";
-import { createNotification, notifyAdmins } from "@/lib/notifications/queries";
+import {
+  createNotification,
+  notifyAdmins,
+  appendNotificationWarning,
+} from "@/lib/notifications/queries";
+import { recordShipmentActivityEvent } from "./activity-log";
 import type { PricingApprovalChannel, PricingApprovalType } from "@/types";
 
 export interface PricingActionResult {
@@ -149,6 +154,7 @@ export async function submitPriceEstimateAction(
       .update({ status: "price_proposed", updated_by: adminUser.id })
       .eq("id", shipmentId);
 
+    const estimateNote = `تم تقديم تقدير مبدئي لسعر خدمة التخليص (${minPrice} – ${maxPrice} ${currency})`;
     // Record in history audit trail
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     await (supabase.from("shipment_pricing_history") as any).insert({
@@ -160,11 +166,20 @@ export async function submitPriceEstimateAction(
       final_price: null,
       currency,
       performed_by: adminUser.id,
-      notes: "تم تقديم تقدير مبدئي لسعر خدمة التخليص",
+      notes: estimateNote,
     });
 
+    await recordShipmentActivityEvent({
+      supabase,
+      shipmentId,
+      action: "estimate_created",
+      note: estimateNote,
+      performedBy: adminUser.id,
+    });
+
+    let notifResult = null;
     if (shipment?.customer_id) {
-      await createNotification({
+      notifResult = await createNotification({
         userId: shipment.customer_id,
         shipmentId,
         title: "تم تقديم عرض السعر",
@@ -181,7 +196,10 @@ export async function submitPriceEstimateAction(
 
     return {
       success: true,
-      message: "تم تقديم تقدير السعر بنجاح، وأصبح متاحاً للعميل للمراجعة.",
+      message: appendNotificationWarning(
+        "تم تقديم تقدير السعر بنجاح، وأصبح متاحاً للعميل للمراجعة.",
+        notifResult,
+      ),
     };
   } catch (err) {
     if (process.env.NODE_ENV === "development") {
@@ -319,6 +337,11 @@ export async function customerApproveEstimateAction(
       .update({ status: "awaiting_invoice_review", updated_by: currentUser.id })
       .eq("id", shipmentId);
 
+    const approveEstimateNote =
+      approvedPrice !== null
+        ? `وافق العميل مباشرة على السعر الثابت (${approvedPrice} ${pricing.currency})`
+        : `وافق العميل مباشرة على النطاق التقديري (${pricing.estimated_min_price} – ${pricing.estimated_max_price} ${pricing.currency}) — يتم تثبيت القيمة النهائية قبل التسوية`;
+
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     await (supabase.from("shipment_pricing_history") as any).insert({
       shipment_id: shipmentId,
@@ -333,10 +356,16 @@ export async function customerApproveEstimateAction(
       approval_source: "customer_direct",
       approval_recorded_by: currentUser.id,
       approval_channel: "portal",
-      notes:
-        approvedPrice !== null
-          ? `وافق العميل مباشرة على السعر الثابت (${approvedPrice} ${pricing.currency})`
-          : `وافق العميل مباشرة على النطاق التقديري (${pricing.estimated_min_price} – ${pricing.estimated_max_price} ${pricing.currency}) — يتم تثبيت القيمة النهائية قبل التسوية`,
+      notes: approveEstimateNote,
+    });
+
+    await recordShipmentActivityEvent({
+      supabase,
+      shipmentId,
+      action: "customer_approved",
+      note: approveEstimateNote,
+      performedBy: currentUser.id,
+      useAdminClient: true,
     });
 
     revalidatePath("/my-shipments");
@@ -452,6 +481,7 @@ export async function customerRequestNegotiationAction(
       .update({ status: "negotiation", updated_by: currentUser.id })
       .eq("id", shipmentId);
 
+    const negotiationNote = "طلب العميل التفاوض على السعر";
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     await (supabase.from("shipment_pricing_history") as any).insert({
       shipment_id: shipmentId,
@@ -462,10 +492,19 @@ export async function customerRequestNegotiationAction(
       final_price: null,
       currency: pricing.currency,
       performed_by: currentUser.id,
-      notes: "طلب العميل التفاوض على السعر",
+      notes: negotiationNote,
     });
 
-    await notifyAdmins({
+    await recordShipmentActivityEvent({
+      supabase,
+      shipmentId,
+      action: "negotiation_requested",
+      note: negotiationNote,
+      performedBy: currentUser.id,
+      useAdminClient: true,
+    });
+
+    const notifResult = await notifyAdmins({
       shipmentId,
       title: "طلب تفاوض على السعر",
       message: `طلب العميل التفاوض على سعر الشحنة ${shipment?.reference_number || ""}.`,
@@ -480,7 +519,10 @@ export async function customerRequestNegotiationAction(
 
     return {
       success: true,
-      message: "تم طلب التفاوض بنجاح، وسيقوم فريق العمل بالتواصل معك لتحديد السعر النهائي.",
+      message: appendNotificationWarning(
+        "تم طلب التفاوض بنجاح، وسيقوم فريق العمل بالتواصل معك لتحديد السعر النهائي.",
+        notifResult,
+      ),
     };
   } catch (err) {
     if (process.env.NODE_ENV === "development") {
@@ -614,6 +656,12 @@ export async function adminSetFinalPriceAction(
         .eq("id", shipmentId);
     }
 
+    const finalPriceNote = wasPreviouslyApproved
+      ? wasRangeApproval
+        ? `تم تحديد السعر النهائي المقترح (${finalPrice} ${pricing.currency}) بدلاً من النطاق التقديري المعتمد — بانتظار موافقة العميل`
+        : `تم تعديل السعر النهائي إلى (${finalPrice} ${pricing.currency}) وإلغاء الاعتماد السابق — بانتظار موافقة العميل الجديدة`
+      : `تم تحديد السعر النهائي بعد التفاوض: ${finalPrice} ${pricing.currency}`;
+
     // Record in history audit trail
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     await (supabase.from("shipment_pricing_history") as any).insert({
@@ -625,15 +673,20 @@ export async function adminSetFinalPriceAction(
       final_price: finalPrice,
       currency: pricing.currency,
       performed_by: adminUser.id,
-      notes: wasPreviouslyApproved
-        ? wasRangeApproval
-          ? `تم تحديد السعر النهائي المقترح (${finalPrice} ${pricing.currency}) بدلاً من النطاق التقديري المعتمد — بانتظار موافقة العميل`
-          : `تم تعديل السعر النهائي إلى (${finalPrice} ${pricing.currency}) وإلغاء الاعتماد السابق — بانتظار موافقة العميل الجديدة`
-        : `تم تحديد السعر النهائي بعد التفاوض: ${finalPrice} ${pricing.currency}`,
+      notes: finalPriceNote,
     });
 
+    await recordShipmentActivityEvent({
+      supabase,
+      shipmentId,
+      action: "final_price_set",
+      note: finalPriceNote,
+      performedBy: adminUser.id,
+    });
+
+    let notifResult = null;
     if (shipment?.customer_id) {
-      await createNotification({
+      notifResult = await createNotification({
         userId: shipment.customer_id,
         shipmentId,
         title: wasPreviouslyApproved ? "تحديث السعر النهائي — مطلوب اعتمادك" : "تحديد السعر النهائي",
@@ -652,9 +705,12 @@ export async function adminSetFinalPriceAction(
 
     return {
       success: true,
-      message: wasPreviouslyApproved
-        ? "تم تحديث السعر النهائي وإعادة فتحه بانتظار موافقة العميل."
-        : "تم حفظ السعر النهائي المتفق عليه، وأصبح جاهزاً لموافقة العميل.",
+      message: appendNotificationWarning(
+        wasPreviouslyApproved
+          ? "تم تحديث السعر النهائي وإعادة فتحه بانتظار موافقة العميل."
+          : "تم حفظ السعر النهائي المتفق عليه، وأصبح جاهزاً لموافقة العميل.",
+        notifResult,
+      ),
     };
   } catch (err) {
     if (process.env.NODE_ENV === "development") {
@@ -806,6 +862,7 @@ export async function customerApproveFinalPriceAction(
         .eq("id", shipmentId);
     }
 
+    const approveFinalNote = `وافق العميل مباشرة على السعر النهائي (${pricing.final_price} ${pricing.currency})`;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     await (supabase.from("shipment_pricing_history") as any).insert({
       shipment_id: shipmentId,
@@ -820,10 +877,19 @@ export async function customerApproveFinalPriceAction(
       approval_source: "customer_direct",
       approval_recorded_by: currentUser.id,
       approval_channel: "portal",
-      notes: `وافق العميل مباشرة على السعر النهائي (${pricing.final_price} ${pricing.currency})`,
+      notes: approveFinalNote,
     });
 
-    await notifyAdmins({
+    await recordShipmentActivityEvent({
+      supabase,
+      shipmentId,
+      action: "customer_approved",
+      note: approveFinalNote,
+      performedBy: currentUser.id,
+      useAdminClient: true,
+    });
+
+    const notifResult = await notifyAdmins({
       shipmentId,
       title: "موافقة العميل على السعر النهائي",
       message: `وافق العميل على السعر النهائي للشحنة ${shipment?.reference_number || ""}. الشحنة بانتظار مراجعة الفاتورة.`,
@@ -838,7 +904,10 @@ export async function customerApproveFinalPriceAction(
 
     return {
       success: true,
-      message: "تم اعتماد السعر النهائي بنجاح، وسيتم الآن مراجعة الفاتورة المبدئية.",
+      message: appendNotificationWarning(
+        "تم اعتماد السعر النهائي بنجاح، وسيتم الآن مراجعة الفاتورة المبدئية.",
+        notifResult,
+      ),
     };
   } catch (err) {
     if (process.env.NODE_ENV === "development") {
@@ -983,6 +1052,7 @@ export async function adminRecordCustomerPriceApprovalAction(
         .eq("id", shipmentId);
     }
 
+    const onBehalfNote = `سجل المشرف موافقة العميل (${confirmedByName}) عبر (${approvalChannel}) — المرجع: ${confirmationReference}`;
     // Record in history audit trail under the ACTUAL Admin actor (`performed_by: adminUser.id`)
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     await (supabase.from("shipment_pricing_history") as any).insert({
@@ -1000,11 +1070,20 @@ export async function adminRecordCustomerPriceApprovalAction(
       approval_channel: approvalChannel,
       confirmed_by_name: confirmedByName,
       confirmation_reference: confirmationReference,
-      notes: `سجل المشرف موافقة العميل (${confirmedByName}) عبر (${approvalChannel}) — المرجع: ${confirmationReference}`,
+      notes: onBehalfNote,
     });
 
+    await recordShipmentActivityEvent({
+      supabase,
+      shipmentId,
+      action: "customer_approved",
+      note: onBehalfNote,
+      performedBy: adminUser.id,
+    });
+
+    let notifResult = null;
     if (shipment.customer_id) {
-      await createNotification({
+      notifResult = await createNotification({
         userId: shipment.customer_id,
         shipmentId,
         title: "تأكيد الموافقة على عرض السعر",
@@ -1021,7 +1100,10 @@ export async function adminRecordCustomerPriceApprovalAction(
 
     return {
       success: true,
-      message: "تم توثيق موافقة العميل بنجاح والانتقال إلى مراجعة الفاتورة المبدئية.",
+      message: appendNotificationWarning(
+        "تم توثيق موافقة العميل بنجاح والانتقال إلى مراجعة الفاتورة المبدئية.",
+        notifResult,
+      ),
     };
   } catch (err) {
     if (process.env.NODE_ENV === "development") {

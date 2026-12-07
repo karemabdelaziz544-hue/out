@@ -22,6 +22,7 @@ import {
   adminIssueAcidAction,
   adminFailAcidAction,
 } from "@/lib/shipments/acid-actions";
+import { validateAcidNumber } from "@/lib/shipments/acid-validation";
 import type {
   Shipment,
   ShipmentAcid,
@@ -43,6 +44,7 @@ export function AdminAcidSection({
   const router = useRouter();
 
   // Issue Form State
+  const [acidFieldError, setAcidFieldError] = useState<string | null>(null);
   const [acidNumberInput, setAcidNumberInput] = useState(acid?.acid_number || "");
   const [issueNotes, setIssueNotes] = useState("");
   const [isSubmittingIssue, setIsSubmittingIssue] = useState(false);
@@ -104,17 +106,14 @@ export function AdminAcidSection({
   // 2. Handle Issue ACID
   const handleIssueAcid = async (e: React.FormEvent) => {
     e.preventDefault();
-    const cleanNumber = acidNumberInput.trim();
-
-    if (!cleanNumber) {
-      setActionError("يرجى إدخال رقم ACID الصادر.");
+    const validation = validateAcidNumber(acidNumberInput);
+    if (!validation.valid) {
+      setAcidFieldError(validation.error);
+      setActionError(validation.error);
       return;
     }
-
-    if (cleanNumber.length < 5) {
-      setActionError("رقم ACID قصير جدًا (يجب ألا يقل عن 5 خانات).");
-      return;
-    }
+    setAcidFieldError(null);
+    const cleanNumber = validation.value;
 
     setIsSubmittingIssue(true);
     setActionError(null);
@@ -607,6 +606,7 @@ export function AdminAcidSection({
 
           {/* Issue Form */}
           <form
+            noValidate
             onSubmit={handleIssueAcid}
             style={{
               display: "flex",
@@ -635,10 +635,16 @@ export function AdminAcidSection({
                 id="acid_number_input"
                 type="text"
                 dir="ltr"
+                inputMode="numeric"
+                maxLength={19}
                 value={acidNumberInput}
-                onChange={(e) => setAcidNumberInput(e.target.value)}
+                onChange={(e) => {
+                  setAcidNumberInput(e.target.value);
+                  if (acidFieldError) setAcidFieldError(null);
+                }}
                 placeholder="مثال: 4612345678901234567"
                 disabled={isSubmittingIssue}
+                aria-invalid={Boolean(acidFieldError)}
                 style={{
                   width: "100%",
                   padding: "0.625rem 0.875rem",
@@ -646,13 +652,28 @@ export function AdminAcidSection({
                   fontFamily: "var(--font-family-mono)",
                   fontWeight: "var(--font-weight-semibold)",
                   letterSpacing: "0.05em",
-                  border: "1px solid var(--color-gray-300)",
+                  border: acidFieldError
+                    ? "1px solid #dc2626"
+                    : "1px solid var(--color-gray-300)",
                   borderRadius: "var(--radius-md)",
                   outline: "none",
                   backgroundColor: "#ffffff",
                 }}
-                required
               />
+              {acidFieldError && (
+                <p
+                  role="alert"
+                  style={{
+                    fontSize: "var(--font-size-xs)",
+                    color: "#dc2626",
+                    fontWeight: 600,
+                    marginTop: "0.375rem",
+                    marginBottom: 0,
+                  }}
+                >
+                  {acidFieldError}
+                </p>
+              )}
               <span
                 style={{
                   fontSize: "var(--font-size-xs)",
@@ -1045,7 +1066,7 @@ export function AdminAcidSection({
               يرجى ذكر سبب التعثر أو المشكلة التي واجهت العملية حتى يتسنى للفريق متابعتها وحلها.
             </p>
 
-            <form onSubmit={handleMarkFailed}>
+            <form noValidate onSubmit={handleMarkFailed}>
               <div style={{ marginBottom: "1.25rem" }}>
                 <label
                   htmlFor="fail_reason_input"

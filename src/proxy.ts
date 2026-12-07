@@ -5,44 +5,29 @@
  * Responsibilities:
  *  1. Refresh the Supabase auth session (required by @supabase/ssr)
  *  2. Protect routes — redirect unauthenticated users to /login
- *  3. Redirect authenticated users away from /login
+ *  3. Enforce the single-source-of-truth route RBAC matrix using server-side
+ *     `profiles.role` (NEVER trusting JWT metadata) and always landing denied
+ *     authenticated users on /unauthorized
+ *  4. Redirect authenticated users away from auth pages
  */
 
 import { NextResponse, type NextRequest } from "next/server";
 import { createMiddlewareClient } from "@/lib/supabase/middleware";
 import { routes } from "@/config/app";
-
-// ─── Route Config ─────────────────────────────────────────────────────────────
-
-/** Routes that require authentication */
-const PROTECTED_PREFIXES = [
-  "/dashboard",
-  "/customers",
-  "/shipments",
-  "/documents",
-  "/tasks",
-  "/team",
-  "/notifications",
-  "/reports",
-  "/settings",
-  "/my-shipments",
-  "/my-documents",
-  "/company",
-  "/company-documents",
-  "/profile",
-];
+import { canRoleAccessRoute, isProtectedRoute } from "@/config/route-access";
+import type { UserRole } from "@/types";
 
 /** Routes that authenticated users should be redirected away from */
 const AUTH_ROUTES = ["/login", "/register", "/forgot-password"];
-
-// ─── Proxy ────────────────────────────────────────────────────────────────────
 
 export async function proxy(request: NextRequest) {
   const response = NextResponse.next({
     request,
   });
 
+  const pathname = request.nextUrl.pathname;
   let user = null;
+  let supabase: ReturnType<typeof createMiddlewareClient> | null = null;
 
   if (
     process.env.NEXT_PUBLIC_SUPABASE_URL &&
@@ -50,7 +35,7 @@ export async function proxy(request: NextRequest) {
   ) {
     try {
       // Always refresh the session — required by @supabase/ssr
-      const supabase = createMiddlewareClient(request, response);
+      supabase = createMiddlewareClient(request, response);
       const { data } = await supabase.auth.getUser();
       user = data.user;
     } catch (error) {
@@ -62,28 +47,46 @@ export async function proxy(request: NextRequest) {
     );
   }
 
-  const pathname = request.nextUrl.pathname;
-
   // Redirect authenticated users away from auth routes
   if (user && AUTH_ROUTES.some((route) => pathname.startsWith(route))) {
     return NextResponse.redirect(new URL(routes.dashboard, request.url));
   }
 
-  // Redirect unauthenticated users away from protected routes
-  const isProtected = PROTECTED_PREFIXES.some((prefix) =>
-    pathname.startsWith(prefix),
-  );
+  // Protect authenticated routes
+  const protectedPath = isProtectedRoute(pathname);
 
-  if (!user && isProtected) {
+  if (!user && protectedPath) {
     const loginUrl = new URL(routes.login, request.url);
     loginUrl.searchParams.set("redirect", pathname);
     return NextResponse.redirect(loginUrl);
   }
 
+  // Enforce consistent route RBAC matrix server-side from public.profiles
+  if (user && protectedPath && supabase) {
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data: profile, error: profileError } = await (supabase.from("profiles") as any)
+        .select("role, is_active")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      const resolvedRole = (profile?.role ?? null) as UserRole | null;
+      const isActive = profile?.is_active !== false;
+
+      if (profileError || !resolvedRole || !isActive || !canRoleAccessRoute(resolvedRole, pathname)) {
+        return NextResponse.redirect(new URL(routes.unauthorized, request.url));
+      }
+    } catch (error) {
+      console.error("[proxy] Failed to verify role for protected route:", {
+        pathname,
+        error,
+      });
+      return NextResponse.redirect(new URL(routes.unauthorized, request.url));
+    }
+  }
+
   return response;
 }
-
-// ─── Matcher Config ───────────────────────────────────────────────────────────
 
 export const config = {
   matcher: [

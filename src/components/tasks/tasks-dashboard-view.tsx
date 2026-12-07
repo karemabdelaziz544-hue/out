@@ -8,6 +8,7 @@ import { TasksTable } from "./tasks-table";
 import { TasksMobileList } from "./tasks-mobile-list";
 import { TaskDetailModal } from "./task-detail-modal";
 import { DynamicIcon } from "@/components/ui/icon";
+import { computeActiveTasksCount } from "@/lib/tasks/stats";
 import type { AdminTaskItem, TaskStats } from "@/types/task";
 
 interface TasksDashboardViewProps {
@@ -104,7 +105,10 @@ export function TasksDashboardView({
         <div className="dashboard-welcome-banner__role-card">
           <span className="dashboard-welcome-banner__role-label">إجمالي المهام النشطة</span>
           <span className="dashboard-welcome-banner__role-val" style={{ color: "var(--color-yellow)" }}>
-            {stats.totalTasks} مهمة
+            {computeActiveTasksCount(stats)} مهمة
+          </span>
+          <span style={{ fontSize: "11px", color: "var(--color-gray-400)" }}>
+            من إجمالي {stats.totalTasks} (مكتملة: {stats.completedTasks})
           </span>
         </div>
       </section>

@@ -113,8 +113,8 @@ function TaskDetailModalContent({
         style={{
           width: "100%",
           maxWidth: "640px",
-          maxHeight: "90vh",
-          overflowY: "auto",
+          maxHeight: "min(88vh, 660px)",
+          overflow: "hidden",
           backgroundColor: "#ffffff",
           borderRadius: "var(--radius-xl)",
           boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.25)",
@@ -126,12 +126,13 @@ function TaskDetailModalContent({
         {/* Modal Header */}
         <div
           style={{
-            padding: "1.25rem 1.5rem",
+            padding: "0.95rem 1.25rem",
             borderBottom: "1px solid var(--color-gray-200)",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
             backgroundColor: "#fafafa",
+            flexShrink: 0,
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
@@ -172,8 +173,18 @@ function TaskDetailModalContent({
           </button>
         </div>
 
-        {/* Modal Body */}
-        <div style={{ padding: "1.5rem", display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+        {/* Scrollable Modal Body */}
+        <div
+          style={{
+            padding: "1rem 1.25rem",
+            display: "flex",
+            flexDirection: "column",
+            gap: "1rem",
+            flex: "1 1 auto",
+            minHeight: 0,
+            overflowY: "auto",
+          }}
+        >
           {/* Feedback Banner */}
           {feedback && (
             <div
@@ -253,7 +264,12 @@ function TaskDetailModalContent({
           )}
 
           {/* Update Task Form */}
-          <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+          <form
+            id="task-detail-update-form"
+            noValidate
+            onSubmit={handleSubmit}
+            style={{ display: "flex", flexDirection: "column", gap: "0.85rem" }}
+          >
             <h3 style={{ fontSize: "var(--font-size-sm)", fontWeight: "bold", color: "var(--color-black)", margin: 0 }}>
               تحديث الحالة التشغيلية للمهمة
             </h3>
@@ -357,89 +373,92 @@ function TaskDetailModalContent({
               />
             </div>
 
-            {/* Action Buttons */}
-            <div
+          </form>
+        </div>
+
+        {/* Sticky Modal Footer — always visible above the fold at 1280x720 */}
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: "0.75rem",
+            padding: "0.85rem 1.25rem",
+            borderTop: "1px solid var(--color-gray-200)",
+            backgroundColor: "#fafafa",
+            flexShrink: 0,
+          }}
+        >
+          <Link
+            href={`/shipments/${task.shipmentId}`}
+            style={{
+              height: "40px",
+              padding: "0 1rem",
+              backgroundColor: "transparent",
+              color: "var(--color-black)",
+              border: "1px solid var(--color-gray-300)",
+              borderRadius: "var(--radius-md)",
+              fontSize: "var(--font-size-sm)",
+              fontWeight: "var(--font-weight-medium)",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "6px",
+              textDecoration: "none",
+            }}
+          >
+            <DynamicIcon name="ExternalLink" size={16} />
+            <span>مساحة عمل الشحنة</span>
+          </Link>
+
+          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+            <button
+              type="button"
+              onClick={onClose}
               style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                flexWrap: "wrap",
-                gap: "0.75rem",
-                marginTop: "0.5rem",
-                paddingTop: "1rem",
-                borderTop: "1px solid var(--color-gray-200)",
+                height: "40px",
+                padding: "0 1.1rem",
+                backgroundColor: "#f1f5f9",
+                color: "var(--color-gray-700)",
+                border: "none",
+                borderRadius: "var(--radius-md)",
+                fontSize: "var(--font-size-sm)",
+                cursor: "pointer",
               }}
             >
-              <Link
-                href={`/shipments/${task.shipmentId}`}
-                style={{
-                  height: "44px",
-                  padding: "0 1.25rem",
-                  backgroundColor: "transparent",
-                  color: "var(--color-black)",
-                  border: "1px solid var(--color-gray-300)",
-                  borderRadius: "var(--radius-md)",
-                  fontSize: "var(--font-size-sm)",
-                  fontWeight: "var(--font-weight-medium)",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "6px",
-                  textDecoration: "none",
-                }}
-              >
-                <DynamicIcon name="ExternalLink" size={16} />
-                <span>مساحة عمل الشحنة</span>
-              </Link>
+              إلغاء
+            </button>
 
-              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                <button
-                  type="button"
-                  onClick={onClose}
-                  style={{
-                    height: "44px",
-                    padding: "0 1.25rem",
-                    backgroundColor: "#f1f5f9",
-                    color: "var(--color-gray-700)",
-                    border: "none",
-                    borderRadius: "var(--radius-md)",
-                    fontSize: "var(--font-size-sm)",
-                    cursor: "pointer",
-                  }}
-                >
-                  إلغاء
-                </button>
-
-                <button
-                  type="submit"
-                  disabled={isPending}
-                  style={{
-                    height: "44px",
-                    padding: "0 1.5rem",
-                    backgroundColor: "var(--color-yellow)",
-                    color: "var(--color-black)",
-                    border: "none",
-                    borderRadius: "var(--radius-md)",
-                    fontSize: "var(--font-size-sm)",
-                    fontWeight: "var(--font-weight-semibold)",
-                    cursor: isPending ? "not-allowed" : "pointer",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "6px",
-                  }}
-                  id="save-task-update-btn"
-                >
-                  {isPending ? (
-                    <>
-                      <span className="btn__spinner" aria-hidden="true" />
-                      <span>جارٍ الحفظ...</span>
-                    </>
-                  ) : (
-                    <span>حفظ التعديلات</span>
-                  )}
-                </button>
-              </div>
-            </div>
-          </form>
+            <button
+              type="submit"
+              form="task-detail-update-form"
+              disabled={isPending}
+              style={{
+                height: "40px",
+                padding: "0 1.35rem",
+                backgroundColor: "var(--color-yellow)",
+                color: "var(--color-black)",
+                border: "none",
+                borderRadius: "var(--radius-md)",
+                fontSize: "var(--font-size-sm)",
+                fontWeight: "var(--font-weight-semibold)",
+                cursor: isPending ? "not-allowed" : "pointer",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+              }}
+              id="save-task-update-btn"
+            >
+              {isPending ? (
+                <>
+                  <span className="btn__spinner" aria-hidden="true" />
+                  <span>جارٍ الحفظ...</span>
+                </>
+              ) : (
+                <span>حفظ التعديلات</span>
+              )}
+            </button>
+          </div>
         </div>
       </div>
     </div>

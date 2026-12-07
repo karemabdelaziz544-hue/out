@@ -5,7 +5,7 @@ import { getRoleLabel } from "@/lib/utils";
 import { DynamicIcon } from "@/components/ui/icon";
 
 export const metadata: Metadata = {
-  title: "الملف الشخصي | OUT",
+  title: "الملف الشخصي",
   description: "بيانات الحساب الشخصي ومعلومات التواصل المسجلة في منصة OUT.",
 };
 

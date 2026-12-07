@@ -7,7 +7,7 @@ import { CreateShipmentForm } from "@/components/shipments";
 import type { Shipment, DocumentItem } from "@/types";
 
 export const metadata: Metadata = {
-  title: "إنشاء طلب تخليص شحنة | OUT",
+  title: "إنشاء طلب تخليص شحنة",
   description:
     "أدخل البيانات الأولية للشحنة وارفع الفاتورة المبدئية لمراجعة الطلب وتقديم عرض السعر.",
 };

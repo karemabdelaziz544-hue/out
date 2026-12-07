@@ -6,12 +6,14 @@ import { forgotPasswordAction } from "@/lib/auth/actions";
 import type { ActionResult } from "@/lib/auth/actions";
 import { DynamicIcon } from "@/components/ui/icon";
 import { routes } from "@/config/app";
+import { validateForgotPasswordForm } from "@/lib/validation/forms";
 
 const initialState: ActionResult = { success: true };
 
 export function ForgotPasswordForm() {
   const [state, formAction, isPending] = useActionState(forgotPasswordAction, initialState);
   const [email, setEmail] = useState("");
+  const [emailError, setEmailError] = useState<string | null>(null);
   const [dismissSuccess, setDismissSuccess] = useState(false);
 
   // If request succeeded, show the neutral status card
@@ -53,12 +55,22 @@ export function ForgotPasswordForm() {
     );
   }
 
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    const result = validateForgotPasswordForm({ email });
+    if (!result.valid) {
+      e.preventDefault();
+      setEmailError(result.errors.email || "يرجى إدخال بريد إلكتروني صحيح.");
+      return;
+    }
+    setEmailError(null);
+  };
+
   return (
-    <form action={formAction} className="login-form">
+    <form action={formAction} onSubmit={handleSubmit} className="login-form" noValidate>
       {/* Error Message */}
-      {!state.success && state.error && (
+      {((!state.success && state.error) || emailError) && (
         <div className="login-form__error" role="alert">
-          {state.error}
+          {emailError || state.error}
         </div>
       )}
 
@@ -78,7 +90,11 @@ export function ForgotPasswordForm() {
           className="login-form__input"
           dir="ltr"
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            if (emailError) setEmailError(null);
+          }}
+          aria-invalid={Boolean(emailError)}
         />
       </div>
 

@@ -216,7 +216,7 @@ export function CompanyDocumentUploadModal({
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} style={{ padding: "1.25rem" }}>
+        <form noValidate onSubmit={handleSubmit} style={{ padding: "1.25rem" }}>
           {/* Status Message Alerts */}
           {errorMessage && (
             <div

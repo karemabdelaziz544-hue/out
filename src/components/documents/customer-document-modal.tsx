@@ -345,7 +345,7 @@ export function CustomerDocumentModal({
 
           {/* TAB 2: EDIT METADATA MODE */}
           {activeTab === "edit" && (
-            <form onSubmit={handleSaveEdit} style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+            <form noValidate onSubmit={handleSaveEdit} style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
               <h3 style={{ fontSize: "var(--font-size-sm)", fontWeight: 600 }}>تعديل بيانات المستند</h3>
 
               <div className="input-group">
@@ -399,7 +399,7 @@ export function CustomerDocumentModal({
 
           {/* TAB 3: REPLACE FILE MODE */}
           {activeTab === "replace" && (
-            <form onSubmit={handleSaveReplace} style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+            <form noValidate onSubmit={handleSaveReplace} style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
               <h3 style={{ fontSize: "var(--font-size-sm)", fontWeight: 600 }}>استبدال ملف المستند</h3>
               <p style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-secondary)" }}>
                 سيتم استبدال الملف الحالي بنسخة جديدة مع الحفاظ على نفس معرّف وبيانات المستند.

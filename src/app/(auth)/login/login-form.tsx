@@ -7,12 +7,15 @@ import { loginAction, resendConfirmationAction } from "@/lib/auth/actions";
 import type { ActionResult } from "@/lib/auth/actions";
 import { PasswordInput } from "@/components/auth/password-input";
 import { routes } from "@/config/app";
+import { validateLoginForm } from "@/lib/validation/forms";
 
 const initialState: ActionResult = { success: true };
 
 export function LoginForm() {
   const [state, formAction, isPending] = useActionState(loginAction, initialState);
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
   const [resendFeedback, setResendFeedback] = useState<string | null>(null);
   const [isResending, startResendTransition] = useTransition();
 
@@ -37,8 +40,18 @@ export function LoginForm() {
     });
   };
 
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    const result = validateLoginForm({ email, password });
+    if (!result.valid) {
+      e.preventDefault();
+      setFieldErrors(result.errors);
+      return;
+    }
+    setFieldErrors({});
+  };
+
   return (
-    <form action={formAction} className="login-form">
+    <form action={formAction} onSubmit={handleSubmit} className="login-form" noValidate>
       {redirectParam && (
         <input type="hidden" name="redirect" value={redirectParam} />
       )}
@@ -95,11 +108,20 @@ export function LoginForm() {
           required
           disabled={isPending}
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: undefined }));
+          }}
           placeholder="أدخل بريدك الإلكتروني"
           className="login-form__input"
+          aria-invalid={Boolean(fieldErrors.email)}
           dir="ltr"
         />
+        {fieldErrors.email && (
+          <span className="input-group__error" role="alert">
+            {fieldErrors.email}
+          </span>
+        )}
       </div>
 
       {/* Password with Show/Hide toggle */}
@@ -112,6 +134,12 @@ export function LoginForm() {
           required
           disabled={isPending}
           placeholder="أدخل كلمة المرور"
+          value={password}
+          onChange={(e) => {
+            setPassword(e.target.value);
+            if (fieldErrors.password) setFieldErrors((prev) => ({ ...prev, password: undefined }));
+          }}
+          error={fieldErrors.password}
         />
       </div>
 

@@ -21,7 +21,7 @@ import {
 export const instant = false;
 
 export const metadata: Metadata = {
-  title: "العملاء | OUT",
+  title: "العملاء",
 };
 
 interface CustomersPageProps {

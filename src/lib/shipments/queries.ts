@@ -30,6 +30,7 @@ import type {
 import { matchFinalDocumentType } from "@/types/document";
 import { getShipmentExternalOperations } from "./external-operations-queries";
 import { getShipmentCustomsJourney } from "./journey-queries";
+import { mergePricingIntoStageHistory } from "./activity-log";
 import type { ShipmentCustomsJourney } from "@/types/journey";
 
 /**
@@ -645,7 +646,7 @@ export async function getShipmentDocumentReviews(
 }
 
 /**
- * Fetch the audit trail history of shipment stage transitions (e.g. ready_for_external_stage).
+ * Fetch the unified audit trail history of shipment stage transitions & pricing events.
  */
 export async function getShipmentStageHistory(
   shipmentId: string,
@@ -653,21 +654,20 @@ export async function getShipmentStageHistory(
   if (!shipmentId) return [];
   const supabase = await createClient();
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data, error } = await (supabase.from("shipment_stage_history") as any)
-    .select(`
-      *,
-      profiles:performed_by ( full_name )
-    `)
-    .eq("shipment_id", shipmentId)
-    .order("performed_at", { ascending: true });
+  const [stageRes, pricingHistory] = await Promise.all([
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (supabase.from("shipment_stage_history") as any)
+      .select(`
+        *,
+        profiles:performed_by ( full_name )
+      `)
+      .eq("shipment_id", shipmentId)
+      .order("performed_at", { ascending: true }),
+    getShipmentPricingHistory(shipmentId),
+  ]);
 
-  if (error || !data) {
-    return [];
-  }
-
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return (data || []).map((row: any) => ({
+  const stageItems: ShipmentStageHistoryItem[] = ((stageRes?.data || []) as any[]).map((row: any) => ({
     id: row.id,
     shipment_id: row.shipment_id,
     action: row.action,
@@ -676,6 +676,8 @@ export async function getShipmentStageHistory(
     performed_by_name: row.profiles?.full_name || null,
     performed_at: row.performed_at,
   }));
+
+  return mergePricingIntoStageHistory(stageItems, pricingHistory);
 }
 
 /**

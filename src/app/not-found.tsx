@@ -6,7 +6,7 @@ import type { Metadata } from "next";
 import { routes } from "@/config/app";
 
 export const metadata: Metadata = {
-  title: "الصفحة غير موجودة | OUT",
+  title: "الصفحة غير موجودة",
 };
 
 export default function NotFound() {

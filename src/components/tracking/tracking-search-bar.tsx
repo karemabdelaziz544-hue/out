@@ -62,7 +62,7 @@ export function TrackingSearchBar({
   const handleSubmit = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!trimmed) {
-      setSubmitError("يرجى إدخال رقم التتبع أولاً");
+      setSubmitError("يرجى إدخال رقم التتبع أولاً (رقم حاوية أو بوليصة شحن أو رقم OUT).");
       return;
     }
     setSubmitError(null);
@@ -157,7 +157,7 @@ export function TrackingSearchBar({
           <button
             type="submit"
             className="tracking-submit-btn"
-            disabled={activeBusy || !query.trim()}
+            disabled={activeBusy}
           >
             {activeBusy ? (
               <>

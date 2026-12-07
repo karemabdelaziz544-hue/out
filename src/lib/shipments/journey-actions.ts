@@ -27,7 +27,11 @@ import {
   type ShipmentRegulatoryProcedure,
 } from "@/types/journey";
 import { matchFinalDocumentType } from "@/types";
-import { createNotification } from "@/lib/notifications/queries";
+import {
+  createNotification,
+  appendNotificationWarning,
+  type NotificationDispatchResult,
+} from "@/lib/notifications/queries";
 import { getStage9FinancialGateStatusQuery } from "./financial-queries";
 import {
   STAGE_WORKFLOW_RULES,
@@ -1071,14 +1075,21 @@ export async function updateCustomsStageAction(
           performed_by: user.id,
         });
 
+        let deliveredNotif: NotificationDispatchResult | null = null;
         if (shipmentRow?.customer_id) {
-          await createNotification({
+          deliveredNotif = await createNotification({
             userId: shipmentRow.customer_id,
             shipmentId,
             title: "تم تسليم الشحنة بنجاح",
             message: `تم تسليم الشحنة ${shipmentRow.reference_number || ""} إليك بنجاح. نشكرك لتعاملك مع OUT.`,
             type: "success",
             link: `/my-shipments/${shipmentId}`,
+          });
+        }
+        if (deliveredNotif && !deliveredNotif.ok) {
+          console.error("[updateCustomsStageAction] Delivery notification failed:", {
+            shipmentId,
+            error: deliveredNotif.error,
           });
         }
       }
@@ -1128,14 +1139,21 @@ export async function updateCustomsStageAction(
           performed_by: user.id,
         });
 
+        let releaseNotif: NotificationDispatchResult | null = null;
         if (shipmentRow?.customer_id) {
-          await createNotification({
+          releaseNotif = await createNotification({
             userId: shipmentRow.customer_id,
             shipmentId,
             title: "تم الإفراج الجمركي النهائي عن الشحنة",
             message: `تم إصدار إذن الإفراج الجمركي الرسمي للشحنة ${shipmentRow.reference_number || ""} بنجاح برقم: ${currentData.release_permit_number || referenceNumber || ""}.`,
             type: "success",
             link: `/my-shipments/${shipmentId}`,
+          });
+        }
+        if (releaseNotif && !releaseNotif.ok) {
+          console.error("[updateCustomsStageAction] Clearance release notification failed:", {
+            shipmentId,
+            error: releaseNotif.error,
           });
         }
       }

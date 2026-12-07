@@ -758,7 +758,7 @@ export function AdminFinalDocumentsSection({
               يرجى كتابة سبب طلب التعديل بوضوح. ستظهر هذه الملاحظة للعميل حتى يقوم بتصحيح المستند وإعادة رفعه.
             </p>
 
-            <form onSubmit={handleRevisionSubmit}>
+            <form noValidate onSubmit={handleRevisionSubmit}>
               <div style={{ marginBottom: "1.25rem" }}>
                 <label
                   htmlFor="revision_note_textarea"

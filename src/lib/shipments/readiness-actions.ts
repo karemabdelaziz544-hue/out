@@ -18,7 +18,7 @@ import { DocumentItem } from "@/types/document";
 import { Shipment, ShipmentPricing, ShipmentAcid } from "@/types/shipment";
 import { ShipmentReadinessResult } from "@/types/readiness";
 import { Database } from "@/types/database";
-import { createNotification } from "@/lib/notifications/queries";
+import { createNotification, appendNotificationWarning } from "@/lib/notifications/queries";
 
 export interface ReadinessActionResult {
   success: boolean;
@@ -153,12 +153,17 @@ export async function markShipmentReadyForExternalStageAction(
         performed_by: adminUser.id,
       });
 
-    if (histErr && process.env.NODE_ENV === "development") {
-      console.warn("[markShipmentReady] History insert warning:", histErr.message);
+    if (histErr) {
+      console.error("[markShipmentReady] History insert failed:", {
+        shipmentId,
+        code: histErr.code,
+        message: histErr.message,
+      });
     }
 
+    let notifResult = null;
     if (shipment?.customer_id) {
-      await createNotification({
+      notifResult = await createNotification({
         userId: shipment.customer_id,
         shipmentId,
         title: "الشحنة جاهزة للمرحلة الخارجية",
@@ -176,7 +181,10 @@ export async function markShipmentReadyForExternalStageAction(
 
     return {
       success: true,
-      message: "تم تجهيز الشحنة للمرحلة الخارجية بنجاح ✅",
+      message: appendNotificationWarning(
+        "تم تجهيز الشحنة للمرحلة الخارجية بنجاح ✅",
+        notifResult,
+      ),
       readiness,
     };
   } catch (err) {
