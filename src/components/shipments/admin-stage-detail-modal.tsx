@@ -729,11 +729,30 @@ function AdminStageDetailModalContent({
                       {item.isCompleted && <DynamicIcon name="Check" size={11} />}
                     </div>
                     <div className="flex-1 leading-snug">
-                      <span className={item.isCompleted ? "font-bold" : "font-normal"}>{item.label}</span>
-                      {item.isRequired && !item.isCompleted && (
-                        <span className="text-[10px] text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded mr-2 font-bold border border-amber-200/60">
-                          إلزامي
-                        </span>
+                      <div>
+                        <span className={item.isCompleted ? "font-bold" : "font-normal"}>{item.label}</span>
+                        {item.status === "blocked" ? (
+                          <span className="text-[10px] text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded mr-2 font-bold border border-rose-200">
+                            متوقف
+                          </span>
+                        ) : item.status === "needs_correction" ? (
+                          <span className="text-[10px] text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded mr-2 font-bold border border-rose-200">
+                            مطلوب تصحيح
+                          </span>
+                        ) : item.isRequired && !item.isCompleted ? (
+                          <span className="text-[10px] text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded mr-2 font-bold border border-amber-200/60">
+                            إلزامي
+                          </span>
+                        ) : !item.isRequired && !item.isCompleted ? (
+                          <span className="text-[10px] text-neutral-500 bg-neutral-100 px-1.5 py-0.5 rounded mr-2 font-medium border border-neutral-200">
+                            غير مُعطِّل
+                          </span>
+                        ) : null}
+                      </div>
+                      {item.detail && (
+                        <div className="text-[11px] text-neutral-500 mt-0.5 font-mono">
+                          {item.detail}
+                        </div>
                       )}
                     </div>
                   </div>

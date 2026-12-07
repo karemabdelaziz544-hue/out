@@ -36,6 +36,7 @@ import {
   type StageStateSnapshot,
 } from "./workflow-rules";
 import { isValidAcidNumber } from "./acid-validation";
+import { deriveStageChecklist, toUnifiedChecklistItems } from "./stage-checklist";
 import type {
   Shipment,
   DocumentItem,
@@ -279,6 +280,37 @@ export function buildAuthoritativeTenStageJourney(
       ? `تقديري: ${pricing.estimated_min_price.toLocaleString("ar-EG")} - ${pricing.estimated_max_price?.toLocaleString("ar-EG")} ج.م`
       : null;
 
+  // Helper: derive the exact same checklist the server completion gate reads
+  const buildGateSyncedChecklist = (
+    dbStageKey: CustomsStageKey,
+    dbRec?: typeof st1,
+    extra?: { isFinancialGateSatisfied?: boolean },
+  ) =>
+    toUnifiedChecklistItems(
+      deriveStageChecklist(dbStageKey, {
+        shipment,
+        pricing,
+        acid,
+        documents,
+        isPreliminaryInvoiceUploaded: Boolean(preliminaryInvoiceDoc),
+        isPreliminaryInvoiceApproved: isInvoiceApproved,
+        stageStatus: dbRec?.status || "pending",
+        referenceNumber: dbRec?.reference_number || null,
+        outcome: dbRec?.outcome || null,
+        notes: dbRec?.notes || null,
+        stageData: (dbRec?.stage_data || null) as Record<string, unknown> | null,
+        effectiveForm46,
+        regulatoryProcedures: journey?.regulatory_procedures || [],
+        financialSummary,
+        isFinancialGateSatisfied: extra?.isFinancialGateSatisfied,
+        isLegacyTerminalExempt,
+        existingChecklist: Array.isArray(dbRec?.stage_data?.checklist)
+          ? (dbRec.stage_data.checklist as Array<Record<string, unknown>>)
+          : null,
+        isCompleting: false,
+      }),
+    );
+
   // 4. Raw Definitions Array for the 10 Authoritative Stages
   const rawStageDefinitions: Array<{
     number: AuthoritativeStageNumber;
@@ -297,7 +329,7 @@ export function buildAuthoritativeTenStageJourney(
     assignedRoleLabel: string;
     form46SubProcess?: import("@/types/journey").StageSubProcessDetails;
     typeProceduresSubProcess?: import("@/types/journey").StageSubProcessDetails;
-    checklist: Array<{ id: string; label: string; isRequired: boolean; isCompleted: boolean; status?: string }>;
+    checklist: import("@/types/journey").UnifiedJourneyStageChecklistItem[];
   }> = [
     // 01 — تقديم طلب الشحنة
     {
@@ -317,10 +349,7 @@ export function buildAuthoritativeTenStageJourney(
       dbStageRecord: st1,
       assignedRole: "admin",
       assignedRoleLabel: "إدارة العمليات",
-      checklist: [
-        { id: "chk_1_data", label: "مراجعة بيانات الشحنة والمورد وميناء الوصول", isRequired: true, isCompleted: isS1Done },
-        { id: "chk_1_cat", label: "تحديد وتثبيت نوع الشحنة (زراعية / صناعية)", isRequired: true, isCompleted: !!shipment.goods_category },
-      ],
+      checklist: buildGateSyncedChecklist("stage_1_intake", st1),
     },
 
     // 02 — التسعير وموافقة العميل
@@ -339,10 +368,7 @@ export function buildAuthoritativeTenStageJourney(
       dbStageRecord: st2,
       assignedRole: "admin",
       assignedRoleLabel: "إدارة العمليات والتسعير",
-      checklist: [
-        { id: "chk_2_est", label: "إعداد وحفظ نطاق التسعير التقديري", isRequired: true, isCompleted: !!(pricing?.estimated_min_price || pricing?.final_price) },
-        { id: "chk_2_appr", label: "موافقة العميل الرسمية (على النطاق التقديري أو السعر النهائي)", isRequired: true, isCompleted: pricing?.status === "customer_approved" },
-      ],
+      checklist: buildGateSyncedChecklist("stage_2_pricing", st2),
     },
 
     // 03 — مراجعة الفاتورة المبدئية وإجراءات نافذة وACID
@@ -367,16 +393,7 @@ export function buildAuthoritativeTenStageJourney(
       dbStageRecord: st3,
       assignedRole: "data_entry",
       assignedRoleLabel: "مدرج بيانات / نافذة",
-      checklist: [
-        { id: "chk_3_inv_up", label: "التحقق من وجود ورفع الفاتورة المبدئية للشحنة", isRequired: true, isCompleted: !!preliminaryInvoiceDoc },
-        { id: "chk_3_inv_appr", label: "مراجعة واعتماد الفاتورة المبدئية من العمليات", isRequired: true, isCompleted: isInvoiceApproved },
-        {
-          id: "chk_3_acid_num",
-          label: "استخراج وتوثيق رقم ACID الرسمي المعتمد (19 رقماً)",
-          isRequired: true,
-          isCompleted: isAcidIssued && (!acid?.acid_number || isValidAcidNumber(acid.acid_number)),
-        },
-      ],
+      checklist: buildGateSyncedChecklist("stage_3_nafeza_acid", st3),
     },
 
     // 04 — مراجعة مستندات الشحنة واستخراج رقم 46 (Final Docs + Form 46 Gate)
@@ -416,38 +433,7 @@ export function buildAuthoritativeTenStageJourney(
         completedBy: isCustomerView ? null : effectiveForm46.recordedBy,
         isHistoricalSatisfaction: effectiveForm46.isHistorical,
       },
-      checklist: [
-        {
-          id: "chk_4_ci",
-          label: "الفاتورة التجارية النهائية (Commercial Invoice)",
-          isRequired: true,
-          isCompleted: !!documents.find((d) => matchFinalDocumentType(d.document_type) === "commercial_invoice" && d.status === "approved"),
-        },
-        {
-          id: "chk_4_pl",
-          label: "بيان العبوة النهائي (Packing List)",
-          isRequired: true,
-          isCompleted: !!documents.find((d) => matchFinalDocumentType(d.document_type) === "packing_list" && d.status === "approved"),
-        },
-        {
-          id: "chk_4_bl",
-          label: "بوليصة الشحن (Bill of Lading)",
-          isRequired: true,
-          isCompleted: !!documents.find((d) => matchFinalDocumentType(d.document_type) === "bill_of_lading" && d.status === "approved"),
-        },
-        {
-          id: "chk_4_co",
-          label: "شهادة المنشأ الرسمية (Certificate of Origin)",
-          isRequired: true,
-          isCompleted: !!documents.find((d) => matchFinalDocumentType(d.document_type) === "certificate_of_origin" && d.status === "approved"),
-        },
-        {
-          id: "chk_4_form46",
-          label: "استخراج وتأكيد رقم 46 الجمركي (إلزامي قبل الكشف والمعاينة)",
-          isRequired: true,
-          isCompleted: effectiveForm46.isSatisfied,
-        },
-      ],
+      checklist: buildGateSyncedChecklist("stage_4_form_46", st4Form46),
     },
 
     // 05 — الكشف الميداني (Scouting - stage_5_scouting)
@@ -466,11 +452,7 @@ export function buildAuthoritativeTenStageJourney(
       dbStageRecord: st5,
       assignedRole: "scout",
       assignedRoleLabel: "كشاف ميداني",
-      checklist: [
-        { id: "chk_5_arrival", label: "التحقق من وصول الحاوية إلى الساحة ومطابقة رقمها", isRequired: true, isCompleted: isS5Done },
-        { id: "chk_5_do", label: "مراجعة إذن التسليم (Delivery Order) والمنافست", isRequired: true, isCompleted: isS5Done },
-        { id: "chk_5_seals", label: "فحص وسلامة الأختام الملاحية والجمركية وتوثيقها", isRequired: true, isCompleted: isS5Done },
-      ],
+      checklist: buildGateSyncedChecklist("stage_5_scouting", st5),
     },
 
     // 06 — المعاينة والجهات الرقابية (stage_6_inspection + conditional stage_4_type_procedures)
@@ -518,17 +500,9 @@ export function buildAuthoritativeTenStageJourney(
         rejectionOrDelayReason: st4TypeProc?.rejection_or_delay_reason,
       },
       checklist: [
-        { id: "chk_6_open", label: "فتح الطرود وفحص ومطابقة البضاعة بحضور المعاين الجمركي ومعاين OUT", isRequired: true, isCompleted: st6?.status === "completed" },
-        { id: "chk_6_rep", label: "صدور وتوثيق محضر المعاينة الجمركية الرسمي", isRequired: true, isCompleted: st6?.status === "completed" },
+        ...buildGateSyncedChecklist("stage_6_inspection", st6),
         ...(isTypeProcApplicable
-          ? [
-              {
-                id: "chk_6_reg_proc",
-                label: "صدور موافقات جميع الجهات الرقابية المسجلة للشحنة",
-                isRequired: true,
-                isCompleted: isTypeProcSatisfied,
-              },
-            ]
+          ? buildGateSyncedChecklist("stage_4_type_procedures", st4TypeProc)
           : []),
       ],
     },
@@ -549,10 +523,7 @@ export function buildAuthoritativeTenStageJourney(
       dbStageRecord: st7,
       assignedRole: "data_entry",
       assignedRoleLabel: "مدرج بيانات جمركية",
-      checklist: [
-        { id: "chk_7_entry", label: "تجميع الأصناف وتفريغ بنود الفاتورة والشهادة على المنظومة", isRequired: true, isCompleted: isS7Done },
-        { id: "chk_7_hs", label: "تدقيق بنود التعريفة الجمركية (HS Codes) ومطابقتها", isRequired: true, isCompleted: isS7Done },
-      ],
+      checklist: buildGateSyncedChecklist("stage_7_data_entry", st7),
     },
 
     // 08 — التقييم الجمركي
@@ -581,11 +552,7 @@ export function buildAuthoritativeTenStageJourney(
       dbStageRecord: st8,
       assignedRole: "data_entry",
       assignedRoleLabel: "تثمين وتقييم جمركي",
-      checklist: [
-        { id: "chk_8_val", label: "مراجعة واعتماد القيمة المقبولة للأغراض الجمركية", isRequired: true, isCompleted: isS8Done },
-        { id: "chk_8_tax", label: "تطبيق نسب الرسوم الجمركية والضرائب المقررة رسمياً", isRequired: true, isCompleted: isS8Done },
-        { id: "chk_8_rep", label: "صدور وتوثيق تقرير التقييم الجمركي المعتمد", isRequired: true, isCompleted: isS8Done },
-      ],
+      checklist: buildGateSyncedChecklist("stage_8_valuation", st8),
     },
 
     // 09 — التسوية وسداد المستحقات
@@ -620,11 +587,9 @@ export function buildAuthoritativeTenStageJourney(
       dbStageRecord: st9,
       assignedRole: "admin",
       assignedRoleLabel: "إدارة الحسابات والعمليات",
-      checklist: [
-        { id: "chk_9_claim", label: "استلام مطالبة الرسوم الجمركية والضرائب الرسمية", isRequired: true, isCompleted: isS9Done },
-        { id: "chk_9_source", label: "توثيق مصدر السداد وإيصالات الجمارك وأتعاب OUT", isRequired: true, isCompleted: isS9Done },
-        { id: "chk_9_balance", label: "التحقق من عدم بقاء أي التزام مالي معلق واجب السداد", isRequired: true, isCompleted: isS9Done },
-      ],
+      checklist: buildGateSyncedChecklist("stage_9_fees_payments", st9, {
+        isFinancialGateSatisfied: isS9Done,
+      }),
     },
 
     // 10 — الإفراج الجمركي وخروج الشحنة والتسليم
@@ -643,11 +608,7 @@ export function buildAuthoritativeTenStageJourney(
       dbStageRecord: st10,
       assignedRole: "admin",
       assignedRoleLabel: "إدارة العمليات والتسليم",
-      checklist: [
-        { id: "chk_10_permit", label: "صدور إذن الإفراج الجمركي النهائي الرسمي وتوثيق رقمه", isRequired: true, isCompleted: isS10Done },
-        { id: "chk_10_exit", label: "تأكيد جاهزية الخروج وإنشاء طلب نقل الشحنة", isRequired: true, isCompleted: isS10Done },
-        { id: "chk_10_delivery", label: "تسليم الشحنة الفعلي للعميل وتوثيق الاستلام", isRequired: true, isCompleted: isS10Done },
-      ],
+      checklist: buildGateSyncedChecklist("stage_10_clearance_release", st10),
     },
   ];
 
@@ -780,7 +741,11 @@ export function buildAuthoritativeTenStageJourney(
     const opRecord = def.dbStageRecord;
     const resolvedChecklist = priorCompleteForStage
       ? def.checklist
-      : def.checklist.map((item) => ({ ...item, isCompleted: false }));
+      : def.checklist.map((item) => ({
+          ...item,
+          isCompleted: false,
+          status: "pending" as const,
+        }));
 
     return {
       number: def.number,

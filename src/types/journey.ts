@@ -342,7 +342,7 @@ export const CUSTOMS_STAGE_DEFINITIONS: Record<CustomsStageKey, CustomsStageMeta
     targetDurationHours: 24,
     defaultChecklist: [
       { id: "chk_data_complete", label: "فحص اكتمال بيانات الشحنة وميناء الوصول", isRequired: true },
-      { id: "chk_initial_invoice", label: "مراجعة وجود الفاتورة المبدئية الأولية", isRequired: true },
+      { id: "chk_initial_invoice", label: "مراجعة وجود الفاتورة المبدئية الأولية", isRequired: false },
       { id: "chk_classification_saved", label: "تحديد تصنيف البضاعة ومسار التخليص المعتمد", isRequired: true },
     ],
     customerVisibleDescription: "استلام طلب الشحنة وتدقيق البيانات الأساسية وتحديد المسار الإجرائي المناسب لنوع البضاعة.",
@@ -360,9 +360,9 @@ export const CUSTOMS_STAGE_DEFINITIONS: Record<CustomsStageKey, CustomsStageMeta
     connectsToExistingWorkflow: true,
     targetDurationHours: 24,
     defaultChecklist: [
-      { id: "chk_invoice_review", label: "فحص وتدقيق الفاتورة المبدئية (اعتماد أو طلب تعديل)", isRequired: true },
       { id: "chk_price_proposal", label: "إعداد وتقديم عرض سعر أتعاب خدمة OUT", isRequired: true },
       { id: "chk_customer_approval", label: "اعتماد العميل لعرض السعر", isRequired: true },
+      { id: "chk_invoice_review", label: "فحص وتدقيق الفاتورة المبدئية (اعتماد أو طلب تعديل)", isRequired: false },
     ],
     customerVisibleDescription: "مراجعة الفاتورة المبدئية وتقديم عرض سعر أتعاب خدمة OUT واعتماد السعر.",
     customerActionRequired: "مطلوب مراجعة واعتماد عرض السعر أو طلب التفاوض.",
@@ -380,9 +380,9 @@ export const CUSTOMS_STAGE_DEFINITIONS: Record<CustomsStageKey, CustomsStageMeta
     connectsToExistingWorkflow: true,
     targetDurationHours: 48,
     defaultChecklist: [
-      { id: "chk_acid_issued", label: "استخراج وتوثيق رقم ACID المعتمد من منصة نافذة", isRequired: true },
-      { id: "chk_docs_uploaded", label: "تحقق من رفع المستندات الأربعة النهائية من العميل", isRequired: true },
-      { id: "chk_docs_approved", label: "اعتماد المستندات الأربعة النهائية دون ملاحظات معلقة", isRequired: true },
+      { id: "chk_preliminary_invoice_uploaded", label: "التحقق من وجود ورفع الفاتورة المبدئية للشحنة", isRequired: true },
+      { id: "chk_preliminary_invoice_approved", label: "مراجعة واعتماد الفاتورة المبدئية من العمليات", isRequired: true },
+      { id: "chk_acid_issued", label: "استخراج وتوثيق رقم ACID الرسمي المعتمد (19 رقماً)", isRequired: true },
     ],
     customerVisibleDescription: "إصدار رقم القيد الجمركي المبدئي (ACID) عبر نافذة ومراجعة المستندات النهائية للشحن.",
     customerActionRequired: "يرجى رفع المستندات النهائية المطلوبة للشحنة بمجرد صدورها.",
@@ -534,9 +534,9 @@ export const CUSTOMS_STAGE_DEFINITIONS: Record<CustomsStageKey, CustomsStageMeta
     targetDurationHours: 24,
     defaultChecklist: [
       { id: "chk_release_permit", label: "صدور إذن الإفراج الجمركي النهائي الرسمي وتوثيق رقمه", isRequired: true },
-      { id: "chk_port_fees", label: "تسوية رسوم الموانئ ومصاريف التخزين والأرضيات", isRequired: true },
-      { id: "chk_cargo_exit", label: "خروج الشحنة الرسمي من الدائرة الجمركية وتسليمها للناقل", isRequired: true },
-      { id: "chk_customer_delivery", label: "تسليم الشحنة الفعلي للعميل وتوثيق الاستلام", isRequired: true },
+      { id: "chk_port_fees", label: "تسوية رسوم الموانئ ومصاريف التخزين والأرضيات", isRequired: false },
+      { id: "chk_cargo_exit", label: "خروج الشحنة الرسمي من الدائرة الجمركية وتسليمها للناقل", isRequired: false },
+      { id: "chk_customer_delivery", label: "تسليم الشحنة الفعلي للعميل وتوثيق الاستلام", isRequired: false },
     ],
     customerVisibleDescription: "صدور إذن الإفراج الجمركي النهائي وخروج الشحنة من الدائرة الجمركية لتسليمها إليك.",
   },
@@ -955,6 +955,8 @@ export interface UnifiedJourneyStageChecklistItem {
   label: string;
   isRequired: boolean;
   isCompleted: boolean;
+  status?: "pending" | "completed" | "blocked" | "needs_correction";
+  detail?: string | null;
 }
 
 export interface UnifiedJourneyStage {

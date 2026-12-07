@@ -31,7 +31,9 @@ import {
   STAGE_KEYS_SEQUENCE,
   isStageApplicable,
   getEffectiveForm46Data,
+  type StageStateSnapshot,
 } from "./workflow-rules";
+import { deriveStageChecklist } from "./stage-checklist";
 import type { DocumentItem } from "@/types";
 import { matchFinalDocumentType, FINAL_SHIPMENT_DOCUMENT_TYPES } from "@/types";
 
@@ -152,11 +154,11 @@ export async function getShipmentCustomsJourneyInternal(
     }
   }
 
-  // 4. Fetch context for stages 1, 2, 3 synchronization
-  const [pricingRes, acidRes, docsRes] = await Promise.all([
+  // 4. Fetch context for stages 1, 2, 3, 4, 9 synchronization
+  const [pricingRes, acidRes, docsRes, invoiceReviewRes] = await Promise.all([
     supabase
       .from("shipment_pricing")
-      .select("status, final_price, estimated_min_price, estimated_max_price, approval_type")
+      .select("status, final_price, estimated_min_price, estimated_max_price, approval_type, customer_approved_at")
       .eq("shipment_id", shipmentId)
       .maybeSingle(),
     supabase
@@ -168,6 +170,13 @@ export async function getShipmentCustomsJourneyInternal(
       .from("documents")
       .select("id, document_type, status")
       .eq("shipment_id", shipmentId),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (supabase.from("shipment_invoice_reviews") as any)
+      .select("action")
+      .eq("shipment_id", shipmentId)
+      .order("performed_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
   ]);
 
   const pricing = pricingRes.data as {
@@ -176,9 +185,24 @@ export async function getShipmentCustomsJourneyInternal(
     estimated_min_price?: number;
     estimated_max_price?: number;
     approval_type?: string | null;
+    customer_approved_at?: string | null;
   } | null;
   const acid = acidRes.data as { status?: string; acid_number?: string } | null;
   const documents = (docsRes.data || []) as DocumentItem[];
+  const latestInvoiceReview = invoiceReviewRes?.data as { action?: string | null } | null;
+
+  const existingSnapshotMap = new Map<string, StageStateSnapshot>();
+  for (const [k, v] of existingStagesMap.entries()) {
+    existingSnapshotMap.set(k, {
+      status: v.status,
+      is_applicable: v.is_applicable,
+      reference_number: v.reference_number,
+      stage_data: v.stage_data,
+      completed_at: v.completed_at,
+      completed_by: v.completed_by,
+    });
+  }
+  const effectiveForm46 = getEffectiveForm46Data(existingSnapshotMap, shipmentRow.status);
 
   // Evaluate historical Form 46 compatibility if stage_4_form_46 is not yet persisted
   const st7Existing = existingStagesMap.get("stage_7_data_entry");
@@ -243,8 +267,14 @@ export async function getShipmentCustomsJourneyInternal(
       }
     }
 
-    // Sync with existing workflows if not already manually updated
-    if (!existing || existing.status === "pending" || existing.status === "not_applicable") {
+    // Sync with existing workflows if not explicitly completed, blocked, or flagged for correction
+    if (
+      !existing ||
+      existing.status === "pending" ||
+      existing.status === "in_progress" ||
+      existing.status === "awaiting_external_response" ||
+      existing.status === "not_applicable"
+    ) {
       if (stageKey === "stage_1_intake") {
         const hasBasicData = !!(shipmentRow.goods_description && shipmentRow.country_of_origin);
         if (hasBasicData && (shipmentRow.classification_reviewed_at || shipmentRow.goods_category)) {
@@ -287,7 +317,13 @@ export async function getShipmentCustomsJourneyInternal(
     }
 
     let currentStatus =
-      existing?.status && existing.status !== "pending"
+      calculatedStatus === "completed" &&
+      (!existing?.status ||
+        existing.status === "pending" ||
+        existing.status === "in_progress" ||
+        existing.status === "awaiting_external_response")
+        ? "completed"
+        : existing?.status && existing.status !== "pending"
         ? existing.status
         : calculatedStatus;
     if (
@@ -368,49 +404,25 @@ export async function getShipmentCustomsJourneyInternal(
       timeStatusLabel = "بانتظار بدء المرحلة";
     }
 
-    // Predefined checklist synchronization
-    const savedChecklist = Array.isArray(baseStageData.checklist)
-      ? (baseStageData.checklist as Array<Record<string, unknown>>)
-      : [];
-    const savedChecklistMap = new Map<string, Record<string, unknown>>();
-    for (const item of savedChecklist) {
-      if (typeof item.id === "string") {
-        savedChecklistMap.set(item.id, item);
-      }
-    }
-
-    const checklist = def.defaultChecklist.map((itemDef) => {
-      const saved = savedChecklistMap.get(itemDef.id);
-      const isCompleted =
-        currentStatus === "completed" ||
-        currentStatus === "skipped" ||
-        saved?.status === "completed";
-      const itemStatus: "pending" | "completed" | "blocked" | "needs_correction" =
-        saved?.status === "blocked" ||
-        saved?.status === "needs_correction" ||
-        saved?.status === "completed" ||
-        saved?.status === "pending"
-          ? (saved.status as "pending" | "completed" | "blocked" | "needs_correction")
-          : isCompleted
-          ? "completed"
-          : "pending";
-
-      return {
-        id: itemDef.id,
-        label: itemDef.label,
-        isRequired: itemDef.isRequired,
-        status: itemStatus,
-        completedAt:
-          typeof saved?.completed_at === "string"
-            ? saved.completed_at
-            : currentStatus === "completed"
-            ? currentCompletedAt
-            : null,
-        completedBy: typeof saved?.completed_by === "string" ? saved.completed_by : null,
-        completedByName:
-          typeof saved?.completed_by_name === "string" ? saved.completed_by_name : null,
-        notes: typeof saved?.notes === "string" ? saved.notes : null,
-      };
+    // Real-state derived checklist synchronization (never keeps stale "pending" flags)
+    const checklist = deriveStageChecklist(stageKey, {
+      shipment: shipmentRow,
+      pricing,
+      acid,
+      documents,
+      isPreliminaryInvoiceApproved:
+        latestInvoiceReview?.action === "approved" ? true : undefined,
+      stageStatus: currentStatus,
+      referenceNumber: currentRef,
+      outcome: currentOutcome,
+      notes: existing?.notes || null,
+      stageData: baseStageData,
+      effectiveForm46,
+      regulatoryProcedures,
+      existingChecklist: Array.isArray(baseStageData.checklist)
+        ? (baseStageData.checklist as Array<Record<string, unknown>>)
+        : null,
+      isCompleting: false,
     });
 
     const finalizedStageData: Record<string, unknown> = {

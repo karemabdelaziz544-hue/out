@@ -35,10 +35,16 @@ import {
 import { getStage9FinancialGateStatusQuery } from "./financial-queries";
 import { validateForm46Number } from "./form46-validation";
 import {
+  deriveStageChecklist,
+  validateDerivedStageChecklist,
+} from "./stage-checklist";
+import type { ShipmentFinancialSummary } from "@/types/financial";
+import {
   STAGE_WORKFLOW_RULES,
   isStageApplicable,
   validateStagePrerequisites,
   resolveNextApplicableStageKey,
+  getEffectiveForm46Data,
   type StageStateSnapshot,
 } from "./workflow-rules";
 
@@ -602,7 +608,7 @@ export async function updateCustomsStageAction(
     // Fetch shipment
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { data: shipmentRow, error: shipErr } = await (supabase.from("shipments") as any)
-      .select("id, status, reference_number, customer_id, goods_category, applicable_procedures, goods_description, country_of_origin, classification_reviewed_at")
+      .select("id, status, reference_number, customer_id, goods_category, applicable_procedures, goods_description, country_of_origin, port_of_arrival, classification_reviewed_at")
       .eq("id", shipmentId)
       .maybeSingle();
 
@@ -613,6 +619,10 @@ export async function updateCustomsStageAction(
     // ─── Authoritative Financial Gate Enforcement for Stage 9 and Stage 10 ───
     // Block Stage 9 completion AND any Stage 10 completion or release/exit/delivery milestone
     // unless Stage 9 is settled and (for Stage 10) already completed.
+    let stage9FinancialSummary: ShipmentFinancialSummary | null = null;
+    let stage9GateSatisfied = false;
+    let stage9LegacyExempt = false;
+
     const isRecordingStage10Milestone =
       stageKey === "stage_10_clearance_release" &&
       (status === "completed" ||
@@ -641,6 +651,11 @@ export async function updateCustomsStageAction(
       }
 
       const { gate, summary, stageStatus: stage9Status, isLegacyTerminalExempt } = gateRes.data;
+      stage9FinancialSummary = summary;
+      stage9LegacyExempt = Boolean(isLegacyTerminalExempt);
+      stage9GateSatisfied = Boolean(
+        isLegacyTerminalExempt || (gate.canComplete && summary.is_financial_settlement_complete),
+      );
 
       if (
         stageKey === "stage_10_clearance_release" &&
@@ -667,8 +682,8 @@ export async function updateCustomsStageAction(
       }
     }
 
-    // Fetch document statuses, all stages, regulatory procedures, pricing, and ACID in parallel
-    const [shipDocsRes, allStagesRes, regProcsRes, pricingRes, acidRes] = await Promise.all([
+    // Fetch document statuses, all stages, regulatory procedures, pricing, ACID, and invoice review in parallel
+    const [shipDocsRes, allStagesRes, regProcsRes, pricingRes, acidRes, invoiceReviewRes] = await Promise.all([
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (supabase.from("documents") as any).select("document_type, status").eq("shipment_id", shipmentId),
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -681,7 +696,7 @@ export async function updateCustomsStageAction(
         .eq("shipment_id", shipmentId),
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (supabase.from("shipment_pricing") as any)
-        .select("status, customer_approved_at")
+        .select("status, estimated_min_price, estimated_max_price, final_price, customer_approved_at")
         .eq("shipment_id", shipmentId)
         .maybeSingle(),
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -689,10 +704,21 @@ export async function updateCustomsStageAction(
         .select("status, acid_number")
         .eq("shipment_id", shipmentId)
         .maybeSingle(),
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (supabase.from("shipment_invoice_reviews") as any)
+        .select("action")
+        .eq("shipment_id", shipmentId)
+        .order("performed_at", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
     ]);
 
+    const shipDocsList = (shipDocsRes.data || []) as Array<{
+      document_type?: string | null;
+      status?: string | null;
+    }>;
     const docStatusMap = new Map<string, string>();
-    for (const d of (shipDocsRes.data || []) as Array<{ document_type?: string | null; status?: string | null }>) {
+    for (const d of shipDocsList) {
       const matched = matchFinalDocumentType(d.document_type);
       if (matched && d.status) {
         docStatusMap.set(matched, d.status);
@@ -715,25 +741,54 @@ export async function updateCustomsStageAction(
 
     // Hydrate virtual completion for Stages 1-3 from authoritative workflow tables when
     // `shipment_customs_stages` does not yet have persisted completed rows for them.
-    const pricingRow = pricingRes?.data as { status?: string; customer_approved_at?: string | null } | null;
+    const pricingRow = pricingRes?.data as {
+      status?: string;
+      estimated_min_price?: number | null;
+      estimated_max_price?: number | null;
+      final_price?: number | null;
+      customer_approved_at?: string | null;
+    } | null;
     const acidRow = acidRes?.data as { status?: string; acid_number?: string | null } | null;
+    const latestInvoiceReview = invoiceReviewRes?.data as { action?: string | null } | null;
 
     const s1Satisfied = Boolean(
       shipmentRow.goods_description &&
         shipmentRow.country_of_origin &&
         (shipmentRow.classification_reviewed_at || shipmentRow.goods_category),
     );
-    if (s1Satisfied && (!stagesMap.get("stage_1_intake") || stagesMap.get("stage_1_intake")?.status === "pending")) {
+    const s1Status = stagesMap.get("stage_1_intake")?.status;
+    if (
+      s1Satisfied &&
+      (!s1Status ||
+        s1Status === "pending" ||
+        s1Status === "in_progress" ||
+        s1Status === "awaiting_external_response")
+    ) {
       stagesMap.set("stage_1_intake", { status: "completed", is_applicable: true });
     }
 
-    const s2Satisfied = pricingRow?.status === "customer_approved" || Boolean(pricingRow?.customer_approved_at);
-    if (s2Satisfied && (!stagesMap.get("stage_2_pricing") || stagesMap.get("stage_2_pricing")?.status === "pending")) {
+    const s2Satisfied =
+      pricingRow?.status === "customer_approved" || Boolean(pricingRow?.customer_approved_at);
+    const s2Status = stagesMap.get("stage_2_pricing")?.status;
+    if (
+      s2Satisfied &&
+      (!s2Status ||
+        s2Status === "pending" ||
+        s2Status === "in_progress" ||
+        s2Status === "awaiting_external_response")
+    ) {
       stagesMap.set("stage_2_pricing", { status: "completed", is_applicable: true });
     }
 
     const s3Satisfied = acidRow?.status === "issued" && Boolean(acidRow?.acid_number?.trim());
-    if (s3Satisfied && (!stagesMap.get("stage_3_nafeza_acid") || stagesMap.get("stage_3_nafeza_acid")?.status === "pending")) {
+    const s3Status = stagesMap.get("stage_3_nafeza_acid")?.status;
+    if (
+      s3Satisfied &&
+      (!s3Status ||
+        s3Status === "pending" ||
+        s3Status === "in_progress" ||
+        s3Status === "awaiting_external_response")
+    ) {
       stagesMap.set("stage_3_nafeza_acid", {
         status: "completed",
         is_applicable: true,
@@ -803,30 +858,6 @@ export async function updateCustomsStageAction(
       };
     }
 
-    // ─── Checklist Validations ───
-    if (status === "completed") {
-      const existingChecklist =
-        ((stageData?.checklist || existingStage?.stage_data?.checklist) as Array<Record<string, unknown>>) || [];
-      const checklistMap = new Map<string, string>();
-      for (const item of existingChecklist) {
-        if (typeof item.id === "string" && typeof item.status === "string") {
-          checklistMap.set(item.id, item.status);
-        }
-      }
-
-      for (const defItem of stageDef.defaultChecklist) {
-        if (defItem.isRequired) {
-          const itemStatus = checklistMap.get(defItem.id);
-          if (itemStatus && itemStatus !== "completed") {
-            return {
-              success: false,
-              error: `لا يمكن اعتماد اكتمال المرحلة لوجود بند تدقيق إلزامي غير مكتمل: «${defItem.label}».`,
-            };
-          }
-        }
-      }
-    }
-
     const mergedStageData: Record<string, unknown> = {
       ...(existingStage?.stage_data || {}),
       ...stageData,
@@ -860,6 +891,50 @@ export async function updateCustomsStageAction(
       delete mergedStageData.clear_delivery;
     }
 
+    // ─── Real-State Checklist Derivation & Completion Gate ───
+    const effectiveReferenceNumber = referenceNumber || existingStage?.reference_number || null;
+    const effectiveOutcome = outcome || existingStage?.outcome || null;
+    const effectiveForm46 = getEffectiveForm46Data(stagesMap, shipmentRow.status);
+    const derivedChecklist = deriveStageChecklist(stageKey, {
+      shipment: shipmentRow,
+      pricing: pricingRow,
+      acid: acidRow,
+      documents: shipDocsList,
+      documentStatuses: docStatusMap,
+      isPreliminaryInvoiceApproved:
+        latestInvoiceReview?.action === "approved" ? true : undefined,
+      stageStatus: status,
+      referenceNumber: effectiveReferenceNumber,
+      outcome: effectiveOutcome,
+      notes,
+      stageData: mergedStageData,
+      effectiveForm46,
+      regulatoryProcedures,
+      financialSummary: stage9FinancialSummary,
+      isFinancialGateSatisfied: stage9GateSatisfied,
+      isLegacyTerminalExempt: stage9LegacyExempt,
+      existingChecklist:
+        ((stageData?.checklist || existingStage?.stage_data?.checklist) as Array<
+          Record<string, unknown>
+        >) || null,
+      isCompleting: status === "completed",
+      actor: { id: user.id, fullName: user.fullName || null },
+    });
+
+    if (status === "completed") {
+      const checklistValidation = validateDerivedStageChecklist(derivedChecklist);
+      if (!checklistValidation.valid) {
+        return {
+          success: false,
+          error:
+            checklistValidation.error ||
+            "لا يمكن اعتماد اكتمال المرحلة لوجود بند تدقيق إلزامي غير مكتمل.",
+        };
+      }
+    }
+
+    mergedStageData.checklist = derivedChecklist;
+
     const validation = validateStagePrerequisites({
       shipmentStatus: shipmentRow.status,
       stageKey,
@@ -869,7 +944,7 @@ export async function updateCustomsStageAction(
       documentStatuses: docStatusMap,
       regulatoryProcedures,
       stageData: mergedStageData,
-      referenceNumber: referenceNumber || existingStage?.reference_number || null,
+      referenceNumber: effectiveReferenceNumber,
       notes,
       rejectionOrDelayReason,
       isFinancialLedgerSettled: stageKey === "stage_9_fees_payments" && status === "completed",
