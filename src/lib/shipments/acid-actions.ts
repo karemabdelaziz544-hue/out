@@ -18,13 +18,15 @@
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
-import { createNotification, appendNotificationWarning } from "@/lib/notifications/queries";
+import { createNotification, finalizeNotificationDispatch } from "@/lib/notifications/queries";
 import { validateAcidNumber } from "./acid-validation";
+import { correctIssuedAcidCore } from "./acid-correction";
 
 export interface AcidActionResult {
   success: boolean;
   message?: string;
   error?: string;
+  notificationWarning?: string;
 }
 
 /**
@@ -219,9 +221,33 @@ export async function adminIssueAcidAction(
     }
 
     if (existingAcid?.status === "issued") {
+      // Admins may correct an already-issued ACID with full audit logging (old value, new value, user)
+      const correction = await correctIssuedAcidCore(
+        {
+          actor: {
+            id: adminUser.id,
+            role: adminUser.role,
+            fullName: adminUser.fullName,
+          },
+          shipmentId,
+          newAcidNumberRaw: acidNumber,
+          reason: notesRaw,
+        },
+        { supabase },
+      );
+
+      if (correction.success) {
+        revalidatePath(`/shipments/${shipmentId}`);
+        revalidatePath(`/my-shipments/${shipmentId}`);
+        revalidatePath("/shipments");
+        revalidatePath("/my-shipments");
+      }
+
       return {
-        success: false,
-        error: "تم إصدار رقم ACID لهذه الشحنة مسبقاً، ولا يمكن تعديل الرقم بعد الاعتماد.",
+        success: correction.success,
+        message: correction.message,
+        error: correction.error,
+        notificationWarning: correction.notificationWarning,
       };
     }
 
@@ -348,12 +374,17 @@ export async function adminIssueAcidAction(
     revalidatePath("/shipments");
     revalidatePath("/my-shipments");
 
+    const { message, notificationWarning } = finalizeNotificationDispatch({
+      action: "adminIssueAcidAction",
+      shipmentId,
+      baseMessage: `تم تسجيل وإصدار رقم ACID (${acidNumber}) بنجاح.`,
+      result: notifResult,
+    });
+
     return {
       success: true,
-      message: appendNotificationWarning(
-        `تم تسجيل وإصدار رقم ACID (${acidNumber}) بنجاح.`,
-        notifResult,
-      ),
+      message,
+      notificationWarning,
     };
   } catch (err) {
     if (process.env.NODE_ENV === "development") {
@@ -479,5 +510,56 @@ export async function adminFailAcidAction(
       console.error("[adminFailAcidAction] Exception:", err);
     }
     return { success: false, error: "حدث خطأ أثناء تسجيل حالة التعثر." };
+  }
+}
+
+/**
+ * 4. Admin Corrects an Already-Issued ACID Number (e.g. fixing legacy non-19-digit ACIDs).
+ * Strictly Admin-only (`requireRole(["admin"])`), validates exact 19 digits,
+ * and logs old value, new value, and performing admin user in both
+ * `shipment_acid_history` and `shipment_stage_history`.
+ */
+export async function adminCorrectAcidAction(
+  formData: FormData,
+): Promise<AcidActionResult> {
+  try {
+    const adminUser = await requireRole(["admin"]);
+    const shipmentId = formData.get("shipment_id") as string;
+    const acidNumberRaw = formData.get("acid_number") as string;
+    const reasonRaw = formData.get("reason") as string | null;
+
+    const supabase = await createClient();
+    const res = await correctIssuedAcidCore(
+      {
+        actor: {
+          id: adminUser.id,
+          role: adminUser.role,
+          fullName: adminUser.fullName,
+        },
+        shipmentId,
+        newAcidNumberRaw: acidNumberRaw || "",
+        reason: reasonRaw,
+      },
+      { supabase },
+    );
+
+    if (res.success) {
+      revalidatePath(`/shipments/${shipmentId}`);
+      revalidatePath(`/my-shipments/${shipmentId}`);
+      revalidatePath("/shipments");
+      revalidatePath("/my-shipments");
+    }
+
+    return {
+      success: res.success,
+      message: res.message,
+      error: res.error,
+      notificationWarning: res.notificationWarning,
+    };
+  } catch (err) {
+    if (process.env.NODE_ENV === "development") {
+      console.error("[adminCorrectAcidAction] Exception:", err);
+    }
+    return { success: false, error: "حدث خطأ أثناء تصحيح رقم ACID." };
   }
 }

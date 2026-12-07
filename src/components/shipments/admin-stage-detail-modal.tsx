@@ -34,10 +34,11 @@ import {
   adminApproveInvoiceAction,
   adminRequestInvoiceRevisionAction,
 } from "@/lib/shipments/invoice-review-actions";
-import { validateAcidNumber } from "@/lib/shipments/acid-validation";
+import { validateAcidNumber, isValidAcidNumber } from "@/lib/shipments/acid-validation";
 import {
   adminStartAcidProcessingAction,
   adminIssueAcidAction,
+  adminCorrectAcidAction,
 } from "@/lib/shipments/acid-actions";
 import {
   adminApproveShipmentDocumentAction,
@@ -114,7 +115,10 @@ function AdminStageDetailModalContent({
 
   // Stage 03: ACID state
   const [acidInputNumber, setAcidInputNumber] = useState(acid?.acid_number || "");
+  const [acidCorrectionReason, setAcidCorrectionReason] = useState("");
   const [acidFieldError, setAcidFieldError] = useState<string | null>(null);
+  const isAlreadyIssuedAcid = acid?.status === "issued";
+  const hasInvalidStoredAcid = Boolean(acid?.acid_number && !isValidAcidNumber(acid.acid_number));
   const [invoiceRevisionNote, setInvoiceRevisionNote] = useState("");
   const [showInvoiceRevisionForm, setShowInvoiceRevisionForm] = useState(false);
 
@@ -338,10 +342,23 @@ function AdminStageDetailModalContent({
     const fd = new FormData();
     fd.append("shipment_id", shipment.id);
     fd.append("acid_number", validation.value);
+    if (isAlreadyIssuedAcid && acidCorrectionReason.trim()) {
+      fd.append("reason", acidCorrectionReason.trim());
+    }
     startTransition(async () => {
-      const res = await adminIssueAcidAction(fd);
+      const res = isAlreadyIssuedAcid
+        ? await adminCorrectAcidAction(fd)
+        : await adminIssueAcidAction(fd);
       if (res.success) {
-        setFeedback({ type: "success", text: "تم توثيق إصدار رقم ACID بنجاح." });
+        setFeedback({
+          type: "success",
+          text:
+            res.message ||
+            (isAlreadyIssuedAcid
+              ? "تم تصحيح رقم ACID وتوثيقه في سجل التدقيق بنجاح."
+              : "تم توثيق إصدار رقم ACID بنجاح."),
+        });
+        setAcidCorrectionReason("");
         router.refresh();
       } else {
         setAcidFieldError(res.error || "فشل توثيق رقم ACID.");
@@ -1052,14 +1069,18 @@ function AdminStageDetailModalContent({
                   </h4>
                   <span
                     className={`text-[11px] px-2 py-0.5 rounded border font-medium ${
-                      acid?.status === "issued"
+                      hasInvalidStoredAcid
+                        ? "bg-rose-600 text-white border-rose-700"
+                        : acid?.status === "issued"
                         ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                         : acid?.status === "processing"
                         ? "bg-yellow-50 text-yellow-800 border-yellow-300"
                         : "bg-neutral-100 text-neutral-600 border-neutral-300"
                     }`}
                   >
-                    {acid?.status === "issued"
+                    {hasInvalidStoredAcid
+                      ? "رقم غير صالح"
+                      : acid?.status === "issued"
                       ? "تم الإصدار والتوثيق ✓"
                       : acid?.status === "processing"
                       ? "قيد الإصدار لدى نافذة"
@@ -1067,10 +1088,23 @@ function AdminStageDetailModalContent({
                   </span>
                 </div>
 
+                {hasInvalidStoredAcid && (
+                  <div
+                    role="alert"
+                    className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs leading-relaxed"
+                  >
+                    <strong>تنبيه — رقم غير صالح:</strong> الرقم المسجل حاليًا (
+                    <span dir="ltr" className="font-mono font-bold">{acid?.acid_number}</span>
+                    ) لا يتكون من 19 رقمًا. يرجى إدخال الرقم الرسمي الصحيح (19 رقمًا) لتصحيحه وتوثيق التعديل في سجل التدقيق.
+                  </div>
+                )}
+
                 <form noValidate onSubmit={handleIssueAcid} className="flex flex-col gap-3 pt-2 border-t border-neutral-200">
                   <div>
                     <label className="block text-xs font-bold text-neutral-800 mb-1">
-                      رقم ACID الصادر (19 رقمًا):
+                      {isAlreadyIssuedAcid
+                        ? "تصحيح رقم ACID الصادر (19 رقمًا — للمشرف فقط):"
+                        : "رقم ACID الصادر (19 رقمًا):"}
                     </label>
                     <input
                       type="text"
@@ -1095,13 +1129,28 @@ function AdminStageDetailModalContent({
                     )}
                   </div>
 
+                  {isAlreadyIssuedAcid && (
+                    <div>
+                      <label className="block text-xs font-bold text-neutral-700 mb-1">
+                        سبب التصحيح (يُوثّق في سجل التدقيق):
+                      </label>
+                      <input
+                        type="text"
+                        value={acidCorrectionReason}
+                        onChange={(e) => setAcidCorrectionReason(e.target.value)}
+                        placeholder="مثال: تصحيح رقم ناقص إلى الرقم الرسمي المكون من 19 رقمًا"
+                        className="w-full text-xs p-2.5 rounded-lg border border-neutral-300"
+                      />
+                    </div>
+                  )}
+
                   <div className="flex items-center gap-2">
                     <button
                       type="submit"
                       disabled={isPending || !acidInputNumber.trim()}
                       className="flex-1 py-2.5 bg-neutral-950 text-[#F5C500] font-bold rounded-xl text-xs hover:bg-neutral-900 border border-neutral-800 transition-colors cursor-pointer shadow-xs focus-visible:ring-2 focus-visible:ring-neutral-950"
                     >
-                      توثيق واعتماد رقم ACID
+                      {isAlreadyIssuedAcid ? "تصحيح وتحديث رقم ACID" : "توثيق واعتماد رقم ACID"}
                     </button>
                     {acid?.status !== "processing" && acid?.status !== "issued" && (
                       <button

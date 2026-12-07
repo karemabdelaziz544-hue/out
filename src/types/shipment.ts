@@ -220,13 +220,15 @@ export type AcidHistoryAction =
   | "created"
   | "processing_started"
   | "issued"
-  | "failed";
+  | "failed"
+  | "corrected";
 
 export const ACID_ACTION_LABELS: Record<AcidHistoryAction, string> = {
   created: "إنشاء سجل ACID",
   processing_started: "بدء معالجة ACID",
   issued: "إصدار رقم ACID",
   failed: "تسجيل تعثر العملية",
+  corrected: "تصحيح رقم ACID",
 };
 
 export interface ShipmentAcid {

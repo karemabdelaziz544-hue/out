@@ -4,6 +4,7 @@ import React, { useEffect, useState, useTransition, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { DynamicIcon } from "@/components/ui/icon";
 import { formatDateAr } from "@/lib/utils";
+import { isValidAcidNumber } from "@/lib/shipments/acid-validation";
 import type { AuthoritativeJourneyStage, CustomerJourneyStation } from "@/types/journey";
 import type { DocumentItem, ShipmentPricing, ShipmentAcid, Shipment, FinalShipmentDocumentType } from "@/types";
 import type {
@@ -500,13 +501,31 @@ function CustomerStageDetailModalContent({
           {isInvoiceNafezaStation && (
             <div className="flex flex-col gap-3">
               {acid?.acid_number && (
-                <div className="p-3.5 bg-neutral-50 rounded-2xl border border-neutral-200 flex items-center justify-between">
-                  <span className="text-xs text-neutral-500">
+                <div
+                  className={`p-3.5 rounded-2xl border flex items-center justify-between gap-2 flex-wrap ${
+                    isValidAcidNumber(acid.acid_number)
+                      ? "bg-neutral-50 border-neutral-200"
+                      : "bg-rose-50 border-rose-200"
+                  }`}
+                >
+                  <span className="text-xs text-neutral-600">
                     رقم القيد الجمركي المبدئي (ACID):
                   </span>
-                  <span className="font-mono font-bold text-xs text-neutral-900">
-                    {acid.acid_number}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span
+                      dir="ltr"
+                      className={`font-mono font-bold text-xs ${
+                        isValidAcidNumber(acid.acid_number) ? "text-neutral-900" : "text-rose-700"
+                      }`}
+                    >
+                      {acid.acid_number}
+                    </span>
+                    {!isValidAcidNumber(acid.acid_number) && (
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-600 text-white">
+                        رقم غير صالح
+                      </span>
+                    )}
+                  </div>
                 </div>
               )}
 

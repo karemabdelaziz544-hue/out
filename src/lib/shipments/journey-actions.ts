@@ -29,7 +29,7 @@ import {
 import { matchFinalDocumentType } from "@/types";
 import {
   createNotification,
-  appendNotificationWarning,
+  finalizeNotificationDispatch,
   type NotificationDispatchResult,
 } from "@/lib/notifications/queries";
 import { getStage9FinancialGateStatusQuery } from "./financial-queries";
@@ -1011,6 +1011,7 @@ export async function updateCustomsStageAction(
     }
 
     // ─── Synchronize Clearance Milestones with shipment_stage_history & shipments.status ───
+    let failedStageNotif: { action: string; result: NotificationDispatchResult } | null = null;
     if (stageKey === "stage_10_clearance_release") {
       const existingData = (existingStage?.stage_data || {}) as Record<string, unknown>;
       const currentData = (updatePayload.stage_data || {}) as Record<string, unknown>;
@@ -1087,10 +1088,10 @@ export async function updateCustomsStageAction(
           });
         }
         if (deliveredNotif && !deliveredNotif.ok) {
-          console.error("[updateCustomsStageAction] Delivery notification failed:", {
-            shipmentId,
-            error: deliveredNotif.error,
-          });
+          failedStageNotif = {
+            action: "updateCustomsStageAction:delivered",
+            result: deliveredNotif,
+          };
         }
       }
 
@@ -1151,10 +1152,10 @@ export async function updateCustomsStageAction(
           });
         }
         if (releaseNotif && !releaseNotif.ok) {
-          console.error("[updateCustomsStageAction] Clearance release notification failed:", {
-            shipmentId,
-            error: releaseNotif.error,
-          });
+          failedStageNotif = {
+            action: "updateCustomsStageAction:customs_cleared",
+            result: releaseNotif,
+          };
         }
       }
     } else if (status === "blocked") {
@@ -1172,9 +1173,17 @@ export async function updateCustomsStageAction(
     revalidatePath("/shipments");
     revalidatePath("/my-shipments");
 
+    const { message, notificationWarning } = finalizeNotificationDispatch({
+      action: failedStageNotif?.action || "updateCustomsStageAction",
+      shipmentId,
+      baseMessage: `تم تحديث «${stageDef.title}» بنجاح.`,
+      result: failedStageNotif?.result ?? null,
+    });
+
     return {
       success: true,
-      message: `تم تحديث «${stageDef.title}» بنجاح.`,
+      message,
+      ...(notificationWarning ? { notificationWarning } : {}),
     };
   } catch (err: unknown) {
     const errorMsg = err instanceof Error ? err.message : "حدث خطأ غير متوقع.";

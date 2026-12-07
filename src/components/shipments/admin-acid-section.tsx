@@ -20,9 +20,10 @@ import { formatDateAr } from "@/lib/utils";
 import {
   adminStartAcidProcessingAction,
   adminIssueAcidAction,
+  adminCorrectAcidAction,
   adminFailAcidAction,
 } from "@/lib/shipments/acid-actions";
-import { validateAcidNumber } from "@/lib/shipments/acid-validation";
+import { validateAcidNumber, isValidAcidNumber } from "@/lib/shipments/acid-validation";
 import type {
   Shipment,
   ShipmentAcid,
@@ -46,6 +47,10 @@ export function AdminAcidSection({
   // Issue Form State
   const [acidFieldError, setAcidFieldError] = useState<string | null>(null);
   const [acidNumberInput, setAcidNumberInput] = useState(acid?.acid_number || "");
+  const [showCorrectForm, setShowCorrectForm] = useState(
+    Boolean(acid?.status === "issued" && acid?.acid_number && !isValidAcidNumber(acid.acid_number)),
+  );
+  const [correctReason, setCorrectReason] = useState("");
   const [issueNotes, setIssueNotes] = useState("");
   const [isSubmittingIssue, setIsSubmittingIssue] = useState(false);
 
@@ -136,6 +141,42 @@ export function AdminAcidSection({
       }
     } catch {
       setActionError("حدث خطأ غير متوقع أثناء تسجيل رقم ACID.");
+    } finally {
+      setIsSubmittingIssue(false);
+    }
+  };
+
+  const handleCorrectAcid = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const validation = validateAcidNumber(acidNumberInput);
+    if (!validation.valid) {
+      setAcidFieldError(validation.error);
+      setActionError(validation.error);
+      return;
+    }
+    setAcidFieldError(null);
+    setIsSubmittingIssue(true);
+    setActionError(null);
+    setActionSuccess(null);
+
+    const formData = new FormData();
+    formData.append("shipment_id", shipment.id);
+    formData.append("acid_number", validation.value);
+    if (correctReason.trim()) formData.append("reason", correctReason.trim());
+
+    try {
+      const res = await adminCorrectAcidAction(formData);
+      if (!res.success) {
+        setAcidFieldError(res.error || "تعذر تصحيح رقم ACID.");
+        setActionError(res.error || "تعذر تصحيح رقم ACID.");
+      } else {
+        setActionSuccess(res.message || "تم تصحيح رقم ACID بنجاح.");
+        setShowCorrectForm(false);
+        setCorrectReason("");
+        router.refresh();
+      }
+    } catch {
+      setActionError("حدث خطأ غير متوقع أثناء تصحيح رقم ACID.");
     } finally {
       setIsSubmittingIssue(false);
     }
@@ -855,38 +896,146 @@ export function AdminAcidSection({
               >
                 رقم ACID المعتمد:
               </span>
-              <span
-                dir="ltr"
-                style={{
-                  fontSize: "var(--font-size-2xl)",
-                  fontFamily: "var(--font-family-mono)",
-                  fontWeight: "var(--font-weight-bold)",
-                  letterSpacing: "0.08em",
-                  color: "var(--color-black)",
-                }}
-              >
-                {acid?.acid_number}
-              </span>
+                <span
+                  dir="ltr"
+                  style={{
+                    fontSize: "var(--font-size-2xl)",
+                    fontFamily: "var(--font-family-mono)",
+                    fontWeight: "var(--font-weight-bold)",
+                    letterSpacing: "0.08em",
+                    color: acid?.acid_number && !isValidAcidNumber(acid.acid_number) ? "#991b1b" : "var(--color-black)",
+                  }}
+                >
+                  {acid?.acid_number}
+                </span>
+                {acid?.acid_number && !isValidAcidNumber(acid.acid_number) && (
+                  <span
+                    style={{
+                      display: "inline-block",
+                      marginInlineStart: "0.5rem",
+                      fontSize: "var(--font-size-xs)",
+                      fontWeight: 700,
+                      color: "#ffffff",
+                      backgroundColor: "#dc2626",
+                      padding: "0.15rem 0.5rem",
+                      borderRadius: "999px",
+                    }}
+                  >
+                    رقم غير صالح
+                  </span>
+                )}
+              </div>
+
+              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
+                {acid?.acid_number && (
+                  <button
+                    type="button"
+                    onClick={() => handleCopy(acid.acid_number!)}
+                    className="btn btn--outline"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "0.5rem",
+                      padding: "0.5rem 1rem",
+                      fontSize: "var(--font-size-sm)",
+                    }}
+                  >
+                    <DynamicIcon name={copiedNumber ? "Check" : "Copy"} size={16} />
+                    <span>{copiedNumber ? "تم النسخ بنجاح!" : "نسخ الرقم"}</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setShowCorrectForm((prev) => !prev)}
+                  className="btn btn--outline"
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "0.4rem",
+                    padding: "0.5rem 0.9rem",
+                    fontSize: "var(--font-size-xs)",
+                  }}
+                >
+                  <DynamicIcon name="Edit" size={14} />
+                  <span>{showCorrectForm ? "إخفاء التصحيح" : "تصحيح رقم ACID"}</span>
+                </button>
+              </div>
             </div>
 
-            {acid?.acid_number && (
-              <button
-                type="button"
-                onClick={() => handleCopy(acid.acid_number!)}
-                className="btn btn--outline"
+            {showCorrectForm && (
+              <form
+                noValidate
+                onSubmit={handleCorrectAcid}
                 style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "0.5rem",
-                  padding: "0.5rem 1rem",
-                  fontSize: "var(--font-size-sm)",
+                  marginTop: "1rem",
+                  padding: "1rem",
+                  backgroundColor: "#ffffff",
+                  borderRadius: "var(--radius-md)",
+                  border: "1px solid var(--color-border)",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "0.75rem",
                 }}
               >
-                <DynamicIcon name={copiedNumber ? "Check" : "Copy"} size={16} />
-                <span>{copiedNumber ? "تم النسخ بنجاح!" : "نسخ الرقم"}</span>
-              </button>
+                <div>
+                  <label htmlFor="correct_acid_number_input" style={{ display: "block", fontSize: "var(--font-size-xs)", fontWeight: 700, marginBottom: "0.25rem" }}>
+                    رقم ACID المصحح (19 رقمًا):
+                  </label>
+                  <input
+                    id="correct_acid_number_input"
+                    type="text"
+                    dir="ltr"
+                    inputMode="numeric"
+                    maxLength={19}
+                    value={acidNumberInput}
+                    onChange={(e) => {
+                      setAcidNumberInput(e.target.value);
+                      if (acidFieldError) setAcidFieldError(null);
+                    }}
+                    placeholder="1234567890123456789"
+                    style={{
+                      width: "100%",
+                      padding: "0.5rem 0.75rem",
+                      fontFamily: "var(--font-family-mono)",
+                      border: acidFieldError ? "1px solid #dc2626" : "1px solid var(--color-gray-300)",
+                      borderRadius: "var(--radius-md)",
+                    }}
+                  />
+                  {acidFieldError && (
+                    <p role="alert" style={{ color: "#dc2626", fontSize: "var(--font-size-xs)", fontWeight: 600, marginTop: "0.25rem", marginBottom: 0 }}>
+                      {acidFieldError}
+                    </p>
+                  )}
+                </div>
+                <div>
+                  <label htmlFor="correct_acid_reason" style={{ display: "block", fontSize: "var(--font-size-xs)", fontWeight: 600, marginBottom: "0.25rem" }}>
+                    سبب التصحيح (يُسجل في سجل التدقيق):
+                  </label>
+                  <input
+                    id="correct_acid_reason"
+                    type="text"
+                    value={correctReason}
+                    onChange={(e) => setCorrectReason(e.target.value)}
+                    placeholder="مثال: تصحيح رقم غير مكتمل إلى 19 رقمًا"
+                    style={{
+                      width: "100%",
+                      padding: "0.5rem 0.75rem",
+                      border: "1px solid var(--color-gray-300)",
+                      borderRadius: "var(--radius-md)",
+                      fontSize: "var(--font-size-sm)",
+                    }}
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={isSubmittingIssue}
+                  className="btn btn--primary"
+                  style={{ alignSelf: "flex-start" }}
+                >
+                  {isSubmittingIssue ? "جاري الحفظ..." : "حفظ التصحيح وتوثيقه"}
+                </button>
+              </form>
             )}
-          </div>
 
           {/* Notes or Issuer Details */}
           <div

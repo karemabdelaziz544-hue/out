@@ -25,9 +25,9 @@
  *      * Chronological Audit & Activity Timeline
  */
 
-import React, { useState, useTransition } from "react";
+import React, { useState, useTransition, useEffect } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { DynamicIcon } from "@/components/ui/icon";
 import { ShipmentStatusBadge } from "./shipment-status-badge";
 import { DocumentPreviewModal } from "@/components/documents/document-preview-modal";
@@ -36,6 +36,7 @@ import { AdminStageDetailModal } from "./admin-stage-detail-modal";
 import { buildAuthoritativeTenStageJourney } from "@/lib/shipments/canonical-journey-adapter";
 import { GOODS_CATEGORY_LABELS } from "@/types/journey";
 import { FINAL_SHIPMENT_DOCUMENT_TYPES, matchFinalDocumentType } from "@/types/document";
+import { isValidAcidNumber } from "@/lib/shipments/acid-validation";
 import { formatDateAr } from "@/lib/utils";
 import {
   submitPriceEstimateAction,
@@ -167,6 +168,10 @@ export function AdminShipmentDetails({
   const [activeTab, setActiveTab] = useState<"documents" | "pricing" | "specs" | "activity">("documents");
 
   const acidRecord = acid || shipment.acid || null;
+  const hasInvalidStoredAcid = Boolean(
+    acidRecord?.acid_number && !isValidAcidNumber(acidRecord.acid_number),
+  );
+  const searchParams = useSearchParams();
 
   // Build the Authoritative 10-Stage Journey (Package 6 Business Reference)
   const authoritativeJourney = buildAuthoritativeTenStageJourney({
@@ -188,6 +193,17 @@ export function AdminShipmentDetails({
   const currentStageObj =
     authoritativeJourney.stages.find((st) => st.isCurrent) ||
     authoritativeJourney.stages[0];
+
+  // Auto-open requested stage modal (e.g. ?stage=03 from invalid ACID correction link)
+  const requestedStageParam = searchParams.get("stage");
+  useEffect(() => {
+    if (!requestedStageParam) return;
+    const match = authoritativeJourney.stages.find((s) => s.number === requestedStageParam);
+    if (match) {
+      setSelectedStage(match);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [requestedStageParam]);
 
   const opAction = authoritativeJourney.currentOperationalAction;
 
@@ -446,7 +462,11 @@ export function AdminShipmentDetails({
         </div>
 
         {/* Card 4: ACID & Documents */}
-        <div className="bg-white border border-neutral-200/90 rounded-2xl p-5 shadow-xs hover:border-neutral-300 transition-all flex flex-col justify-between min-w-0 h-full">
+        <div
+          className={`bg-white border rounded-2xl p-5 shadow-xs hover:border-neutral-300 transition-all flex flex-col justify-between min-w-0 h-full ${
+            hasInvalidStoredAcid ? "border-rose-300 bg-rose-50/30" : "border-neutral-200/90"
+          }`}
+        >
           <div>
             <div className="flex items-center justify-between text-neutral-400 mb-2.5">
               <span className="text-xs font-bold text-neutral-500">رقم ACID والمستندات</span>
@@ -454,9 +474,29 @@ export function AdminShipmentDetails({
                 <DynamicIcon name="FileCheck" className="w-4 h-4" />
               </div>
             </div>
-            <div className="text-sm sm:text-base font-black font-mono text-neutral-950 truncate">
-              {acidRecord?.acid_number || "قيد الإصدار"}
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className={`text-sm sm:text-base font-black font-mono truncate ${hasInvalidStoredAcid ? "text-rose-700" : "text-neutral-950"}`}>
+                {acidRecord?.acid_number || "قيد الإصدار"}
+              </span>
+              {hasInvalidStoredAcid && (
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-600 text-white shrink-0">
+                  رقم غير صالح
+                </span>
+              )}
             </div>
+            {hasInvalidStoredAcid && (
+              <button
+                type="button"
+                onClick={() => {
+                  const s3 = authoritativeJourney.stages.find((s) => s.number === "03");
+                  if (s3) setSelectedStage(s3);
+                }}
+                className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-bold text-rose-700 hover:text-rose-900 underline cursor-pointer bg-transparent border-0 p-0"
+              >
+                <DynamicIcon name="Edit" size={12} />
+                <span>تصحيح رقم ACID الآن</span>
+              </button>
+            )}
           </div>
           <p className="text-[11px] text-neutral-500 mt-2 truncate">
             مستندات معتمدة ({approvedFinalDocsCount}/4)

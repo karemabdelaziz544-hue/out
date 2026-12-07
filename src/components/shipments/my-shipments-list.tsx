@@ -13,6 +13,7 @@ import Link from "next/link";
 import { DynamicIcon } from "@/components/ui/icon";
 import { formatDateAr } from "@/lib/utils";
 import { ShipmentStatusBadge } from "./shipment-status-badge";
+import { isValidAcidNumber } from "@/lib/shipments/acid-validation";
 import type { Shipment } from "@/types";
 
 interface MyShipmentsListProps {
@@ -678,22 +679,42 @@ export function MyShipmentsList({
                               النهائي: {shipment.pricing.final_price.toLocaleString("ar-EG")} ج.م
                             </span>
                           )}
-                          {shipment.acid?.acid_number && (
-                            <span
-                              dir="ltr"
-                              style={{
-                                fontSize: "11px",
-                                fontFamily: "var(--font-family-mono)",
-                                color: "#065f46",
-                                backgroundColor: "rgba(16, 185, 129, 0.12)",
-                                padding: "0.15rem 0.4rem",
-                                borderRadius: "4px",
-                                fontWeight: "600",
-                              }}
-                            >
-                              ACID: {shipment.acid.acid_number}
-                            </span>
-                          )}
+                          {shipment.acid?.acid_number && (() => {
+                            const acidValid = isValidAcidNumber(shipment.acid.acid_number);
+                            return (
+                              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.25rem" }}>
+                                <span
+                                  dir="ltr"
+                                  style={{
+                                    fontSize: "11px",
+                                    fontFamily: "var(--font-family-mono)",
+                                    color: acidValid ? "#065f46" : "#991b1b",
+                                    backgroundColor: acidValid ? "rgba(16, 185, 129, 0.12)" : "rgba(239, 68, 68, 0.12)",
+                                    border: acidValid ? "none" : "1px solid rgba(239, 68, 68, 0.35)",
+                                    padding: "0.15rem 0.4rem",
+                                    borderRadius: "4px",
+                                    fontWeight: "600",
+                                  }}
+                                >
+                                  ACID: {shipment.acid.acid_number}
+                                </span>
+                                {!acidValid && (
+                                  <span
+                                    style={{
+                                      fontSize: "10px",
+                                      fontWeight: 700,
+                                      color: "#ffffff",
+                                      backgroundColor: "#dc2626",
+                                      padding: "0.1rem 0.4rem",
+                                      borderRadius: "4px",
+                                    }}
+                                  >
+                                    رقم غير صالح
+                                  </span>
+                                )}
+                              </div>
+                            );
+                          })()}
                         </div>
                       </td>
                       <td style={{ padding: "1rem", color: "var(--color-gray-500)", fontSize: "var(--font-size-sm)", whiteSpace: "nowrap" }}>

@@ -35,6 +35,7 @@ import {
   getEffectiveForm46Data,
   type StageStateSnapshot,
 } from "./workflow-rules";
+import { isValidAcidNumber } from "./acid-validation";
 import type {
   Shipment,
   DocumentItem,
@@ -355,7 +356,9 @@ export function buildAuthoritativeTenStageJourney(
       isCompletedRaw: isS3Done,
       isApplicable: true,
       metaInfo: acid?.acid_number
-        ? `ACID: ${acid.acid_number}`
+        ? isValidAcidNumber(acid.acid_number)
+          ? `ACID: ${acid.acid_number}`
+          : `ACID: ${acid.acid_number} (رقم غير صالح)`
         : isInvoiceApproved
         ? "الفاتورة معتمدة — بانتظار ACID"
         : null,
@@ -367,7 +370,12 @@ export function buildAuthoritativeTenStageJourney(
       checklist: [
         { id: "chk_3_inv_up", label: "التحقق من وجود ورفع الفاتورة المبدئية للشحنة", isRequired: true, isCompleted: !!preliminaryInvoiceDoc },
         { id: "chk_3_inv_appr", label: "مراجعة واعتماد الفاتورة المبدئية من العمليات", isRequired: true, isCompleted: isInvoiceApproved },
-        { id: "chk_3_acid_num", label: "استخراج وتوثيق رقم ACID الرسمي المعتمد (19 رقماً)", isRequired: true, isCompleted: isAcidIssued },
+        {
+          id: "chk_3_acid_num",
+          label: "استخراج وتوثيق رقم ACID الرسمي المعتمد (19 رقماً)",
+          isRequired: true,
+          isCompleted: isAcidIssued && (!acid?.acid_number || isValidAcidNumber(acid.acid_number)),
+        },
       ],
     },
 
@@ -644,7 +652,9 @@ export function buildAuthoritativeTenStageJourney(
   ];
 
   // 5. Sequential Status & Active Stage Resolution
+  // Invariant: A stage MUST NEVER be marked complete while a required earlier stage is incomplete.
   let foundActive = false;
+  let allPriorRequiredComplete = true;
   let activeStageNumber: AuthoritativeStageNumber = "01";
   let activeStageTitle = "01 — تقديم طلب الشحنة";
 
@@ -653,6 +663,9 @@ export function buildAuthoritativeTenStageJourney(
     let statusLabel = "لم تبدأ";
     let isCurrent = false;
 
+    const priorCompleteForStage = allPriorRequiredComplete;
+    const canMarkCompleted = def.isCompletedRaw && priorCompleteForStage;
+
     const persistedStatus = def.dbStageRecord?.status;
     const hasMeaningfulPersistedStatus =
       persistedStatus &&
@@ -660,103 +673,114 @@ export function buildAuthoritativeTenStageJourney(
       persistedStatus !== "not_applicable" &&
       persistedStatus !== "skipped";
 
-    if (def.isCompletedRaw) {
+    if (canMarkCompleted) {
       status = "completed";
       statusLabel = "مكتملة";
     } else if (def.dbStageRecord?.status === "not_applicable" && !def.isApplicable) {
       status = "not_applicable";
       statusLabel = "غير منطبق";
-    } else if (hasMeaningfulPersistedStatus && persistedStatus === "needs_correction") {
-      status = "needs_correction";
-      statusLabel = "مطلوب تصحيح";
-      if (!foundActive) {
-        foundActive = true;
-        isCurrent = true;
-        activeStageNumber = def.number;
-        activeStageTitle = def.title;
-      }
-    } else if (hasMeaningfulPersistedStatus && persistedStatus === "blocked") {
-      status = "blocked";
-      statusLabel = "متوقفة";
-      if (!foundActive) {
-        foundActive = true;
-        isCurrent = true;
-        activeStageNumber = def.number;
-        activeStageTitle = def.title;
-      }
     } else if (!def.isApplicable) {
       status = "not_applicable";
       statusLabel = "غير منطبق";
-    } else if (!foundActive) {
-      foundActive = true;
-      isCurrent = true;
-      activeStageNumber = def.number;
-      activeStageTitle = def.title;
-      status = "in_progress";
-      statusLabel = "المرحلة الحالية";
+    } else {
+      // This required applicable stage is NOT complete, so no subsequent stage can be complete.
+      allPriorRequiredComplete = false;
 
-      if (def.key === "02_pricing") {
-        if (pricing?.status === "proposed" || pricing?.status === "final_proposed") {
-          status = "awaiting_external_response";
-          statusLabel = "بانتظار موافقة العميل";
-        } else if (pricing?.status === "negotiation_requested") {
-          status = "needs_correction";
-          statusLabel = "قيد التفاوض";
+      if (!priorCompleteForStage) {
+        status = "pending";
+        statusLabel = def.isCompletedRaw ? "بانتظار استكمال المرحلة السابقة" : "لم تبدأ";
+      } else if (hasMeaningfulPersistedStatus && persistedStatus === "needs_correction") {
+        status = "needs_correction";
+        statusLabel = "مطلوب تصحيح";
+        if (!foundActive) {
+          foundActive = true;
+          isCurrent = true;
+          activeStageNumber = def.number;
+          activeStageTitle = def.title;
         }
-      } else if (def.key === "03_invoice_nafeza") {
-        if (
-          shipment.status === "invoice_revision_required" ||
-          preliminaryInvoiceDoc?.status === "revision_required" ||
-          latestInvoiceReview?.action === "revision_requested"
-        ) {
-          status = "needs_correction";
-          statusLabel = "مطلوب تعديل الفاتورة المبدئية";
-        } else if (!preliminaryInvoiceDoc) {
-          status = "awaiting_external_response";
-          statusLabel = "بانتظار رفع الفاتورة المبدئية";
-        } else if (acid?.status === "processing") {
-          status = "awaiting_external_response";
-          statusLabel = "بانتظار صدور ACID من نافذة";
+      } else if (hasMeaningfulPersistedStatus && persistedStatus === "blocked") {
+        status = "blocked";
+        statusLabel = "متوقفة";
+        if (!foundActive) {
+          foundActive = true;
+          isCurrent = true;
+          activeStageNumber = def.number;
+          activeStageTitle = def.title;
         }
-      } else if (def.key === "04_documents") {
-        if (revisionFinalDocsCount > 0) {
-          status = "needs_correction";
-          statusLabel = `مطلوب تعديل مستندات (${revisionFinalDocsCount} مرفوض)`;
-        } else if (uploadedFinalDocsCount < 4) {
-          status = "awaiting_external_response";
-          statusLabel = `بانتظار رفع المستندات (${uploadedFinalDocsCount}/4)`;
-        } else if (approvedFinalDocsCount < 4) {
-          status = "in_progress";
-          statusLabel = `جاري مراجعة المستندات (${approvedFinalDocsCount}/4 معتمد)`;
-        } else if (!effectiveForm46.isSatisfied) {
-          status = "in_progress";
-          statusLabel = "بانتظار استخراج وتأكيد رقم 46";
-        }
-      } else if (def.key === "06_inspection") {
-        if (st6?.status === "completed" && isTypeProcApplicable && !isTypeProcSatisfied) {
-          status = "awaiting_external_response";
-          statusLabel = "بانتظار موافقة الجهات الرقابية";
-        }
-      } else if (def.key === "09_settlement") {
-        if (financialSummary) {
-          if (financialSummary.outstanding_balance_to_out > 0) {
+      } else if (!foundActive) {
+        foundActive = true;
+        isCurrent = true;
+        activeStageNumber = def.number;
+        activeStageTitle = def.title;
+        status = "in_progress";
+        statusLabel = "المرحلة الحالية";
+
+        if (def.key === "02_pricing") {
+          if (pricing?.status === "proposed" || pricing?.status === "final_proposed") {
+            status = "awaiting_external_response";
+            statusLabel = "بانتظار موافقة العميل";
+          } else if (pricing?.status === "negotiation_requested") {
+            status = "needs_correction";
+            statusLabel = "قيد التفاوض";
+          }
+        } else if (def.key === "03_invoice_nafeza") {
+          if (
+            shipment.status === "invoice_revision_required" ||
+            preliminaryInvoiceDoc?.status === "revision_required" ||
+            latestInvoiceReview?.action === "revision_requested"
+          ) {
+            status = "needs_correction";
+            statusLabel = "مطلوب تعديل الفاتورة المبدئية";
+          } else if (!preliminaryInvoiceDoc) {
+            status = "awaiting_external_response";
+            statusLabel = "بانتظار رفع الفاتورة المبدئية";
+          } else if (acid?.status === "processing") {
+            status = "awaiting_external_response";
+            statusLabel = "بانتظار صدور ACID من نافذة";
+          }
+        } else if (def.key === "04_documents") {
+          if (revisionFinalDocsCount > 0) {
+            status = "needs_correction";
+            statusLabel = `مطلوب تعديل مستندات (${revisionFinalDocsCount} مرفوض)`;
+          } else if (uploadedFinalDocsCount < 4) {
+            status = "awaiting_external_response";
+            statusLabel = `بانتظار رفع المستندات (${uploadedFinalDocsCount}/4)`;
+          } else if (approvedFinalDocsCount < 4) {
+            status = "in_progress";
+            statusLabel = `جاري مراجعة المستندات (${approvedFinalDocsCount}/4 معتمد)`;
+          } else if (!effectiveForm46.isSatisfied) {
+            status = "in_progress";
+            statusLabel = "بانتظار استخراج وتأكيد رقم 46";
+          }
+        } else if (def.key === "06_inspection") {
+          if (st6?.status === "completed" && isTypeProcApplicable && !isTypeProcSatisfied) {
+            status = "awaiting_external_response";
+            statusLabel = "بانتظار موافقة الجهات الرقابية";
+          }
+        } else if (def.key === "09_settlement") {
+          if (financialSummary) {
+            if (financialSummary.outstanding_balance_to_out > 0) {
+              status = "awaiting_external_response";
+              statusLabel = "بانتظار تحصيل المستحقات من العميل";
+            } else if (financialSummary.pending_direct_customs_payments > 0) {
+              status = "in_progress";
+              statusLabel = "بانتظار مراجعة واعتماد إيصال السداد الجمركي";
+            }
+          } else if (settlementData?.settlement_status === "paid_by_out_awaiting_customer") {
             status = "awaiting_external_response";
             statusLabel = "بانتظار تحصيل المستحقات من العميل";
-          } else if (financialSummary.pending_direct_customs_payments > 0) {
-            status = "in_progress";
-            statusLabel = "بانتظار مراجعة واعتماد إيصال السداد الجمركي";
           }
-        } else if (settlementData?.settlement_status === "paid_by_out_awaiting_customer") {
-          status = "awaiting_external_response";
-          statusLabel = "بانتظار تحصيل المستحقات من العميل";
         }
+      } else {
+        status = "pending";
+        statusLabel = "لم تبدأ";
       }
-    } else {
-      status = "pending";
-      statusLabel = "لم تبدأ";
     }
 
     const opRecord = def.dbStageRecord;
+    const resolvedChecklist = priorCompleteForStage
+      ? def.checklist
+      : def.checklist.map((item) => ({ ...item, isCompleted: false }));
 
     return {
       number: def.number,
@@ -780,13 +804,13 @@ export function buildAuthoritativeTenStageJourney(
       prerequisiteText: def.prerequisiteText,
       assignedRole: isCustomerView ? undefined : def.assignedRole,
       assignedRoleLabel: isCustomerView ? undefined : def.assignedRoleLabel,
-      completedAt: opRecord?.completed_at || (def.isCompletedRaw ? shipment.updated_at : null),
+      completedAt: status === "completed" ? opRecord?.completed_at || shipment.updated_at : null,
       activatedAt: opRecord?.activated_at || null,
       targetCompletionAt: opRecord?.target_completion_at || null,
       targetDurationHours: opRecord?.target_duration_hours || undefined,
       isOverdue: opRecord?.is_overdue || false,
       timeStatusLabel: opRecord?.time_status_label || null,
-      checklist: isCustomerView ? undefined : def.checklist,
+      checklist: isCustomerView ? undefined : resolvedChecklist,
       form46SubProcess: def.form46SubProcess,
       typeProceduresSubProcess: def.typeProceduresSubProcess,
       mappedDbKeys: def.mappedDbKeys,

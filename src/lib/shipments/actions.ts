@@ -14,7 +14,7 @@ import { revalidatePath } from "next/cache";
 import { requireAuth } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
 import { getCustomerCompany } from "@/lib/company/queries";
-import { notifyAdmins, appendNotificationWarning } from "@/lib/notifications/queries";
+import { notifyAdmins, finalizeNotificationDispatch } from "@/lib/notifications/queries";
 import type { ShipmentStatus, GoodsCategory } from "@/types";
 import { GOODS_CATEGORIES } from "@/types/journey";
 
@@ -22,6 +22,7 @@ export interface ShipmentActionResult {
   success: boolean;
   message?: string;
   error?: string;
+  notificationWarning?: string;
   shipmentId?: string;
   referenceNumber?: string;
   status?: ShipmentStatus;
@@ -331,17 +332,20 @@ export async function createOrSaveShipmentAction(
       });
     }
 
-    const message =
+    const notifFinal =
       actionType === "submit"
-        ? appendNotificationWarning(
-            "تم إرسال طلب التخليص بنجاح، وسيتم مراجعته وتحديد السعر المبدئي.",
-            notifResult,
-          )
-        : "تم حفظ مسودة الشحنة بنجاح.";
+        ? finalizeNotificationDispatch({
+            action: "createOrSaveShipmentAction",
+            shipmentId,
+            baseMessage: "تم إرسال طلب التخليص بنجاح، وسيتم مراجعته وتحديد السعر المبدئي.",
+            result: notifResult,
+          })
+        : { message: "تم حفظ مسودة الشحنة بنجاح.", notificationWarning: undefined };
 
     return {
       success: true,
-      message,
+      message: notifFinal.message,
+      notificationWarning: notifFinal.notificationWarning,
       shipmentId: shipmentId || undefined,
       referenceNumber,
       status: targetStatus,

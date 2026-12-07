@@ -56,10 +56,32 @@ export function inspectServiceRoleKey(key: string | undefined): ServiceRoleKeyCh
   }
 }
 
+type AdminClientFactory = (context: string) => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  client: any | null;
+  error?: string;
+};
+
+let adminClientFactoryOverride: AdminClientFactory | null = null;
+
+/**
+ * Test-only hook to inject a mocked Supabase admin client (e.g. to simulate
+ * rejected `notifications.insert` calls and verify caller failure handling).
+ */
+export function __setNotificationAdminClientFactoryForTests(
+  factory: AdminClientFactory | null,
+): void {
+  adminClientFactoryOverride = factory;
+}
+
 function getValidatedAdminClient(context: string): {
-  client: ReturnType<typeof createSupabaseClient<Database>> | null;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  client: any | null;
   error?: string;
 } {
+  if (adminClientFactoryOverride) {
+    return adminClientFactoryOverride(context);
+  }
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
 
@@ -96,6 +118,41 @@ export function appendNotificationWarning(
 ): string {
   if (!result || result.ok) return baseMessage;
   return `${baseMessage} (تنبيه: تعذر إرسال الإشعار الفوري، يرجى إبلاغ الطرف الآخر يدويًا.)`;
+}
+
+/**
+ * Standardized caller-side notification result handler.
+ * Logs the failing action name and shipmentId with full error context,
+ * and returns a user-visible Arabic warning message instead of silent success.
+ */
+export function finalizeNotificationDispatch({
+  action,
+  shipmentId,
+  baseMessage,
+  result,
+}: {
+  action: string;
+  shipmentId: string | null | undefined;
+  baseMessage: string;
+  result: NotificationDispatchResult | null | undefined;
+}): { message: string; notificationWarning?: string } {
+  if (!result || result.ok) {
+    return { message: baseMessage };
+  }
+
+  console.error(`[${action}] Notification dispatch failed`, {
+    action,
+    shipmentId: shipmentId ?? null,
+    error: result.error || "unknown_notification_error",
+  });
+
+  const warning =
+    result.warning || "تعذر إرسال الإشعار الفوري المرتبط بهذا الإجراء.";
+
+  return {
+    message: appendNotificationWarning(baseMessage, result),
+    notificationWarning: warning,
+  };
 }
 
 /**

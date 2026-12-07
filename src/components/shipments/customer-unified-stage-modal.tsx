@@ -16,6 +16,7 @@
 import React, { useState, useTransition } from "react";
 import { DynamicIcon } from "@/components/ui/icon";
 import { formatDateAr } from "@/lib/utils";
+import { isValidAcidNumber } from "@/lib/shipments/acid-validation";
 import type {
   UnifiedJourneyStage,
   ShipmentCustomsJourney,
@@ -526,9 +527,15 @@ export function CustomerUnifiedStageModal({
                     <span className="text-xs font-bold text-[#F5C500] uppercase tracking-wider">
                       الرقم التعريفي المسبق للشحنة (ACID)
                     </span>
-                    <span className="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full font-bold">
-                      معتمد وصادر
-                    </span>
+                    {isValidAcidNumber(acid.acid_number) ? (
+                      <span className="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full font-bold">
+                        معتمد وصادر
+                      </span>
+                    ) : (
+                      <span className="text-[10px] bg-rose-600 text-white px-2 py-0.5 rounded-full font-bold">
+                        رقم غير صالح
+                      </span>
+                    )}
                   </div>
                   <div className="flex items-center justify-center gap-3 py-3 bg-neutral-900 rounded-xl border border-neutral-800">
                     <span className="text-2xl font-mono font-black text-[#F5C500] tracking-wider">

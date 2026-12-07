@@ -22,7 +22,7 @@ import { getCustomerCompany } from "@/lib/company/queries";
 import {
   createNotification,
   notifyAdmins,
-  appendNotificationWarning,
+  finalizeNotificationDispatch,
 } from "@/lib/notifications/queries";
 import { recordShipmentActivityEvent } from "./activity-log";
 import type { PricingApprovalChannel, PricingApprovalType } from "@/types";
@@ -31,6 +31,7 @@ export interface PricingActionResult {
   success: boolean;
   message?: string;
   error?: string;
+  notificationWarning?: string;
 }
 
 const VALID_ADMIN_APPROVAL_CHANNELS: PricingApprovalChannel[] = [
@@ -194,12 +195,17 @@ export async function submitPriceEstimateAction(
     revalidatePath("/my-shipments");
     revalidatePath(`/my-shipments/${shipmentId}`);
 
+    const { message, notificationWarning } = finalizeNotificationDispatch({
+      action: "submitPriceEstimateAction",
+      shipmentId,
+      baseMessage: "تم تقديم تقدير السعر بنجاح، وأصبح متاحاً للعميل للمراجعة.",
+      result: notifResult,
+    });
+
     return {
       success: true,
-      message: appendNotificationWarning(
-        "تم تقديم تقدير السعر بنجاح، وأصبح متاحاً للعميل للمراجعة.",
-        notifResult,
-      ),
+      message,
+      notificationWarning,
     };
   } catch (err) {
     if (process.env.NODE_ENV === "development") {
@@ -517,12 +523,17 @@ export async function customerRequestNegotiationAction(
     revalidatePath("/shipments");
     revalidatePath(`/shipments/${shipmentId}`);
 
+    const { message, notificationWarning } = finalizeNotificationDispatch({
+      action: "customerRequestNegotiationAction",
+      shipmentId,
+      baseMessage: "تم طلب التفاوض بنجاح، وسيقوم فريق العمل بالتواصل معك لتحديد السعر النهائي.",
+      result: notifResult,
+    });
+
     return {
       success: true,
-      message: appendNotificationWarning(
-        "تم طلب التفاوض بنجاح، وسيقوم فريق العمل بالتواصل معك لتحديد السعر النهائي.",
-        notifResult,
-      ),
+      message,
+      notificationWarning,
     };
   } catch (err) {
     if (process.env.NODE_ENV === "development") {
@@ -703,14 +714,19 @@ export async function adminSetFinalPriceAction(
     revalidatePath("/my-shipments");
     revalidatePath(`/my-shipments/${shipmentId}`);
 
+    const { message, notificationWarning } = finalizeNotificationDispatch({
+      action: "adminSetFinalPriceAction",
+      shipmentId,
+      baseMessage: wasPreviouslyApproved
+        ? "تم تحديث السعر النهائي وإعادة فتحه بانتظار موافقة العميل."
+        : "تم حفظ السعر النهائي المتفق عليه، وأصبح جاهزاً لموافقة العميل.",
+      result: notifResult,
+    });
+
     return {
       success: true,
-      message: appendNotificationWarning(
-        wasPreviouslyApproved
-          ? "تم تحديث السعر النهائي وإعادة فتحه بانتظار موافقة العميل."
-          : "تم حفظ السعر النهائي المتفق عليه، وأصبح جاهزاً لموافقة العميل.",
-        notifResult,
-      ),
+      message,
+      notificationWarning,
     };
   } catch (err) {
     if (process.env.NODE_ENV === "development") {
@@ -902,12 +918,17 @@ export async function customerApproveFinalPriceAction(
     revalidatePath("/shipments");
     revalidatePath(`/shipments/${shipmentId}`);
 
+    const { message, notificationWarning } = finalizeNotificationDispatch({
+      action: "customerApproveFinalPriceAction",
+      shipmentId,
+      baseMessage: "تم اعتماد السعر النهائي بنجاح، وسيتم الآن مراجعة الفاتورة المبدئية.",
+      result: notifResult,
+    });
+
     return {
       success: true,
-      message: appendNotificationWarning(
-        "تم اعتماد السعر النهائي بنجاح، وسيتم الآن مراجعة الفاتورة المبدئية.",
-        notifResult,
-      ),
+      message,
+      notificationWarning,
     };
   } catch (err) {
     if (process.env.NODE_ENV === "development") {
@@ -1098,12 +1119,17 @@ export async function adminRecordCustomerPriceApprovalAction(
     revalidatePath("/my-shipments");
     revalidatePath(`/my-shipments/${shipmentId}`);
 
+    const { message, notificationWarning } = finalizeNotificationDispatch({
+      action: "adminRecordCustomerPriceApprovalAction",
+      shipmentId,
+      baseMessage: "تم توثيق موافقة العميل بنجاح والانتقال إلى مراجعة الفاتورة المبدئية.",
+      result: notifResult,
+    });
+
     return {
       success: true,
-      message: appendNotificationWarning(
-        "تم توثيق موافقة العميل بنجاح والانتقال إلى مراجعة الفاتورة المبدئية.",
-        notifResult,
-      ),
+      message,
+      notificationWarning,
     };
   } catch (err) {
     if (process.env.NODE_ENV === "development") {

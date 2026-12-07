@@ -38,6 +38,7 @@ import {
   buildCustomerSevenStationJourney,
 } from "@/lib/shipments/canonical-journey-adapter";
 import { GOODS_CATEGORY_LABELS } from "@/types/journey";
+import { isValidAcidNumber } from "@/lib/shipments/acid-validation";
 import { formatDateAr } from "@/lib/utils";
 import {
   customerApproveEstimateAction,
@@ -386,10 +387,17 @@ export function ShipmentDetailsView({
               {acidRecord?.acid_number && (
                 <>
                   <span className="text-neutral-300">•</span>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1.5 flex-wrap">
                     <DynamicIcon name="FileCheck" className="w-3.5 h-3.5 text-neutral-400" />
                     <span className="text-neutral-400">رقم ACID:</span>
-                    <strong className="font-mono text-neutral-800">{acidRecord.acid_number}</strong>
+                    <strong className={`font-mono ${isValidAcidNumber(acidRecord.acid_number) ? "text-neutral-800" : "text-rose-700"}`}>
+                      {acidRecord.acid_number}
+                    </strong>
+                    {!isValidAcidNumber(acidRecord.acid_number) && (
+                      <span className="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-600 text-white">
+                        رقم غير صالح
+                      </span>
+                    )}
                   </div>
                 </>
               )}
@@ -475,7 +483,13 @@ export function ShipmentDetailsView({
         </div>
 
         {/* Card 4: ACID & Documents */}
-        <div className="bg-white border border-neutral-200/90 rounded-2xl p-5 shadow-xs hover:border-neutral-300 transition-all flex flex-col justify-between min-w-0 h-full">
+        <div
+          className={`bg-white border rounded-2xl p-5 shadow-xs hover:border-neutral-300 transition-all flex flex-col justify-between min-w-0 h-full ${
+            acidRecord?.acid_number && !isValidAcidNumber(acidRecord.acid_number)
+              ? "border-rose-300 bg-rose-50/30"
+              : "border-neutral-200/90"
+          }`}
+        >
           <div>
             <div className="flex items-center justify-between text-neutral-400 mb-2.5">
               <span className="text-xs font-bold text-neutral-500">رقم ACID والمستندات</span>
@@ -483,8 +497,21 @@ export function ShipmentDetailsView({
                 <DynamicIcon name="FileCheck" className="w-4 h-4" />
               </div>
             </div>
-            <div className="text-sm sm:text-base font-black font-mono text-neutral-950 truncate">
-              {acidRecord?.acid_number || "قيد الإصدار"}
+            <div className="flex items-center gap-2 flex-wrap">
+              <span
+                className={`text-sm sm:text-base font-black font-mono truncate ${
+                  acidRecord?.acid_number && !isValidAcidNumber(acidRecord.acid_number)
+                    ? "text-rose-700"
+                    : "text-neutral-950"
+                }`}
+              >
+                {acidRecord?.acid_number || "قيد الإصدار"}
+              </span>
+              {acidRecord?.acid_number && !isValidAcidNumber(acidRecord.acid_number) && (
+                <span className="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-600 text-white shrink-0">
+                  رقم غير صالح
+                </span>
+              )}
             </div>
           </div>
           <p className="text-[11px] text-neutral-500 mt-2 truncate">

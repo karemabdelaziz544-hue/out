@@ -18,12 +18,13 @@ import { DocumentItem } from "@/types/document";
 import { Shipment, ShipmentPricing, ShipmentAcid } from "@/types/shipment";
 import { ShipmentReadinessResult } from "@/types/readiness";
 import { Database } from "@/types/database";
-import { createNotification, appendNotificationWarning } from "@/lib/notifications/queries";
+import { createNotification, finalizeNotificationDispatch } from "@/lib/notifications/queries";
 
 export interface ReadinessActionResult {
   success: boolean;
   message?: string;
   error?: string;
+  notificationWarning?: string;
   readiness?: ShipmentReadinessResult;
 }
 
@@ -179,12 +180,17 @@ export async function markShipmentReadyForExternalStageAction(
     revalidatePath(`/my-shipments/${shipmentId}`);
     revalidatePath("/my-shipments");
 
+    const { message, notificationWarning } = finalizeNotificationDispatch({
+      action: "markShipmentReadyForExternalStageAction",
+      shipmentId,
+      baseMessage: "تم تجهيز الشحنة للمرحلة الخارجية بنجاح ✅",
+      result: notifResult,
+    });
+
     return {
       success: true,
-      message: appendNotificationWarning(
-        "تم تجهيز الشحنة للمرحلة الخارجية بنجاح ✅",
-        notifResult,
-      ),
+      message,
+      notificationWarning,
       readiness,
     };
   } catch (err) {

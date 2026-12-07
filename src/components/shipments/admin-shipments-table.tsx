@@ -13,6 +13,7 @@ import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { DynamicIcon } from "@/components/ui/icon";
 import { formatDateAr } from "@/lib/utils";
 import { ShipmentStatusBadge } from "./shipment-status-badge";
+import { isValidAcidNumber } from "@/lib/shipments/acid-validation";
 import type { AdminShipmentItem } from "@/types";
 
 interface AdminShipmentsTableProps {
@@ -356,25 +357,49 @@ export function AdminShipmentsTable({
                             النهائي: {shipment.pricing.final_price.toLocaleString("ar-EG")} ج.م
                           </span>
                         )}
-                        {shipment.acid?.acid_number && (
-                          <span
-                            dir="ltr"
-                            className="table-cell-truncate"
-                            title={`ACID: ${shipment.acid.acid_number}`}
-                            style={{
-                              fontSize: "10px",
-                              fontFamily: "var(--font-family-mono)",
-                              color: "#065f46",
-                              backgroundColor: "rgba(16, 185, 129, 0.12)",
-                              padding: "0.1rem 0.35rem",
-                              borderRadius: "4px",
-                              fontWeight: "600",
-                              maxWidth: "100%",
-                            }}
-                          >
-                            ACID: {shipment.acid.acid_number}
-                          </span>
-                        )}
+                        {shipment.acid?.acid_number && (() => {
+                          const acidValid = isValidAcidNumber(shipment.acid.acid_number);
+                          return (
+                            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.25rem", maxWidth: "100%" }}>
+                              <span
+                                dir="ltr"
+                                className="table-cell-truncate"
+                                title={`ACID: ${shipment.acid.acid_number}`}
+                                style={{
+                                  fontSize: "10px",
+                                  fontFamily: "var(--font-family-mono)",
+                                  color: acidValid ? "#065f46" : "#991b1b",
+                                  backgroundColor: acidValid ? "rgba(16, 185, 129, 0.12)" : "rgba(239, 68, 68, 0.12)",
+                                  border: acidValid ? "none" : "1px solid rgba(239, 68, 68, 0.35)",
+                                  padding: "0.1rem 0.35rem",
+                                  borderRadius: "4px",
+                                  fontWeight: "600",
+                                  maxWidth: "100%",
+                                }}
+                              >
+                                ACID: {shipment.acid.acid_number}
+                              </span>
+                              {!acidValid && (
+                                <Link
+                                  href={`/shipments/${shipment.id}?stage=03`}
+                                  style={{
+                                    fontSize: "10px",
+                                    fontWeight: 700,
+                                    color: "#ffffff",
+                                    backgroundColor: "#dc2626",
+                                    padding: "0.1rem 0.4rem",
+                                    borderRadius: "4px",
+                                    textDecoration: "none",
+                                    whiteSpace: "nowrap",
+                                  }}
+                                  title="رقم ACID يجب أن يتكون من 19 رقمًا — انقر للتصحيح"
+                                >
+                                  رقم غير صالح • تصحيح
+                                </Link>
+                              )}
+                            </div>
+                          );
+                        })()}
                       </div>
                     </td>
                     <td style={{ fontSize: "11px", color: "var(--color-gray-500)" }}>
@@ -442,6 +467,27 @@ export function AdminShipmentsTable({
                     <span style={{ color: "var(--color-text-muted)" }}>التاريخ: </span>
                     <span>{formatDateAr(shipment.created_at)}</span>
                   </div>
+                  {shipment.acid?.acid_number && !isValidAcidNumber(shipment.acid.acid_number) && (
+                    <div style={{ gridColumn: "1 / -1", display: "flex", alignItems: "center", gap: "0.4rem", flexWrap: "wrap" }}>
+                      <span dir="ltr" style={{ fontFamily: "var(--font-family-mono)", color: "#991b1b", fontWeight: 700 }}>
+                        ACID: {shipment.acid.acid_number}
+                      </span>
+                      <Link
+                        href={`/shipments/${shipment.id}?stage=03`}
+                        style={{
+                          fontSize: "10px",
+                          fontWeight: 700,
+                          color: "#ffffff",
+                          backgroundColor: "#dc2626",
+                          padding: "0.15rem 0.45rem",
+                          borderRadius: "4px",
+                          textDecoration: "none",
+                        }}
+                      >
+                        رقم غير صالح • تصحيح
+                      </Link>
+                    </div>
+                  )}
                 </div>
 
                 <div className="mobile-record-card__actions">

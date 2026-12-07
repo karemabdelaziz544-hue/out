@@ -278,7 +278,9 @@ export function buildUnifiedSevenStageJourney(params: {
   ];
 
   // 5. Sequential status resolution (completed, current, upcoming, waiting_customer, needs_correction)
+  // Invariant: A stage must never be marked complete while a required earlier stage is incomplete.
   let foundActive = false;
+  let allPriorRequiredComplete = true;
   let activeStageNumber = "01";
   let activeStageTitle = "استلام طلب الشحنة";
 
@@ -287,43 +289,55 @@ export function buildUnifiedSevenStageJourney(params: {
     let statusLabel = "لم تبدأ";
     let isCurrent = false;
 
-    if (def.isCompletedRaw) {
+    const priorCompleteForStage = allPriorRequiredComplete;
+    const canMarkCompleted = def.isCompletedRaw && priorCompleteForStage;
+
+    if (canMarkCompleted) {
       status = "completed";
       statusLabel = "مكتملة";
-    } else if (!foundActive) {
-      foundActive = true;
-      isCurrent = true;
-      status = "current";
-      statusLabel = "المرحلة الحالية";
-      activeStageNumber = def.number;
-      activeStageTitle = def.title;
+    } else {
+      allPriorRequiredComplete = false;
+      if (!priorCompleteForStage) {
+        status = "upcoming";
+        statusLabel = def.isCompletedRaw ? "بانتظار استكمال المرحلة السابقة" : "لم تبدأ";
+      } else if (!foundActive) {
+        foundActive = true;
+        isCurrent = true;
+        status = "current";
+        statusLabel = "المرحلة الحالية";
+        activeStageNumber = def.number;
+        activeStageTitle = def.title;
 
-      // Stage-specific waiting/action conditions
-      if (def.key === "02_pricing") {
-        if (pricing?.status === "proposed" || pricing?.status === "final_proposed") {
-          status = "waiting_customer";
-          statusLabel = "بانتظار موافقة العميل";
-        } else if (pricing?.status === "negotiation_requested") {
-          status = "needs_correction";
-          statusLabel = "قيد التفاوض";
-        }
-      } else if (def.key === "03_invoice_review") {
-        if (shipment.status === "invoice_revision_required") {
-          status = "needs_correction";
-          statusLabel = "مطلوب تعديل الفاتورة";
-        }
-      } else if (def.key === "05_documents") {
-        if (revisionDocs > 0) {
-          status = "needs_correction";
-          statusLabel = "مطلوب تعديل المستندات";
-        } else if (documents.length < 4) {
-          status = "waiting_customer";
-          statusLabel = "بانتظار رفع المستندات";
+        // Stage-specific waiting/action conditions
+        if (def.key === "02_pricing") {
+          if (pricing?.status === "proposed" || pricing?.status === "final_proposed") {
+            status = "waiting_customer";
+            statusLabel = "بانتظار موافقة العميل";
+          } else if (pricing?.status === "negotiation_requested") {
+            status = "needs_correction";
+            statusLabel = "قيد التفاوض";
+          }
+        } else if (def.key === "03_invoice_review") {
+          if (shipment.status === "invoice_revision_required") {
+            status = "needs_correction";
+            statusLabel = "مطلوب تعديل الفاتورة";
+          }
+        } else if (def.key === "05_documents") {
+          if (revisionDocs > 0) {
+            status = "needs_correction";
+            statusLabel = "مطلوب تعديل المستندات";
+          } else if (documents.length < 4) {
+            status = "waiting_customer";
+            statusLabel = "بانتظار رفع المستندات";
+          }
         }
       }
     }
 
     const opRecord = def.operationalStageRecord;
+    const resolvedChecklist = priorCompleteForStage
+      ? def.checklist
+      : def.checklist.map((item) => ({ ...item, isCompleted: false }));
 
     return {
       number: def.number,
@@ -335,12 +349,12 @@ export function buildUnifiedSevenStageJourney(params: {
       customerDescription: def.customerDescription,
       metaInfo: def.metaInfo,
       prerequisiteText: def.prerequisiteText,
-      checklist: def.checklist,
+      checklist: resolvedChecklist,
       isCompleted: status === "completed",
       isCurrent,
       isUpcoming: status === "upcoming",
       isActionRequired: status === "waiting_customer" || status === "needs_correction",
-      completedAt: opRecord?.completed_at || (def.isCompletedRaw ? shipment.updated_at : null),
+      completedAt: status === "completed" ? opRecord?.completed_at || shipment.updated_at : null,
       activatedAt: opRecord?.activated_at || null,
       targetCompletionAt: opRecord?.target_completion_at || null,
       targetDurationHours: opRecord?.target_duration_hours || undefined,

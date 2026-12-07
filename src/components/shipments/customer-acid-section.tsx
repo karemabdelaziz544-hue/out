@@ -13,6 +13,7 @@
 import React, { useState } from "react";
 import { DynamicIcon } from "@/components/ui/icon";
 import { formatDateAr } from "@/lib/utils";
+import { isValidAcidNumber } from "@/lib/shipments/acid-validation";
 import type { Shipment, ShipmentAcid } from "@/types";
 import { ACID_STATUS_LABELS } from "@/types";
 
@@ -445,11 +446,27 @@ export function CustomerAcidSection({
                   fontFamily: "var(--font-family-mono)",
                   fontWeight: "var(--font-weight-bold)",
                   letterSpacing: "0.08em",
-                  color: "var(--color-black)",
+                  color: acidRecord?.acid_number && !isValidAcidNumber(acidRecord.acid_number) ? "#991b1b" : "var(--color-black)",
                 }}
               >
                 {acidRecord?.acid_number}
               </span>
+              {acidRecord?.acid_number && !isValidAcidNumber(acidRecord.acid_number) && (
+                <span
+                  style={{
+                    display: "inline-block",
+                    marginInlineStart: "0.5rem",
+                    fontSize: "var(--font-size-xs)",
+                    fontWeight: 700,
+                    color: "#ffffff",
+                    backgroundColor: "#dc2626",
+                    padding: "0.15rem 0.5rem",
+                    borderRadius: "999px",
+                  }}
+                >
+                  رقم غير صالح
+                </span>
+              )}
             </div>
 
             {acidRecord?.acid_number && (

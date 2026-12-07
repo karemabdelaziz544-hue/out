@@ -22,13 +22,14 @@ import { getCustomerCompany } from "@/lib/company/queries";
 import {
   createNotification,
   notifyAdmins,
-  appendNotificationWarning,
+  finalizeNotificationDispatch,
 } from "@/lib/notifications/queries";
 
 export interface InvoiceReviewActionResult {
   success: boolean;
   message?: string;
   error?: string;
+  notificationWarning?: string;
 }
 
 const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20 MB
@@ -216,12 +217,17 @@ export async function adminApproveInvoiceAction(
     revalidatePath("/documents");
     revalidatePath("/my-documents");
 
+    const { message, notificationWarning } = finalizeNotificationDispatch({
+      action: "adminApproveInvoiceAction",
+      shipmentId,
+      baseMessage: "تم اعتماد الفاتورة المبدئية وبدء مرحلة معالجة ACID بنجاح.",
+      result: approveNotif,
+    });
+
     return {
       success: true,
-      message: appendNotificationWarning(
-        "تم اعتماد الفاتورة المبدئية وبدء مرحلة معالجة ACID بنجاح.",
-        approveNotif,
-      ),
+      message,
+      notificationWarning,
     };
   } catch (err) {
     if (process.env.NODE_ENV === "development") {
@@ -372,12 +378,17 @@ export async function adminRequestInvoiceRevisionAction(
     revalidatePath("/documents");
     revalidatePath("/my-documents");
 
+    const { message, notificationWarning } = finalizeNotificationDispatch({
+      action: "adminRequestInvoiceRevisionAction",
+      shipmentId,
+      baseMessage: "تم إرسال طلب تعديل الفاتورة إلى العميل بنجاح.",
+      result: revNotif,
+    });
+
     return {
       success: true,
-      message: appendNotificationWarning(
-        "تم إرسال طلب تعديل الفاتورة إلى العميل بنجاح.",
-        revNotif,
-      ),
+      message,
+      notificationWarning,
     };
   } catch (err) {
     if (process.env.NODE_ENV === "development") {
@@ -582,12 +593,17 @@ export async function customerResubmitInvoiceAction(
     revalidatePath("/documents");
     revalidatePath("/my-documents");
 
+    const { message, notificationWarning } = finalizeNotificationDispatch({
+      action: "customerResubmitInvoiceAction",
+      shipmentId,
+      baseMessage: "تم رفع الفاتورة المحدثة بنجاح، والطلب الآن بانتظار مراجعة الإدارة.",
+      result: resubNotif,
+    });
+
     return {
       success: true,
-      message: appendNotificationWarning(
-        "تم رفع الفاتورة المحدثة بنجاح، والطلب الآن بانتظار مراجعة الإدارة.",
-        resubNotif,
-      ),
+      message,
+      notificationWarning,
     };
   } catch (err) {
     if (process.env.NODE_ENV === "development") {

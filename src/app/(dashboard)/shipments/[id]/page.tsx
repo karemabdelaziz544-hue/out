@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/auth/guards";
@@ -32,21 +33,23 @@ export default async function AdminShipmentDetailsPage({
 
   return (
     <div className="dashboard-content">
-      <AdminShipmentDetails
-        shipment={details.shipment}
-        company={details.company}
-        customer={details.customer}
-        documents={details.documents}
-        pricing={details.pricing}
-        pricingHistory={details.pricingHistory}
-        invoiceReviews={details.invoiceReviews}
-        acid={details.acid}
-        acidHistory={details.acidHistory}
-        documentReviews={details.documentReviews}
-        stageHistory={details.stageHistory}
-        externalOperations={details.externalOperations}
-        journey={details.journey}
-      />
+      <Suspense fallback={<div className="skeleton" style={{ height: "420px" }} />}>
+        <AdminShipmentDetails
+          shipment={details.shipment}
+          company={details.company}
+          customer={details.customer}
+          documents={details.documents}
+          pricing={details.pricing}
+          pricingHistory={details.pricingHistory}
+          invoiceReviews={details.invoiceReviews}
+          acid={details.acid}
+          acidHistory={details.acidHistory}
+          documentReviews={details.documentReviews}
+          stageHistory={details.stageHistory}
+          externalOperations={details.externalOperations}
+          journey={details.journey}
+        />
+      </Suspense>
     </div>
   );
 }

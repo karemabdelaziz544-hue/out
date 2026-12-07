@@ -24,7 +24,7 @@ import { getCustomerCompany } from "@/lib/company/queries";
 import {
   createNotification,
   notifyAdmins,
-  appendNotificationWarning,
+  finalizeNotificationDispatch,
 } from "@/lib/notifications/queries";
 import {
   FINAL_SHIPMENT_DOCUMENT_TYPES,
@@ -37,6 +37,7 @@ export interface ShipmentDocumentActionResult {
   success: boolean;
   message?: string;
   error?: string;
+  notificationWarning?: string;
   documentId?: string;
 }
 
@@ -329,12 +330,17 @@ export async function customerUploadShipmentDocumentAction(
     revalidatePath("/my-shipments");
     revalidatePath("/shipments");
 
+    const { message, notificationWarning } = finalizeNotificationDispatch({
+      action: "customerUploadShipmentDocumentAction",
+      shipmentId,
+      baseMessage: `تم رفع ${docTitle} بنجاح وهو الآن قيد المراجعة.`,
+      result: uploadNotif,
+    });
+
     return {
       success: true,
-      message: appendNotificationWarning(
-        `تم رفع ${docTitle} بنجاح وهو الآن قيد المراجعة.`,
-        uploadNotif,
-      ),
+      message,
+      notificationWarning,
       documentId,
     };
   } catch (err) {
@@ -448,16 +454,19 @@ export async function adminApproveShipmentDocumentAction(
     revalidatePath("/shipments");
     revalidatePath("/my-shipments");
 
-    const message = appendNotificationWarning(
-      allApproved
+    const { message, notificationWarning } = finalizeNotificationDispatch({
+      action: "adminApproveShipmentDocumentAction",
+      shipmentId,
+      baseMessage: allApproved
         ? "تم اعتماد المستند بنجاح، واكتملت جميع مستندات الشحنة المطلوبة ✅"
         : "تم اعتماد المستند بنجاح.",
-      approveNotif,
-    );
+      result: approveNotif,
+    });
 
     return {
       success: true,
       message,
+      notificationWarning,
       documentId,
     };
   } catch (err) {
@@ -628,12 +637,17 @@ export async function adminRequestShipmentDocumentRevisionAction(
     revalidatePath("/shipments");
     revalidatePath("/my-shipments");
 
+    const { message, notificationWarning } = finalizeNotificationDispatch({
+      action: "adminRequestShipmentDocumentRevisionAction",
+      shipmentId,
+      baseMessage: "تم إرسال طلب التعديل للعميل مع الملاحظة المحددة.",
+      result: revNotif,
+    });
+
     return {
       success: true,
-      message: appendNotificationWarning(
-        "تم إرسال طلب التعديل للعميل مع الملاحظة المحددة.",
-        revNotif,
-      ),
+      message,
+      notificationWarning,
       documentId,
     };
   } catch (err) {
