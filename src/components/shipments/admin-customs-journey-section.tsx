@@ -14,6 +14,7 @@
 
 import React, { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { Button, Modal, StageSectionSkeleton } from "@/components/ui";
 import { DynamicIcon } from "@/components/ui/icon";
 import { formatDateAr } from "@/lib/utils";
 import {
@@ -43,6 +44,7 @@ interface AdminCustomsJourneySectionProps {
   documents: DocumentItem[];
   pricing?: ShipmentPricing | null;
   onSelectWorkflowTab?: (stepNumber: number) => void;
+  isLoading?: boolean;
 }
 
 export function AdminCustomsJourneySection({
@@ -51,6 +53,7 @@ export function AdminCustomsJourneySection({
   documents,
   pricing = null,
   onSelectWorkflowTab,
+  isLoading = false,
 }: AdminCustomsJourneySectionProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -103,23 +106,8 @@ export function AdminCustomsJourneySection({
   // Stage 7 Declaration 46
   const [formDeclaration46, setFormDeclaration46] = useState<string>("");
 
-  if (!journey) {
-    return (
-      <div
-        style={{
-          padding: "2rem",
-          textAlign: "center",
-          backgroundColor: "var(--color-surface)",
-          borderRadius: "var(--radius-lg)",
-          border: "1px solid var(--color-border)",
-        }}
-      >
-        <DynamicIcon name="Loader" size={24} style={{ color: "var(--color-yellow-dark)" }} />
-        <p style={{ marginTop: "0.75rem", fontSize: "var(--font-size-sm)", color: "var(--color-gray-600)" }}>
-          جاري تحميل وتجهيز رحلة التخليص الجمركي...
-        </p>
-      </div>
-    );
+  if (isLoading || !journey) {
+    return <StageSectionSkeleton />;
   }
 
   const stages = journey.stages;
@@ -321,31 +309,20 @@ export function AdminCustomsJourneySection({
             {(() => {
               const activeTemplate = getWorkflowTemplateForCategory(journey.goods_category);
               return (
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="btn--inverse"
                   onClick={() => setShowClassificationModal(true)}
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "0.5rem",
-                    padding: "0.5rem 0.9rem",
-                    backgroundColor: "rgba(255, 255, 255, 0.1)",
-                    color: "#ffffff",
-                    border: "1px solid rgba(255, 255, 255, 0.2)",
-                    borderRadius: "var(--radius-md)",
-                    fontSize: "0.8rem",
-                    fontWeight: "var(--font-weight-medium)",
-                    cursor: "pointer",
-                    transition: "all 0.2s ease",
-                  }}
                   title={activeTemplate.description}
                 >
-                  <DynamicIcon name="Layers" size={15} style={{ color: "var(--color-yellow)" }} />
+                  <DynamicIcon name="Layers" size={15} />
                   <span>
                     مسار الشحنة: <strong>{activeTemplate.badge}</strong>
                   </span>
-                  <DynamicIcon name="Edit3" size={13} style={{ color: "#a1a1aa" }} />
-                </button>
+                  <DynamicIcon name="Edit3" size={13} />
+                </Button>
               );
             })()}
 
@@ -430,13 +407,15 @@ export function AdminCustomsJourneySection({
             />
             <span>{feedbackMessage.text}</span>
           </div>
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="sm"
             onClick={() => setFeedbackMessage(null)}
-            style={{ background: "none", border: "none", cursor: "pointer", color: "inherit" }}
+            aria-label="إغلاق التنبيه"
           >
             <DynamicIcon name="X" size={16} />
-          </button>
+          </Button>
         </div>
       )}
 
@@ -464,9 +443,11 @@ export function AdminCustomsJourneySection({
             const isCurrentActiveJourneyStage = stage.stage_key === journey.activeStageKey;
 
             return (
-              <button
+              <Button
                 key={stage.stage_key}
                 type="button"
+                variant="secondary"
+                size="sm"
                 onClick={() => setActiveStageKey(stage.stage_key)}
                 style={{
                   display: "flex",
@@ -476,6 +457,7 @@ export function AdminCustomsJourneySection({
                   padding: "0.65rem 0.85rem",
                   minWidth: "160px",
                   maxWidth: "185px",
+                  height: "auto",
                   borderRadius: "var(--radius-lg)",
                   backgroundColor: isSelected ? "#ffffff" : "var(--color-surface)",
                   border: isSelected
@@ -484,10 +466,9 @@ export function AdminCustomsJourneySection({
                     ? "2px solid var(--color-yellow)"
                     : "1px solid var(--color-border)",
                   boxShadow: isSelected ? "var(--shadow-md)" : "none",
-                  cursor: "pointer",
-                  textAlign: "right",
+                  textAlign: "start",
                   position: "relative",
-                  transition: "all 0.15s ease",
+                  whiteSpace: "normal",
                 }}
               >
                 {/* Stage Number & Status Badge */}
@@ -568,7 +549,7 @@ export function AdminCustomsJourneySection({
                   <DynamicIcon name="UserCheck" size={11} />
                   <span>{OPERATIONAL_ROLES_INFO[def.expectedRole].badgeLabel}</span>
                 </div>
-              </button>
+              </Button>
             );
           })}
         </div>
@@ -612,29 +593,17 @@ export function AdminCustomsJourneySection({
           </div>
 
           {/* Action Trigger Buttons */}
-          <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", flexWrap: "wrap" }}>
-            <button
+          <div className="ship-row--tight ship-row--wrap">
+            <Button
               type="button"
+              variant="primary"
+              size="md"
               onClick={() => openEditStageModal(currentStage)}
               disabled={isPending}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "0.5rem",
-                padding: "0.55rem 1rem",
-                backgroundColor: "var(--color-black)",
-                color: "#ffffff",
-                border: "none",
-                borderRadius: "var(--radius-md)",
-                fontSize: "0.85rem",
-                fontWeight: "var(--font-weight-medium)",
-                cursor: "pointer",
-                boxShadow: "var(--shadow-sm)",
-              }}
             >
               <DynamicIcon name="Edit3" size={15} />
               <span>تحديث حالة المرحلة والنتائج</span>
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -874,20 +843,14 @@ export function AdminCustomsJourneySection({
               <strong style={{ fontSize: "0.95rem", color: "var(--color-black)" }}>
                 🌿 إجراءات الجهات العارضة المطبقة على هذه الشحنة ({GOODS_CATEGORY_LABELS[journey.goods_category].split(" ")[0]})
               </strong>
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="sm"
                 onClick={() => setShowClassificationModal(true)}
-                style={{
-                  fontSize: "0.8rem",
-                  background: "none",
-                  border: "none",
-                  color: "var(--color-yellow-dark)",
-                  cursor: "pointer",
-                  fontWeight: "var(--font-weight-bold)",
-                }}
               >
                 تعديل المسارات ↗
-              </button>
+              </Button>
             </div>
 
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: "0.75rem" }}>
@@ -1194,29 +1157,18 @@ export function AdminCustomsJourneySection({
               هذه المرحلة مرتبطة بوحدة العمل التشغيلية المفصلة أدناه في صفحة الشحنة.
             </div>
             {onSelectWorkflowTab && (
-              <button
+              <Button
                 type="button"
+                variant="accent"
+                size="sm"
                 onClick={() => {
                   if (currentStage.stage_key === "stage_2_pricing") onSelectWorkflowTab(2);
                   if (currentStage.stage_key === "stage_3_nafeza_acid") onSelectWorkflowTab(3);
                 }}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "0.4rem",
-                  fontSize: "0.8rem",
-                  fontWeight: "var(--font-weight-bold)",
-                  color: "var(--color-black)",
-                  background: "var(--color-yellow)",
-                  border: "none",
-                  padding: "0.4rem 0.8rem",
-                  borderRadius: "var(--radius-sm)",
-                  cursor: "pointer",
-                }}
               >
                 <span>الانتقال لوحدة العمل التفصيلية</span>
                 <DynamicIcon name="ArrowLeft" size={14} />
-              </button>
+              </Button>
             )}
           </div>
         )}
@@ -1268,65 +1220,16 @@ export function AdminCustomsJourneySection({
       )}
 
       {/* ─── Modal 1: Classification & Branching Edit ─── */}
-      {showClassificationModal && (
-        <div
-          style={{
-            position: "fixed",
-            inset: 0,
-            backgroundColor: "rgba(0, 0, 0, 0.6)",
-            backdropFilter: "blur(4px)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            zIndex: 9999,
-            padding: "1rem",
-          }}
-        >
-          <div
-            style={{
-              backgroundColor: "var(--color-surface)",
-              borderRadius: "var(--radius-xl)",
-              maxWidth: "600px",
-              width: "100%",
-              maxHeight: "90vh",
-              overflowY: "auto",
-              boxShadow: "var(--shadow-xl)",
-              border: "1px solid var(--color-border)",
-              padding: "1.75rem",
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "1.25rem" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
-                <div
-                  style={{
-                    width: "36px",
-                    height: "36px",
-                    borderRadius: "var(--radius-md)",
-                    backgroundColor: "var(--color-yellow-light)",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  <DynamicIcon name="Tag" size={20} style={{ color: "var(--color-yellow-dark)" }} />
-                </div>
-                <div>
-                  <h3 style={{ margin: 0, fontSize: "1.15rem", fontWeight: "var(--font-weight-bold)" }}>
-                    تصنيف البضاعة ومسارات التخليص
-                  </h3>
-                  <span style={{ fontSize: "0.775rem", color: "var(--color-gray-500)" }}>
-                    تحديد المسارات الإجرائية والجهات الرقابية الواجبة
-                  </span>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowClassificationModal(false)}
-                style={{ background: "none", border: "none", cursor: "pointer", color: "var(--color-gray-400)" }}
-              >
-                <DynamicIcon name="X" size={20} />
-              </button>
-            </div>
+      <Modal
+        isOpen={showClassificationModal}
+        onClose={() => setShowClassificationModal(false)}
+        size="lg"
+        headerVariant="light"
+        preventClose={isPending}
+        badge={<DynamicIcon name="Tag" size={18} />}
+        title="تصنيف البضاعة ومسارات التخليص"
+        subtitle={<span>تحديد المسارات الإجرائية والجهات الرقابية الواجبة</span>}
+      >
 
             <form noValidate onSubmit={handleSaveClassification} style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
               {/* Category Picker */}
@@ -1339,24 +1242,25 @@ export function AdminCustomsJourneySection({
                     const isSelected = selectedCategory === cat;
                     const catTemplate = CUSTOMS_WORKFLOW_TEMPLATES[cat];
                     return (
-                      <button
+                      <Button
                         key={cat}
                         type="button"
+                        variant={isSelected ? "accent" : "secondary"}
+                        size="md"
+                        fullWidth
                         onClick={() => {
                           setSelectedCategory(cat);
                           setSelectedProcedures(catTemplate.defaultProcedures);
                         }}
                         style={{
                           padding: "0.85rem 1rem",
-                          borderRadius: "var(--radius-md)",
-                          border: isSelected ? "2px solid var(--color-black)" : "1px solid var(--color-border)",
-                          backgroundColor: isSelected ? "var(--color-yellow-light)" : "var(--color-surface)",
-                          cursor: "pointer",
-                          textAlign: "right",
+                          height: "auto",
+                          textAlign: "start",
                           display: "flex",
                           flexDirection: "column",
+                          alignItems: "stretch",
                           gap: "0.3rem",
-                          transition: "all 0.15s ease",
+                          whiteSpace: "normal",
                         }}
                       >
                         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "0.5rem" }}>
@@ -1376,13 +1280,13 @@ export function AdminCustomsJourneySection({
                             {catTemplate.badge}
                           </span>
                         </div>
-                        <span style={{ fontSize: "0.75rem", color: "var(--color-gray-500)" }}>
+                        <span style={{ fontSize: "0.75rem", color: "var(--color-gray-500)", fontWeight: "normal" }}>
                           الجهة الرقابية المعتمدة: <strong>{catTemplate.regulatoryAuthority}</strong>
                         </span>
-                        <span style={{ fontSize: "0.775rem", color: "var(--color-gray-600)", lineHeight: 1.35 }}>
+                        <span style={{ fontSize: "0.775rem", color: "var(--color-gray-600)", lineHeight: 1.35, fontWeight: "normal" }}>
                           {catTemplate.description}
                         </span>
-                      </button>
+                      </Button>
                     );
                   })}
                 </div>
@@ -1459,88 +1363,39 @@ export function AdminCustomsJourneySection({
               </div>
 
               {/* Modal Buttons */}
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "0.75rem" }}>
-                <button
+              <div className="ship-row ship-row--end ship-row--sm">
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="md"
                   onClick={() => setShowClassificationModal(false)}
-                  style={{
-                    padding: "0.55rem 1rem",
-                    backgroundColor: "transparent",
-                    border: "1px solid var(--color-border)",
-                    borderRadius: "var(--radius-md)",
-                    fontSize: "0.85rem",
-                    cursor: "pointer",
-                  }}
+                  disabled={isPending}
                 >
                   إلغاء
-                </button>
-                <button
-                  type="submit"
-                  disabled={isPending}
-                  style={{
-                    padding: "0.55rem 1.25rem",
-                    backgroundColor: "var(--color-black)",
-                    color: "#ffffff",
-                    border: "none",
-                    borderRadius: "var(--radius-md)",
-                    fontSize: "0.85rem",
-                    fontWeight: "var(--font-weight-bold)",
-                    cursor: "pointer",
-                  }}
-                >
+                </Button>
+                <Button type="submit" variant="primary" size="md" isLoading={isPending}>
                   {isPending ? "جاري الحفظ..." : "حفظ واعتماد التصنيف"}
-                </button>
+                </Button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </Modal>
 
       {/* ─── Modal 2: Update Stage Status & Outcome ─── */}
-      {editingStage && (
-        <div
-          style={{
-            position: "fixed",
-            inset: 0,
-            backgroundColor: "rgba(0, 0, 0, 0.6)",
-            backdropFilter: "blur(4px)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            zIndex: 9999,
-            padding: "1rem",
-          }}
-        >
-          <div
-            style={{
-              backgroundColor: "var(--color-surface)",
-              borderRadius: "var(--radius-xl)",
-              maxWidth: "560px",
-              width: "100%",
-              maxHeight: "90vh",
-              overflowY: "auto",
-              boxShadow: "var(--shadow-xl)",
-              border: "1px solid var(--color-border)",
-              padding: "1.75rem",
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "1.25rem" }}>
-              <div>
-                <span style={{ fontSize: "11px", color: "var(--color-gray-500)" }}>
-                  تحديث المرحلة {CUSTOMS_STAGE_DEFINITIONS[editingStage.stage_key].order}
-                </span>
-                <h3 style={{ margin: "0.15rem 0 0", fontSize: "1.15rem", fontWeight: "var(--font-weight-bold)" }}>
-                  {CUSTOMS_STAGE_DEFINITIONS[editingStage.stage_key].title}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setEditingStage(null)}
-                style={{ background: "none", border: "none", cursor: "pointer", color: "var(--color-gray-400)" }}
-              >
-                <DynamicIcon name="X" size={20} />
-              </button>
-            </div>
+      <Modal
+        isOpen={Boolean(editingStage)}
+        onClose={() => setEditingStage(null)}
+        size="md"
+        headerVariant="light"
+        preventClose={isPending}
+        badge={editingStage ? CUSTOMS_STAGE_DEFINITIONS[editingStage.stage_key].order : undefined}
+        title={editingStage ? CUSTOMS_STAGE_DEFINITIONS[editingStage.stage_key].title : "تحديث المرحلة"}
+        subtitle={
+          editingStage ? (
+            <span>تحديث المرحلة {CUSTOMS_STAGE_DEFINITIONS[editingStage.stage_key].order}</span>
+          ) : undefined
+        }
+      >
+        {editingStage ? (
 
             <form noValidate onSubmit={handleSaveStage} style={{ display: "flex", flexDirection: "column", gap: "1.1rem" }}>
               {/* Status Select */}
@@ -1888,42 +1743,23 @@ export function AdminCustomsJourneySection({
               )}
 
               {/* Submit Buttons */}
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "0.75rem", marginTop: "0.5rem" }}>
-                <button
+              <div className="ship-row ship-row--end ship-row--sm">
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="md"
                   onClick={() => setEditingStage(null)}
-                  style={{
-                    padding: "0.55rem 1rem",
-                    backgroundColor: "transparent",
-                    border: "1px solid var(--color-border)",
-                    borderRadius: "var(--radius-md)",
-                    fontSize: "0.85rem",
-                    cursor: "pointer",
-                  }}
+                  disabled={isPending}
                 >
                   إلغاء
-                </button>
-                <button
-                  type="submit"
-                  disabled={isPending}
-                  style={{
-                    padding: "0.55rem 1.25rem",
-                    backgroundColor: "var(--color-black)",
-                    color: "#ffffff",
-                    border: "none",
-                    borderRadius: "var(--radius-md)",
-                    fontSize: "0.85rem",
-                    fontWeight: "var(--font-weight-bold)",
-                    cursor: "pointer",
-                  }}
-                >
+                </Button>
+                <Button type="submit" variant="primary" size="md" isLoading={isPending}>
                   {isPending ? "جاري التحديث..." : "حفظ التغييرات"}
-                </button>
+                </Button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+        ) : null}
+      </Modal>
     </div>
   );
 }

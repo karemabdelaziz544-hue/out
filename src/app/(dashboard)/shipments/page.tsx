@@ -35,70 +35,25 @@ export default async function ShipmentsPage({
   });
 
   return (
-    <div className="dashboard-content">
+    <div className="dashboard-content ship-stack--md">
       {/* Header Banner */}
-      <div
-        className="card"
-        style={{
-          padding: "1.5rem",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          flexWrap: "wrap",
-          gap: "1rem",
-          marginBottom: "1.25rem",
-          border: "1px solid var(--color-border)",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-          <div
-            style={{
-              width: "44px",
-              height: "44px",
-              borderRadius: "var(--radius-md)",
-              backgroundColor: "var(--color-yellow-light)",
-              color: "var(--color-yellow-dark)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <DynamicIcon name="Package" size={24} />
+      <div className="ship-card ship-row--between ship-row--wrap">
+        <div className="ship-row">
+          <div className="ship-icon-box ship-icon-box--lg ship-icon-box--accent">
+            <DynamicIcon name="Package" size={22} />
           </div>
           <div>
-            <h1
-              style={{
-                fontSize: "var(--font-size-2xl)",
-                fontWeight: "var(--font-weight-bold)",
-                margin: 0,
-                color: "var(--color-black)",
-              }}
-            >
+            <h1 className="text-2xl font-bold text-neutral-950 m-0">
               إدارة الشحنات
             </h1>
-            <p
-              style={{
-                fontSize: "var(--font-size-sm)",
-                color: "var(--color-gray-600)",
-                margin: "0.25rem 0 0 0",
-              }}
-            >
+            <p className="text-sm text-neutral-600 mt-1 m-0">
               متابعة جميع طلبات التخليص الجمركي والشحنات الواردة من العملاء
             </p>
           </div>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-          <span
-            style={{
-              fontSize: "var(--font-size-xs)",
-              padding: "0.375rem 0.75rem",
-              borderRadius: "var(--radius-full)",
-              backgroundColor: "var(--color-gray-100)",
-              color: "var(--color-gray-700)",
-              fontWeight: "var(--font-weight-medium)",
-            }}
-          >
+        <div className="ship-row--tight">
+          <span className="ship-badge ship-badge--pill ship-badge--neutral">
             إجمالي الطلبات: {totalCount}
           </span>
         </div>

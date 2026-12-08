@@ -21,6 +21,7 @@
 
 import React, { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
+import { Button, Modal, StageSectionSkeleton } from "@/components/ui";
 import { DynamicIcon } from "@/components/ui/icon";
 import { formatDateAr } from "@/lib/utils";
 import { DocumentPreviewModal } from "@/components/documents/document-preview-modal";
@@ -37,6 +38,7 @@ import {
 interface CustomerFinalDocumentsSectionProps {
   shipment: Shipment;
   documents: DocumentItem[];
+  isLoading?: boolean;
 }
 
 const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20 MB
@@ -51,6 +53,7 @@ const DOCUMENT_DESCRIPTIONS: Record<FinalShipmentDocumentType, string> = {
 export function CustomerFinalDocumentsSection({
   shipment,
   documents,
+  isLoading = false,
 }: CustomerFinalDocumentsSectionProps) {
   const router = useRouter();
 
@@ -102,6 +105,10 @@ export function CustomerFinalDocumentsSection({
     shipment.status === "ready_for_external_stage" ||
     shipment.status === "acid_issued" ||
     uploadedCount > 0;
+
+  if (isLoading) {
+    return <StageSectionSkeleton />;
+  }
 
   if (!isEligibleStage) {
     return null;
@@ -839,74 +846,44 @@ export function CustomerFinalDocumentsSection({
               </div>
 
               {/* Action Buttons */}
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "flex-end",
-                  gap: "0.5rem",
-                  paddingTop: "0.75rem",
-                  borderTop: "1px solid var(--color-gray-200)",
-                }}
-              >
+              <div className="ship-row--end ship-row--tight pt-3 border-t border-neutral-200">
                 {/* Preview Button */}
                 {doc && (
-                  <button
+                  <Button
                     type="button"
+                    variant="secondary"
+                    size="sm"
                     onClick={() => setPreviewDoc(doc)}
-                    className="btn btn--outline"
-                    style={{
-                      padding: "0.375rem 0.75rem",
-                      fontSize: "var(--font-size-xs)",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: "0.375rem",
-                    }}
                   >
                     <DynamicIcon name="Eye" size={14} />
                     <span>معاينة</span>
-                  </button>
+                  </Button>
                 )}
 
                 {/* Upload Button if missing */}
                 {isMissing && (
-                  <button
+                  <Button
                     type="button"
+                    variant="primary"
+                    size="sm"
                     onClick={() => openUploadModal(type)}
-                    className="btn btn--primary"
-                    style={{
-                      padding: "0.375rem 0.875rem",
-                      fontSize: "var(--font-size-xs)",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: "0.375rem",
-                    }}
                   >
                     <DynamicIcon name="Upload" size={14} />
                     <span>رفع المستند</span>
-                  </button>
+                  </Button>
                 )}
 
                 {/* Replace Button if not approved */}
                 {doc && !isDocApproved && (
-                  <button
+                  <Button
                     type="button"
+                    variant={isDocRevisionRequired ? "danger" : "secondary"}
+                    size="sm"
                     onClick={() => openUploadModal(type)}
-                    className={isDocRevisionRequired ? "btn btn--primary" : "btn btn--outline"}
-                    style={{
-                      padding: "0.375rem 0.875rem",
-                      fontSize: "var(--font-size-xs)",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: "0.375rem",
-                      ...(isDocRevisionRequired
-                        ? { backgroundColor: "#b91c1c", borderColor: "#b91c1c", color: "#ffffff" }
-                        : {}),
-                    }}
                   >
                     <DynamicIcon name="RefreshCw" size={14} />
                     <span>{isDocRevisionRequired ? "استبدال المستند المطلوب" : "استبدال"}</span>
-                  </button>
+                  </Button>
                 )}
 
                 {/* Locked indicator if approved */}
@@ -931,232 +908,94 @@ export function CustomerFinalDocumentsSection({
       </div>
 
       {/* Upload / Replace Modal */}
-      {activeUploadType && (
-        <div
-          style={{
-            position: "fixed",
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundColor: "rgba(0, 0, 0, 0.55)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            zIndex: 1000,
-            padding: "1rem",
-          }}
-        >
+      <Modal
+        isOpen={Boolean(activeUploadType)}
+        onClose={closeUploadModal}
+        size="md"
+        headerVariant="light"
+        preventClose={isSubmitting}
+        badge={<DynamicIcon name="Upload" size={18} />}
+        title={
+          activeUploadType
+            ? `${docMap.get(activeUploadType) ? "استبدال" : "رفع"} ${FINAL_DOCUMENT_TYPE_LABELS[activeUploadType]}`
+            : "رفع المستند"
+        }
+        feedback={
+          errorMessage
+            ? { type: "error", text: errorMessage }
+            : successMessage
+            ? { type: "success", text: successMessage }
+            : null
+        }
+      >
+        <form noValidate onSubmit={handleUploadSubmit} className="ship-stack ship-stack--md">
           <div
-            className="card"
-            style={{
-              maxWidth: "520px",
-              width: "100%",
-              padding: "1.75rem",
-              backgroundColor: "#ffffff",
-              borderRadius: "var(--radius-lg)",
-              boxShadow: "var(--shadow-xl)",
-              display: "flex",
-              flexDirection: "column",
-              gap: "1.25rem",
+            onDragOver={(e) => {
+              e.preventDefault();
+              setIsDragging(true);
             }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={handleDrop}
+            onClick={() => fileInputRef.current?.click()}
+            className={
+              isDragging || selectedFile
+                ? "ship-card ship-card--accent items-center text-center cursor-pointer"
+                : "ship-card ship-card--subtle items-center text-center cursor-pointer"
+            }
           >
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                borderBottom: "1px solid var(--color-border)",
-                paddingBottom: "0.875rem",
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                <DynamicIcon name="Upload" size={20} className="text-primary" />
-                <h3
-                  style={{
-                    fontSize: "var(--font-size-base)",
-                    fontWeight: "var(--font-weight-bold)",
-                    margin: 0,
-                    color: "var(--color-black)",
-                  }}
-                >
-                  {docMap.get(activeUploadType) ? "استبدال" : "رفع"}{" "}
-                  {FINAL_DOCUMENT_TYPE_LABELS[activeUploadType]}
-                </h3>
-              </div>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".pdf,image/jpeg,image/png,image/webp"
+              onChange={handleFileChange}
+              className="hidden"
+            />
 
-              <button
-                type="button"
-                onClick={closeUploadModal}
-                disabled={isSubmitting}
-                style={{
-                  background: "none",
-                  border: "none",
-                  cursor: "pointer",
-                  color: "var(--color-gray-500)",
-                }}
-              >
-                ✕
-              </button>
+            <div className={selectedFile ? "ship-icon-box ship-icon-box--lg ship-icon-box--dark" : "ship-icon-box ship-icon-box--lg ship-icon-box--accent"}>
+              <DynamicIcon name={selectedFile ? "Check" : "UploadCloud"} size={22} />
             </div>
 
-            <form noValidate onSubmit={handleUploadSubmit} style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-              {/* Dropzone */}
-              <div
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  setIsDragging(true);
-                }}
-                onDragLeave={() => setIsDragging(false)}
-                onDrop={handleDrop}
-                onClick={() => fileInputRef.current?.click()}
-                style={{
-                  border: isDragging
-                    ? "2px dashed var(--color-primary)"
-                    : selectedFile
-                    ? "2px solid #10b981"
-                    : "2px dashed var(--color-gray-300)",
-                  borderRadius: "var(--radius-md)",
-                  padding: "2rem 1.5rem",
-                  textAlign: "center",
-                  cursor: "pointer",
-                  backgroundColor: isDragging
-                    ? "rgba(245, 197, 0, 0.05)"
-                    : selectedFile
-                    ? "rgba(16, 185, 129, 0.04)"
-                    : "var(--color-gray-50)",
-                  transition: "all 0.2s ease",
-                }}
-              >
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".pdf,image/jpeg,image/png,image/webp"
-                  onChange={handleFileChange}
-                  style={{ display: "none" }}
-                />
-
-                <div
-                  style={{
-                    width: "48px",
-                    height: "48px",
-                    borderRadius: "50%",
-                    backgroundColor: selectedFile ? "#10b981" : "var(--color-gray-200)",
-                    color: selectedFile ? "#ffffff" : "var(--color-gray-600)",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    margin: "0 auto 0.75rem",
-                  }}
-                >
-                  <DynamicIcon name={selectedFile ? "Check" : "UploadCloud"} size={24} />
-                </div>
-
-                {selectedFile ? (
-                  <div>
-                    <strong style={{ fontSize: "var(--font-size-sm)", color: "var(--color-black)" }}>
-                      {selectedFile.name}
-                    </strong>
-                    <span
-                      style={{
-                        display: "block",
-                        fontSize: "var(--font-size-xs)",
-                        color: "var(--color-gray-500)",
-                        marginTop: "0.25rem",
-                      }}
-                    >
-                      {formatFileSize(selectedFile.size)} • انقر لاختيار ملف آخر
-                    </span>
-                  </div>
-                ) : (
-                  <div>
-                    <strong style={{ fontSize: "var(--font-size-sm)", color: "var(--color-black)" }}>
-                      اسحب الملف هنا أو انقر للتصفح
-                    </strong>
-                    <span
-                      style={{
-                        display: "block",
-                        fontSize: "var(--font-size-xs)",
-                        color: "var(--color-gray-500)",
-                        marginTop: "0.375rem",
-                      }}
-                    >
-                      الصيغ المقبولة: PDF أو صور (JPG, PNG, WebP) بحجم أقصى 20 ميجابايت
-                    </span>
-                  </div>
-                )}
+            {selectedFile ? (
+              <div className="ship-stack ship-stack--xs">
+                <strong>{selectedFile.name}</strong>
+                <span className="ship-muted">
+                  <span className="ship-ltr">{formatFileSize(selectedFile.size)}</span> • انقر لاختيار ملف آخر
+                </span>
               </div>
-
-              {errorMessage && (
-                <div
-                  style={{
-                    padding: "0.75rem",
-                    backgroundColor: "rgba(239, 68, 68, 0.1)",
-                    border: "1px solid rgba(239, 68, 68, 0.3)",
-                    borderRadius: "var(--radius-sm)",
-                    color: "#b91c1c",
-                    fontSize: "var(--font-size-xs)",
-                  }}
-                >
-                  {errorMessage}
-                </div>
-              )}
-
-              {successMessage && (
-                <div
-                  style={{
-                    padding: "0.75rem",
-                    backgroundColor: "rgba(16, 185, 129, 0.1)",
-                    border: "1px solid rgba(16, 185, 129, 0.3)",
-                    borderRadius: "var(--radius-sm)",
-                    color: "#047857",
-                    fontSize: "var(--font-size-xs)",
-                  }}
-                >
-                  {successMessage}
-                </div>
-              )}
-
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.75rem", marginTop: "0.5rem" }}>
-                <button
-                  type="button"
-                  onClick={closeUploadModal}
-                  disabled={isSubmitting}
-                  className="btn btn--outline"
-                  style={{ padding: "0.5rem 1rem", fontSize: "var(--font-size-sm)" }}
-                >
-                  إلغاء
-                </button>
-
-                <button
-                  type="submit"
-                  disabled={isSubmitting || !selectedFile}
-                  className="btn btn--primary"
-                  style={{
-                    padding: "0.5rem 1.25rem",
-                    fontSize: "var(--font-size-sm)",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "0.5rem",
-                  }}
-                >
-                  {isSubmitting ? (
-                    <>
-                      <DynamicIcon name="Loader" size={16} />
-                      <span>جاري الرفع...</span>
-                    </>
-                  ) : (
-                    <>
-                      <DynamicIcon name="Upload" size={16} />
-                      <span>تأكيد الرفع</span>
-                    </>
-                  )}
-                </button>
+            ) : (
+              <div className="ship-stack ship-stack--xs">
+                <strong>اسحب الملف هنا أو انقر للتصفح</strong>
+                <span className="ship-muted">
+                  الصيغ المقبولة: PDF أو صور (JPG, PNG, WebP) بحجم أقصى 20 ميجابايت
+                </span>
               </div>
-            </form>
+            )}
           </div>
-        </div>
-      )}
+
+          <div className="ship-row ship-row--end ship-row--sm">
+            <Button
+              type="button"
+              variant="ghost"
+              size="md"
+              onClick={closeUploadModal}
+              disabled={isSubmitting}
+            >
+              إلغاء
+            </Button>
+
+            <Button
+              type="submit"
+              variant="primary"
+              size="md"
+              disabled={!selectedFile}
+              isLoading={isSubmitting}
+            >
+              <DynamicIcon name="Upload" size={16} />
+              <span>{isSubmitting ? "جاري الرفع..." : "تأكيد الرفع"}</span>
+            </Button>
+          </div>
+        </form>
+      </Modal>
 
       {/* Document Preview Modal */}
       {previewDoc && (

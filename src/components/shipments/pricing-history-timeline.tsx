@@ -9,17 +9,24 @@
 
 import React from "react";
 import { DynamicIcon } from "@/components/ui/icon";
+import { StageSectionSkeleton } from "@/components/ui";
 import { formatDateAr } from "@/lib/utils";
 import type { ShipmentPricingHistoryItem } from "@/types";
 import { PRICING_ACTION_LABELS } from "@/types";
 
 interface PricingHistoryTimelineProps {
   history: ShipmentPricingHistoryItem[];
+  isLoading?: boolean;
 }
 
 export function PricingHistoryTimeline({
   history,
+  isLoading = false,
 }: PricingHistoryTimelineProps) {
+  if (isLoading) {
+    return <StageSectionSkeleton />;
+  }
+
   if (!history || history.length === 0) {
     return null;
   }
@@ -96,9 +103,9 @@ export function PricingHistoryTimeline({
           flexDirection: "column",
           gap: "1.25rem",
           position: "relative",
-          paddingRight: "1rem",
-          borderRight: "2px solid var(--color-gray-200)",
-          marginRight: "0.5rem",
+          paddingInlineStart: "1rem",
+          borderInlineStart: "2px solid var(--color-gray-200)",
+          marginInlineStart: "0.5rem",
         }}
       >
         {history.map((item) => (
@@ -115,7 +122,7 @@ export function PricingHistoryTimeline({
             <div
               style={{
                 position: "absolute",
-                right: "-1.45rem",
+                insetInlineStart: "-1.45rem",
                 top: "2px",
                 width: "14px",
                 height: "14px",
@@ -136,7 +143,7 @@ export function PricingHistoryTimeline({
             >
               {formatDateTime(item.performed_at)}
               {item.performed_by_name && (
-                <span style={{ marginRight: "0.5rem", color: "var(--color-gray-600)" }}>
+                <span style={{ marginInlineStart: "0.5rem", color: "var(--color-gray-600)" }}>
                   بواسطة: {item.performed_by_name}
                 </span>
               )}

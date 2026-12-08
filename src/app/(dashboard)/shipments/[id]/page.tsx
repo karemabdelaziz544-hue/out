@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/auth/guards";
 import { getAdminShipmentDetails } from "@/lib/shipments/queries";
 import { AdminShipmentDetails } from "@/components/shipments";
+import { ShipmentDetailsSkeleton } from "@/components/ui";
 
 export const metadata: Metadata = {
   title: "تفاصيل طلب التخليص الجمركي",
@@ -33,7 +34,7 @@ export default async function AdminShipmentDetailsPage({
 
   return (
     <div className="dashboard-content">
-      <Suspense fallback={<div className="skeleton" style={{ height: "420px" }} />}>
+      <Suspense fallback={<ShipmentDetailsSkeleton />}>
         <AdminShipmentDetails
           shipment={details.shipment}
           company={details.company}

@@ -19,6 +19,7 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Button, Modal, StageSectionSkeleton } from "@/components/ui";
 import { DynamicIcon } from "@/components/ui/icon";
 import { formatDateAr } from "@/lib/utils";
 import { DocumentPreviewModal } from "@/components/documents/document-preview-modal";
@@ -41,12 +42,14 @@ interface AdminFinalDocumentsSectionProps {
   shipment: Shipment;
   documents: DocumentItem[];
   documentReviews?: ShipmentDocumentReviewItem[];
+  isLoading?: boolean;
 }
 
 export function AdminFinalDocumentsSection({
   shipment,
   documents,
   documentReviews = [],
+  isLoading = false,
 }: AdminFinalDocumentsSectionProps) {
   const router = useRouter();
 
@@ -171,6 +174,10 @@ export function AdminFinalDocumentsSection({
       setIsSubmittingRevision(false);
     }
   };
+
+  if (isLoading) {
+    return <StageSectionSkeleton />;
+  }
 
   return (
     <div
@@ -598,82 +605,46 @@ export function AdminFinalDocumentsSection({
               </div>
 
               {/* Action Buttons */}
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "flex-end",
-                  gap: "0.5rem",
-                  paddingTop: "0.75rem",
-                  borderTop: "1px solid var(--color-gray-200)",
-                }}
-              >
+              <div className="ship-row--end ship-row--tight pt-3 border-t border-neutral-200">
                 {/* Preview Button */}
                 {doc && (
-                  <button
+                  <Button
                     type="button"
+                    variant="secondary"
+                    size="sm"
                     onClick={() => setPreviewDoc(doc)}
-                    className="btn btn--outline"
-                    style={{
-                      padding: "0.375rem 0.75rem",
-                      fontSize: "var(--font-size-xs)",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: "0.375rem",
-                    }}
                   >
                     <DynamicIcon name="Eye" size={14} />
                     <span>معاينة</span>
-                  </button>
+                  </Button>
                 )}
 
                 {/* Approve Button */}
                 {doc && !isDocApproved && (
-                  <button
+                  <Button
                     type="button"
+                    variant="primary"
+                    size="sm"
                     onClick={() => handleApprove(doc)}
+                    isLoading={approvingDocId === doc.id}
                     disabled={approvingDocId === doc.id}
-                    className="btn btn--primary"
-                    style={{
-                      padding: "0.375rem 0.875rem",
-                      fontSize: "var(--font-size-xs)",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: "0.375rem",
-                    }}
                   >
-                    {approvingDocId === doc.id ? (
-                      <>
-                        <DynamicIcon name="Loader" size={14} />
-                        <span>جاري الاعتماد...</span>
-                      </>
-                    ) : (
-                      <>
-                        <DynamicIcon name="CheckCircle" size={14} />
-                        <span>اعتماد</span>
-                      </>
-                    )}
-                  </button>
+                    <DynamicIcon name="CheckCircle" size={14} />
+                    <span>{approvingDocId === doc.id ? "جاري الاعتماد..." : "اعتماد"}</span>
+                  </Button>
                 )}
 
                 {/* Request Revision Button */}
                 {doc && !isDocApproved && (
-                  <button
+                  <Button
                     type="button"
+                    variant="danger"
+                    size="sm"
                     onClick={() => openRevisionModal(doc)}
-                    className="btn btn--ghost"
-                    style={{
-                      padding: "0.375rem 0.75rem",
-                      fontSize: "var(--font-size-xs)",
-                      color: "#b91c1c",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: "0.375rem",
-                    }}
                   >
                     <DynamicIcon name="AlertTriangle" size={14} />
                     <span>طلب تعديل</span>
-                  </button>
+                  </Button>
                 )}
 
                 {/* Locked indicator if approved */}
@@ -698,128 +669,58 @@ export function AdminFinalDocumentsSection({
       </div>
 
       {/* Revision Modal (Section 12) */}
-      {revisionDoc && (
-        <div
-          style={{
-            position: "fixed",
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundColor: "rgba(0, 0, 0, 0.5)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            zIndex: 1000,
-            padding: "1rem",
-          }}
-        >
-          <div
-            className="card"
-            style={{
-              maxWidth: "500px",
-              width: "100%",
-              padding: "1.75rem",
-              backgroundColor: "#ffffff",
-              borderRadius: "var(--radius-lg)",
-              boxShadow: "var(--shadow-lg)",
-            }}
-          >
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "0.5rem",
-                color: "#b91c1c",
-                marginBottom: "0.75rem",
-              }}
-            >
-              <DynamicIcon name="AlertTriangle" size={22} />
-              <h3
-                style={{
-                  fontSize: "var(--font-size-lg)",
-                  fontWeight: "var(--font-weight-bold)",
-                  margin: 0,
-                  color: "var(--color-black)",
-                }}
-              >
-                طلب تعديل {revisionDoc.title}
-              </h3>
-            </div>
+      <Modal
+        isOpen={Boolean(revisionDoc)}
+        onClose={() => setRevisionDoc(null)}
+        size="md"
+        headerVariant="light"
+        preventClose={isSubmittingRevision}
+        badge={<DynamicIcon name="AlertTriangle" size={18} />}
+        title={revisionDoc ? `طلب تعديل ${revisionDoc.title}` : "طلب تعديل"}
+      >
+        <p className="ship-section-subtitle">
+          يرجى كتابة سبب طلب التعديل بوضوح. ستظهر هذه الملاحظة للعميل حتى يقوم بتصحيح المستند وإعادة رفعه.
+        </p>
 
-            <p
-              style={{
-                fontSize: "var(--font-size-sm)",
-                color: "var(--color-gray-600)",
-                marginBottom: "1rem",
-                lineHeight: 1.5,
-              }}
-            >
-              يرجى كتابة سبب طلب التعديل بوضوح. ستظهر هذه الملاحظة للعميل حتى يقوم بتصحيح المستند وإعادة رفعه.
-            </p>
-
-            <form noValidate onSubmit={handleRevisionSubmit}>
-              <div style={{ marginBottom: "1.25rem" }}>
-                <label
-                  htmlFor="revision_note_textarea"
-                  style={{
-                    display: "block",
-                    fontSize: "var(--font-size-sm)",
-                    fontWeight: "var(--font-weight-semibold)",
-                    marginBottom: "0.375rem",
-                  }}
-                >
-                  سبب طلب التعديل <span style={{ color: "#ef4444" }}>*</span>
-                </label>
-                <textarea
-                  id="revision_note_textarea"
-                  rows={4}
-                  value={revisionNote}
-                  onChange={(e) => setRevisionNote(e.target.value)}
-                  placeholder="مثال: المستند غير واضح، أو ينقصه الختم الرسمي وتاريخ الصدور..."
-                  disabled={isSubmittingRevision}
-                  required
-                  style={{
-                    width: "100%",
-                    padding: "0.625rem",
-                    fontSize: "var(--font-size-sm)",
-                    borderRadius: "var(--radius-md)",
-                    border: "1px solid var(--color-gray-300)",
-                    outline: "none",
-                    resize: "vertical",
-                  }}
-                />
-              </div>
-
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.75rem" }}>
-                <button
-                  type="button"
-                  onClick={() => setRevisionDoc(null)}
-                  disabled={isSubmittingRevision}
-                  className="btn btn--outline"
-                  style={{ padding: "0.5rem 1rem", fontSize: "var(--font-size-sm)" }}
-                >
-                  إلغاء
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmittingRevision || !revisionNote.trim()}
-                  className="btn btn--primary"
-                  style={{
-                    backgroundColor: "#b91c1c",
-                    borderColor: "#b91c1c",
-                    color: "#ffffff",
-                    padding: "0.5rem 1.25rem",
-                    fontSize: "var(--font-size-sm)",
-                  }}
-                >
-                  {isSubmittingRevision ? "جاري الإرسال..." : "إرسال طلب التعديل"}
-                </button>
-              </div>
-            </form>
+        <form noValidate onSubmit={handleRevisionSubmit} className="ship-stack ship-stack--md">
+          <div className="ship-field">
+            <label htmlFor="revision_note_textarea" className="ship-label">
+              سبب طلب التعديل *
+            </label>
+            <textarea
+              id="revision_note_textarea"
+              rows={4}
+              value={revisionNote}
+              onChange={(e) => setRevisionNote(e.target.value)}
+              placeholder="مثال: المستند غير واضح، أو ينقصه الختم الرسمي وتاريخ الصدور..."
+              disabled={isSubmittingRevision}
+              required
+              className="ship-textarea"
+            />
           </div>
-        </div>
-      )}
+
+          <div className="ship-row ship-row--end ship-row--sm">
+            <Button
+              type="button"
+              variant="ghost"
+              size="md"
+              onClick={() => setRevisionDoc(null)}
+              disabled={isSubmittingRevision}
+            >
+              إلغاء
+            </Button>
+            <Button
+              type="submit"
+              variant="danger"
+              size="md"
+              disabled={!revisionNote.trim()}
+              isLoading={isSubmittingRevision}
+            >
+              {isSubmittingRevision ? "جاري الإرسال..." : "إرسال طلب التعديل"}
+            </Button>
+          </div>
+        </form>
+      </Modal>
 
       {/* Review History Audit Trail (Section 13) */}
       {documentReviews && documentReviews.length > 0 && (

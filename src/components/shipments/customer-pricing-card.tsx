@@ -13,6 +13,7 @@
 import React, { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { DynamicIcon } from "@/components/ui/icon";
+import { Button, StageSectionSkeleton } from "@/components/ui";
 import {
   customerApproveEstimateAction,
   customerRequestNegotiationAction,
@@ -23,16 +24,22 @@ import type { Shipment, ShipmentPricing } from "@/types";
 interface CustomerPricingCardProps {
   shipment: Shipment;
   pricing: ShipmentPricing | null;
+  isLoading?: boolean;
 }
 
 export function CustomerPricingCard({
   shipment,
   pricing,
+  isLoading = false,
 }: CustomerPricingCardProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+  if (isLoading) {
+    return <StageSectionSkeleton />;
+  }
 
   if (!pricing && shipment.status !== "awaiting_pricing") {
     return null;
@@ -275,57 +282,29 @@ export function CustomerPricingCard({
           </div>
 
           {/* Action Buttons */}
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "1rem",
-              flexWrap: "wrap",
-            }}
-          >
-            <button
+          <div className="ship-row--tight ship-row--wrap">
+            <Button
               type="button"
+              variant="primary"
+              size="md"
               onClick={handleApproveEstimate}
+              isLoading={isPending}
               disabled={isPending}
-              className="btn btn--primary"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "0.5rem",
-                padding: "0.625rem 1.5rem",
-                fontSize: "var(--font-size-sm)",
-                fontWeight: "var(--font-weight-semibold)",
-              }}
             >
-              {isPending ? (
-                <>
-                  <DynamicIcon name="Loader2" size={16} />
-                  <span>جاري الاعتماد...</span>
-                </>
-              ) : (
-                <>
-                  <DynamicIcon name="Check" size={16} />
-                  <span>موافق على التسعير</span>
-                </>
-              )}
-            </button>
+              <DynamicIcon name="Check" size={16} />
+              <span>{isPending ? "جاري الاعتماد..." : "موافق على التسعير"}</span>
+            </Button>
 
-            <button
+            <Button
               type="button"
+              variant="secondary"
+              size="md"
               onClick={handleRequestNegotiation}
               disabled={isPending}
-              className="btn btn--outline"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "0.5rem",
-                padding: "0.625rem 1.25rem",
-                fontSize: "var(--font-size-sm)",
-              }}
             >
               <DynamicIcon name="MessageSquare" size={16} />
               <span>أريد التفاوض</span>
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -383,32 +362,17 @@ export function CustomerPricingCard({
           </div>
 
           <div>
-            <button
+            <Button
               type="button"
+              variant="primary"
+              size="md"
               onClick={handleApproveFinalPrice}
+              isLoading={isPending}
               disabled={isPending}
-              className="btn btn--primary"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "0.5rem",
-                padding: "0.625rem 1.5rem",
-                fontSize: "var(--font-size-sm)",
-                fontWeight: "var(--font-weight-semibold)",
-              }}
             >
-              {isPending ? (
-                <>
-                  <DynamicIcon name="Loader2" size={16} />
-                  <span>جاري الاعتماد...</span>
-                </>
-              ) : (
-                <>
-                  <DynamicIcon name="Check" size={16} />
-                  <span>موافق على التسعير</span>
-                </>
-              )}
-            </button>
+              <DynamicIcon name="Check" size={16} />
+              <span>{isPending ? "جاري الاعتماد..." : "موافق على التسعير"}</span>
+            </Button>
           </div>
         </div>
       )}

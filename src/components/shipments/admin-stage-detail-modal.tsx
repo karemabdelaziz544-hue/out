@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState, useTransition, useEffect } from "react";
+import React, { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { Button, Modal } from "@/components/ui";
 import { DynamicIcon } from "@/components/ui/icon";
 import { formatDateAr } from "@/lib/utils";
 import type {
@@ -62,6 +63,7 @@ interface AdminStageDetailModalProps {
   acid?: ShipmentAcid | null;
   invoiceReviews?: ShipmentInvoiceReview[];
   journey?: ShipmentCustomsJourney | null;
+  isLoading?: boolean;
   onPreviewDocument?: (doc: DocumentItem) => void;
   onSelectTab?: (tab: "documents" | "pricing" | "specs" | "activity") => void;
 }
@@ -83,23 +85,13 @@ function AdminStageDetailModalContent({
   pricing = null,
   acid = null,
   journey = null,
+  isLoading = false,
   onPreviewDocument,
   onSelectTab,
 }: AdminStageDetailModalProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
-
-  // Close on Escape key
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    if (isOpen) {
-      window.addEventListener("keydown", handleKeyDown);
-    }
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
 
   // Stage 01: Classification state
   const [selectedCategory, setSelectedCategory] = useState<GoodsCategory>(
@@ -618,148 +610,105 @@ function AdminStageDetailModalContent({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-neutral-950/70 backdrop-blur-xs font-sans overflow-y-auto"
-      dir="rtl"
-      onClick={onClose}
-    >
-      <div
-        className="bg-white border border-neutral-800 rounded-3xl w-full max-w-2xl my-auto shadow-2xl flex flex-col overflow-hidden max-h-[88vh]"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* ── Modal Header ── */}
-        <div className="bg-neutral-950 text-white p-4 sm:p-6 flex items-center justify-between gap-3 border-b border-neutral-800 shrink-0">
-          <div className="flex items-center gap-3 min-w-0">
-            <span className="w-9 h-9 rounded-xl bg-[#F5C500] text-neutral-950 font-black text-sm flex items-center justify-center shrink-0 shadow-sm font-mono">
-              {stage.number}
-            </span>
-            <div className="min-w-0">
-              <h2 className="text-base sm:text-lg font-bold text-white leading-tight truncate">
-                {stage.title}
-              </h2>
-              <div className="flex items-center gap-2 mt-1">
-                <span className="text-[11px] text-neutral-300">
-                  {stage.assignedRoleLabel || "إدارة العمليات"}
-                </span>
-                <span className="text-neutral-600">•</span>
-                <span
-                  className={`text-[10px] px-2.5 py-0.5 rounded-md font-bold ${
-                    stage.isCompleted
-                      ? "bg-emerald-950/90 text-emerald-300 border border-emerald-700/60"
-                      : stage.isCurrent
-                      ? "bg-[#F5C500] text-neutral-950"
-                      : "bg-neutral-800 text-neutral-300 border border-neutral-700/60"
-                  }`}
-                >
-                  {stage.statusLabel}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-9 h-9 rounded-xl text-neutral-400 hover:text-white hover:bg-neutral-800/80 border border-neutral-800 flex items-center justify-center transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-[#F5C500]"
-            title="إغلاق"
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      size="lg"
+      isLoading={isLoading}
+      preventClose={isPending}
+      badge={stage.number}
+      title={stage.title}
+      subtitle={
+        <>
+          <span>{stage.assignedRoleLabel || "إدارة العمليات"}</span>
+          <span>•</span>
+          <span
+            className={
+              stage.isCompleted
+                ? "ship-badge ship-badge--dark"
+                : stage.isCurrent
+                ? "ship-badge ship-badge--accent"
+                : "ship-badge"
+            }
           >
-            <DynamicIcon name="X" size={18} />
-          </button>
+            {stage.statusLabel}
+          </span>
+        </>
+      }
+      feedback={feedback}
+      footer={
+        <div className="ship-row ship-row--between ship-row--wrap ship-grow">
+          <span className="ship-muted">
+            {stage.completedAt ? `اكتملت في: ${formatDateAr(stage.completedAt)}` : ""}
+          </span>
+          <Button type="button" variant="ghost" size="sm" onClick={onClose} disabled={isPending}>
+            إغلاق
+          </Button>
         </div>
-
-        {/* ── Feedback Message Banner ── */}
-        {feedback && (
-          <div
-            className={`p-3 text-xs flex items-center gap-2 shrink-0 border-b ${
-              feedback.type === "success"
-                ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-                : "bg-red-50 text-red-800 border-red-200"
-            }`}
-          >
-            <DynamicIcon
-              name={feedback.type === "success" ? "Check" : "AlertTriangle"}
-              size={14}
-            />
-            <span>{feedback.text}</span>
+      }
+    >
+      {/* Description & Requirements Banner */}
+      <div className="ship-box">
+        <strong className="ship-label">وصف المرحلة ومستهدفاتها:</strong>
+        <p className="ship-section-subtitle">{stage.shortDescription}</p>
+        {stage.prerequisiteText && (
+          <div className="ship-alert ship-alert--accent">
+            <span>⚠️ متطلب مسبق: {stage.prerequisiteText}</span>
           </div>
         )}
+      </div>
 
-        {/* ── Modal Body (Stage Specific) ── */}
-        <div className="p-4 sm:p-6 overflow-y-auto flex-1 flex flex-col gap-6 text-neutral-800 text-xs sm:text-sm">
-          {/* Description & Requirements Banner */}
-          <div className="p-3.5 bg-neutral-50 rounded-xl border border-neutral-200 text-xs text-neutral-600 flex flex-col gap-1.5">
-            <div className="font-bold text-neutral-900">وصف المرحلة ومستهدفاتها:</div>
-            <div>{stage.shortDescription}</div>
-            {stage.prerequisiteText && (
-              <div className="text-[11px] text-amber-700 bg-amber-50 p-2 rounded-lg border border-amber-200/80 mt-1">
-                ⚠️ متطلب مسبق: {stage.prerequisiteText}
-              </div>
-            )}
-          </div>
-
-          {/* Checklist (Completed & Outstanding Items) */}
-          {stage.checklist && stage.checklist.length > 0 && (
-            <div className="bg-white border border-neutral-200/90 rounded-2xl p-4 shadow-xs">
-              <div className="flex items-center justify-between mb-3">
-                <h4 className="text-xs font-black text-neutral-900 flex items-center gap-2">
-                  <DynamicIcon name="CheckSquare" size={14} className="text-[#F5C500]" />
-                  <span>قائمة بنود التحقق للمرحلة ({stage.checklist.filter((c) => c.isCompleted).length}/{stage.checklist.length})</span>
-                </h4>
-                <span className="text-[10px] font-bold text-neutral-500">
-                  {stage.checklist.filter((c) => c.isCompleted).length === stage.checklist.length ? "مكتملة بالكامل ✓" : "قيد الاستيفاء"}
-                </span>
-              </div>
-              <div className="space-y-2">
-                {stage.checklist.map((item) => (
-                  <div
-                    key={item.id}
-                    className={`flex items-start gap-2.5 p-2.5 rounded-xl border text-xs transition-colors ${
-                      item.isCompleted
-                        ? "bg-emerald-50/60 border-emerald-200/80 text-emerald-900"
-                        : "bg-neutral-50 border-neutral-200/70 text-neutral-700"
-                    }`}
-                  >
-                    <div
-                      className={`w-4 h-4 rounded-md flex items-center justify-center shrink-0 mt-0.5 ${
-                        item.isCompleted
-                          ? "bg-emerald-600 text-white"
-                          : "border border-neutral-300 bg-white"
-                      }`}
-                    >
-                      {item.isCompleted && <DynamicIcon name="Check" size={11} />}
-                    </div>
-                    <div className="flex-1 leading-snug">
-                      <div>
-                        <span className={item.isCompleted ? "font-bold" : "font-normal"}>{item.label}</span>
-                        {item.status === "blocked" ? (
-                          <span className="text-[10px] text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded mr-2 font-bold border border-rose-200">
-                            متوقف
-                          </span>
-                        ) : item.status === "needs_correction" ? (
-                          <span className="text-[10px] text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded mr-2 font-bold border border-rose-200">
-                            مطلوب تصحيح
-                          </span>
-                        ) : item.isRequired && !item.isCompleted ? (
-                          <span className="text-[10px] text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded mr-2 font-bold border border-amber-200/60">
-                            إلزامي
-                          </span>
-                        ) : !item.isRequired && !item.isCompleted ? (
-                          <span className="text-[10px] text-neutral-500 bg-neutral-100 px-1.5 py-0.5 rounded mr-2 font-medium border border-neutral-200">
-                            غير مُعطِّل
-                          </span>
-                        ) : null}
-                      </div>
-                      {item.detail && (
-                        <div className="text-[11px] text-neutral-500 mt-0.5 font-mono">
-                          {item.detail}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
+      {/* Checklist (Completed & Outstanding Items) */}
+      {stage.checklist && stage.checklist.length > 0 && (
+        <div className="ship-card ship-card--compact">
+          <div className="ship-row ship-row--between ship-row--wrap">
+            <div className="ship-row ship-row--sm">
+              <DynamicIcon name="CheckSquare" size={16} />
+              <h4 className="ship-label">
+                قائمة بنود التحقق للمرحلة ({stage.checklist.filter((c) => c.isCompleted).length}/{stage.checklist.length})
+              </h4>
             </div>
-          )}
+            <span className="ship-badge">
+              {stage.checklist.filter((c) => c.isCompleted).length === stage.checklist.length
+                ? "مكتملة بالكامل ✓"
+                : "قيد الاستيفاء"}
+            </span>
+          </div>
+          <div className="ship-stack ship-stack--sm">
+            {stage.checklist.map((item) => (
+              <div
+                key={item.id}
+                className={
+                  item.isCompleted
+                    ? "ship-checklist-item ship-checklist-item--done"
+                    : "ship-checklist-item"
+                }
+              >
+                <span className="ship-checklist-check" aria-hidden="true">
+                  {item.isCompleted && <DynamicIcon name="Check" size={12} />}
+                </span>
+                <div className="ship-stack ship-stack--xs ship-grow">
+                  <div className="ship-row ship-row--sm ship-row--wrap">
+                    <span className={item.isCompleted ? "font-bold" : "font-normal"}>{item.label}</span>
+                    {item.status === "blocked" ? (
+                      <span className="ship-badge ship-badge--dark">متوقف</span>
+                    ) : item.status === "needs_correction" ? (
+                      <span className="ship-badge ship-badge--dark">مطلوب تصحيح</span>
+                    ) : item.isRequired && !item.isCompleted ? (
+                      <span className="ship-badge ship-badge--accent-soft">إلزامي</span>
+                    ) : !item.isRequired && !item.isCompleted ? (
+                      <span className="ship-badge">غير مُعطِّل</span>
+                    ) : null}
+                  </div>
+                  {item.detail && (
+                    <div className="ship-muted">{item.detail}</div>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
           {/* ══════════════════════════════════════════════════════════════════
               STAGE 01: استقبال طلب الشحنة & تصنيف البضاعة
@@ -854,13 +803,15 @@ function AdminStageDetailModalContent({
                   />
                 </div>
 
-                <button
+                <Button
                   type="submit"
-                  disabled={isPending}
-                  className="w-full py-2.5 bg-neutral-950 hover:bg-neutral-900 text-[#F5C500] font-bold rounded-xl text-xs transition-all shadow-xs border border-neutral-800 cursor-pointer focus-visible:ring-2 focus-visible:ring-neutral-950"
+                  variant="primary"
+                  size="md"
+                  className="btn--full"
+                  isLoading={isPending}
                 >
                   {isPending ? "جاري الحفظ..." : "حفظ تصنيف الشحنة ومساراتها"}
-                </button>
+                </Button>
               </form>
             </div>
           )}
@@ -962,14 +913,17 @@ function AdminStageDetailModalContent({
                       />
                     </div>
 
-                    <button
+                    <Button
                       type="submit"
-                      disabled={isPending || !finalPriceInput}
-                      className="w-full py-2.5 bg-neutral-950 hover:bg-neutral-900 text-[#F5C500] font-bold rounded-xl text-xs transition-all shadow-xs border border-neutral-800 cursor-pointer disabled:opacity-50 flex items-center justify-center gap-1.5"
+                      variant="primary"
+                      size="md"
+                      className="btn--full"
+                      disabled={!finalPriceInput}
+                      isLoading={isPending}
                     >
-                      <DynamicIcon name="Check" className="w-3.5 h-3.5" />
+                      <DynamicIcon name="Check" size={15} />
                       <span>{isPending ? "جاري الحفظ..." : "تسجيل السعر النهائي وإرساله للعميل"}</span>
-                    </button>
+                    </Button>
                   </form>
                 )}
 
@@ -985,13 +939,14 @@ function AdminStageDetailModalContent({
                       <span>{pricing?.estimated_min_price ? "تعديل تقدير السعر المبدئي" : "تقديم التقدير المالي المبدئي"}</span>
                     </h4>
                     {pricing?.estimated_min_price && (
-                      <button
+                      <Button
                         type="button"
+                        variant="ghost"
+                        size="sm"
                         onClick={() => setIsEditingEstimate(!isEditingEstimate)}
-                        className="text-[11px] text-neutral-500 hover:text-neutral-900 underline"
                       >
                         {isEditingEstimate ? "إلغاء التعديل" : "تعديل التقدير"}
-                      </button>
+                      </Button>
                     )}
                   </div>
 
@@ -1037,29 +992,34 @@ function AdminStageDetailModalContent({
                     </select>
                   </div>
 
-                  <button
+                  <Button
                     type="submit"
-                    disabled={isPending || !minPrice || !maxPrice}
-                    className="w-full py-2.5 bg-neutral-950 hover:bg-neutral-900 text-[#F5C500] font-bold rounded-xl text-xs transition-all shadow-xs border border-neutral-800 cursor-pointer disabled:opacity-50 flex items-center justify-center gap-1.5"
+                    variant="primary"
+                    size="md"
+                    className="btn--full"
+                    disabled={!minPrice || !maxPrice}
+                    isLoading={isPending}
                   >
-                    <DynamicIcon name="Send" className="w-3.5 h-3.5" />
+                    <DynamicIcon name="Send" size={15} />
                     <span>{isPending ? "جاري الإرسال..." : "حفظ وإرسال عرض السعر للعميل"}</span>
-                  </button>
+                  </Button>
                 </form>
               )}
 
               {onSelectTab && (
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="md"
+                  className="btn--full"
                   onClick={() => {
                     onClose();
                     onSelectTab("pricing");
                   }}
-                  className="w-full py-2.5 bg-neutral-100 hover:bg-neutral-200 text-neutral-800 font-bold rounded-xl text-xs border border-neutral-200 transition-colors cursor-pointer flex items-center justify-center gap-1.5 focus-visible:ring-2 focus-visible:ring-neutral-950"
                 >
                   <span>عرض التبويب الكامل لإدارة التسعير والمستندات</span>
-                  <DynamicIcon name="ChevronLeft" className="w-3.5 h-3.5" />
-                </button>
+                  <DynamicIcon name="ChevronLeft" size={15} />
+                </Button>
               )}
             </div>
           )}
@@ -1100,35 +1060,39 @@ function AdminStageDetailModalContent({
                     <span className="text-xs text-neutral-600 truncate max-w-xs">
                       {preliminaryInvoiceDoc.file_name}
                     </span>
-                    <div className="flex items-center gap-2">
+                    <div className="ship-row ship-row--sm">
                       {onPreviewDocument && (
-                        <button
+                        <Button
                           type="button"
+                          variant="ghost"
+                          size="sm"
                           onClick={() => onPreviewDocument(preliminaryInvoiceDoc)}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold border border-neutral-300 rounded-xl hover:bg-neutral-100 cursor-pointer text-neutral-800 transition-colors"
                         >
-                          <DynamicIcon name="Eye" className="w-3 h-3 text-neutral-500" />
+                          <DynamicIcon name="Eye" size={14} />
                           <span>معاينة</span>
-                        </button>
+                        </Button>
                       )}
                       {preliminaryInvoiceDoc.status !== "approved" && (
-                        <button
+                        <Button
                           type="button"
-                          disabled={isPending}
+                          variant="primary"
+                          size="sm"
+                          isLoading={isPending}
                           onClick={handleApproveInvoice}
-                          className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs cursor-pointer shadow-xs transition-colors"
                         >
                           اعتماد الفاتورة
-                        </button>
+                        </Button>
                       )}
                       {preliminaryInvoiceDoc.status !== "revision_required" && (
-                        <button
+                        <Button
                           type="button"
+                          variant="secondary"
+                          size="sm"
+                          disabled={isPending}
                           onClick={() => setShowInvoiceRevisionForm(!showInvoiceRevisionForm)}
-                          className="px-3 py-1.5 bg-amber-50 border border-amber-300 text-amber-900 rounded-xl text-xs hover:bg-amber-100 font-bold cursor-pointer transition-colors"
                         >
                           طلب تعديل
-                        </button>
+                        </Button>
                       )}
                     </div>
                   </div>
@@ -1148,13 +1112,17 @@ function AdminStageDetailModalContent({
                       placeholder="اذكر البنود أو الأخطاء المطلوب تصحيحها في الفاتورة المبدئية..."
                       className="w-full text-xs p-2 rounded border border-neutral-300"
                     />
-                    <button
-                      type="submit"
-                      disabled={isPending || !invoiceRevisionNote.trim()}
-                      className="self-end px-4 py-2 bg-rose-600 text-white font-bold rounded-xl text-xs hover:bg-rose-700 cursor-pointer shadow-xs transition-colors"
-                    >
-                      إرسال ملاحظات التعديل للعميل
-                    </button>
+                    <div className="ship-row ship-row--end">
+                      <Button
+                        type="submit"
+                        variant="danger"
+                        size="sm"
+                        disabled={!invoiceRevisionNote.trim()}
+                        isLoading={isPending}
+                      >
+                        إرسال ملاحظات التعديل للعميل
+                      </Button>
+                    </div>
                   </form>
                 )}
               </div>
@@ -1243,23 +1211,27 @@ function AdminStageDetailModalContent({
                     </div>
                   )}
 
-                  <div className="flex items-center gap-2">
-                    <button
+                  <div className="ship-row ship-row--sm ship-row--wrap">
+                    <Button
                       type="submit"
-                      disabled={isPending || !acidInputNumber.trim()}
-                      className="flex-1 py-2.5 bg-neutral-950 text-[#F5C500] font-bold rounded-xl text-xs hover:bg-neutral-900 border border-neutral-800 transition-colors cursor-pointer shadow-xs focus-visible:ring-2 focus-visible:ring-neutral-950"
+                      variant="primary"
+                      size="md"
+                      className="ship-grow"
+                      disabled={!acidInputNumber.trim()}
+                      isLoading={isPending}
                     >
                       {isAlreadyIssuedAcid ? "تصحيح وتحديث رقم ACID" : "توثيق واعتماد رقم ACID"}
-                    </button>
+                    </Button>
                     {acid?.status !== "processing" && acid?.status !== "issued" && (
-                      <button
+                      <Button
                         type="button"
+                        variant="ghost"
+                        size="md"
                         disabled={isPending}
                         onClick={handleStartAcidProcessing}
-                        className="px-4 py-2.5 border border-neutral-300 rounded-xl text-xs font-bold hover:bg-neutral-100 cursor-pointer text-neutral-800 transition-colors"
                       >
                         بدء إجراءات نافذة
-                      </button>
+                      </Button>
                     )}
                   </div>
                 </form>
@@ -1331,37 +1303,41 @@ function AdminStageDetailModalContent({
                           </span>
 
                           {doc && onPreviewDocument && (
-                            <button
+                            <Button
                               type="button"
+                              variant="ghost"
+                              size="sm"
                               onClick={() => onPreviewDocument(doc)}
-                              className="px-2.5 py-1 text-xs border border-neutral-300 rounded-lg hover:bg-neutral-100 cursor-pointer font-medium"
                             >
                               معاينة
-                            </button>
+                            </Button>
                           )}
 
                           {doc && !isApproved && (
-                            <button
+                            <Button
                               type="button"
-                              disabled={isPending}
+                              variant="primary"
+                              size="sm"
+                              isLoading={isPending}
                               onClick={() => handleApproveDocument(doc.id)}
-                              className="px-3 py-1 bg-neutral-950 hover:bg-neutral-900 text-[#F5C500] font-bold rounded-lg text-xs cursor-pointer shadow-xs border border-neutral-800"
                             >
                               اعتماد
-                            </button>
+                            </Button>
                           )}
 
                           {doc && !isRevision && (
-                            <button
+                            <Button
                               type="button"
+                              variant="ghost"
+                              size="sm"
+                              disabled={isPending}
                               onClick={() => {
                                 setRevisionDocId(doc.id);
                                 setDocRevisionReason("");
                               }}
-                              className="px-2.5 py-1 bg-neutral-100 border border-neutral-300 text-neutral-800 rounded-lg text-xs hover:bg-neutral-200 cursor-pointer font-medium"
                             >
                               طلب تعديل
-                            </button>
+                            </Button>
                           )}
                         </div>
                       </div>
@@ -1381,21 +1357,25 @@ function AdminStageDetailModalContent({
                       placeholder="وضح الملاحظات والأخطاء المطلوب تصحيحها..."
                       className="w-full text-xs p-2.5 rounded-lg border border-neutral-300 bg-white focus:outline-hidden focus:border-neutral-950"
                     />
-                    <div className="flex justify-end gap-2">
-                      <button
+                    <div className="ship-row ship-row--end ship-row--sm">
+                      <Button
                         type="button"
+                        variant="ghost"
+                        size="sm"
+                        disabled={isPending}
                         onClick={() => setRevisionDocId(null)}
-                        className="px-3 py-1 text-xs border border-neutral-300 rounded-lg hover:bg-neutral-100 cursor-pointer"
                       >
                         إلغاء
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         type="submit"
-                        disabled={isPending || !docRevisionReason.trim()}
-                        className="px-3 py-1 bg-neutral-950 text-[#F5C500] font-bold rounded-lg text-xs hover:bg-neutral-900 cursor-pointer border border-neutral-800"
+                        variant="primary"
+                        size="sm"
+                        disabled={!docRevisionReason.trim()}
+                        isLoading={isPending}
                       >
                         إرسال طلب التعديل
-                      </button>
+                      </Button>
                     </div>
                   </form>
                 )}
@@ -1494,25 +1474,29 @@ function AdminStageDetailModalContent({
                       </div>
                     )}
 
-                    <div className="flex flex-wrap items-center gap-2">
-                      <button
+                    <div className="ship-row ship-row--sm ship-row--wrap">
+                      <Button
                         type="submit"
-                        disabled={isPending}
-                        className="px-4 py-2 border border-neutral-300 bg-white hover:bg-neutral-100 text-neutral-900 font-bold rounded-xl text-xs cursor-pointer transition-colors"
+                        variant="ghost"
+                        size="md"
+                        isLoading={isPending}
                       >
                         {isPending ? "جاري الحفظ..." : "حفظ رقم 46"}
-                      </button>
+                      </Button>
 
-                      <button
+                      <Button
                         type="button"
-                        disabled={isPending || approvedFinalDocsCountForStage4 < 4}
+                        variant="primary"
+                        size="md"
+                        className="ship-grow"
+                        disabled={approvedFinalDocsCountForStage4 < 4}
+                        isLoading={isPending}
                         onClick={() => handleSaveOrCompleteForm46("completed")}
-                        className="flex-1 py-2 px-4 bg-neutral-950 hover:bg-neutral-900 text-[#F5C500] font-bold rounded-xl text-xs cursor-pointer border border-neutral-800 shadow-xs transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         {isForm46AlreadyConfirmed
                           ? "تحديث رقم 46 وتأكيد إتمام المرحلة 04"
                           : "تأكيد رقم 46 وإتمام المرحلة 04 (فتح المرحلة 05)"}
-                      </button>
+                      </Button>
                     </div>
                   </form>
                 </div>
@@ -1621,13 +1605,15 @@ function AdminStageDetailModalContent({
                       </div>
                     )}
 
-                    <button
+                    <Button
                       type="submit"
-                      disabled={isPending}
-                      className="w-full py-2.5 bg-neutral-950 hover:bg-neutral-900 text-[#F5C500] font-bold rounded-xl text-xs transition-all shadow-xs border border-neutral-800 cursor-pointer focus-visible:ring-2 focus-visible:ring-neutral-950"
+                      variant="primary"
+                      size="md"
+                      className="btn--full"
+                      isLoading={isPending}
                     >
                       حفظ وتحديث إجراءات نوع البضاعة
-                    </button>
+                    </Button>
                   </form>
                 )}
               </div>
@@ -1724,13 +1710,15 @@ function AdminStageDetailModalContent({
                 </div>
               )}
 
-              <button
+              <Button
                 type="submit"
-                disabled={isPending}
-                className="w-full py-2.5 bg-neutral-950 hover:bg-neutral-900 text-[#F5C500] font-bold rounded-xl text-xs transition-all shadow-xs border border-neutral-800 cursor-pointer focus-visible:ring-2 focus-visible:ring-neutral-950"
+                variant="primary"
+                size="md"
+                className="btn--full"
+                isLoading={isPending}
               >
                 حفظ وتحديث نتائج الكشف الميداني
-              </button>
+              </Button>
             </form>
           )}
 
@@ -1824,13 +1812,15 @@ function AdminStageDetailModalContent({
                 </div>
               )}
 
-              <button
+              <Button
                 type="submit"
-                disabled={isPending}
-                className="w-full py-2.5 bg-neutral-950 hover:bg-neutral-900 text-[#F5C500] font-bold rounded-xl text-xs transition-all shadow-xs border border-neutral-800 cursor-pointer focus-visible:ring-2 focus-visible:ring-neutral-950"
+                variant="primary"
+                size="md"
+                className="btn--full"
+                isLoading={isPending}
               >
                 حفظ نتائج المعاينة الجمركية
-              </button>
+              </Button>
             </form>
           )}
 
@@ -1927,13 +1917,15 @@ function AdminStageDetailModalContent({
                 </div>
               )}
 
-              <button
+              <Button
                 type="submit"
-                disabled={isPending}
-                className="w-full py-2.5 bg-neutral-950 hover:bg-neutral-900 text-[#F5C500] font-bold rounded-xl text-xs transition-all shadow-xs border border-neutral-800 cursor-pointer focus-visible:ring-2 focus-visible:ring-neutral-950"
+                variant="primary"
+                size="md"
+                className="btn--full"
+                isLoading={isPending}
               >
                 حفظ وتحديث بيانات الإدراج الجمركي
-              </button>
+              </Button>
             </form>
           )}
 
@@ -1999,13 +1991,15 @@ function AdminStageDetailModalContent({
                 </select>
               </div>
 
-              <button
+              <Button
                 type="submit"
-                disabled={isPending}
-                className="w-full py-2.5 bg-neutral-950 hover:bg-neutral-900 text-[#F5C500] font-bold rounded-xl text-xs transition-all shadow-xs border border-neutral-800 cursor-pointer focus-visible:ring-2 focus-visible:ring-neutral-950"
+                variant="primary"
+                size="md"
+                className="btn--full"
+                isLoading={isPending}
               >
                 اعتماد التقييم الجمركي
-              </button>
+              </Button>
             </form>
           )}
 
@@ -2140,13 +2134,15 @@ function AdminStageDetailModalContent({
                 </select>
               </div>
 
-              <button
+              <Button
                 type="submit"
-                disabled={isPending}
-                className="w-full py-2.5 bg-neutral-950 hover:bg-neutral-900 text-[#F5C500] font-bold rounded-xl text-xs transition-all shadow-xs border border-neutral-800 cursor-pointer focus-visible:ring-2 focus-visible:ring-neutral-950"
+                variant="primary"
+                size="md"
+                className="btn--full"
+                isLoading={isPending}
               >
                 حفظ واعتماد تسوية المستحقات
-              </button>
+              </Button>
             </form>
           )}
 
@@ -2208,33 +2204,18 @@ function AdminStageDetailModalContent({
                 </select>
               </div>
 
-              <button
+              <Button
                 type="submit"
-                disabled={isPending || !releasePermitNumber.trim()}
-                className="w-full py-2.5 bg-neutral-950 hover:bg-neutral-900 text-[#F5C500] font-bold rounded-xl text-xs transition-all shadow-xs border border-neutral-800 cursor-pointer focus-visible:ring-2 focus-visible:ring-neutral-950"
+                variant="primary"
+                size="md"
+                className="btn--full"
+                disabled={!releasePermitNumber.trim()}
+                isLoading={isPending}
               >
-                توثيق الإفراج والتسليم النهائي
-              </button>
+                {isPending ? "جاري الحفظ..." : "توثيق الإفراج والتسليم النهائي"}
+              </Button>
             </form>
           )}
-        </div>
-
-        {/* ── Modal Footer ── */}
-        <div className="bg-neutral-50 p-3.5 sm:p-4 border-t border-neutral-200 flex items-center justify-between shrink-0">
-          <div className="text-[11px] text-neutral-500">
-            {stage.completedAt && (
-              <span>اكتملت في: {formatDateAr(stage.completedAt)}</span>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 text-xs font-bold border border-neutral-300 rounded-xl hover:bg-neutral-100 text-neutral-700 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-neutral-950"
-          >
-            إغلاق
-          </button>
-        </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

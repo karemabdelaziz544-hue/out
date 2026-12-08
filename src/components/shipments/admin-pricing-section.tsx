@@ -13,6 +13,7 @@
 import React, { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { DynamicIcon } from "@/components/ui/icon";
+import { Button, StageSectionSkeleton } from "@/components/ui";
 import {
   submitPriceEstimateAction,
   adminSetFinalPriceAction,
@@ -23,12 +24,14 @@ interface AdminPricingSectionProps {
   shipment: Shipment;
   pricing: ShipmentPricing | null;
   customer?: Customer | null;
+  isLoading?: boolean;
 }
 
 export function AdminPricingSection({
   shipment,
   pricing,
   customer,
+  isLoading = false,
 }: AdminPricingSectionProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -120,6 +123,10 @@ export function AdminPricingSection({
       }
     });
   };
+
+  if (isLoading) {
+    return <StageSectionSkeleton />;
+  }
 
   return (
     <div
@@ -311,41 +318,28 @@ export function AdminPricingSection({
             </div>
           </div>
 
-          <div style={{ display: "flex", gap: "0.75rem" }}>
-            <button
+          <div className="ship-row--tight">
+            <Button
               type="submit"
+              variant="primary"
+              size="md"
+              isLoading={isPending}
               disabled={isPending}
-              className="btn btn--primary"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "0.5rem",
-                padding: "0.5rem 1.25rem",
-                fontSize: "var(--font-size-sm)",
-              }}
             >
-              {isPending ? (
-                <>
-                  <DynamicIcon name="Loader2" size={16} />
-                  <span>جاري الحفظ...</span>
-                </>
-              ) : (
-                <>
-                  <DynamicIcon name="Send" size={16} />
-                  <span>تقديم تقدير السعر للعميل</span>
-                </>
-              )}
-            </button>
+              <DynamicIcon name="Send" size={16} />
+              <span>{isPending ? "جاري الحفظ..." : "تقديم تقدير السعر للعميل"}</span>
+            </Button>
 
             {isEditingEstimate && (
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="sm"
                 onClick={() => setIsEditingEstimate(false)}
-                className="btn btn--ghost"
-                style={{ fontSize: "var(--font-size-xs)" }}
+                disabled={isPending}
               >
                 إلغاء التعديل
-              </button>
+              </Button>
             )}
           </div>
         </form>
@@ -379,21 +373,15 @@ export function AdminPricingSection({
               </span>
             </div>
 
-            <button
+            <Button
               type="button"
+              variant="secondary"
+              size="sm"
               onClick={() => setIsEditingEstimate(true)}
-              className="btn btn--outline"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "0.375rem",
-                fontSize: "var(--font-size-xs)",
-                padding: "0.375rem 0.75rem",
-              }}
             >
               <DynamicIcon name="Edit" size={14} />
               <span>تعديل التقدير</span>
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -449,31 +437,16 @@ export function AdminPricingSection({
                 />
               </div>
 
-              <button
+              <Button
                 type="submit"
+                variant="primary"
+                size="md"
+                isLoading={isPending}
                 disabled={isPending}
-                className="btn btn--primary"
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "0.5rem",
-                  padding: "0.5rem 1.25rem",
-                  fontSize: "var(--font-size-sm)",
-                  height: "40px",
-                }}
               >
-                {isPending ? (
-                  <>
-                    <DynamicIcon name="Loader2" size={16} />
-                    <span>جاري الحفظ...</span>
-                  </>
-                ) : (
-                  <>
-                    <DynamicIcon name="Check" size={16} />
-                    <span>تحديد السعر النهائي</span>
-                  </>
-                )}
-              </button>
+                <DynamicIcon name="Check" size={16} />
+                <span>{isPending ? "جاري الحفظ..." : "تحديد السعر النهائي"}</span>
+              </Button>
             </div>
           </form>
         </div>

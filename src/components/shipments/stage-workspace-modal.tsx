@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useTransition } from "react";
+import { Button, Modal } from "@/components/ui";
 import { DynamicIcon } from "@/components/ui/icon";
 import { formatDateAr } from "@/lib/utils";
 import {
@@ -30,6 +31,7 @@ interface StageWorkspaceModalProps {
   documents: DocumentItem[];
   pricing?: ShipmentPricing | null;
   acid?: ShipmentAcid | null;
+  isLoading?: boolean;
   onPreviewDocument?: (doc: DocumentItem) => void;
 }
 
@@ -41,6 +43,7 @@ export function StageWorkspaceModal({
   documents,
   pricing = null,
   acid = null,
+  isLoading = false,
   onPreviewDocument,
 }: StageWorkspaceModalProps) {
   const [isPending, startTransition] = useTransition();
@@ -195,119 +198,65 @@ export function StageWorkspaceModal({
   };
 
   return (
-    <div
-      style={{
-        position: "fixed",
-        inset: 0,
-        backgroundColor: "rgba(0, 0, 0, 0.65)",
-        backdropFilter: "blur(4px)",
-        zIndex: 1000,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: "1rem",
-      }}
-      onClick={onClose}
-    >
-      <div
-        style={{
-          backgroundColor: "var(--color-surface)",
-          border: "2px solid var(--color-black)",
-          borderRadius: "var(--radius-lg)",
-          width: "100%",
-          maxWidth: "800px",
-          maxHeight: "90vh",
-          display: "flex",
-          flexDirection: "column",
-          boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.35)",
-          overflow: "hidden",
-        }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div
-          style={{
-            padding: "1.25rem 1.5rem",
-            backgroundColor: "var(--color-black)",
-            color: "var(--color-white)",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: "0.75rem",
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-            <span
-              style={{
-                width: "32px",
-                height: "32px",
-                borderRadius: "50%",
-                backgroundColor: "var(--color-yellow)",
-                color: "var(--color-black)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                fontWeight: "bold",
-                fontSize: "var(--font-size-sm)",
-              }}
-            >
-              {stageDef.order}
-            </span>
-            <div>
-              <h2 style={{ fontSize: "var(--font-size-base)", fontWeight: "bold", margin: 0 }}>
-                {stageDef.title}
-              </h2>
-              <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-400)" }}>
-                {stageDef.shortDescription} • {template.name}
-              </span>
-            </div>
-          </div>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      size="xl"
+      isLoading={isLoading}
+      preventClose={isPending}
+      badge={stageDef.order}
+      title={stageDef.title}
+      subtitle={
+        <span>
+          {stageDef.shortDescription} • {template.name}
+        </span>
+      }
+      headerExtra={
+        <span className="ship-badge ship-badge--accent">{statusCfg.label}</span>
+      }
+      feedback={feedback ? { type: feedback.type, text: feedback.message } : null}
+      footer={
+        <div className="ship-row ship-row--between ship-row--wrap ship-grow">
+          <Button type="button" variant="ghost" size="sm" onClick={onClose} disabled={isPending}>
+            إغلاق
+          </Button>
 
-          <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-            <span
-              style={{
-                fontSize: "11px",
-                padding: "0.25rem 0.6rem",
-                borderRadius: "var(--radius-full)",
-                backgroundColor: statusCfg.bg,
-                color: statusCfg.color,
-                border: `1px solid ${statusCfg.borderColor}`,
-                fontWeight: "bold",
-              }}
-            >
-              {statusCfg.label}
-            </span>
+          <div className="ship-row ship-row--sm ship-row--wrap">
+            {stage.status !== "completed" && (
+              <>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => handleSaveProgress(stage.status === "pending" ? "in_progress" : stage.status)}
+                  isLoading={isPending}
+                >
+                  حفظ التقدم
+                </Button>
 
-            <button
-              type="button"
-              onClick={onClose}
-              style={{
-                background: "none",
-                border: "none",
-                color: "var(--color-gray-300)",
-                cursor: "pointer",
-                padding: "0.25rem",
-                display: "flex",
-                alignItems: "center",
-              }}
-              title="إغلاق"
-            >
-              <DynamicIcon name="X" size={20} />
-            </button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => handleSaveProgress("completed")}
+                  disabled={incompleteRequiredCount > 0 && stage.stage_key !== "stage_1_intake"}
+                  isLoading={isPending}
+                  title={
+                    incompleteRequiredCount > 0
+                      ? `يرجى استيفاء كافة بنود التدقيق الإلزامية أولاً (${incompleteRequiredCount} معلق)`
+                      : "اعتماد اكتمال المرحلة وتفعيل المرحلة التالية تلقائياً"
+                  }
+                >
+                  <DynamicIcon name="CheckCircle" size={15} />
+                  <span>اعتماد واكتمال المرحلة وتفعيل التالية تلقائياً</span>
+                </Button>
+              </>
+            )}
           </div>
         </div>
-
-        {/* Modal Body */}
-        <div
-          style={{
-            padding: "1.5rem",
-            overflowY: "auto",
-            display: "flex",
-            flexDirection: "column",
-            gap: "1.25rem",
-          }}
-        >
+      }
+    >
+      <div className="ship-stack ship-stack--md">
           {/* Feedback Banner */}
           {feedback && (
             <div
@@ -519,11 +468,14 @@ export function StageWorkspaceModal({
                 تحديد تصنيف البضاعة ومسار التخليص المعتمد
               </h4>
 
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "0.5rem" }}>
+              <div className="ship-grid ship-grid--auto">
                 {GOODS_CATEGORIES.map((cat) => (
-                  <button
+                  <Button
                     key={cat}
                     type="button"
+                    variant={selectedCategory === cat ? "accent" : "secondary"}
+                    size="sm"
+                    fullWidth
                     onClick={() => {
                       setSelectedCategory(cat);
                       setSelectedProcedures(
@@ -536,19 +488,9 @@ export function StageWorkspaceModal({
                               : ["general_customs_procedure"]
                       );
                     }}
-                    style={{
-                      padding: "0.625rem 0.75rem",
-                      borderRadius: "var(--radius-sm)",
-                      border: selectedCategory === cat ? "2px solid var(--color-black)" : "1px solid var(--color-border)",
-                      backgroundColor: selectedCategory === cat ? "var(--color-yellow-light)" : "var(--color-surface)",
-                      fontWeight: selectedCategory === cat ? "bold" : "normal",
-                      fontSize: "var(--font-size-xs)",
-                      cursor: "pointer",
-                      textAlign: "right",
-                    }}
                   >
                     {GOODS_CATEGORY_LABELS[cat]}
-                  </button>
+                  </Button>
                 ))}
               </div>
 
@@ -931,23 +873,18 @@ export function StageWorkspaceModal({
                       هل طرأت ملاحظات جمركية أو تصحيحات تتطلب إعادة فتحها؟
                     </span>
                   </div>
-                  <button
+                  <Button
                     type="button"
+                    variant="secondary"
+                    size="sm"
                     onClick={() => setShowReopenPrompt(true)}
-                    className="btn btn--outline"
-                    style={{
-                      fontSize: "var(--font-size-xs)",
-                      padding: "0.35rem 0.75rem",
-                      borderColor: "#fdba74",
-                      color: "#c2410c",
-                    }}
                   >
                     إعادة فتح للتصحيح
-                  </button>
+                  </Button>
                 </div>
               ) : (
-                <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-                  <label style={{ fontSize: "var(--font-size-xs)", fontWeight: "bold", color: "#c2410c" }}>
+                <div className="ship-stack--xs">
+                  <label className="ship-label" style={{ color: "#c2410c" }}>
                     سبب إعادة فتح المرحلة للتصحيح (إلزامي):
                   </label>
                   <textarea
@@ -955,107 +892,34 @@ export function StageWorkspaceModal({
                     onChange={(e) => setReopenReason(e.target.value)}
                     placeholder="وضح سبب إعادة الفتح وما المطلوب تعديله..."
                     rows={2}
-                    style={{
-                      width: "100%",
-                      padding: "0.5rem",
-                      borderRadius: "var(--radius-sm)",
-                      border: "1px solid #f97316",
-                      fontSize: "var(--font-size-xs)",
-                    }}
+                    className="ship-textarea"
                   />
-                  <div style={{ display: "flex", gap: "0.5rem", justifyContent: "flex-end" }}>
-                    <button
+                  <div className="ship-row--end ship-row--tight">
+                    <Button
                       type="button"
+                      variant="ghost"
+                      size="sm"
                       onClick={() => setShowReopenPrompt(false)}
-                      className="btn btn--outline"
-                      style={{ fontSize: "11px", padding: "0.25rem 0.5rem" }}
+                      disabled={isPending}
                     >
                       إلغاء
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
+                      variant="danger"
+                      size="sm"
                       onClick={handleReopen}
+                      isLoading={isPending}
                       disabled={isPending}
-                      className="btn btn--primary"
-                      style={{
-                        fontSize: "11px",
-                        padding: "0.25rem 0.75rem",
-                        backgroundColor: "#c2410c",
-                        color: "white",
-                      }}
                     >
                       تأكيد إعادة الفتح
-                    </button>
+                    </Button>
                   </div>
                 </div>
               )}
             </div>
           )}
-        </div>
-
-        {/* Modal Footer / Actions */}
-        <div
-          style={{
-            padding: "1rem 1.5rem",
-            backgroundColor: "var(--color-gray-50)",
-            borderTop: "1px solid var(--color-border)",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: "0.75rem",
-          }}
-        >
-          <button
-            type="button"
-            onClick={onClose}
-            className="btn btn--outline"
-            style={{ fontSize: "var(--font-size-xs)" }}
-          >
-            إغلاق
-          </button>
-
-          <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
-            {stage.status !== "completed" && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => handleSaveProgress(stage.status === "pending" ? "in_progress" : stage.status)}
-                  disabled={isPending}
-                  className="btn btn--outline"
-                  style={{ fontSize: "var(--font-size-xs)" }}
-                >
-                  حفظ التقدم
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleSaveProgress("completed")}
-                  disabled={isPending || (incompleteRequiredCount > 0 && stage.stage_key !== "stage_1_intake")}
-                  className="btn btn--primary"
-                  style={{
-                    fontSize: "var(--font-size-xs)",
-                    fontWeight: "bold",
-                    backgroundColor: "var(--color-yellow)",
-                    color: "var(--color-black)",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "0.35rem",
-                  }}
-                  title={
-                    incompleteRequiredCount > 0
-                      ? `يرجى استيفاء كافة بنود التدقيق الإلزامية أولاً (${incompleteRequiredCount} معلق)`
-                      : "اعتماد اكتمال المرحلة وتفعيل المرحلة التالية تلقائياً"
-                  }
-                >
-                  <DynamicIcon name="CheckCircle" size={16} />
-                  <span>اعتماد واكتمال المرحلة وتفعيل التالية تلقائياً</span>
-                </button>
-              </>
-            )}
-          </div>
-        </div>
       </div>
-    </div>
+    </Modal>
   );
 }

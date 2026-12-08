@@ -25,6 +25,7 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { DynamicIcon } from "@/components/ui/icon";
+import { Button, StageSectionSkeleton } from "@/components/ui";
 import { formatDateAr } from "@/lib/utils";
 import { evaluateShipmentReadiness } from "@/lib/shipments/readiness";
 import { markShipmentReadyForExternalStageAction } from "@/lib/shipments/readiness-actions";
@@ -44,6 +45,7 @@ interface AdminReadinessSectionProps {
   acid?: ShipmentAcid | null;
   documents: DocumentItem[];
   stageHistory?: ShipmentStageHistoryItem[];
+  isLoading?: boolean;
 }
 
 export function AdminReadinessSection({
@@ -53,11 +55,16 @@ export function AdminReadinessSection({
   acid = null,
   documents = [],
   stageHistory = [],
+  isLoading = false,
 }: AdminReadinessSectionProps) {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
+
+  if (isLoading) {
+    return <StageSectionSkeleton />;
+  }
 
   // Section only appears when shipment has reached documents_completed or ready_for_external_stage
   const isEligibleStage =
@@ -461,28 +468,17 @@ export function AdminReadinessSection({
               مجهزة للمرحلة الخارجية
             </div>
           ) : (
-            <button
+            <Button
               type="button"
+              variant="accent"
+              size="md"
               onClick={handleMarkReady}
+              isLoading={isSubmitting}
               disabled={isSubmitting || !readiness.ready}
-              style={{
-                padding: "0.75rem 1.75rem",
-                borderRadius: "var(--radius-md)",
-                border: "none",
-                fontWeight: "var(--font-weight-bold)",
-                fontSize: "var(--font-size-sm)",
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "0.5rem",
-                cursor: readiness.ready && !isSubmitting ? "pointer" : "not-allowed",
-                backgroundColor: readiness.ready ? "var(--color-yellow)" : "var(--color-gray-200)",
-                color: readiness.ready ? "var(--color-black)" : "var(--color-gray-400)",
-                transition: "all 0.15s ease",
-              }}
             >
-              <DynamicIcon name="ExternalLink" size={18} />
-              {isSubmitting ? "جاري التجهيز..." : "تجهيز للمرحلة الخارجية"}
-            </button>
+              <DynamicIcon name="ExternalLink" size={16} />
+              <span>{isSubmitting ? "جاري التجهيز..." : "تجهيز للمرحلة الخارجية"}</span>
+            </Button>
           )}
         </div>
       </div>

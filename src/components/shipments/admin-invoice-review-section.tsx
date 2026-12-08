@@ -11,6 +11,7 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Button, Modal, StageSectionSkeleton } from "@/components/ui";
 import { DynamicIcon } from "@/components/ui/icon";
 import { formatDateAr, formatCurrency } from "@/lib/utils";
 import { DocumentPreviewModal } from "@/components/documents/document-preview-modal";
@@ -30,6 +31,7 @@ interface AdminInvoiceReviewSectionProps {
   preliminaryInvoice: DocumentItem | null;
   pricing?: ShipmentPricing | null;
   invoiceReviews?: ShipmentInvoiceReview[];
+  isLoading?: boolean;
 }
 
 export function AdminInvoiceReviewSection({
@@ -37,6 +39,7 @@ export function AdminInvoiceReviewSection({
   preliminaryInvoice,
   pricing = null,
   invoiceReviews = [],
+  isLoading = false,
 }: AdminInvoiceReviewSectionProps) {
   const router = useRouter();
   const [previewDoc, setPreviewDoc] = useState<DocumentItem | null>(null);
@@ -139,6 +142,10 @@ export function AdminInvoiceReviewSection({
     pricing?.final_price !== null && pricing?.final_price !== undefined
       ? pricing.final_price
       : pricing?.estimated_min_price;
+
+  if (isLoading) {
+    return <StageSectionSkeleton />;
+  }
 
   return (
     <div
@@ -534,22 +541,16 @@ export function AdminInvoiceReviewSection({
             </div>
 
             {/* Preview & Download */}
-            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-              <button
+            <div className="ship-row--tight">
+              <Button
                 type="button"
+                variant="secondary"
+                size="sm"
                 onClick={() => setPreviewDoc(preliminaryInvoice)}
-                className="btn btn--outline"
-                style={{
-                  padding: "0.45rem 0.875rem",
-                  fontSize: "var(--font-size-xs)",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "0.375rem",
-                }}
               >
-                <DynamicIcon name="Eye" size={15} />
+                <DynamicIcon name="Eye" size={14} />
                 <span>معاينة الفاتورة</span>
-              </button>
+              </Button>
 
               {preliminaryInvoice.file_url && (
                 <a
@@ -557,18 +558,10 @@ export function AdminInvoiceReviewSection({
                   download={preliminaryInvoice.file_name || "preliminary_invoice"}
                   target="_blank"
                   rel="noreferrer"
-                  className="btn btn--ghost"
-                  style={{
-                    padding: "0.45rem 0.75rem",
-                    fontSize: "var(--font-size-xs)",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "0.375rem",
-                    color: "var(--color-gray-700)",
-                  }}
+                  className="btn btn--ghost btn--sm"
                   title="تحميل الملف"
                 >
-                  <DynamicIcon name="Download" size={15} />
+                  <DynamicIcon name="Download" size={14} />
                   <span>تحميل</span>
                 </a>
               )}
@@ -666,34 +659,16 @@ export function AdminInvoiceReviewSection({
 
           {/* Action Buttons for Admin (Approve / Request Revision) */}
           {isReviewStage && preliminaryInvoice.status !== "approved" && (
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "flex-end",
-                gap: "0.75rem",
-                paddingTop: "0.75rem",
-                borderTop: "1px solid var(--color-border)",
-              }}
-            >
-              <button
+            <div className="ship-row--end ship-row--sm pt-3 border-t border-neutral-200">
+              <Button
                 type="button"
+                variant="secondary"
+                size="md"
                 onClick={() => {
                   setActionError(null);
                   setIsRevisionModalOpen(true);
                 }}
                 disabled={isSubmitting}
-                className="btn btn--outline"
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "0.375rem",
-                  padding: "0.5rem 1.125rem",
-                  fontSize: "var(--font-size-sm)",
-                  color: "#b45309",
-                  borderColor: "rgba(245, 158, 11, 0.4)",
-                  backgroundColor: "rgba(245, 158, 11, 0.05)",
-                }}
               >
                 <DynamicIcon name="Edit" size={15} />
                 <span>
@@ -701,27 +676,19 @@ export function AdminInvoiceReviewSection({
                     ? "تحديث طلب التعديل"
                     : "طلب تعديل الفاتورة"}
                 </span>
-              </button>
+              </Button>
 
-              <button
+              <Button
                 type="button"
+                variant="primary"
+                size="md"
                 onClick={handleApprove}
+                isLoading={isSubmitting}
                 disabled={isSubmitting}
-                className="btn btn--primary"
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "0.375rem",
-                  padding: "0.5rem 1.25rem",
-                  fontSize: "var(--font-size-sm)",
-                  backgroundColor: "#059669",
-                  color: "#ffffff",
-                  borderColor: "#059669",
-                }}
               >
                 <DynamicIcon name="CheckCircle" size={16} />
                 <span>{isSubmitting ? "جاري الاعتماد..." : "اعتماد الفاتورة"}</span>
-              </button>
+              </Button>
             </div>
           )}
         </div>
@@ -886,169 +853,59 @@ export function AdminInvoiceReviewSection({
       )}
 
       {/* Revision Request Modal */}
-      {isRevisionModalOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          style={{
-            position: "fixed",
-            inset: 0,
-            backgroundColor: "rgba(0, 0, 0, 0.55)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            zIndex: 9999,
-            padding: "1rem",
-            backdropFilter: "blur(4px)",
-          }}
-        >
-          <div
-            className="card"
-            style={{
-              width: "100%",
-              maxWidth: "520px",
-              padding: "1.75rem",
-              backgroundColor: "var(--color-surface)",
-              borderRadius: "var(--radius-lg)",
-              boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)",
-              border: "1px solid var(--color-border)",
-            }}
-          >
-            {/* Modal Header */}
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                marginBottom: "1.25rem",
-                borderBottom: "1px solid var(--color-border)",
-                paddingBottom: "0.875rem",
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "center", gap: "0.625rem" }}>
-                <div
-                  style={{
-                    width: "36px",
-                    height: "36px",
-                    borderRadius: "var(--radius-sm)",
-                    backgroundColor: "rgba(245, 158, 11, 0.15)",
-                    color: "#b45309",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  <DynamicIcon name="AlertTriangle" size={20} />
-                </div>
-                <h3
-                  style={{
-                    fontSize: "var(--font-size-lg)",
-                    fontWeight: "var(--font-weight-bold)",
-                    margin: 0,
-                    color: "var(--color-black)",
-                  }}
-                >
-                  سبب طلب التعديل
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  if (!isSubmitting) setIsRevisionModalOpen(false);
-                }}
-                className="btn btn--ghost"
-                style={{ padding: "0.25rem", color: "var(--color-gray-500)" }}
-              >
-                <DynamicIcon name="X" size={20} />
-              </button>
-            </div>
-
-            <form noValidate onSubmit={handleRevisionSubmit}>
-              <div style={{ marginBottom: "1.25rem" }}>
-                <label
-                  htmlFor="revision-note-textarea"
-                  style={{
-                    display: "block",
-                    fontSize: "var(--font-size-sm)",
-                    fontWeight: "var(--font-weight-semibold)",
-                    color: "var(--color-black)",
-                    marginBottom: "0.5rem",
-                  }}
-                >
-                  الملاحظات والتعديلات المطلوبة من العميل *
-                </label>
-                <textarea
-                  id="revision-note-textarea"
-                  rows={4}
-                  required
-                  value={revisionNote}
-                  onChange={(e) => setRevisionNote(e.target.value)}
-                  placeholder="اكتب للعميل المطلوب تعديله في الفاتورة..."
-                  style={{
-                    width: "100%",
-                    padding: "0.75rem",
-                    borderRadius: "var(--radius-md)",
-                    border: "1px solid var(--color-border)",
-                    fontFamily: "inherit",
-                    fontSize: "var(--font-size-sm)",
-                    resize: "vertical",
-                    outline: "none",
-                    boxSizing: "border-box",
-                  }}
-                />
-                <span
-                  style={{
-                    display: "block",
-                    marginTop: "0.375rem",
-                    fontSize: "var(--font-size-xs)",
-                    color: "var(--color-gray-500)",
-                  }}
-                >
-                  مثال: برجاء تعديل وصف الأصناف في الفاتورة وإعادة رفع النسخة المحدثة.
-                </span>
-              </div>
-
-              {/* Actions */}
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "flex-end",
-                  gap: "0.75rem",
-                }}
-              >
-                <button
-                  type="button"
-                  onClick={() => setIsRevisionModalOpen(false)}
-                  disabled={isSubmitting}
-                  className="btn btn--outline"
-                  style={{ padding: "0.5rem 1rem", fontSize: "var(--font-size-sm)" }}
-                >
-                  إلغاء
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmitting || !revisionNote.trim()}
-                  className="btn btn--primary"
-                  style={{
-                    padding: "0.5rem 1.25rem",
-                    fontSize: "var(--font-size-sm)",
-                    backgroundColor: "#d97706",
-                    borderColor: "#d97706",
-                    color: "#ffffff",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "0.375rem",
-                  }}
-                >
-                  <DynamicIcon name="Send" size={15} />
-                  <span>{isSubmitting ? "جاري الإرسال..." : "إرسال طلب التعديل"}</span>
-                </button>
-              </div>
-            </form>
+      <Modal
+        isOpen={isRevisionModalOpen}
+        onClose={() => {
+          if (!isSubmitting) setIsRevisionModalOpen(false);
+        }}
+        size="md"
+        headerVariant="light"
+        preventClose={isSubmitting}
+        badge={<DynamicIcon name="AlertTriangle" size={18} />}
+        title="سبب طلب التعديل"
+      >
+        <form noValidate onSubmit={handleRevisionSubmit} className="ship-stack ship-stack--md">
+          <div className="ship-field">
+            <label htmlFor="revision-note-textarea" className="ship-label">
+              الملاحظات والتعديلات المطلوبة من العميل *
+            </label>
+            <textarea
+              id="revision-note-textarea"
+              rows={4}
+              required
+              value={revisionNote}
+              onChange={(e) => setRevisionNote(e.target.value)}
+              placeholder="اكتب للعميل المطلوب تعديله في الفاتورة..."
+              className="ship-textarea"
+            />
+            <span className="ship-muted">
+              مثال: برجاء تعديل وصف الأصناف في الفاتورة وإعادة رفع النسخة المحدثة.
+            </span>
           </div>
-        </div>
-      )}
+
+          <div className="ship-row ship-row--end ship-row--sm">
+            <Button
+              type="button"
+              variant="ghost"
+              size="md"
+              onClick={() => setIsRevisionModalOpen(false)}
+              disabled={isSubmitting}
+            >
+              إلغاء
+            </Button>
+            <Button
+              type="submit"
+              variant="secondary"
+              size="md"
+              disabled={!revisionNote.trim()}
+              isLoading={isSubmitting}
+            >
+              <DynamicIcon name="Send" size={15} />
+              <span>{isSubmitting ? "جاري الإرسال..." : "إرسال طلب التعديل"}</span>
+            </Button>
+          </div>
+        </form>
+      </Modal>
 
       {/* Preview Modal */}
       {previewDoc && (

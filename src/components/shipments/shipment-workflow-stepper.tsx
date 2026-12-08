@@ -13,6 +13,7 @@
 
 import React from "react";
 import { DynamicIcon } from "@/components/ui/icon";
+import { Button, StageSectionSkeleton } from "@/components/ui";
 import type { Shipment } from "@/types";
 
 interface ShipmentWorkflowStepperProps {
@@ -20,6 +21,7 @@ interface ShipmentWorkflowStepperProps {
   isAdmin?: boolean;
   onStepClick?: (stepNumber: number) => void;
   highlightStep?: number | null;
+  isLoading?: boolean;
 }
 
 export function getActiveWorkflowStepNumber(status: string): number {
@@ -47,7 +49,12 @@ export function ShipmentWorkflowStepper({
   isAdmin = false,
   onStepClick,
   highlightStep,
+  isLoading = false,
 }: ShipmentWorkflowStepperProps) {
+  if (isLoading) {
+    return <StageSectionSkeleton />;
+  }
+
   const s = shipment.status as string;
 
   // 1. Request step
@@ -297,18 +304,23 @@ export function ShipmentWorkflowStepper({
 
           if (isClickable) {
             return (
-              <button
+              <Button
                 key={st.number}
                 type="button"
+                variant="secondary"
+                size="sm"
+                fullWidth
                 onClick={() => onStepClick?.(st.number)}
                 style={{
                   ...stepStyle,
                   background: colors.bg,
+                  height: "auto",
+                  whiteSpace: "normal",
                 }}
                 title={`الانتقال إلى المرحلة ${st.number}: ${st.label}`}
               >
                 {content}
-              </button>
+              </Button>
             );
           }
 

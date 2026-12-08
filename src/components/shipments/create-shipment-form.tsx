@@ -15,6 +15,7 @@ import React, { useState, useTransition, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DynamicIcon } from "@/components/ui/icon";
+import { Button, ShipmentFormSkeleton } from "@/components/ui";
 import { createOrSaveShipmentAction } from "@/lib/shipments/actions";
 import { validateNewShipmentForm, type NewShipmentField } from "@/lib/validation/forms";
 import type { Company, Shipment, DocumentItem } from "@/types";
@@ -23,12 +24,14 @@ interface CreateShipmentFormProps {
   company: Company | null;
   initialDraft?: Shipment | null;
   existingDocuments?: DocumentItem[];
+  isLoading?: boolean;
 }
 
 export function CreateShipmentForm({
   company,
   initialDraft,
   existingDocuments = [],
+  isLoading = false,
 }: CreateShipmentFormProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -81,6 +84,11 @@ export function CreateShipmentForm({
       d.document_type === "preliminary_invoice" ||
       d.title.includes("فاتورة"),
   );
+
+  // Loading skeleton state
+  if (isLoading) {
+    return <ShipmentFormSkeleton />;
+  }
 
   // If customer has NO company, display the blocking requirement banner
   if (!company) {
@@ -543,73 +551,51 @@ export function CreateShipmentForm({
               >
                 نوع الشحنة <span style={{ color: "var(--color-yellow-dark)" }}>*</span>
               </label>
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-                  gap: "0.75rem",
-                }}
-              >
-                <button
+              <div className="ship-grid ship-grid--2">
+                <Button
                   type="button"
+                  variant={goodsCategory === "agricultural" ? "accent" : "secondary"}
+                  size="lg"
+                  fullWidth
                   onClick={() => {
                     setGoodsCategory("agricultural");
                     clearFieldError("goodsCategory");
                   }}
                   disabled={isPending}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "0.75rem",
-                    padding: "0.875rem 1rem",
-                    borderRadius: "var(--radius-md)",
-                    border: goodsCategory === "agricultural" ? "2px solid var(--color-black)" : "1px solid var(--color-border)",
-                    backgroundColor: goodsCategory === "agricultural" ? "var(--color-yellow-light)" : "var(--color-surface)",
-                    cursor: isPending ? "not-allowed" : "pointer",
-                    textAlign: "right",
-                    transition: "all 0.15s ease",
-                  }}
+                  style={{ justifyContent: "flex-start", height: "auto", padding: "0.875rem 1rem", textAlign: "start" }}
                 >
                   <DynamicIcon name="Sprout" size={20} />
                   <div>
-                    <div style={{ fontSize: "var(--font-size-sm)", fontWeight: "var(--font-weight-semibold)", color: "var(--color-black)" }}>
+                    <div className="text-sm font-semibold text-neutral-950">
                       شحنة زراعية
                     </div>
-                    <div style={{ fontSize: "11px", color: "var(--color-gray-600)" }}>
+                    <div className="text-xs text-neutral-600 font-normal">
                       محاصيل، حبوب، أغذية، منتجات زراعية
                     </div>
                   </div>
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
+                  variant={goodsCategory === "industrial" ? "accent" : "secondary"}
+                  size="lg"
+                  fullWidth
                   onClick={() => {
                     setGoodsCategory("industrial");
                     clearFieldError("goodsCategory");
                   }}
                   disabled={isPending}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "0.75rem",
-                    padding: "0.875rem 1rem",
-                    borderRadius: "var(--radius-md)",
-                    border: goodsCategory === "industrial" ? "2px solid var(--color-black)" : "1px solid var(--color-border)",
-                    backgroundColor: goodsCategory === "industrial" ? "var(--color-yellow-light)" : "var(--color-surface)",
-                    cursor: isPending ? "not-allowed" : "pointer",
-                    textAlign: "right",
-                    transition: "all 0.15s ease",
-                  }}
+                  style={{ justifyContent: "flex-start", height: "auto", padding: "0.875rem 1rem", textAlign: "start" }}
                 >
                   <DynamicIcon name="Factory" size={20} />
                   <div>
-                    <div style={{ fontSize: "var(--font-size-sm)", fontWeight: "var(--font-weight-semibold)", color: "var(--color-black)" }}>
+                    <div className="text-sm font-semibold text-neutral-950">
                       شحنة صناعية
                     </div>
-                    <div style={{ fontSize: "11px", color: "var(--color-gray-600)" }}>
+                    <div className="text-xs text-neutral-600 font-normal">
                       آلات، مستلزمات إنتاج، قطع غيار، بضائع مصنعة
                     </div>
                   </div>
-                </button>
+                </Button>
               </div>
               {fieldErrors.goodsCategory && (
                 <p role="alert" style={{ marginTop: "0.375rem", marginBottom: 0, fontSize: "var(--font-size-xs)", color: "#dc2626", fontWeight: 600 }}>
@@ -1038,74 +1024,35 @@ export function CreateShipmentForm({
           </div>
 
           {/* Form Actions: Save Draft vs Submit */}
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              flexWrap: "wrap",
-              gap: "1rem",
-              borderTop: "1px solid var(--color-border)",
-              paddingTop: "1.25rem",
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+          <div className="ship-row--between ship-row--wrap border-t border-neutral-200 pt-5">
+            <div className="ship-row--tight">
               {/* Submit Clearance Request */}
-              <button
+              <Button
                 type="button"
-                onClick={() => handleAction("submit")}
+                variant="primary"
+                size="lg"
+                isLoading={isPending}
                 disabled={isPending}
-                className="btn btn--primary"
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "0.5rem",
-                  padding: "0.75rem 1.75rem",
-                  fontSize: "var(--font-size-base)",
-                  fontWeight: "var(--font-weight-semibold)",
-                }}
+                onClick={() => handleAction("submit")}
               >
-                {isPending ? (
-                  <>
-                    <DynamicIcon name="Loader2" size={18} />
-                    <span>جاري الإرسال...</span>
-                  </>
-                ) : (
-                  <>
-                    <DynamicIcon name="Send" size={18} />
-                    <span>إرسال طلب التخليص</span>
-                  </>
-                )}
-              </button>
+                <DynamicIcon name="Send" size={16} />
+                <span>{isPending ? "جاري الإرسال..." : "إرسال طلب التخليص"}</span>
+              </Button>
 
               {/* Save Draft */}
-              <button
+              <Button
                 type="button"
-                onClick={() => handleAction("draft")}
+                variant="secondary"
+                size="lg"
                 disabled={isPending}
-                className="btn btn--secondary"
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "0.5rem",
-                  padding: "0.75rem 1.25rem",
-                  fontSize: "var(--font-size-base)",
-                }}
+                onClick={() => handleAction("draft")}
               >
-                <DynamicIcon name="Save" size={18} />
+                <DynamicIcon name="Save" size={16} />
                 <span>حفظ كمسودة</span>
-              </button>
+              </Button>
             </div>
 
-            <Link
-              href="/my-shipments"
-              className="btn btn--ghost"
-              style={{
-                fontSize: "var(--font-size-sm)",
-                color: "var(--color-gray-600)",
-                textDecoration: "none",
-              }}
-            >
+            <Link href="/my-shipments" className="btn btn--ghost btn--md">
               إلغاء والعودة
             </Link>
           </div>

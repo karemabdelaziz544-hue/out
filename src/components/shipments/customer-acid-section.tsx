@@ -12,6 +12,7 @@
 
 import React, { useState } from "react";
 import { DynamicIcon } from "@/components/ui/icon";
+import { Button, StageSectionSkeleton } from "@/components/ui";
 import { formatDateAr } from "@/lib/utils";
 import { isValidAcidNumber } from "@/lib/shipments/acid-validation";
 import type { Shipment, ShipmentAcid } from "@/types";
@@ -20,11 +21,13 @@ import { ACID_STATUS_LABELS } from "@/types";
 interface CustomerAcidSectionProps {
   shipment: Shipment;
   acid?: ShipmentAcid | null;
+  isLoading?: boolean;
 }
 
 export function CustomerAcidSection({
   shipment,
   acid = null,
+  isLoading = false,
 }: CustomerAcidSectionProps) {
   const [copied, setCopied] = useState(false);
 
@@ -38,6 +41,10 @@ export function CustomerAcidSection({
     shipment.status === "acid_processing" ||
     shipment.status === "acid_issued" ||
     Boolean(acidRecord);
+
+  if (isLoading) {
+    return <StageSectionSkeleton />;
+  }
 
   if (!isEligible) {
     return null;
@@ -470,21 +477,15 @@ export function CustomerAcidSection({
             </div>
 
             {acidRecord?.acid_number && (
-              <button
+              <Button
                 type="button"
+                variant="secondary"
+                size="sm"
                 onClick={() => handleCopy(acidRecord.acid_number!)}
-                className="btn btn--outline"
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "0.5rem",
-                  padding: "0.5rem 1rem",
-                  fontSize: "var(--font-size-sm)",
-                }}
               >
-                <DynamicIcon name={copied ? "Check" : "Copy"} size={16} />
+                <DynamicIcon name={copied ? "Check" : "Copy"} size={15} />
                 <span>{copied ? "تم النسخ!" : "نسخ الرقم"}</span>
-              </button>
+              </Button>
             )}
           </div>
 

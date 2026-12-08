@@ -14,6 +14,7 @@
  */
 
 import React, { useState, useTransition } from "react";
+import { Button, Modal } from "@/components/ui";
 import { DynamicIcon } from "@/components/ui/icon";
 import { formatDateAr } from "@/lib/utils";
 import type {
@@ -78,6 +79,7 @@ interface UnifiedStageModalProps {
   acid?: ShipmentAcid | null;
   documents?: DocumentItem[];
   journey?: ShipmentCustomsJourney | null;
+  isLoading?: boolean;
   onPreviewDocument?: (doc: DocumentItem) => void;
 }
 
@@ -92,6 +94,7 @@ export function UnifiedStageModal({
   acid = null,
   documents = [],
   journey = null,
+  isLoading = false,
   onPreviewDocument,
 }: UnifiedStageModalProps) {
   const [isPending, startTransition] = useTransition();
@@ -655,53 +658,43 @@ export function UnifiedStageModal({
   };
 
   return (
-    <div
-      className="unified-stage-modal-backdrop"
-      onClick={onClose}
-      dir="rtl"
-    >
-      <div
-        className="unified-stage-modal-card"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* ── Modal Header ── */}
-        <div className="p-5 border-b border-neutral-100 flex items-center justify-between gap-4 bg-neutral-950 text-white">
-          <div className="flex items-center gap-3">
-            <span className="w-10 h-10 rounded-xl bg-[#F5C500] text-neutral-950 font-mono text-sm font-black flex items-center justify-center shadow-inner">
-              {stage.number}
-            </span>
-            <div>
-              <div className="flex items-center gap-2.5">
-                <h2 className="text-base font-bold text-white">{stage.title}</h2>
-                <span
-                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                    isCurrent
-                      ? "bg-[#F5C500] text-neutral-950"
-                      : isCompleted
-                      ? "bg-emerald-600 text-white"
-                      : "bg-neutral-800 text-neutral-300"
-                  }`}
-                >
-                  {stage.statusLabel}
-                </span>
-              </div>
-              <p className="text-xs text-neutral-400 mt-0.5">{stage.shortDescription}</p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={isPending}
-            className="p-1.5 text-neutral-400 hover:text-white hover:bg-neutral-800 rounded-lg transition-colors"
-            title="إغلاق"
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      size="xl"
+      isLoading={isLoading}
+      preventClose={isPending}
+      badge={stage.number}
+      title={stage.title}
+      subtitle={
+        <>
+          <span
+            className={
+              isCurrent
+                ? "ship-badge ship-badge--accent"
+                : isCompleted
+                ? "ship-badge ship-badge--dark"
+                : "ship-badge"
+            }
           >
-            <DynamicIcon name="X" className="w-5 h-5" />
-          </button>
+            {stage.statusLabel}
+          </span>
+          <span>{stage.shortDescription}</span>
+        </>
+      }
+      feedback={feedback ? { type: feedback.type, text: feedback.message } : null}
+      footer={
+        <div className="ship-row ship-row--between ship-row--wrap ship-grow">
+          <span className="ship-muted ship-ltr">
+            {stage.number} / 07 — OUT Clearance Journey
+          </span>
+          <Button type="button" variant="primary" size="sm" onClick={onClose} disabled={isPending}>
+            إغلاق
+          </Button>
         </div>
-
-        {/* ── Modal Body ── */}
-        <div className="p-6 overflow-y-auto space-y-5 flex-1 text-sm">
+      }
+    >
+      <div className="ship-stack ship-stack--md">
           {/* Feedback Alert */}
           {feedback && (
             <div
@@ -891,7 +884,7 @@ export function UnifiedStageModal({
                           {GOODS_CATEGORY_LABELS[cat]}
                         </span>
                       </div>
-                      <span className="text-[11px] text-neutral-500 mr-5">
+                      <span className="text-xs text-neutral-500" style={{ paddingInlineStart: "1.25rem" }}>
                         {GOODS_CATEGORY_DESCRIPTIONS[cat]}
                       </span>
                     </label>
@@ -954,15 +947,18 @@ export function UnifiedStageModal({
 
               {/* Action Button for Current Stage */}
               {isCurrent && (
-                <button
+                <Button
                   type="button"
+                  variant="primary"
+                  size="md"
+                  fullWidth
+                  isLoading={isPending}
                   onClick={handleSaveClassification}
                   disabled={isPending}
-                  className="w-full py-3 rounded-xl bg-neutral-950 hover:bg-neutral-800 text-[#F5C500] font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-colors disabled:opacity-50"
                 >
-                  <DynamicIcon name="Check" className="w-4 h-4" />
-                  {isPending ? "جاري الحفظ..." : "اعتماد تصنيف الشحنة وتفعيل مرحلة التسعير"}
-                </button>
+                  <DynamicIcon name="Check" size={16} />
+                  <span>{isPending ? "جاري الحفظ..." : "اعتماد تصنيف الشحنة وتفعيل مرحلة التسعير"}</span>
+                </Button>
               )}
             </div>
           )}
@@ -1052,23 +1048,29 @@ export function UnifiedStageModal({
                     />
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-                    <button
+                  <div className="ship-grid ship-grid--2 pt-2">
+                    <Button
                       type="button"
+                      variant="secondary"
+                      size="md"
+                      fullWidth
+                      isLoading={isPending}
                       onClick={() => handleSavePricing(false)}
                       disabled={isPending || !minPrice || !maxPrice}
-                      className="py-2.5 px-4 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-neutral-800 font-bold text-xs transition-colors disabled:opacity-50"
                     >
                       {isPending ? "جاري الحفظ..." : "حفظ النطاق التقديري"}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
+                      variant="primary"
+                      size="md"
+                      fullWidth
+                      isLoading={isPending}
                       onClick={() => handleSavePricing(true)}
                       disabled={isPending || !finalPrice}
-                      className="py-2.5 px-4 rounded-xl bg-neutral-950 hover:bg-neutral-800 text-[#F5C500] font-bold text-xs transition-colors disabled:opacity-50"
                     >
                       {isPending ? "جاري الحفظ..." : "اعتماد وتقديم السعر النهائي"}
-                    </button>
+                    </Button>
                   </div>
                 </div>
               ) : null}
@@ -1092,14 +1094,15 @@ export function UnifiedStageModal({
                     </div>
                   </div>
                   {onPreviewDocument && (
-                    <button
+                    <Button
                       type="button"
+                      variant="secondary"
+                      size="sm"
                       onClick={() => onPreviewDocument(commercialInvoiceDoc)}
-                      className="text-xs font-bold text-neutral-900 hover:underline flex items-center gap-1"
                     >
-                      <DynamicIcon name="Eye" className="w-3.5 h-3.5" />
-                      معاينة الفاتورة
-                    </button>
+                      <DynamicIcon name="Eye" size={14} />
+                      <span>معاينة الفاتورة</span>
+                    </Button>
                   )}
                 </div>
               ) : (
@@ -1123,55 +1126,64 @@ export function UnifiedStageModal({
               ) : isCurrent ? (
                 <div className="space-y-3 pt-2">
                   {!showInvoiceRevisionForm ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <button
+                    <div className="ship-grid ship-grid--2">
+                      <Button
                         type="button"
+                        variant="primary"
+                        size="md"
+                        fullWidth
+                        isLoading={isPending}
                         onClick={handleApproveInvoice}
                         disabled={isPending || !commercialInvoiceDoc}
-                        className="py-3 px-4 rounded-xl bg-neutral-950 hover:bg-neutral-800 text-[#F5C500] font-bold text-xs flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
                       >
-                        <DynamicIcon name="Check" className="w-4 h-4" />
-                        {isPending ? "جاري الاعتماد..." : "اعتماد الفاتورة وتفعيل استخراج ACID"}
-                      </button>
+                        <DynamicIcon name="Check" size={15} />
+                        <span>{isPending ? "جاري الاعتماد..." : "اعتماد الفاتورة وتفعيل استخراج ACID"}</span>
+                      </Button>
 
-                      <button
+                      <Button
                         type="button"
+                        variant="danger"
+                        size="md"
+                        fullWidth
                         onClick={() => setShowInvoiceRevisionForm(true)}
                         disabled={isPending || !commercialInvoiceDoc}
-                        className="py-3 px-4 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 font-bold text-xs flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
                       >
-                        <DynamicIcon name="AlertTriangle" className="w-4 h-4 text-rose-600" />
-                        طلب تعديل من العميل
-                      </button>
+                        <DynamicIcon name="AlertTriangle" size={15} />
+                        <span>طلب تعديل من العميل</span>
+                      </Button>
                     </div>
                   ) : (
-                    <div className="p-4 rounded-xl bg-rose-50/70 border border-rose-200 space-y-3">
-                      <label className="text-xs font-bold text-rose-900 block">
+                    <div className="ship-box ship-box--danger ship-stack--sm">
+                      <label className="ship-label">
                         ملاحظات التعديل المطلوبة بالفاتورة:
                       </label>
                       <textarea
                         value={invoiceRevisionReason}
                         onChange={(e) => setInvoiceRevisionReason(e.target.value)}
                         rows={2}
-                        className="w-full text-xs p-2.5 rounded-xl border border-rose-200 bg-white focus:outline-none focus:ring-2 focus:ring-rose-400"
+                        className="ship-textarea"
                         placeholder="وضح للعميل البنود التي تحتاج لتعديل..."
                       />
-                      <div className="flex items-center gap-2">
-                        <button
+                      <div className="ship-row--tight">
+                        <Button
                           type="button"
+                          variant="danger"
+                          size="sm"
+                          isLoading={isPending}
                           onClick={handleRequestInvoiceRevision}
                           disabled={isPending || !invoiceRevisionReason.trim()}
-                          className="py-2 px-4 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs transition-colors disabled:opacity-50"
                         >
                           {isPending ? "جاري الإرسال..." : "إرسال طلب التعديل"}
-                        </button>
-                        <button
+                        </Button>
+                        <Button
                           type="button"
+                          variant="secondary"
+                          size="sm"
                           onClick={() => setShowInvoiceRevisionForm(false)}
-                          className="py-2 px-4 rounded-lg bg-white border border-neutral-200 text-neutral-700 font-bold text-xs"
+                          disabled={isPending}
                         >
                           إلغاء
-                        </button>
+                        </Button>
                       </div>
                     </div>
                   )}
@@ -1244,15 +1256,18 @@ export function UnifiedStageModal({
                       placeholder="أي ملاحظات حول تاريخ الانتهاء أو الربط..."
                     />
                   </div>
-                  <button
+                  <Button
                     type="button"
+                    variant="primary"
+                    size="md"
+                    fullWidth
+                    isLoading={isPending}
                     onClick={handleSaveAcid}
                     disabled={isPending || !acidNumber.trim()}
-                    className="w-full py-3 rounded-xl bg-neutral-950 hover:bg-neutral-800 text-[#F5C500] font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-colors disabled:opacity-50"
                   >
-                    <DynamicIcon name="Check" className="w-4 h-4" />
-                    {isPending ? "جاري التوثيق..." : "توثيق واعتماد رقم ACID وتفعيل مرحلة المستندات"}
-                  </button>
+                    <DynamicIcon name="Check" size={16} />
+                    <span>{isPending ? "جاري التوثيق..." : "توثيق واعتماد رقم ACID وتفعيل مرحلة المستندات"}</span>
+                  </Button>
                 </div>
               ) : null}
             </div>
@@ -1308,69 +1323,77 @@ export function UnifiedStageModal({
                       </div>
 
                       {doc && (
-                        <div className="flex items-center justify-between text-[11px] pt-1">
-                          <span className="text-neutral-500 truncate max-w-[200px] font-mono">{doc.file_name}</span>
+                        <div className="ship-row--between text-xs pt-1">
+                          <span className="text-neutral-500 truncate font-mono">{doc.file_name}</span>
                           {onPreviewDocument && (
-                            <button
+                            <Button
                               type="button"
+                              variant="secondary"
+                              size="sm"
                               onClick={() => onPreviewDocument(doc)}
-                              className="font-bold text-neutral-900 hover:underline flex items-center gap-1"
                             >
-                              <DynamicIcon name="Eye" className="w-3 h-3" />
-                              معاينة
-                            </button>
+                              <DynamicIcon name="Eye" size={14} />
+                              <span>معاينة</span>
+                            </Button>
                           )}
                         </div>
                       )}
 
                       {/* Controls for current stage */}
                       {isCurrent && doc && !isDocApproved && (
-                        <div className="pt-2 border-t border-neutral-200/60 flex items-center gap-2">
-                          <button
+                        <div className="pt-2 border-t border-neutral-200 ship-row--tight">
+                          <Button
                             type="button"
+                            variant="primary"
+                            size="sm"
+                            isLoading={isPending}
                             onClick={() => handleApproveDocument(doc.id)}
                             disabled={isPending}
-                            className="py-1.5 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] transition-colors disabled:opacity-50"
                           >
                             اعتماد المستند
-                          </button>
-                          <button
+                          </Button>
+                          <Button
                             type="button"
+                            variant="danger"
+                            size="sm"
                             onClick={() => setDocRevisionTargetId(doc.id)}
                             disabled={isPending}
-                            className="py-1.5 px-3 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 font-bold text-[11px] transition-colors"
                           >
                             طلب تعديل
-                          </button>
+                          </Button>
                         </div>
                       )}
 
                       {/* Revision Input inline */}
                       {docRevisionTargetId === doc?.id && (
-                        <div className="pt-2 space-y-2">
+                        <div className="pt-2 ship-stack--xs">
                           <input
                             type="text"
                             value={docRevisionReason}
                             onChange={(e) => setDocRevisionReason(e.target.value)}
                             placeholder="سبب طلب التعديل..."
-                            className="w-full text-xs p-2 rounded-lg border border-rose-200 focus:outline-none focus:ring-1 focus:ring-rose-400"
+                            className="ship-input"
                           />
-                          <div className="flex items-center gap-2">
-                            <button
+                          <div className="ship-row--tight">
+                            <Button
                               type="button"
+                              variant="danger"
+                              size="sm"
+                              isLoading={isPending}
                               onClick={() => handleRequestDocRevision(doc.id)}
                               disabled={isPending || !docRevisionReason.trim()}
-                              className="py-1 px-3 rounded bg-rose-600 text-white font-bold text-xs"
                             >
                               تأكيد الطلب
-                            </button>
-                            <button
+                            </Button>
+                            <Button
                               type="button"
+                              variant="secondary"
+                              size="sm"
                               onClick={() => setDocRevisionTargetId(null)}
-                              className="py-1 px-3 rounded bg-neutral-200 text-neutral-700 font-bold text-xs"
+                              disabled={isPending}
                             >
                               إلغاء
-                            </button>
+                            </Button>
                           </div>
                         </div>
                       )}
@@ -1381,15 +1404,18 @@ export function UnifiedStageModal({
 
               {/* Readiness Confirmation Button */}
               {isCurrent && approvedDocsCount >= 4 && (
-                <button
+                <Button
                   type="button"
+                  variant="primary"
+                  size="md"
+                  fullWidth
+                  isLoading={isPending}
                   onClick={handleConfirmDocsReadiness}
                   disabled={isPending}
-                  className="w-full py-3 rounded-xl bg-neutral-950 hover:bg-neutral-800 text-[#F5C500] font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-colors disabled:opacity-50"
                 >
-                  <DynamicIcon name="Check" className="w-4 h-4" />
-                  {isPending ? "جاري التأكيد..." : "تأكيد جاهزية المستندات وبدء إجراءات التخليص الجمركي"}
-                </button>
+                  <DynamicIcon name="Check" size={16} />
+                  <span>{isPending ? "جاري التأكيد..." : "تأكيد جاهزية المستندات وبدء إجراءات التخليص الجمركي"}</span>
+                </Button>
               )}
             </div>
           )}
@@ -1492,29 +1518,25 @@ export function UnifiedStageModal({
                       <label className="text-[11px] font-bold text-neutral-700 block mb-1.5">
                         هل نظام CargoX منطبق على هذه الشحنة؟
                       </label>
-                      <div className="grid grid-cols-2 gap-2">
-                        <button
+                      <div className="ship-grid ship-grid--2">
+                        <Button
                           type="button"
+                          variant={cargoxApplicable ? "primary" : "secondary"}
+                          size="sm"
+                          fullWidth
                           onClick={() => setCargoxApplicable(true)}
-                          className={`py-2 px-3 rounded-lg text-xs font-bold border transition-colors ${
-                            cargoxApplicable
-                              ? "bg-neutral-900 text-white border-neutral-900"
-                              : "bg-white text-neutral-700 border-neutral-200 hover:bg-neutral-100"
-                          }`}
                         >
                           منطبق (شحنات بحرية)
-                        </button>
-                        <button
+                        </Button>
+                        <Button
                           type="button"
+                          variant={!cargoxApplicable ? "primary" : "secondary"}
+                          size="sm"
+                          fullWidth
                           onClick={() => setCargoxApplicable(false)}
-                          className={`py-2 px-3 rounded-lg text-xs font-bold border transition-colors ${
-                            !cargoxApplicable
-                              ? "bg-neutral-900 text-white border-neutral-900"
-                              : "bg-white text-neutral-700 border-neutral-200 hover:bg-neutral-100"
-                          }`}
                         >
                           غير منطبق / معفى
-                        </button>
+                        </Button>
                       </div>
                     </div>
 
@@ -1632,15 +1654,18 @@ export function UnifiedStageModal({
                     />
                   </div>
 
-                  <button
+                  <Button
                     type="button"
+                    variant="primary"
+                    size="md"
+                    fullWidth
+                    isLoading={isPending}
                     onClick={handleCompleteProcedures}
                     disabled={isPending}
-                    className="w-full py-3 rounded-xl bg-neutral-950 hover:bg-neutral-800 text-[#F5C500] font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-colors disabled:opacity-50"
                   >
-                    <DynamicIcon name="Check" className="w-4 h-4" />
-                    {isPending ? "جاري الاعتماد..." : "اعتماد اكتمال الفحص وتفعيل مرحلة الإفراج والرسوم"}
-                  </button>
+                    <DynamicIcon name="Check" size={16} />
+                    <span>{isPending ? "جاري الاعتماد..." : "اعتماد اكتمال الفحص وتفعيل مرحلة الإفراج والرسوم"}</span>
+                  </Button>
                 </div>
               ) : null}
             </div>
@@ -1813,14 +1838,16 @@ export function UnifiedStageModal({
                       <option value="partial_paid">مسدد جزئياً</option>
                     </select>
                   </div>
-                  <button
+                  <Button
                     type="button"
+                    variant="primary"
+                    size="sm"
+                    isLoading={isPending}
                     onClick={handleSaveFinancialSettlement}
                     disabled={isPending}
-                    className="w-full sm:w-auto px-4 py-2 rounded-lg bg-neutral-900 text-white font-bold text-xs hover:bg-neutral-800 transition-colors disabled:opacity-50 shrink-0"
                   >
                     حفظ التسوية المالية
-                  </button>
+                  </Button>
                 </div>
               </div>
 
@@ -1864,15 +1891,18 @@ export function UnifiedStageModal({
                         className="w-full text-xs font-mono p-2 rounded-lg border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-[#F5C500]"
                         placeholder="أدخل رقم إذن الإفراج النهائي الرسمي..."
                       />
-                      <button
+                      <Button
                         type="button"
+                        variant="primary"
+                        size="sm"
+                        fullWidth
+                        isLoading={isPending}
                         onClick={handleRecordReleasePermit}
                         disabled={isPending || !releasePermitNumber.trim()}
-                        className="w-full py-2.5 rounded-lg bg-neutral-950 hover:bg-neutral-800 text-[#F5C500] font-bold text-xs flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
                       >
-                        <DynamicIcon name="Check" className="w-3.5 h-3.5" />
-                        {isPending ? "جاري التوثيق..." : "توثيق إذن الإفراج (تحديث الحالة إلى مفرج عنها)"}
-                      </button>
+                        <DynamicIcon name="Check" size={14} />
+                        <span>{isPending ? "جاري التوثيق..." : "توثيق إذن الإفراج (تحديث الحالة إلى مفرج عنها)"}</span>
+                      </Button>
                     </div>
                   )}
                 </div>
@@ -1920,15 +1950,18 @@ export function UnifiedStageModal({
                           placeholder="رقم تصريح البوابة..."
                         />
                       </div>
-                      <button
+                      <Button
                         type="button"
+                        variant="primary"
+                        size="sm"
+                        fullWidth
+                        isLoading={isPending}
                         onClick={handleRecordPortExit}
                         disabled={isPending || !stage10Data.customs_released_at}
-                        className="w-full py-2.5 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-white font-bold text-xs flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
                       >
-                        <DynamicIcon name="ArrowRight" className="w-3.5 h-3.5" />
-                        {isPending ? "جاري التوثيق..." : "توثيق خروج الشحنة من الميناء"}
-                      </button>
+                        <DynamicIcon name="ArrowRight" size={14} />
+                        <span>{isPending ? "جاري التوثيق..." : "توثيق خروج الشحنة من الميناء"}</span>
+                      </Button>
                       {!stage10Data.customs_released_at && (
                         <p className="text-[10px] text-amber-700">يتطلب توثيق إذن الإفراج أولاً قبل تسجيل الخروج من الميناء.</p>
                       )}
@@ -1979,15 +2012,18 @@ export function UnifiedStageModal({
                           placeholder="ملاحظات التسليم والتفريغ..."
                         />
                       </div>
-                      <button
+                      <Button
                         type="button"
+                        variant="primary"
+                        size="sm"
+                        fullWidth
+                        isLoading={isPending}
                         onClick={handleRecordCustomerDelivery}
                         disabled={isPending || !stage10Data.customs_released_at}
-                        className="w-full py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-2 transition-colors disabled:opacity-50 shadow-sm"
                       >
-                        <DynamicIcon name="CheckCheck" className="w-3.5 h-3.5" />
-                        {isPending ? "جاري التوثيق..." : "توثيق تسليم الشحنة للعميل واكتمال الرحلة"}
-                      </button>
+                        <DynamicIcon name="CheckCheck" size={14} />
+                        <span>{isPending ? "جاري التوثيق..." : "توثيق تسليم الشحنة للعميل واكتمال الرحلة"}</span>
+                      </Button>
                       {!stage10Data.customs_released_at && (
                         <p className="text-[10px] text-amber-700">يتطلب توثيق إذن الإفراج أولاً قبل تسجيل تسليم الشحنة للعميل.</p>
                       )}
@@ -2027,60 +2063,50 @@ export function UnifiedStageModal({
           {isCompleted && (
             <div className="pt-3 border-t border-neutral-100">
               {!showReopenPrompt ? (
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="sm"
                   onClick={() => setShowReopenPrompt(true)}
-                  className="text-xs text-neutral-400 hover:text-neutral-700 underline font-medium"
                 >
                   إعادة فتح المرحلة للمراجعة والتصحيح (للمسؤولين)
-                </button>
+                </Button>
               ) : (
-                <div className="p-3 bg-neutral-50 rounded-xl border border-neutral-200 space-y-2 text-xs">
-                  <label className="font-bold text-neutral-800 block">سبب إعادة فتح المرحلة:</label>
+                <div className="ship-box ship-stack--xs text-xs">
+                  <label className="ship-label">سبب إعادة فتح المرحلة:</label>
                   <input
                     type="text"
                     value={reopenReason}
                     onChange={(e) => setReopenReason(e.target.value)}
                     placeholder="وضح سبب إعادة فتح المرحلة والتصحيح المطلوب..."
-                    className="w-full p-2 text-xs rounded-lg border border-neutral-200"
+                    className="ship-input"
                   />
-                  <div className="flex items-center gap-2">
-                    <button
+                  <div className="ship-row--tight">
+                    <Button
                       type="button"
+                      variant="danger"
+                      size="sm"
+                      isLoading={isPending}
                       onClick={handleReopen}
                       disabled={isPending || !reopenReason.trim()}
-                      className="py-1 px-3 rounded bg-neutral-900 text-white font-bold text-xs"
                     >
                       تأكيد إعادة الفتح
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
+                      variant="secondary"
+                      size="sm"
                       onClick={() => setShowReopenPrompt(false)}
-                      className="py-1 px-3 rounded bg-white border border-neutral-200 text-neutral-700 text-xs"
+                      disabled={isPending}
                     >
                       إلغاء
-                    </button>
+                    </Button>
                   </div>
                 </div>
               )}
             </div>
           )}
-        </div>
-
-        {/* ── Modal Footer ── */}
-        <div className="p-4 border-t border-neutral-100 bg-neutral-50 flex items-center justify-between">
-          <span className="text-xs text-neutral-400 font-mono">
-            {stage.number} / 07 — OUT Clearance Journey
-          </span>
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-5 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white font-bold text-xs transition-colors"
-          >
-            إغلاق
-          </button>
-        </div>
       </div>
-    </div>
+    </Modal>
   );
 }

@@ -29,6 +29,7 @@ import React, { useState, useTransition, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DynamicIcon } from "@/components/ui/icon";
+import { Button } from "@/components/ui";
 import { ShipmentStatusBadge } from "./shipment-status-badge";
 import { DocumentPreviewModal } from "@/components/documents/document-preview-modal";
 import { CustomerSevenStationTimeline } from "./customer-seven-station-timeline";
@@ -344,7 +345,7 @@ export function ShipmentDetailsView({
   const pricingInfo = getCustomerPricingInfo();
 
   return (
-    <div className="flex flex-col gap-8 max-w-5xl mx-auto pb-16 font-sans text-neutral-900" dir="rtl">
+    <div className="ship-page ship-stack--lg" dir="rtl">
       {/* ── Breadcrumb & Top Bar ── */}
       <div className="flex items-center justify-between text-xs text-neutral-500">
         <div className="flex items-center gap-2">
@@ -377,33 +378,31 @@ export function ShipmentDetailsView({
                 {shipment.reference_number || shipment.id.slice(0, 8)}
               </h1>
 
-              <button
+              <Button
                 type="button"
+                variant="secondary"
+                size="sm"
                 onClick={handleCopyRef}
-                className={`inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-xl transition-colors border focus-visible:ring-2 focus-visible:ring-neutral-950 shrink-0 cursor-pointer text-xs font-bold ${
-                  copiedRef
-                    ? "bg-emerald-50 text-emerald-700 border-emerald-300"
-                    : "bg-neutral-100 hover:bg-neutral-200 text-neutral-700 hover:text-neutral-950 border-neutral-200/60"
-                }`}
+                className={copiedRef ? "ship-badge--success" : undefined}
                 title={copiedRef ? "تم نسخ رقم الشحنة" : "نسخ رقم الشحنة"}
                 aria-label={copiedRef ? "تم نسخ رقم الشحنة" : "نسخ رقم الشحنة"}
               >
                 <DynamicIcon
                   name={copiedRef ? "Check" : "Copy"}
-                  className={`w-4 h-4 ${copiedRef ? "text-emerald-600" : ""}`}
+                  size={15}
                 />
                 {copiedRef && <span role="status">تم النسخ</span>}
-              </button>
+              </Button>
 
-              <span className="text-xs font-bold px-3 py-1 rounded-lg bg-neutral-100 text-neutral-800 border border-neutral-200/80">
+              <span className="ship-badge ship-badge--neutral">
                 {categoryLabel}
               </span>
 
               <ShipmentStatusBadge status={shipment.status} />
 
               {shipment.created_at && (
-                <span className="text-xs text-neutral-400 flex items-center gap-1.5 mr-1 font-medium">
-                  <DynamicIcon name="Calendar" className="w-3.5 h-3.5 text-neutral-400" />
+                <span className="ship-row--tight text-xs text-neutral-500 font-medium">
+                  <DynamicIcon name="Calendar" size={14} />
                   <span>{formatDateAr(shipment.created_at)}</span>
                 </span>
               )}
@@ -425,11 +424,11 @@ export function ShipmentDetailsView({
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <DynamicIcon name="FileCheck" className="w-3.5 h-3.5 text-neutral-400" />
                     <span className="text-neutral-400">رقم ACID:</span>
-                    <strong className={`font-mono ${isValidAcidNumber(acidRecord.acid_number) ? "text-neutral-800" : "text-rose-700"}`}>
+                    <strong dir="ltr" className={`ship-ltr font-mono ${isValidAcidNumber(acidRecord.acid_number) ? "text-neutral-800" : "text-rose-700"}`}>
                       {acidRecord.acid_number}
                     </strong>
                     {!isValidAcidNumber(acidRecord.acid_number) && (
-                      <span className="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-600 text-white">
+                      <span className="ship-badge ship-badge--danger">
                         رقم غير صالح
                       </span>
                     )}
@@ -454,20 +453,18 @@ export function ShipmentDetailsView({
 
           {/* Quick Primary Action & Current Station Callout */}
           <div className="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end gap-2.5 shrink-0">
-            <button
+            <Button
               type="button"
+              variant="primary"
+              size="md"
               onClick={() => setSelectedStation(currentStationObj)}
-              className="group inline-flex items-center justify-center gap-2.5 px-5 py-3 rounded-2xl bg-neutral-950 hover:bg-neutral-900 text-white font-bold text-sm shadow-md transition-all hover:scale-[1.01] active:scale-[0.99] border border-neutral-800 cursor-pointer whitespace-nowrap focus-visible:ring-2 focus-visible:ring-neutral-950"
             >
-              <span className="w-2.5 h-2.5 rounded-full bg-[#F5C500] animate-pulse shrink-0" />
+              <span className="ship-badge-dot" aria-hidden="true" />
               <span>متابعة محطة الشحنة ({currentStationObj.number})</span>
-              <DynamicIcon
-                name="ChevronLeft"
-                className="w-4 h-4 text-[#F5C500] group-hover:-translate-x-0.5 transition-transform shrink-0"
-              />
-            </button>
+              <DynamicIcon name="ChevronLeft" size={16} />
+            </Button>
 
-            <span className="text-[11px] text-neutral-400 text-center lg:text-left">
+            <span className="text-xs text-neutral-500">
               المحطة الحالية: <strong className="text-neutral-800">{currentStationObj.title}</strong>
             </span>
           </div>
@@ -475,79 +472,80 @@ export function ShipmentDetailsView({
       </header>
 
       {/* ── 2. Shipment Summary Cards (Section 3.B) ── */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" aria-label="ملخص مؤشرات الشحنة">
+      <section className="ship-grid ship-grid--4" aria-label="ملخص مؤشرات الشحنة">
         {/* Card 1: Current Progress Station */}
-        <div className="bg-white border border-neutral-200/90 rounded-2xl p-5 shadow-xs hover:border-neutral-300 transition-all flex flex-col justify-between min-w-0 h-full">
+        <div className="ship-kpi-card">
           <div>
-            <div className="flex items-center justify-between text-neutral-400 mb-2.5">
+            <div className="ship-row--between mb-2">
               <span className="text-xs font-bold text-neutral-500">المحطة الحالية</span>
-              <div className="w-8 h-8 rounded-xl bg-amber-50 text-amber-800 border border-amber-200/60 flex items-center justify-center shrink-0">
-                <DynamicIcon name="Navigation" className="w-4 h-4" />
+              <div className="ship-icon-box ship-icon-box--warning">
+                <DynamicIcon name="Navigation" size={16} />
               </div>
             </div>
-            <div className="text-sm sm:text-base font-black text-neutral-950 truncate" title={currentStationObj.title}>
+            <div className="text-sm font-black text-neutral-950 truncate" title={currentStationObj.title}>
               {currentStationObj.number} — {currentStationObj.title}
             </div>
           </div>
-          <p className="text-[11px] text-neutral-500 mt-2 truncate">
+          <p className="text-xs text-neutral-500 mt-2 truncate">
             {completedStationsCount === 7 ? "اكتملت جميع المحطات بنجاح ✓" : `متبقي ${7 - completedStationsCount} محطات للاكتمال`}
           </p>
         </div>
 
         {/* Card 2: Cargo & Port */}
-        <div className="bg-white border border-neutral-200/90 rounded-2xl p-5 shadow-xs hover:border-neutral-300 transition-all flex flex-col justify-between min-w-0 h-full">
+        <div className="ship-kpi-card">
           <div>
-            <div className="flex items-center justify-between text-neutral-400 mb-2.5">
+            <div className="ship-row--between mb-2">
               <span className="text-xs font-bold text-neutral-500">التصنيف والميناء</span>
-              <div className="w-8 h-8 rounded-xl bg-neutral-100 text-neutral-800 border border-neutral-200/60 flex items-center justify-center shrink-0">
-                <DynamicIcon name="Ship" className="w-4 h-4" />
+              <div className="ship-icon-box ship-icon-box--neutral">
+                <DynamicIcon name="Ship" size={16} />
               </div>
             </div>
-            <div className="text-sm sm:text-base font-black text-neutral-950 truncate">
+            <div className="text-sm font-black text-neutral-950 truncate">
               {shipment.port_of_arrival || "ميناء الوصول غير محدد"}
             </div>
           </div>
-          <p className="text-[11px] text-neutral-500 mt-2 truncate">
+          <p className="text-xs text-neutral-500 mt-2 truncate">
             {categoryLabel} • {shipment.country_of_origin ? `المنشأ: ${shipment.country_of_origin}` : "المنشأ غير مسجل"}
           </p>
         </div>
 
         {/* Card 3: Pricing */}
-        <div className="bg-white border border-neutral-200/90 rounded-2xl p-5 shadow-xs hover:border-neutral-300 transition-all flex flex-col justify-between min-w-0 h-full">
+        <div className="ship-kpi-card">
           <div>
-            <div className="flex items-center justify-between text-neutral-400 mb-2.5">
+            <div className="ship-row--between mb-2">
               <span className="text-xs font-bold text-neutral-500">الاتفاق المالي</span>
-              <div className="w-8 h-8 rounded-xl bg-neutral-100 text-neutral-800 border border-neutral-200/60 flex items-center justify-center shrink-0">
-                <DynamicIcon name="Receipt" className="w-4 h-4" />
+              <div className="ship-icon-box ship-icon-box--neutral">
+                <DynamicIcon name="Receipt" size={16} />
               </div>
             </div>
-            <div className="text-sm sm:text-base font-black text-neutral-950 font-mono truncate" title={pricingInfo.main}>
+            <div className="text-sm font-black text-neutral-950 font-mono truncate" title={pricingInfo.main}>
               {pricingInfo.main}
             </div>
           </div>
-          <p className="text-[11px] text-neutral-500 mt-2 truncate">
+          <p className="text-xs text-neutral-500 mt-2 truncate">
             {pricingInfo.sub}
           </p>
         </div>
 
         {/* Card 4: ACID & Documents */}
         <div
-          className={`bg-white border rounded-2xl p-5 shadow-xs hover:border-neutral-300 transition-all flex flex-col justify-between min-w-0 h-full ${
+          className={`ship-kpi-card ${
             acidRecord?.acid_number && !isValidAcidNumber(acidRecord.acid_number)
-              ? "border-rose-300 bg-rose-50/30"
-              : "border-neutral-200/90"
+              ? "ship-box--danger"
+              : ""
           }`}
         >
           <div>
-            <div className="flex items-center justify-between text-neutral-400 mb-2.5">
+            <div className="ship-row--between mb-2">
               <span className="text-xs font-bold text-neutral-500">رقم ACID والمستندات</span>
-              <div className="w-8 h-8 rounded-xl bg-neutral-100 text-neutral-800 border border-neutral-200/60 flex items-center justify-center shrink-0">
-                <DynamicIcon name="FileCheck" className="w-4 h-4" />
+              <div className="ship-icon-box ship-icon-box--neutral">
+                <DynamicIcon name="FileCheck" size={16} />
               </div>
             </div>
-            <div className="flex items-center gap-2 flex-wrap">
+            <div className="ship-row--wrap">
               <span
-                className={`text-sm sm:text-base font-black font-mono truncate ${
+                dir="ltr"
+                className={`ship-ltr text-sm font-black font-mono truncate ${
                   acidRecord?.acid_number && !isValidAcidNumber(acidRecord.acid_number)
                     ? "text-rose-700"
                     : "text-neutral-950"
@@ -556,13 +554,13 @@ export function ShipmentDetailsView({
                 {acidRecord?.acid_number || "قيد الإصدار"}
               </span>
               {acidRecord?.acid_number && !isValidAcidNumber(acidRecord.acid_number) && (
-                <span className="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-600 text-white shrink-0">
+                <span className="ship-badge ship-badge--danger">
                   رقم غير صالح
                 </span>
               )}
             </div>
           </div>
-          <p className="text-[11px] text-neutral-500 mt-2 truncate">
+          <p className="text-xs text-neutral-500 mt-2 truncate">
             مستندات معتمدة ({approvedFinalDocsCount}/4)
           </p>
         </div>
@@ -570,38 +568,38 @@ export function ShipmentDetailsView({
 
       {/* ── 2.5 Customer Action Callout (Section 6.2) ── */}
       {customerSevenStations.primaryCustomerAction && (
-        <section className="bg-neutral-950 text-white border-2 border-neutral-900 rounded-3xl p-6 sm:p-7 shadow-xl relative overflow-hidden">
-          <div className="absolute top-0 right-0 left-0 h-1.5 bg-gradient-to-r from-[#F5C500] via-yellow-400 to-[#F5C500]" />
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
-            <div className="space-y-1.5 min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#F5C500] animate-pulse shrink-0" />
-                <h3 className="text-base sm:text-lg font-black text-white">
+        <section className="ship-card ship-card--dark ship-card--accent-top">
+          <div className="ship-row--between ship-row--wrap">
+            <div className="ship-stack--xs min-w-0">
+              <div className="ship-row--tight">
+                <span className="ship-badge-dot" aria-hidden="true" />
+                <h3 className="text-base font-black text-white">
                   {customerSevenStations.primaryCustomerAction.title}
                 </h3>
               </div>
-              <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed max-w-2xl">
+              <p className="text-xs text-neutral-300 leading-relaxed">
                 {customerSevenStations.primaryCustomerAction.description}
               </p>
             </div>
-            <button
+            <Button
               type="button"
+              variant="accent"
+              size="md"
               onClick={() => {
                 if (customerSevenStations.primaryCustomerAction?.targetTab) {
                   setActiveTab(customerSevenStations.primaryCustomerAction.targetTab);
                 }
               }}
-              className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-[#F5C500] hover:bg-yellow-400 text-neutral-950 font-black text-xs sm:text-sm shadow-md transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer whitespace-nowrap shrink-0"
             >
               <span>{customerSevenStations.primaryCustomerAction.buttonLabel}</span>
               <DynamicIcon name="ChevronLeft" size={16} />
-            </button>
+            </Button>
           </div>
         </section>
       )}
 
       {/* ── 3. Customs Clearance Journey (Section 6.1 — 7 Customer Progress Stations) ── */}
-      <section className="bg-white border border-neutral-200/90 rounded-3xl p-6 sm:p-8 shadow-sm">
+      <section className="ship-card">
         <CustomerSevenStationTimeline
           journey={customerSevenStations}
           onSelectStation={(st) => setSelectedStation(st)}
@@ -610,67 +608,59 @@ export function ShipmentDetailsView({
       </section>
 
       {/* ── 4. Subordinate Information Hub (Sections 3.E, 3.F, 3.G) ── */}
-      <section className="bg-white border border-neutral-200/90 rounded-3xl p-6 sm:p-7 shadow-sm space-y-6">
+      <section className="ship-card ship-stack--md">
         {/* Modern Tab Bar */}
-        <div className="flex items-center gap-2 border-b border-neutral-100 pb-3 overflow-x-auto">
-          <button
+        <div className="ship-tabs" role="tablist">
+          <Button
             type="button"
+            variant={activeTab === "documents" ? "primary" : "ghost"}
+            size="sm"
+            role="tab"
+            aria-selected={activeTab === "documents"}
             onClick={() => setActiveTab("documents")}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all shrink-0 cursor-pointer ${
-              activeTab === "documents"
-                ? "bg-neutral-950 text-white shadow-xs border border-neutral-900"
-                : "text-neutral-600 hover:text-neutral-950 hover:bg-neutral-100"
-            }`}
           >
-            <DynamicIcon name="FileText" className="w-4 h-4" />
+            <DynamicIcon name="FileText" size={15} />
             <span>مستندات الشحنة</span>
-            <span
-              className={`text-[10px] font-mono px-2 py-0.5 rounded-full ${
-                activeTab === "documents" ? "bg-neutral-800 text-[#F5C500]" : "bg-neutral-200 text-neutral-700"
-              }`}
-            >
+            <span className={`ship-badge ${activeTab === "documents" ? "ship-badge--accent" : "ship-badge--neutral"}`}>
               {documents.length}
             </span>
-          </button>
+          </Button>
 
-          <button
+          <Button
             type="button"
+            variant={activeTab === "pricing" ? "primary" : "ghost"}
+            size="sm"
+            role="tab"
+            aria-selected={activeTab === "pricing"}
             onClick={() => setActiveTab("pricing")}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all shrink-0 cursor-pointer ${
-              activeTab === "pricing"
-                ? "bg-neutral-950 text-white shadow-xs border border-neutral-900"
-                : "text-neutral-600 hover:text-neutral-950 hover:bg-neutral-100"
-            }`}
           >
-            <DynamicIcon name="Receipt" className="w-4 h-4" />
+            <DynamicIcon name="Receipt" size={15} />
             <span>التسعير والفواتير</span>
-          </button>
+          </Button>
 
-          <button
+          <Button
             type="button"
+            variant={activeTab === "specs" ? "primary" : "ghost"}
+            size="sm"
+            role="tab"
+            aria-selected={activeTab === "specs"}
             onClick={() => setActiveTab("specs")}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all shrink-0 cursor-pointer ${
-              activeTab === "specs"
-                ? "bg-neutral-950 text-white shadow-xs border border-neutral-900"
-                : "text-neutral-600 hover:text-neutral-950 hover:bg-neutral-100"
-            }`}
           >
-            <DynamicIcon name="Package" className="w-4 h-4" />
+            <DynamicIcon name="Package" size={15} />
             <span>بيانات ومواصفات الشحنة</span>
-          </button>
+          </Button>
 
-          <button
+          <Button
             type="button"
+            variant={activeTab === "activity" ? "primary" : "ghost"}
+            size="sm"
+            role="tab"
+            aria-selected={activeTab === "activity"}
             onClick={() => setActiveTab("activity")}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all shrink-0 cursor-pointer ${
-              activeTab === "activity"
-                ? "bg-neutral-950 text-white shadow-xs border border-neutral-900"
-                : "text-neutral-600 hover:text-neutral-950 hover:bg-neutral-100"
-            }`}
           >
-            <DynamicIcon name="History" className="w-4 h-4" />
+            <DynamicIcon name="History" size={15} />
             <span>سجل مراحل الشحنة</span>
-          </button>
+          </Button>
         </div>
 
         {/* Tab 1 Content: Customer Documents (Section 3.E) */}
@@ -707,13 +697,15 @@ export function ShipmentDetailsView({
                   />
                   <span>{clientActionFeedback.text}</span>
                 </div>
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="sm"
                   onClick={() => setClientActionFeedback(null)}
-                  className="text-neutral-500 hover:text-neutral-800 cursor-pointer"
+                  aria-label="إغلاق التنبيه"
                 >
-                  ✕
-                </button>
+                  <DynamicIcon name="X" size={14} />
+                </Button>
               </div>
             )}
 
@@ -755,14 +747,16 @@ export function ShipmentDetailsView({
                           onChange={(e) => setInvoiceFile(e.target.files?.[0] || null)}
                           className="text-xs p-2 rounded-xl border border-neutral-300 bg-white flex-1"
                         />
-                        <button
+                        <Button
                           type="submit"
+                          variant="primary"
+                          size="sm"
+                          isLoading={isPending}
                           disabled={isPending || !invoiceFile}
-                          className="px-5 py-2.5 bg-neutral-950 hover:bg-neutral-900 text-[#F5C500] font-bold rounded-xl text-xs transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center gap-1.5 shrink-0 focus-visible:ring-2 focus-visible:ring-neutral-950"
                         >
-                          <DynamicIcon name="Upload" className="w-3.5 h-3.5" />
+                          <DynamicIcon name="Upload" size={14} />
                           <span>{isPending ? "جاري الرفع..." : "إعادة رفع الفاتورة المحدثة"}</span>
-                        </button>
+                        </Button>
                       </form>
                     )}
                   </div>
@@ -833,38 +827,35 @@ export function ShipmentDetailsView({
 
                       <div className="flex items-center justify-between border-t border-neutral-100 pt-2.5 text-xs">
                         {doc && (
-                          <button
+                          <Button
                             type="button"
+                            variant="secondary"
+                            size="sm"
                             onClick={() => setPreviewDoc(doc)}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-800 font-bold text-xs transition-colors cursor-pointer"
                           >
-                            <DynamicIcon name="Eye" className="w-3.5 h-3.5 text-neutral-500" />
+                            <DynamicIcon name="Eye" size={14} />
                             <span>معاينة</span>
-                          </button>
+                          </Button>
                         )}
 
                         {/* Upload or replace trigger: blocked if approved */}
                         {!isApproved ? (
-                          <button
+                          <Button
                             type="button"
+                            variant={isRevision ? "danger" : doc ? "secondary" : "accent"}
+                            size="sm"
+                            isLoading={isPending && uploadingDocType === docType}
                             disabled={isPending}
                             onClick={() => {
                               setUploadingDocType(docType);
                               docFileInputRef.current?.click();
                             }}
-                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold text-xs transition-colors cursor-pointer disabled:opacity-50 ${
-                              isRevision
-                                ? "bg-rose-600 hover:bg-rose-700 text-white"
-                                : doc
-                                ? "bg-neutral-100 hover:bg-neutral-200 text-neutral-800"
-                                : "bg-[#F5C500] hover:bg-[#e0b400] text-neutral-950"
-                            }`}
                           >
-                            <DynamicIcon name="Upload" className="w-3.5 h-3.5" />
+                            <DynamicIcon name="Upload" size={14} />
                             <span>{doc ? "استبدال الملف" : "رفع المستند"}</span>
-                          </button>
+                          </Button>
                         ) : (
-                          <span className="text-[11px] text-emerald-700 font-medium">مستند معتمد رسمياً</span>
+                          <span className="text-xs text-emerald-700 font-medium">مستند معتمد رسمياً</span>
                         )}
                       </div>
                     </div>
@@ -956,14 +947,15 @@ export function ShipmentDetailsView({
                           </span>
 
                           <div className="flex items-center gap-2">
-                            <button
+                            <Button
                               type="button"
+                              variant="secondary"
+                              size="sm"
                               onClick={() => setPreviewDoc(doc)}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-neutral-800 font-bold transition-colors cursor-pointer text-xs focus-visible:ring-2 focus-visible:ring-neutral-950"
                             >
-                              <DynamicIcon name="Eye" className="w-3.5 h-3.5" />
+                              <DynamicIcon name="Eye" size={14} />
                               <span>معاينة</span>
-                            </button>
+                            </Button>
                           </div>
                         </div>
                       </div>
@@ -1043,13 +1035,15 @@ export function ShipmentDetailsView({
                   />
                   <span>{clientActionFeedback.text}</span>
                 </div>
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="sm"
                   onClick={() => setClientActionFeedback(null)}
-                  className="text-neutral-500 hover:text-neutral-800 cursor-pointer"
+                  aria-label="إغلاق التنبيه"
                 >
-                  ✕
-                </button>
+                  <DynamicIcon name="X" size={14} />
+                </Button>
               </div>
             )}
 
@@ -1084,15 +1078,17 @@ export function ShipmentDetailsView({
                   </div>
                 </div>
 
-                <button
+                <Button
                   type="button"
+                  variant="primary"
+                  size="sm"
+                  isLoading={isPending}
                   disabled={isPending}
                   onClick={handleCustomerApproveFinalPrice}
-                  className="px-5 py-2.5 rounded-xl bg-neutral-950 hover:bg-neutral-900 text-[#F5C500] font-bold text-xs shrink-0 transition-colors cursor-pointer shadow-xs disabled:opacity-50 flex items-center justify-center gap-2 focus-visible:ring-2 focus-visible:ring-neutral-950"
                 >
-                  <DynamicIcon name="Check" className="w-4 h-4" />
+                  <DynamicIcon name="Check" size={15} />
                   <span>{isPending ? "جاري الاعتماد..." : "اعتماد وموافقة على السعر النهائي"}</span>
-                </button>
+                </Button>
               </div>
             ) : pricing?.status === "customer_approved" && pricing?.approval_type === "estimated_range" ? (
               <div className="p-5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-950 space-y-2">
@@ -1135,25 +1131,28 @@ export function ShipmentDetailsView({
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2.5 shrink-0">
-                  <button
+                <div className="ship-row--tight shrink-0">
+                  <Button
                     type="button"
+                    variant="primary"
+                    size="sm"
+                    isLoading={isPending}
                     disabled={isPending}
                     onClick={handleCustomerApproveEstimate}
-                    className="px-4 py-2.5 rounded-xl bg-neutral-950 hover:bg-neutral-900 text-[#F5C500] font-bold text-xs transition-colors cursor-pointer shadow-xs disabled:opacity-50 flex items-center justify-center gap-1.5 focus-visible:ring-2 focus-visible:ring-neutral-950"
                   >
-                    <DynamicIcon name="Check" className="w-3.5 h-3.5" />
+                    <DynamicIcon name="Check" size={14} />
                     <span>{isPending ? "جاري الاعتماد..." : "الموافقة على التقدير"}</span>
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
+                    variant="secondary"
+                    size="sm"
                     disabled={isPending}
                     onClick={handleCustomerRequestNegotiation}
-                    className="px-4 py-2.5 rounded-xl bg-white hover:bg-neutral-100 text-neutral-800 font-bold text-xs border border-neutral-300 transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center gap-1.5 focus-visible:ring-2 focus-visible:ring-neutral-950"
                   >
-                    <DynamicIcon name="MessageSquare" className="w-3.5 h-3.5 text-neutral-500" />
+                    <DynamicIcon name="MessageSquare" size={14} />
                     <span>طلب التفاوض</span>
-                  </button>
+                  </Button>
                 </div>
               </div>
             ) : null}
@@ -1513,7 +1512,7 @@ export function ShipmentDetailsView({
 
       {/* Copy Confirmation Toast */}
       {copiedRef && (
-        <div className="feedback-toast feedback-toast--success" role="status" aria-live="polite">
+        <div className="ship-toast ship-toast--success" role="status" aria-live="polite">
           <DynamicIcon name="Check" size={16} />
           <span>تم نسخ رقم الشحنة بنجاح</span>
         </div>

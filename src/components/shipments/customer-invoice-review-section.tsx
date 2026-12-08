@@ -13,6 +13,7 @@
 
 import React, { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
+import { Button, Modal, StageSectionSkeleton } from "@/components/ui";
 import { DynamicIcon } from "@/components/ui/icon";
 import { formatDateAr } from "@/lib/utils";
 import { DocumentPreviewModal } from "@/components/documents/document-preview-modal";
@@ -22,6 +23,7 @@ import type { Shipment, DocumentItem } from "@/types";
 interface CustomerInvoiceReviewSectionProps {
   shipment: Shipment;
   preliminaryInvoice: DocumentItem | null;
+  isLoading?: boolean;
 }
 
 const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20 MB
@@ -29,6 +31,7 @@ const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20 MB
 export function CustomerInvoiceReviewSection({
   shipment,
   preliminaryInvoice,
+  isLoading = false,
 }: CustomerInvoiceReviewSectionProps) {
   const router = useRouter();
   const [previewDoc, setPreviewDoc] = useState<DocumentItem | null>(null);
@@ -64,6 +67,10 @@ export function CustomerInvoiceReviewSection({
     shipment.status === "invoice_revision_required" ||
     shipment.status === "invoice_approved" ||
     isPostReviewStage;
+
+  if (isLoading) {
+    return <StageSectionSkeleton />;
+  }
 
   if (!isInReviewLifecycle) {
     return null;
@@ -498,22 +505,16 @@ export function CustomerInvoiceReviewSection({
                 </div>
               </div>
 
-              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                <button
+              <div className="ship-row--tight">
+                <Button
                   type="button"
+                  variant="secondary"
+                  size="sm"
                   onClick={() => setPreviewDoc(preliminaryInvoice)}
-                  className="btn btn--outline"
-                  style={{
-                    padding: "0.4rem 0.875rem",
-                    fontSize: "var(--font-size-xs)",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "0.375rem",
-                  }}
                 >
                   <DynamicIcon name="Eye" size={14} />
                   <span>معاينة الفاتورة</span>
-                </button>
+                </Button>
 
                 {preliminaryInvoice.file_url && (
                   <a
@@ -521,15 +522,7 @@ export function CustomerInvoiceReviewSection({
                     download={preliminaryInvoice.file_name || "preliminary_invoice"}
                     target="_blank"
                     rel="noreferrer"
-                    className="btn btn--ghost"
-                    style={{
-                      padding: "0.4rem 0.75rem",
-                      fontSize: "var(--font-size-xs)",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: "0.375rem",
-                      color: "var(--color-gray-700)",
-                    }}
+                    className="btn btn--ghost btn--sm"
                   >
                     <DynamicIcon name="Download" size={14} />
                     <span>تحميل</span>
@@ -711,45 +704,30 @@ export function CustomerInvoiceReviewSection({
                 </div>
               </div>
 
-              <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-                <button
+              <div className="ship-row--tight">
+                <Button
                   type="button"
+                  variant="secondary"
+                  size="sm"
                   onClick={() => setPreviewDoc(preliminaryInvoice)}
-                  className="btn btn--outline"
-                  style={{
-                    padding: "0.45rem 0.875rem",
-                    fontSize: "var(--font-size-xs)",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "0.375rem",
-                  }}
                 >
                   <DynamicIcon name="Eye" size={14} />
                   <span>معاينة الحالية</span>
-                </button>
+                </Button>
 
-                <button
+                <Button
                   type="button"
+                  variant="accent"
+                  size="sm"
                   onClick={() => {
                     setErrorMessage(null);
                     setSelectedFile(null);
                     setIsResubmitModalOpen(true);
                   }}
-                  className="btn btn--primary"
-                  style={{
-                    padding: "0.5rem 1.25rem",
-                    fontSize: "var(--font-size-sm)",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "0.5rem",
-                    backgroundColor: "var(--color-yellow)",
-                    color: "var(--color-black)",
-                    fontWeight: "var(--font-weight-bold)",
-                  }}
                 >
-                  <DynamicIcon name="Upload" size={16} />
+                  <DynamicIcon name="Upload" size={15} />
                   <span>استبدال الفاتورة</span>
-                </button>
+                </Button>
               </div>
             </div>
           )}
@@ -877,22 +855,16 @@ export function CustomerInvoiceReviewSection({
                 </div>
               </div>
 
-              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                <button
+              <div className="ship-row--tight">
+                <Button
                   type="button"
+                  variant="secondary"
+                  size="sm"
                   onClick={() => setPreviewDoc(preliminaryInvoice)}
-                  className="btn btn--outline"
-                  style={{
-                    padding: "0.4rem 0.875rem",
-                    fontSize: "var(--font-size-xs)",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "0.375rem",
-                  }}
                 >
                   <DynamicIcon name="Eye" size={14} />
                   <span>معاينة الفاتورة المعتمدة</span>
-                </button>
+                </Button>
 
                 {preliminaryInvoice.file_url && (
                   <a
@@ -900,15 +872,7 @@ export function CustomerInvoiceReviewSection({
                     download={preliminaryInvoice.file_name || "preliminary_invoice"}
                     target="_blank"
                     rel="noreferrer"
-                    className="btn btn--ghost"
-                    style={{
-                      padding: "0.4rem 0.75rem",
-                      fontSize: "var(--font-size-xs)",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: "0.375rem",
-                      color: "var(--color-gray-700)",
-                    }}
+                    className="btn btn--ghost btn--sm"
                   >
                     <DynamicIcon name="Download" size={14} />
                     <span>تحميل</span>
@@ -939,212 +903,81 @@ export function CustomerInvoiceReviewSection({
       )}
 
       {/* ─── 3. Resubmit / Replacement Modal ─────────────────────────────────── */}
-      {isResubmitModalOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          style={{
-            position: "fixed",
-            inset: 0,
-            backgroundColor: "rgba(0, 0, 0, 0.55)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            zIndex: 9999,
-            padding: "1rem",
-            backdropFilter: "blur(4px)",
-          }}
-        >
+      <Modal
+        isOpen={isResubmitModalOpen}
+        onClose={() => {
+          if (!isSubmitting) setIsResubmitModalOpen(false);
+        }}
+        size="md"
+        headerVariant="light"
+        preventClose={isSubmitting}
+        badge={<DynamicIcon name="RefreshCw" size={18} />}
+        title="استبدال الفاتورة المبدئية"
+      >
+        <form noValidate onSubmit={handleResubmit} className="ship-stack ship-stack--md">
           <div
-            className="card"
-            style={{
-              width: "100%",
-              maxWidth: "520px",
-              padding: "1.75rem",
-              backgroundColor: "var(--color-surface)",
-              borderRadius: "var(--radius-lg)",
-              boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)",
-              border: "1px solid var(--color-border)",
+            onDragOver={(e) => {
+              e.preventDefault();
+              setIsDragging(true);
             }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={handleDrop}
+            onClick={() => fileInputRef.current?.click()}
+            className={
+              isDragging || selectedFile
+                ? "ship-card ship-card--accent items-center text-center cursor-pointer"
+                : "ship-card ship-card--subtle items-center text-center cursor-pointer"
+            }
           >
-            {/* Modal Header */}
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                marginBottom: "1.25rem",
-                borderBottom: "1px solid var(--color-border)",
-                paddingBottom: "0.875rem",
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "center", gap: "0.625rem" }}>
-                <div
-                  style={{
-                    width: "36px",
-                    height: "36px",
-                    borderRadius: "var(--radius-sm)",
-                    backgroundColor: "var(--color-yellow-light)",
-                    color: "var(--color-yellow-dark)",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  <DynamicIcon name="RefreshCw" size={18} />
-                </div>
-                <h3
-                  style={{
-                    fontSize: "var(--font-size-lg)",
-                    fontWeight: "var(--font-weight-bold)",
-                    margin: 0,
-                    color: "var(--color-black)",
-                  }}
-                >
-                  استبدال الفاتورة المبدئية
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  if (!isSubmitting) setIsResubmitModalOpen(false);
-                }}
-                className="btn btn--ghost"
-                style={{ padding: "0.25rem", color: "var(--color-gray-500)" }}
-              >
-                <DynamicIcon name="X" size={20} />
-              </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".pdf,.jpg,.jpeg,.png,.webp"
+              onChange={handleFileChange}
+              className="hidden"
+            />
+
+            <div className={selectedFile ? "ship-icon-box ship-icon-box--lg ship-icon-box--dark" : "ship-icon-box ship-icon-box--lg ship-icon-box--accent"}>
+              <DynamicIcon name={selectedFile ? "Check" : "UploadCloud"} size={22} />
             </div>
 
-            <form noValidate onSubmit={handleResubmit}>
-              {/* Dropzone */}
-              <div
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  setIsDragging(true);
-                }}
-                onDragLeave={() => setIsDragging(false)}
-                onDrop={handleDrop}
-                onClick={() => fileInputRef.current?.click()}
-                style={{
-                  border: isDragging
-                    ? "2px dashed var(--color-yellow-dark)"
-                    : "2px dashed var(--color-border)",
-                  borderRadius: "var(--radius-md)",
-                  padding: "2rem 1.5rem",
-                  textAlign: "center",
-                  backgroundColor: isDragging
-                    ? "var(--color-yellow-light)"
-                    : selectedFile
-                    ? "rgba(16, 185, 129, 0.04)"
-                    : "var(--color-gray-50)",
-                  cursor: "pointer",
-                  transition: "all 0.2s ease",
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: "0.75rem",
-                  marginBottom: "1.25rem",
-                }}
-              >
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".pdf,.jpg,.jpeg,.png,.webp"
-                  onChange={handleFileChange}
-                  style={{ display: "none" }}
-                />
-
-                <div
-                  style={{
-                    width: "48px",
-                    height: "48px",
-                    borderRadius: "50%",
-                    backgroundColor: selectedFile
-                      ? "rgba(16, 185, 129, 0.15)"
-                      : "var(--color-yellow-light)",
-                    color: selectedFile ? "#047857" : "var(--color-yellow-dark)",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  <DynamicIcon
-                    name={selectedFile ? "Check" : "UploadCloud"}
-                    size={24}
-                  />
-                </div>
-
-                <div>
-                  <p
-                    style={{
-                      margin: 0,
-                      fontWeight: "var(--font-weight-semibold)",
-                      fontSize: "var(--font-size-sm)",
-                      color: "var(--color-black)",
-                    }}
-                  >
-                    {selectedFile
-                      ? selectedFile.name
-                      : "اضغط لاختيار النسخة المحدثة من الفاتورة أو اسحب الملف هنا"}
-                  </p>
-                  <span
-                    style={{
-                      fontSize: "var(--font-size-xs)",
-                      color: "var(--color-gray-500)",
-                      display: "block",
-                      marginTop: "0.25rem",
-                    }}
-                  >
-                    {selectedFile
-                      ? formatFileSize(selectedFile.size)
-                      : "الصيغ المدعومة: PDF أو صور (JPG, PNG, WebP) بحد أقصى 20 ميجابايت"}
-                  </span>
-                </div>
-              </div>
-
-              {/* Actions */}
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "flex-end",
-                  gap: "0.75rem",
-                }}
-              >
-                <button
-                  type="button"
-                  onClick={() => setIsResubmitModalOpen(false)}
-                  disabled={isSubmitting}
-                  className="btn btn--outline"
-                  style={{ padding: "0.5rem 1rem", fontSize: "var(--font-size-sm)" }}
-                >
-                  إلغاء
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmitting || !selectedFile}
-                  className="btn btn--primary"
-                  style={{
-                    padding: "0.5rem 1.25rem",
-                    fontSize: "var(--font-size-sm)",
-                    backgroundColor: "var(--color-yellow)",
-                    color: "var(--color-black)",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "0.375rem",
-                    fontWeight: "var(--font-weight-bold)",
-                  }}
-                >
-                  <DynamicIcon name="Upload" size={15} />
-                  <span>{isSubmitting ? "جاري الرفع..." : "تأكيد وإرسال للمراجعة"}</span>
-                </button>
-              </div>
-            </form>
+            <div className="ship-stack ship-stack--xs">
+              <strong>
+                {selectedFile
+                  ? selectedFile.name
+                  : "اضغط لاختيار النسخة المحدثة من الفاتورة أو اسحب الملف هنا"}
+              </strong>
+              <span className="ship-muted">
+                {selectedFile
+                  ? formatFileSize(selectedFile.size)
+                  : "الصيغ المدعومة: PDF أو صور (JPG, PNG, WebP) بحد أقصى 20 ميجابايت"}
+              </span>
+            </div>
           </div>
-        </div>
-      )}
+
+          <div className="ship-row ship-row--end ship-row--sm">
+            <Button
+              type="button"
+              variant="ghost"
+              size="md"
+              onClick={() => setIsResubmitModalOpen(false)}
+              disabled={isSubmitting}
+            >
+              إلغاء
+            </Button>
+            <Button
+              type="submit"
+              variant="secondary"
+              size="md"
+              disabled={!selectedFile}
+              isLoading={isSubmitting}
+            >
+              <DynamicIcon name="Upload" size={15} />
+              <span>{isSubmitting ? "جاري الرفع..." : "تأكيد وإرسال للمراجعة"}</span>
+            </Button>
+          </div>
+        </form>
+      </Modal>
 
       {/* Preview Modal */}
       {previewDoc && (

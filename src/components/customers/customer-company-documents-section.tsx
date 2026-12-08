@@ -112,7 +112,7 @@ export function CustomerCompanyDocumentsSection({
             position: "fixed",
             bottom: "2rem",
             left: "2rem",
-            zIndex: 9999,
+            zIndex: "var(--z-modal)",
             backgroundColor: toastMessage.type === "success" ? "#065f46" : "#991b1b",
             color: "#ffffff",
             padding: "0.75rem 1.25rem",

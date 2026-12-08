@@ -14,6 +14,7 @@
  */
 
 import React, { useState, useTransition } from "react";
+import { Button, Modal } from "@/components/ui";
 import { DynamicIcon } from "@/components/ui/icon";
 import { formatDateAr } from "@/lib/utils";
 import { isValidAcidNumber } from "@/lib/shipments/acid-validation";
@@ -57,6 +58,7 @@ interface CustomerUnifiedStageModalProps {
   documents?: DocumentItem[];
   journey?: ShipmentCustomsJourney | null;
   financialSummary?: ShipmentFinancialSummary | null;
+  isLoading?: boolean;
   onPreviewDocument?: (doc: DocumentItem) => void;
 }
 
@@ -72,6 +74,7 @@ export function CustomerUnifiedStageModal({
   documents = [],
   journey = null,
   financialSummary = null,
+  isLoading = false,
   onPreviewDocument,
 }: CustomerUnifiedStageModalProps) {
   const [isPending, startTransition] = useTransition();
@@ -125,68 +128,43 @@ export function CustomerUnifiedStageModal({
   };
 
   return (
-    <div
-      className="unified-stage-modal-backdrop"
-      onClick={onClose}
-      dir="rtl"
-    >
-      <div
-        className="unified-stage-modal-card max-w-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* ── Modal Header ── */}
-        <div className="p-5 border-b border-neutral-100 flex items-start justify-between gap-4 bg-neutral-50/80">
-          <div className="flex items-center gap-3">
-            <span className="w-10 h-10 rounded-xl bg-neutral-900 text-[#F5C500] font-mono text-sm font-black flex items-center justify-center shadow-inner">
-              {stage.number}
-            </span>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-base font-bold text-neutral-900">{stage.title}</h3>
-                <span
-                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                    isCurrent
-                      ? "bg-[#F5C500]/20 text-neutral-950 border border-[#F5C500]"
-                      : isCompleted
-                      ? "bg-emerald-100 text-emerald-800"
-                      : "bg-neutral-100 text-neutral-500"
-                  }`}
-                >
-                  {stage.statusLabel}
-                </span>
-              </div>
-              <p className="text-xs text-neutral-500 mt-0.5">{stage.customerDescription}</p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1.5 text-neutral-400 hover:text-neutral-900 hover:bg-neutral-100 rounded-lg transition-colors"
-            title="إغلاق"
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      size="lg"
+      isLoading={isLoading}
+      preventClose={isPending}
+      badge={stage.number}
+      title={stage.title}
+      subtitle={
+        <>
+          <span
+            className={
+              isCurrent
+                ? "ship-badge ship-badge--accent"
+                : isCompleted
+                ? "ship-badge ship-badge--dark"
+                : "ship-badge"
+            }
           >
-            <DynamicIcon name="X" className="w-5 h-5" />
-          </button>
+            {stage.statusLabel}
+          </span>
+          <span>{stage.customerDescription}</span>
+        </>
+      }
+      feedback={feedback ? { type: feedback.type, text: feedback.message } : null}
+      footer={
+        <div className="ship-row ship-row--between ship-row--wrap ship-grow">
+          <span className="ship-muted ship-ltr">
+            {stage.number} / 07 — OUT Clearance Journey
+          </span>
+          <Button type="button" variant="primary" size="sm" onClick={onClose} disabled={isPending}>
+            إغلاق
+          </Button>
         </div>
-
-        {/* ── Feedback Alert ── */}
-        {feedback && (
-          <div
-            className={`mx-6 mt-4 p-3.5 rounded-xl text-xs sm:text-sm flex items-center gap-2.5 ${
-              feedback.type === "success"
-                ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
-                : "bg-rose-50 text-rose-800 border border-rose-200"
-            }`}
-          >
-            <DynamicIcon
-              name={feedback.type === "success" ? "CheckCircle" : "AlertTriangle"}
-              className="w-4 h-4 shrink-0"
-            />
-            <span className="font-medium">{feedback.message}</span>
-          </div>
-        )}
-
-        {/* ── Modal Body ── */}
-        <div className="p-6 overflow-y-auto space-y-5 flex-1 text-sm">
+      }
+    >
+      <div className="ship-stack ship-stack--md">
           {/* ── Upcoming Stage Preview (Section 6) ── */}
           {isUpcoming && (
             <div className="p-4 rounded-xl bg-neutral-50 border border-neutral-200 text-neutral-700 space-y-2">
@@ -318,9 +296,13 @@ export function CustomerUnifiedStageModal({
 
                   {/* Proposed estimate */}
                   {pricing.status === "proposed" && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <button
+                    <div className="ship-grid ship-grid--2">
+                      <Button
                         type="button"
+                        variant="primary"
+                        size="md"
+                        fullWidth
+                        isLoading={isPending}
                         onClick={() => {
                           startTransition(async () => {
                             setFeedback(null);
@@ -339,14 +321,16 @@ export function CustomerUnifiedStageModal({
                           });
                         }}
                         disabled={isPending}
-                        className="py-3 px-4 rounded-xl bg-neutral-950 hover:bg-neutral-800 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-colors disabled:opacity-50"
                       >
-                        <DynamicIcon name="CheckCircle" className="w-4 h-4 text-[#F5C500]" />
-                        {isPending ? "جاري الحفظ..." : "الموافقة على التقدير المبدئي"}
-                      </button>
+                        <DynamicIcon name="CheckCircle" size={16} />
+                        <span>{isPending ? "جاري الحفظ..." : "الموافقة على التقدير المبدئي"}</span>
+                      </Button>
 
-                      <button
+                      <Button
                         type="button"
+                        variant="secondary"
+                        size="md"
+                        fullWidth
                         onClick={() => {
                           startTransition(async () => {
                             setFeedback(null);
@@ -361,18 +345,21 @@ export function CustomerUnifiedStageModal({
                           });
                         }}
                         disabled={isPending}
-                        className="py-3 px-4 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-neutral-800 font-bold text-xs flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
                       >
-                        <DynamicIcon name="MessageSquare" className="w-4 h-4 text-neutral-600" />
-                        {isPending ? "جاري الإرسال..." : "طلب التفاوض على السعر"}
-                      </button>
+                        <DynamicIcon name="MessageSquare" size={16} />
+                        <span>{isPending ? "جاري الإرسال..." : "طلب التفاوض على السعر"}</span>
+                      </Button>
                     </div>
                   )}
 
                   {/* Final proposed */}
                   {pricing.status === "final_proposed" && (
-                    <button
+                    <Button
                       type="button"
+                      variant="accent"
+                      size="md"
+                      fullWidth
+                      isLoading={isPending}
                       onClick={() => {
                         startTransition(async () => {
                           setFeedback(null);
@@ -391,11 +378,10 @@ export function CustomerUnifiedStageModal({
                         });
                       }}
                       disabled={isPending}
-                      className="w-full py-3.5 px-4 rounded-xl bg-[#F5C500] hover:bg-[#e0b000] text-neutral-950 font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-colors disabled:opacity-50"
                     >
-                      <DynamicIcon name="Check" className="w-4 h-4 text-neutral-950" />
-                      {isPending ? "جاري الحفظ..." : "اعتماد السعر النهائي والبدء في الإجراءات"}
-                    </button>
+                      <DynamicIcon name="Check" size={16} />
+                      <span>{isPending ? "جاري الحفظ..." : "اعتماد السعر النهائي والبدء في الإجراءات"}</span>
+                    </Button>
                   )}
                 </div>
               )}
@@ -440,14 +426,15 @@ export function CustomerUnifiedStageModal({
                   </div>
                 </div>
                 {invoiceDoc && onPreviewDocument && (
-                  <button
+                  <Button
                     type="button"
+                    variant="secondary"
+                    size="sm"
                     onClick={() => onPreviewDocument(invoiceDoc)}
-                    className="text-xs font-bold text-neutral-900 hover:underline flex items-center gap-1"
                   >
-                    <DynamicIcon name="Eye" className="w-3.5 h-3.5" />
-                    معاينة
-                  </button>
+                    <DynamicIcon name="Eye" size={14} />
+                    <span>معاينة</span>
+                  </Button>
                 )}
               </div>
 
@@ -466,16 +453,20 @@ export function CustomerUnifiedStageModal({
 
               {/* Re-upload form if revision required */}
               {(stage.status === "needs_correction" || invoiceDoc?.status === "revision_required") && (
-                <div className="p-4 rounded-xl bg-neutral-50 border border-neutral-200 space-y-3">
-                  <h5 className="font-bold text-xs text-neutral-900">رفع الفاتورة بعد التعديل:</h5>
+                <div className="ship-box ship-stack--sm">
+                  <h5 className="font-bold text-xs text-neutral-900 m-0">رفع الفاتورة بعد التعديل:</h5>
                   <input
                     type="file"
                     accept=".pdf,image/jpeg,image/png,image/webp"
                     onChange={(e) => setReplacementInvoiceFile(e.target.files?.[0] || null)}
-                    className="block w-full text-xs text-neutral-600 file:mr-0 file:ml-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-neutral-900 file:text-white hover:file:bg-neutral-800 cursor-pointer"
+                    className="ship-input"
                   />
-                  <button
+                  <Button
                     type="button"
+                    variant="primary"
+                    size="md"
+                    fullWidth
+                    isLoading={isPending}
                     onClick={() => {
                       if (!invoiceDoc) return;
                       if (!replacementInvoiceFile) {
@@ -498,11 +489,10 @@ export function CustomerUnifiedStageModal({
                       });
                     }}
                     disabled={isPending || !replacementInvoiceFile}
-                    className="w-full py-2.5 px-4 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white font-bold text-xs flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
                   >
-                    <DynamicIcon name="Upload" className="w-4 h-4 text-[#F5C500]" />
-                    {isPending ? "جاري الرفع..." : "إرسال الفاتورة المعدلة للمراجعة"}
-                  </button>
+                    <DynamicIcon name="Upload" size={15} />
+                    <span>{isPending ? "جاري الرفع..." : "إرسال الفاتورة المعدلة للمراجعة"}</span>
+                  </Button>
                 </div>
               )}
 
@@ -541,17 +531,17 @@ export function CustomerUnifiedStageModal({
                     <span className="text-2xl font-mono font-black text-[#F5C500] tracking-wider">
                       {acid.acid_number}
                     </span>
-                    <button
+                    <Button
                       type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="btn--inverse"
                       onClick={handleCopyAcid}
-                      className="p-1.5 text-neutral-400 hover:text-white rounded-lg transition-colors"
                       title={copiedAcid ? "تم النسخ" : "نسخ رقم ACID"}
+                      aria-label={copiedAcid ? "تم النسخ" : "نسخ رقم ACID"}
                     >
-                      <DynamicIcon
-                        name={copiedAcid ? "Check" : "Copy"}
-                        className={`w-4 h-4 ${copiedAcid ? "text-emerald-400" : ""}`}
-                      />
-                    </button>
+                      <DynamicIcon name={copiedAcid ? "Check" : "Copy"} size={15} />
+                    </Button>
                   </div>
                   {acid.issued_at && (
                     <span className="text-[11px] text-neutral-400 block text-center">
@@ -623,24 +613,25 @@ export function CustomerUnifiedStageModal({
                       </div>
 
                       {doc && (
-                        <div className="flex items-center justify-between text-[11px] pt-1">
-                          <span className="text-neutral-500 truncate max-w-[200px] font-mono">{doc.file_name}</span>
+                        <div className="ship-row--between text-xs pt-1">
+                          <span className="text-neutral-500 truncate font-mono">{doc.file_name}</span>
                           {onPreviewDocument && (
-                            <button
+                            <Button
                               type="button"
+                              variant="secondary"
+                              size="sm"
                               onClick={() => onPreviewDocument(doc)}
-                              className="font-bold text-neutral-900 hover:underline flex items-center gap-1"
                             >
-                              <DynamicIcon name="Eye" className="w-3 h-3" />
-                              معاينة
-                            </button>
+                              <DynamicIcon name="Eye" size={14} />
+                              <span>معاينة</span>
+                            </Button>
                           )}
                         </div>
                       )}
 
                       {/* Upload / Re-upload input if not approved */}
                       {!isDocApproved && isCurrent && (
-                        <div className="pt-2 border-t border-neutral-200/60 space-y-2">
+                        <div className="pt-2 border-t border-neutral-200 ship-stack--xs">
                           <input
                             type="file"
                             accept=".pdf,image/jpeg,image/png,image/webp"
@@ -648,11 +639,15 @@ export function CustomerUnifiedStageModal({
                               const f = e.target.files?.[0];
                               if (f) setSelectedDocFiles((prev) => ({ ...prev, [type]: f }));
                             }}
-                            className="block w-full text-xs text-neutral-600 file:mr-0 file:ml-2 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-[11px] file:font-semibold file:bg-neutral-200 file:text-neutral-800 hover:file:bg-neutral-300 cursor-pointer"
+                            className="ship-input"
                           />
                           {selectedDocFiles[type] && (
-                            <button
+                            <Button
                               type="button"
+                              variant="primary"
+                              size="sm"
+                              fullWidth
+                              isLoading={isPending && uploadingDocType === type}
                               onClick={() => {
                                 const f = selectedDocFiles[type];
                                 if (!f) return;
@@ -678,11 +673,10 @@ export function CustomerUnifiedStageModal({
                                 });
                               }}
                               disabled={isPending && uploadingDocType === type}
-                              className="w-full py-2 px-3 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
                             >
-                              <DynamicIcon name="Upload" className="w-3.5 h-3.5 text-[#F5C500]" />
-                              {isPending && uploadingDocType === type ? "جاري الرفع..." : `تأكيد رفع ${label}`}
-                            </button>
+                              <DynamicIcon name="Upload" size={14} />
+                              <span>{isPending && uploadingDocType === type ? "جاري الرفع..." : `تأكيد رفع ${label}`}</span>
+                            </Button>
                           )}
                         </div>
                       )}
@@ -843,22 +837,7 @@ export function CustomerUnifiedStageModal({
               </div>
             </div>
           )}
-        </div>
-
-        {/* ── Modal Footer ── */}
-        <div className="p-4 border-t border-neutral-100 bg-neutral-50 flex items-center justify-between">
-          <span className="text-xs text-neutral-400 font-mono">
-            {stage.number} / 07 — OUT Clearance Journey
-          </span>
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-5 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white font-bold text-xs transition-colors"
-          >
-            إغلاق
-          </button>
-        </div>
       </div>
-    </div>
+    </Modal>
   );
 }

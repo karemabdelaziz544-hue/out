@@ -15,6 +15,7 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Button, Modal, StageSectionSkeleton } from "@/components/ui";
 import { DynamicIcon } from "@/components/ui/icon";
 import { formatDateAr } from "@/lib/utils";
 import {
@@ -35,12 +36,14 @@ interface AdminAcidSectionProps {
   shipment: Shipment;
   acid: ShipmentAcid | null;
   acidHistory?: ShipmentAcidHistoryItem[];
+  isLoading?: boolean;
 }
 
 export function AdminAcidSection({
   shipment,
   acid,
   acidHistory = [],
+  isLoading = false,
 }: AdminAcidSectionProps) {
   const router = useRouter();
 
@@ -79,6 +82,10 @@ export function AdminAcidSection({
     shipment.status === "acid_issued" ||
     shipment.status === "invoice_approved" ||
     Boolean(acid);
+
+  if (isLoading) {
+    return <StageSectionSkeleton />;
+  }
 
   if (!isEligibleStage) {
     return null;
@@ -550,33 +557,18 @@ export function AdminAcidSection({
             </div>
           </div>
 
-          <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "0.5rem" }}>
-            <button
+          <div className="ship-row--end mt-2">
+            <Button
               type="button"
+              variant="primary"
+              size="md"
               onClick={handleStartProcessing}
+              isLoading={isSubmittingStart}
               disabled={isSubmittingStart}
-              className="btn btn--primary"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "0.5rem",
-                padding: "0.625rem 1.25rem",
-                fontSize: "var(--font-size-sm)",
-                fontWeight: "var(--font-weight-semibold)",
-              }}
             >
-              {isSubmittingStart ? (
-                <>
-                  <DynamicIcon name="Loader" size={16} />
-                  <span>جاري البدء...</span>
-                </>
-              ) : (
-                <>
-                  <DynamicIcon name="ArrowRight" size={16} />
-                  <span>بدء معالجة ACID</span>
-                </>
-              )}
-            </button>
+              <DynamicIcon name="ArrowRight" size={16} />
+              <span>{isSubmittingStart ? "جاري البدء..." : "بدء معالجة ACID"}</span>
+            </Button>
           </div>
         </div>
       )}
@@ -758,58 +750,28 @@ export function AdminAcidSection({
               />
             </div>
 
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                flexWrap: "wrap",
-                gap: "0.75rem",
-                marginTop: "0.5rem",
-              }}
-            >
-              <button
+            <div className="ship-row--between ship-row--wrap mt-2">
+              <Button
                 type="button"
+                variant="danger"
+                size="sm"
                 onClick={() => setIsFailModalOpen(true)}
                 disabled={isSubmittingIssue}
-                className="btn btn--ghost"
-                style={{
-                  color: "#b91c1c",
-                  fontSize: "var(--font-size-xs)",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "0.375rem",
-                }}
               >
                 <DynamicIcon name="AlertTriangle" size={14} />
                 <span>تسجيل تعثر العملية</span>
-              </button>
+              </Button>
 
-              <button
+              <Button
                 type="submit"
+                variant="primary"
+                size="md"
+                isLoading={isSubmittingIssue}
                 disabled={isSubmittingIssue || !acidNumberInput.trim()}
-                className="btn btn--primary"
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "0.5rem",
-                  padding: "0.625rem 1.5rem",
-                  fontSize: "var(--font-size-sm)",
-                  fontWeight: "var(--font-weight-semibold)",
-                }}
               >
-                {isSubmittingIssue ? (
-                  <>
-                    <DynamicIcon name="Loader" size={16} />
-                    <span>جاري التسجيل...</span>
-                  </>
-                ) : (
-                  <>
-                    <DynamicIcon name="CheckCircle" size={16} />
-                    <span>تسجيل ACID</span>
-                  </>
-                )}
-              </button>
+                <DynamicIcon name="CheckCircle" size={16} />
+                <span>{isSubmittingIssue ? "جاري التسجيل..." : "تسجيل ACID"}</span>
+              </Button>
             </div>
           </form>
         </div>
@@ -926,39 +888,27 @@ export function AdminAcidSection({
                 )}
               </div>
 
-              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
+              <div className="ship-row--tight ship-row--wrap">
                 {acid?.acid_number && (
-                  <button
+                  <Button
                     type="button"
+                    variant="secondary"
+                    size="sm"
                     onClick={() => handleCopy(acid.acid_number!)}
-                    className="btn btn--outline"
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: "0.5rem",
-                      padding: "0.5rem 1rem",
-                      fontSize: "var(--font-size-sm)",
-                    }}
                   >
-                    <DynamicIcon name={copiedNumber ? "Check" : "Copy"} size={16} />
+                    <DynamicIcon name={copiedNumber ? "Check" : "Copy"} size={14} />
                     <span>{copiedNumber ? "تم النسخ بنجاح!" : "نسخ الرقم"}</span>
-                  </button>
+                  </Button>
                 )}
-                <button
+                <Button
                   type="button"
+                  variant="secondary"
+                  size="sm"
                   onClick={() => setShowCorrectForm((prev) => !prev)}
-                  className="btn btn--outline"
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "0.4rem",
-                    padding: "0.5rem 0.9rem",
-                    fontSize: "var(--font-size-xs)",
-                  }}
                 >
                   <DynamicIcon name="Edit" size={14} />
                   <span>{showCorrectForm ? "إخفاء التصحيح" : "تصحيح رقم ACID"}</span>
-                </button>
+                </Button>
               </div>
             </div>
 
@@ -1026,14 +976,16 @@ export function AdminAcidSection({
                     }}
                   />
                 </div>
-                <button
+                <Button
                   type="submit"
+                  variant="primary"
+                  size="sm"
+                  isLoading={isSubmittingIssue}
                   disabled={isSubmittingIssue}
-                  className="btn btn--primary"
                   style={{ alignSelf: "flex-start" }}
                 >
                   {isSubmittingIssue ? "جاري الحفظ..." : "حفظ التصحيح وتوثيقه"}
-                </button>
+                </Button>
               </form>
             )}
 
@@ -1124,159 +1076,75 @@ export function AdminAcidSection({
             </div>
           </div>
 
-          <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "0.5rem" }}>
-            <button
+          <div className="ship-row--end mt-2">
+            <Button
               type="button"
+              variant="primary"
+              size="md"
               onClick={handleStartProcessing}
+              isLoading={isSubmittingStart}
               disabled={isSubmittingStart}
-              className="btn btn--primary"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "0.5rem",
-                padding: "0.625rem 1.25rem",
-                fontSize: "var(--font-size-sm)",
-              }}
             >
-              {isSubmittingStart ? (
-                <>
-                  <DynamicIcon name="Loader" size={16} />
-                  <span>جاري إعادة البدء...</span>
-                </>
-              ) : (
-                <>
-                  <DynamicIcon name="RefreshCw" size={16} />
-                  <span>إعادة معالجة ACID</span>
-                </>
-              )}
-            </button>
+              <DynamicIcon name="RefreshCw" size={16} />
+              <span>{isSubmittingStart ? "جاري إعادة البدء..." : "إعادة معالجة ACID"}</span>
+            </Button>
           </div>
         </div>
       )}
 
       {/* Mark Failed Modal */}
-      {isFailModalOpen && (
-        <div
-          style={{
-            position: "fixed",
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundColor: "rgba(0, 0, 0, 0.5)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            zIndex: 1000,
-            padding: "1rem",
-          }}
-        >
-          <div
-            className="card"
-            style={{
-              maxWidth: "480px",
-              width: "100%",
-              padding: "1.75rem",
-              backgroundColor: "#ffffff",
-              borderRadius: "var(--radius-lg)",
-              boxShadow: "var(--shadow-lg)",
-            }}
-          >
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "0.75rem",
-                marginBottom: "1rem",
-                color: "#b91c1c",
-              }}
-            >
-              <DynamicIcon name="AlertTriangle" size={24} />
-              <h3
-                style={{
-                  fontSize: "var(--font-size-lg)",
-                  fontWeight: "var(--font-weight-bold)",
-                  margin: 0,
-                  color: "var(--color-black)",
-                }}
-              >
-                تسجيل تعثر معالجة ACID
-              </h3>
-            </div>
+      <Modal
+        isOpen={isFailModalOpen}
+        onClose={() => setIsFailModalOpen(false)}
+        size="sm"
+        headerVariant="light"
+        preventClose={isSubmittingFail}
+        badge={<DynamicIcon name="AlertTriangle" size={18} />}
+        title="تسجيل تعثر معالجة ACID"
+      >
+        <p className="ship-section-subtitle">
+          يرجى ذكر سبب التعثر أو المشكلة التي واجهت العملية حتى يتسنى للفريق متابعتها وحلها.
+        </p>
 
-            <p
-              style={{
-                fontSize: "var(--font-size-sm)",
-                color: "var(--color-gray-600)",
-                marginBottom: "1rem",
-                lineHeight: 1.5,
-              }}
-            >
-              يرجى ذكر سبب التعثر أو المشكلة التي واجهت العملية حتى يتسنى للفريق متابعتها وحلها.
-            </p>
-
-            <form noValidate onSubmit={handleMarkFailed}>
-              <div style={{ marginBottom: "1.25rem" }}>
-                <label
-                  htmlFor="fail_reason_input"
-                  style={{
-                    display: "block",
-                    fontSize: "var(--font-size-sm)",
-                    fontWeight: "var(--font-weight-semibold)",
-                    marginBottom: "0.375rem",
-                  }}
-                >
-                  سبب التعثر <span style={{ color: "#ef4444" }}>*</span>
-                </label>
-                <textarea
-                  id="fail_reason_input"
-                  rows={3}
-                  value={failReason}
-                  onChange={(e) => setFailReason(e.target.value)}
-                  placeholder="اكتب سبب المشكلة بوضوح..."
-                  disabled={isSubmittingFail}
-                  required
-                  style={{
-                    width: "100%",
-                    padding: "0.625rem",
-                    fontSize: "var(--font-size-sm)",
-                    borderRadius: "var(--radius-md)",
-                    border: "1px solid var(--color-gray-300)",
-                    outline: "none",
-                    resize: "vertical",
-                  }}
-                />
-              </div>
-
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.75rem" }}>
-                <button
-                  type="button"
-                  onClick={() => setIsFailModalOpen(false)}
-                  disabled={isSubmittingFail}
-                  className="btn btn--outline"
-                  style={{ padding: "0.5rem 1rem", fontSize: "var(--font-size-sm)" }}
-                >
-                  إلغاء
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmittingFail || !failReason.trim()}
-                  className="btn btn--primary"
-                  style={{
-                    backgroundColor: "#ef4444",
-                    color: "#ffffff",
-                    borderColor: "#ef4444",
-                    padding: "0.5rem 1rem",
-                    fontSize: "var(--font-size-sm)",
-                  }}
-                >
-                  {isSubmittingFail ? "جاري الحفظ..." : "تأكيد التعثر"}
-                </button>
-              </div>
-            </form>
+        <form noValidate onSubmit={handleMarkFailed} className="ship-stack ship-stack--md">
+          <div className="ship-field">
+            <label htmlFor="fail_reason_input" className="ship-label">
+              سبب التعثر *
+            </label>
+            <textarea
+              id="fail_reason_input"
+              rows={3}
+              value={failReason}
+              onChange={(e) => setFailReason(e.target.value)}
+              placeholder="اكتب سبب المشكلة بوضوح..."
+              disabled={isSubmittingFail}
+              required
+              className="ship-textarea"
+            />
           </div>
-        </div>
-      )}
+
+          <div className="ship-row ship-row--end ship-row--sm">
+            <Button
+              type="button"
+              variant="ghost"
+              size="md"
+              onClick={() => setIsFailModalOpen(false)}
+              disabled={isSubmittingFail}
+            >
+              إلغاء
+            </Button>
+            <Button
+              type="submit"
+              variant="danger"
+              size="md"
+              disabled={!failReason.trim()}
+              isLoading={isSubmittingFail}
+            >
+              {isSubmittingFail ? "جاري الحفظ..." : "تأكيد التعثر"}
+            </Button>
+          </div>
+        </form>
+      </Modal>
 
       {/* Audit History Timeline (Section 14) */}
       {acidHistory && acidHistory.length > 0 && (

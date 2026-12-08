@@ -11,6 +11,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { DynamicIcon } from "@/components/ui/icon";
+import { Button, TableSkeleton } from "@/components/ui";
 import { formatDateAr } from "@/lib/utils";
 import { ShipmentStatusBadge } from "./shipment-status-badge";
 import { isValidAcidNumber } from "@/lib/shipments/acid-validation";
@@ -19,6 +20,7 @@ import type { Shipment } from "@/types";
 interface MyShipmentsListProps {
   shipments: Shipment[];
   hasCompany: boolean;
+  isLoading?: boolean;
 }
 
 type TabFilter = "all" | "action_required" | "in_progress" | "completed";
@@ -26,6 +28,7 @@ type TabFilter = "all" | "action_required" | "in_progress" | "completed";
 export function MyShipmentsList({
   shipments,
   hasCompany,
+  isLoading = false,
 }: MyShipmentsListProps) {
   const [activeTab, setActiveTab] = useState<TabFilter>("all");
   const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -87,74 +90,31 @@ export function MyShipmentsList({
     }
     return true;
   });
+  if (isLoading) {
+    return <TableSkeleton rows={5} />;
+  }
+
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
+    <div className="ship-stack--lg">
       {/* Page Header Toolbar */}
-      <div
-        className="card"
-        style={{
-          padding: "1.5rem",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          flexWrap: "wrap",
-          gap: "1rem",
-          border: "1px solid var(--color-border)",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-          <div
-            style={{
-              width: "44px",
-              height: "44px",
-              borderRadius: "var(--radius-md)",
-              backgroundColor: "var(--color-yellow-light)",
-              color: "var(--color-yellow-dark)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <DynamicIcon name="Package" size={24} />
+      <div className="ship-card ship-row--between ship-row--wrap">
+        <div className="ship-row">
+          <div className="ship-icon-box ship-icon-box--lg ship-icon-box--accent">
+            <DynamicIcon name="Package" size={22} />
           </div>
           <div>
-            <h1
-              style={{
-                fontSize: "var(--font-size-2xl)",
-                fontWeight: "var(--font-weight-bold)",
-                margin: 0,
-                color: "var(--color-black)",
-              }}
-            >
+            <h1 className="text-2xl font-bold text-neutral-950 m-0">
               شحناتي
             </h1>
-            <p
-              style={{
-                fontSize: "var(--font-size-sm)",
-                color: "var(--color-gray-600)",
-                margin: "0.25rem 0 0 0",
-              }}
-            >
+            <p className="text-sm text-neutral-600 mt-1 m-0">
               متابعة طلبات التخليص الجمركي والشحنات الخاصة بشركتك
             </p>
           </div>
         </div>
 
         <div>
-          <Link
-            href="/shipments/new"
-            className="btn btn--primary"
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "0.5rem",
-              padding: "0.625rem 1.25rem",
-              fontSize: "var(--font-size-sm)",
-              fontWeight: "var(--font-weight-semibold)",
-              textDecoration: "none",
-            }}
-          >
-            <DynamicIcon name="PlusCircle" size={18} />
+          <Link href="/shipments/new" className="btn btn--primary btn--md">
+            <DynamicIcon name="PlusCircle" size={16} />
             <span>إنشاء طلب تخليص شحنة</span>
           </Link>
         </div>
@@ -162,34 +122,14 @@ export function MyShipmentsList({
 
       {/* Warning Banner if Customer has no Company */}
       {!hasCompany && (
-        <div
-          style={{
-            padding: "1rem 1.25rem",
-            backgroundColor: "var(--color-yellow-light)",
-            borderRadius: "var(--radius-md)",
-            border: "1px solid rgba(245, 197, 0, 0.4)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            flexWrap: "wrap",
-            gap: "0.75rem",
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: "0.625rem" }}>
-            <DynamicIcon name="AlertCircle" size={20} />
-            <span style={{ fontSize: "var(--font-size-sm)", color: "var(--color-black)" }}>
+        <div className="ship-box ship-box--warning ship-row--between ship-row--wrap">
+          <div className="ship-row--tight">
+            <DynamicIcon name="AlertCircle" size={18} />
+            <span className="text-sm text-neutral-950">
               يرجى استكمال بيانات الشركة أولًا حتى تتمكن من إنشاء طلب تخليص شحنة.
             </span>
           </div>
-          <Link
-            href="/company"
-            className="btn btn--primary"
-            style={{
-              fontSize: "var(--font-size-xs)",
-              padding: "0.375rem 0.875rem",
-              textDecoration: "none",
-            }}
-          >
+          <Link href="/company" className="btn btn--primary btn--sm">
             استكمال بيانات الشركة
           </Link>
         </div>
@@ -197,227 +137,106 @@ export function MyShipmentsList({
 
       {/* Quick Filter Tabs & Search Bar */}
       {shipments.length > 0 && (
-        <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+        <div className="ship-stack--sm">
           {/* Quick Filter Tabs */}
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "0.5rem",
-              overflowX: "auto",
-              paddingBottom: "0.25rem",
-            }}
-          >
-            <button
+          <div className="ship-tabs" role="tablist">
+            <Button
               type="button"
+              variant={activeTab === "all" ? "primary" : "secondary"}
+              size="sm"
+              role="tab"
+              aria-selected={activeTab === "all"}
               onClick={() => {
                 setActiveTab("all");
                 setStatusFilter("all");
               }}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "0.5rem",
-                padding: "0.5rem 1rem",
-                borderRadius: "var(--radius-full)",
-                fontSize: "var(--font-size-sm)",
-                fontWeight: activeTab === "all" ? "var(--font-weight-semibold)" : "var(--font-weight-normal)",
-                backgroundColor: activeTab === "all" ? "var(--color-black)" : "var(--color-surface)",
-                color: activeTab === "all" ? "var(--color-white)" : "var(--color-gray-700)",
-                border: "1px solid",
-                borderColor: activeTab === "all" ? "var(--color-black)" : "var(--color-border)",
-                cursor: "pointer",
-                whiteSpace: "nowrap",
-                transition: "all 0.15s ease",
-              }}
             >
               <span>كل الشحنات</span>
-              <span
-                style={{
-                  fontSize: "var(--font-size-xs)",
-                  padding: "0.1rem 0.45rem",
-                  borderRadius: "var(--radius-full)",
-                  backgroundColor: activeTab === "all" ? "var(--color-yellow)" : "var(--color-gray-100)",
-                  color: "var(--color-black)",
-                  fontWeight: "var(--font-weight-bold)",
-                }}
-              >
+              <span className={`ship-badge ${activeTab === "all" ? "ship-badge--accent" : "ship-badge--neutral"}`}>
                 {shipments.length}
               </span>
-            </button>
+            </Button>
 
-            <button
+            <Button
               type="button"
+              variant={activeTab === "action_required" ? "accent" : "secondary"}
+              size="sm"
+              role="tab"
+              aria-selected={activeTab === "action_required"}
               onClick={() => {
                 setActiveTab("action_required");
                 setStatusFilter("all");
               }}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "0.5rem",
-                padding: "0.5rem 1rem",
-                borderRadius: "var(--radius-full)",
-                fontSize: "var(--font-size-sm)",
-                fontWeight: activeTab === "action_required" ? "var(--font-weight-semibold)" : "var(--font-weight-normal)",
-                backgroundColor: activeTab === "action_required" ? "#fef3c7" : "var(--color-surface)",
-                color: activeTab === "action_required" ? "#92400e" : "var(--color-gray-700)",
-                border: "1px solid",
-                borderColor: activeTab === "action_required" ? "#f59e0b" : "var(--color-border)",
-                cursor: "pointer",
-                whiteSpace: "nowrap",
-                transition: "all 0.15s ease",
-              }}
             >
-              <DynamicIcon name="AlertCircle" size={16} />
+              <DynamicIcon name="AlertCircle" size={15} />
               <span>تتطلب إجراء منك</span>
               {actionCount > 0 && (
-                <span
-                  style={{
-                    fontSize: "var(--font-size-xs)",
-                    padding: "0.1rem 0.45rem",
-                    borderRadius: "var(--radius-full)",
-                    backgroundColor: "#f59e0b",
-                    color: "var(--color-white)",
-                    fontWeight: "var(--font-weight-bold)",
-                  }}
-                >
+                <span className="ship-badge ship-badge--warning">
                   {actionCount}
                 </span>
               )}
-            </button>
+            </Button>
 
-            <button
+            <Button
               type="button"
+              variant={activeTab === "in_progress" ? "primary" : "secondary"}
+              size="sm"
+              role="tab"
+              aria-selected={activeTab === "in_progress"}
               onClick={() => {
                 setActiveTab("in_progress");
                 setStatusFilter("all");
               }}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "0.5rem",
-                padding: "0.5rem 1rem",
-                borderRadius: "var(--radius-full)",
-                fontSize: "var(--font-size-sm)",
-                fontWeight: activeTab === "in_progress" ? "var(--font-weight-semibold)" : "var(--font-weight-normal)",
-                backgroundColor: activeTab === "in_progress" ? "var(--color-black)" : "var(--color-surface)",
-                color: activeTab === "in_progress" ? "var(--color-white)" : "var(--color-gray-700)",
-                border: "1px solid",
-                borderColor: activeTab === "in_progress" ? "var(--color-black)" : "var(--color-border)",
-                cursor: "pointer",
-                whiteSpace: "nowrap",
-                transition: "all 0.15s ease",
-              }}
             >
-              <DynamicIcon name="Clock" size={16} />
+              <DynamicIcon name="Clock" size={15} />
               <span>قيد المعالجة</span>
-              <span
-                style={{
-                  fontSize: "var(--font-size-xs)",
-                  padding: "0.1rem 0.45rem",
-                  borderRadius: "var(--radius-full)",
-                  backgroundColor: activeTab === "in_progress" ? "var(--color-yellow)" : "var(--color-gray-100)",
-                  color: "var(--color-black)",
-                  fontWeight: "var(--font-weight-bold)",
-                }}
-              >
+              <span className={`ship-badge ${activeTab === "in_progress" ? "ship-badge--accent" : "ship-badge--neutral"}`}>
                 {inProgressCount}
               </span>
-            </button>
+            </Button>
 
-            <button
+            <Button
               type="button"
+              variant={activeTab === "completed" ? "primary" : "secondary"}
+              size="sm"
+              role="tab"
+              aria-selected={activeTab === "completed"}
               onClick={() => {
                 setActiveTab("completed");
                 setStatusFilter("all");
               }}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "0.5rem",
-                padding: "0.5rem 1rem",
-                borderRadius: "var(--radius-full)",
-                fontSize: "var(--font-size-sm)",
-                fontWeight: activeTab === "completed" ? "var(--font-weight-semibold)" : "var(--font-weight-normal)",
-                backgroundColor: activeTab === "completed" ? "#ecfdf5" : "var(--color-surface)",
-                color: activeTab === "completed" ? "#065f46" : "var(--color-gray-700)",
-                border: "1px solid",
-                borderColor: activeTab === "completed" ? "#10b981" : "var(--color-border)",
-                cursor: "pointer",
-                whiteSpace: "nowrap",
-                transition: "all 0.15s ease",
-              }}
             >
-              <DynamicIcon name="CheckCircle" size={16} />
+              <DynamicIcon name="CheckCircle" size={15} />
               <span>مكتملة وجاهزة</span>
-              <span
-                style={{
-                  fontSize: "var(--font-size-xs)",
-                  padding: "0.1rem 0.45rem",
-                  borderRadius: "var(--radius-full)",
-                  backgroundColor: activeTab === "completed" ? "#10b981" : "var(--color-gray-100)",
-                  color: activeTab === "completed" ? "#ffffff" : "var(--color-black)",
-                  fontWeight: "var(--font-weight-bold)",
-                }}
-              >
+              <span className={`ship-badge ${activeTab === "completed" ? "ship-badge--success" : "ship-badge--neutral"}`}>
                 {completedCount}
               </span>
-            </button>
+            </Button>
           </div>
 
           {/* Search & Status Filter Bar */}
-          <div
-            className="card"
-            style={{
-              padding: "1rem 1.25rem",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              flexWrap: "wrap",
-              gap: "1rem",
-              border: "1px solid var(--color-border)",
-              backgroundColor: "var(--color-surface)",
-            }}
-          >
-            <div style={{ flex: "1 1 260px", maxWidth: "420px" }}>
-              <div className="customers-search-box">
-                <DynamicIcon
-                  name="Search"
-                  size={16}
-                  className="customers-search-box__icon"
-                />
-                <input
-                  type="text"
-                  placeholder="ابحث برقم الشحنة، المورد، أو وصف البضاعة..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="customers-search-box__input"
-                />
-              </div>
+          <div className="ship-card ship-card--compact ship-row--between ship-row--wrap">
+            <div className="customers-search-box" style={{ flex: "1 1 260px", maxWidth: "420px" }}>
+              <DynamicIcon name="Search" size={16} className="customers-search-box__icon" />
+              <input
+                type="text"
+                placeholder="ابحث برقم الشحنة، المورد، أو وصف البضاعة..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="customers-search-box__input"
+              />
             </div>
 
-            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-              <label
-                htmlFor="customer-shipment-status-filter"
-                style={{
-                  fontSize: "var(--font-size-xs)",
-                  color: "var(--color-gray-600)",
-                  whiteSpace: "nowrap",
-                }}
-              >
+            <div className="ship-row--tight">
+              <label htmlFor="customer-shipment-status-filter" className="text-xs text-neutral-600 whitespace-nowrap">
                 تصفية تفصيلية:
               </label>
               <select
                 id="customer-shipment-status-filter"
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="customers-search-box__input"
-                style={{
-                  fontSize: "var(--font-size-sm)",
-                  padding: "0.5rem 1rem",
-                  minWidth: "180px",
-                }}
+                className="ship-select"
+                style={{ minWidth: "180px", width: "auto" }}
               >
                 <option value="all">كل الحالات</option>
                 <option value="awaiting_pricing">بانتظار التسعير</option>
@@ -531,18 +350,18 @@ export function MyShipmentsList({
           <p style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-500)", margin: "0.375rem 0 1rem" }}>
             جرّب تغيير عبارة البحث أو تبويب التصفية لرؤية شحنات أخرى.
           </p>
-          <button
+          <Button
             type="button"
+            variant="secondary"
+            size="sm"
             onClick={() => {
               setActiveTab("all");
               setStatusFilter("all");
               setSearchQuery("");
             }}
-            className="btn btn--outline"
-            style={{ fontSize: "var(--font-size-xs)", padding: "0.375rem 0.875rem" }}
           >
             إعادة تعيين الفلاتر
-          </button>
+          </Button>
         </div>
       ) : (
         <>
@@ -722,26 +541,16 @@ export function MyShipmentsList({
                       </td>
                       <td style={{ padding: "1rem", textAlign: "center", whiteSpace: "nowrap" }}>
                         {shipment.status === "draft" ? (
-                          <div style={{ display: "inline-flex", gap: "0.5rem" }}>
+                          <div className="ship-row--tight justify-center">
                             <Link
                               href={`/shipments/new?draftId=${shipment.id}`}
-                              className="btn btn--outline"
-                              style={{
-                                fontSize: "var(--font-size-xs)",
-                                padding: "0.375rem 0.75rem",
-                                textDecoration: "none",
-                              }}
+                              className="btn btn--secondary btn--sm"
                             >
                               إكمال المسودة
                             </Link>
                             <Link
                               href={`/my-shipments/${shipment.id}`}
-                              className="btn btn--ghost"
-                              style={{
-                                fontSize: "var(--font-size-xs)",
-                                padding: "0.375rem 0.75rem",
-                                textDecoration: "none",
-                              }}
+                              className="btn btn--ghost btn--sm"
                             >
                               عرض
                             </Link>
@@ -749,15 +558,7 @@ export function MyShipmentsList({
                         ) : (
                           <Link
                             href={`/my-shipments/${shipment.id}`}
-                            className="btn btn--outline"
-                            style={{
-                              fontSize: "var(--font-size-xs)",
-                              padding: "0.375rem 0.75rem",
-                              textDecoration: "none",
-                              display: "inline-flex",
-                              alignItems: "center",
-                              gap: "0.375rem",
-                            }}
+                            className="btn btn--secondary btn--sm"
                           >
                             <DynamicIcon name="Eye" size={14} />
                             <span>عرض الشحنة</span>

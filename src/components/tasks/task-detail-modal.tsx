@@ -96,7 +96,7 @@ function TaskDetailModalContent({
       style={{
         position: "fixed",
         inset: 0,
-        zIndex: 1000,
+        zIndex: "var(--z-modal)",
         backgroundColor: "rgba(0, 0, 0, 0.65)",
         backdropFilter: "blur(3px)",
         display: "flex",

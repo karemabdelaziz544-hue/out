@@ -11,6 +11,7 @@ import React, { useState, useTransition, useEffect } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { DynamicIcon } from "@/components/ui/icon";
+import { Button, TableSkeleton } from "@/components/ui";
 import { formatDateAr } from "@/lib/utils";
 import { ShipmentStatusBadge } from "./shipment-status-badge";
 import { isValidAcidNumber } from "@/lib/shipments/acid-validation";
@@ -23,6 +24,7 @@ interface AdminShipmentsTableProps {
   totalPages: number;
   currentQuery?: string;
   currentStatus?: string;
+  isLoading?: boolean;
 }
 
 export function AdminShipmentsTable({
@@ -32,11 +34,12 @@ export function AdminShipmentsTable({
   totalPages,
   currentQuery = "",
   currentStatus = "all",
+  isLoading = false,
 }: AdminShipmentsTableProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [, startTransition] = useTransition();
+  const [isNavigating, startTransition] = useTransition();
 
   const [searchTerm, setSearchTerm] = useState(currentQuery);
 
@@ -86,63 +89,36 @@ export function AdminShipmentsTable({
     });
   };
 
+  if (isLoading) {
+    return <TableSkeleton rows={6} />;
+  }
+
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+    <div className="ship-stack--md">
       {/* Header & Controls Toolbar */}
-      <div
-        className="card"
-        style={{
-          padding: "1.25rem",
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: "1rem",
-          border: "1px solid var(--color-border)",
-        }}
-      >
+      <div className="ship-card ship-row--between ship-row--wrap">
         {/* Search Input */}
-        <div style={{ position: "relative", minWidth: "280px", flex: "1 1 300px" }}>
-          <div
-            style={{
-              position: "absolute",
-              right: "0.875rem",
-              top: "50%",
-              transform: "translateY(-50%)",
-              color: "var(--color-gray-400)",
-              pointerEvents: "none",
-            }}
-          >
-            <DynamicIcon name="Search" size={18} />
-          </div>
+        <div className="customers-search-box" style={{ minWidth: "260px", flex: "1 1 300px" }}>
+          <DynamicIcon name="Search" size={16} className="customers-search-box__icon" />
           <input
             type="text"
             placeholder="بحث بالرقم المرجعي، البضاعة، المورد..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="customers-search-box__input"
-            style={{
-              width: "100%",
-              paddingRight: "2.5rem",
-              paddingLeft: "0.875rem",
-            }}
           />
         </div>
 
         {/* Status Filter */}
-        <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-          <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-500)" }}>
+        <div className="ship-row--tight">
+          <span className="text-xs text-neutral-500">
             الحالة:
           </span>
           <select
             value={currentStatus}
             onChange={(e) => handleStatusChange(e.target.value)}
-            className="customers-search-box__input"
-            style={{
-              fontSize: "var(--font-size-sm)",
-              padding: "0.5rem 1rem",
-              minWidth: "150px",
-            }}
+            className="ship-select"
+            style={{ minWidth: "160px", width: "auto" }}
           >
             <option value="all">الكل ({totalCount})</option>
             <option value="awaiting_pricing">بانتظار التسعير</option>
@@ -410,18 +386,9 @@ export function AdminShipmentsTable({
                     <td style={{ textAlign: "center" }}>
                       <Link
                         href={`/shipments/${shipment.id}`}
-                        className="btn btn--outline"
-                        style={{
-                          padding: "0.3rem 0.55rem",
-                          fontSize: "11px",
-                          textDecoration: "none",
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: "0.25rem",
-                          whiteSpace: "nowrap",
-                        }}
+                        className="btn btn--secondary btn--sm"
                       >
-                        <DynamicIcon name="Eye" size={13} />
+                        <DynamicIcon name="Eye" size={14} />
                         <span>التفاصيل</span>
                       </Link>
                     </td>
@@ -493,15 +460,7 @@ export function AdminShipmentsTable({
                 <div className="mobile-record-card__actions">
                   <Link
                     href={`/shipments/${shipment.id}`}
-                    className="btn btn--outline"
-                    style={{
-                      padding: "0.375rem 0.75rem",
-                      fontSize: "var(--font-size-xs)",
-                      textDecoration: "none",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: "0.35rem",
-                    }}
+                    className="btn btn--secondary btn--sm"
                   >
                     <DynamicIcon name="Eye" size={14} />
                     <span>عرض التفاصيل</span>
@@ -513,39 +472,29 @@ export function AdminShipmentsTable({
 
           {/* Pagination Controls */}
           {totalPages > 1 && (
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                padding: "0.75rem 1rem",
-                borderTop: "1px solid var(--color-border)",
-                backgroundColor: "var(--color-gray-50)",
-                fontSize: "var(--font-size-xs)",
-              }}
-            >
-              <span style={{ color: "var(--color-gray-500)" }}>
+            <div className="ship-row--between p-3 bg-neutral-50 border-t border-neutral-200 text-xs">
+              <span className="text-neutral-500">
                 صفحة {currentPage} من {totalPages}
               </span>
-              <div style={{ display: "flex", gap: "0.375rem" }}>
-                <button
+              <div className="ship-row--tight">
+                <Button
                   type="button"
+                  variant="secondary"
+                  size="sm"
                   onClick={() => handlePageChange(currentPage - 1)}
-                  disabled={currentPage <= 1}
-                  className="btn btn--outline"
-                  style={{ padding: "0.25rem 0.5rem", fontSize: "var(--font-size-xs)" }}
+                  disabled={currentPage <= 1 || isNavigating}
                 >
                   السابق
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
+                  variant="secondary"
+                  size="sm"
                   onClick={() => handlePageChange(currentPage + 1)}
-                  disabled={currentPage >= totalPages}
-                  className="btn btn--outline"
-                  style={{ padding: "0.25rem 0.5rem", fontSize: "var(--font-size-xs)" }}
+                  disabled={currentPage >= totalPages || isNavigating}
                 >
                   التالي
-                </button>
+                </Button>
               </div>
             </div>
           )}

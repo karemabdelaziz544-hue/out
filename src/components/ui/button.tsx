@@ -8,18 +8,20 @@
 import { type ButtonHTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
+export type ButtonVariant = "primary" | "secondary" | "accent" | "ghost" | "danger";
 export type ButtonSize = "sm" | "md" | "lg";
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   size?: ButtonSize;
   isLoading?: boolean;
+  fullWidth?: boolean;
 }
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary: "btn--primary",
   secondary: "btn--secondary",
+  accent: "btn--accent",
   ghost: "btn--ghost",
   danger: "btn--danger",
 };
@@ -34,6 +36,7 @@ export function Button({
   variant = "primary",
   size = "md",
   isLoading = false,
+  fullWidth = false,
   disabled,
   className,
   children,
@@ -41,7 +44,13 @@ export function Button({
 }: ButtonProps) {
   return (
     <button
-      className={cn("btn", variantClasses[variant], sizeClasses[size], className)}
+      className={cn(
+        "btn",
+        variantClasses[variant],
+        sizeClasses[size],
+        fullWidth && "btn--full",
+        className,
+      )}
       disabled={disabled || isLoading}
       aria-busy={isLoading}
       {...props}

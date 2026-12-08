@@ -10,5 +10,6 @@ export * from "./badge";
 export * from "./card";
 export * from "./avatar";
 export * from "./skeleton";
+export * from "./modal";
 export * from "./confirm-dialog";
 export * from "./collapsible-section";

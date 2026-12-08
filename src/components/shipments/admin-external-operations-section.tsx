@@ -17,6 +17,7 @@
 
 import React, { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { Button, Modal, StageSectionSkeleton } from "@/components/ui";
 import { DynamicIcon } from "@/components/ui/icon";
 import { formatDateAr } from "@/lib/utils";
 import { recordExternalOperationAction } from "@/lib/shipments/external-operations-actions";
@@ -35,6 +36,7 @@ interface AdminExternalOperationsSectionProps {
   documents: DocumentItem[];
   externalOperations?: ShipmentExternalOperation[];
   onPreviewDocument?: (doc: DocumentItem) => void;
+  isLoading?: boolean;
 }
 
 export function AdminExternalOperationsSection({
@@ -42,6 +44,7 @@ export function AdminExternalOperationsSection({
   documents,
   externalOperations = [],
   onPreviewDocument,
+  isLoading = false,
 }: AdminExternalOperationsSectionProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -195,86 +198,58 @@ export function AdminExternalOperationsSection({
     }
   };
 
+  if (isLoading) {
+    return <StageSectionSkeleton />;
+  }
+
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+    <div className="ship-stack--md">
       {/* Action Bar & Summary Header */}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: "0.75rem",
-          paddingBottom: "0.75rem",
-          borderBottom: "1px solid var(--color-border)",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: "0.625rem" }}>
-          <span style={{ fontSize: "var(--font-size-sm)", color: "var(--color-gray-600)" }}>
+      <div className="ship-row--between ship-row--wrap pb-3 border-b border-neutral-200">
+        <div className="ship-row--tight">
+          <span className="text-sm text-neutral-600">
             إجمالي الإجراءات المسجلة:{" "}
-            <strong style={{ color: "var(--color-black)" }}>{externalOperations.length}</strong>
+            <strong className="text-neutral-950">{externalOperations.length}</strong>
           </span>
         </div>
 
-        <button
+        <Button
           type="button"
+          variant="primary"
+          size="sm"
           onClick={() => setIsModalOpen(true)}
-          className="btn btn--primary"
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: "0.5rem",
-            padding: "0.5rem 1rem",
-            fontSize: "var(--font-size-sm)",
-          }}
         >
           <DynamicIcon name="PlusCircle" size={16} />
           <span>تسجيل إجراء خارجي جديد</span>
-        </button>
+        </Button>
       </div>
 
       {/* Filter Tabs */}
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          flexWrap: "wrap",
-          gap: "0.75rem",
-        }}
-      >
+      <div className="ship-row--between ship-row--wrap">
         {/* Platform Filter */}
-        <div style={{ display: "flex", alignItems: "center", gap: "0.375rem" }}>
-          <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-500)", marginLeft: "0.25rem" }}>
+        <div className="ship-row--tight ship-row--wrap">
+          <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-500)", marginInlineEnd: "0.25rem" }}>
             المنصة:
           </span>
           {[
             { id: "all", label: "الكل" },
             { id: "nafeza", label: "منظومة نافذة (Nafeza)" },
           ].map((tab) => (
-            <button
+            <Button
               key={tab.id}
               type="button"
+              variant={selectedPlatform === tab.id ? "primary" : "secondary"}
+              size="sm"
               onClick={() => setSelectedPlatform(tab.id)}
-              style={{
-                padding: "0.3rem 0.625rem",
-                borderRadius: "var(--radius-sm)",
-                border: selectedPlatform === tab.id ? "1px solid var(--color-black)" : "1px solid var(--color-border)",
-                backgroundColor: selectedPlatform === tab.id ? "var(--color-black)" : "var(--color-surface)",
-                color: selectedPlatform === tab.id ? "var(--color-white)" : "var(--color-gray-700)",
-                fontSize: "var(--font-size-xs)",
-                fontWeight: selectedPlatform === tab.id ? "var(--font-weight-semibold)" : "normal",
-                cursor: "pointer",
-              }}
             >
               {tab.label}
-            </button>
+            </Button>
           ))}
         </div>
 
         {/* Outcome Filter */}
-        <div style={{ display: "flex", alignItems: "center", gap: "0.375rem" }}>
-          <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-500)", marginLeft: "0.25rem" }}>
+        <div className="ship-row--tight ship-row--wrap">
+          <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-500)", marginInlineEnd: "0.25rem" }}>
             الحالة:
           </span>
           {[
@@ -283,23 +258,15 @@ export function AdminExternalOperationsSection({
             { id: "pending", label: "معلق" },
             { id: "issues", label: "بحاجة لمتابعة / فشل" },
           ].map((tab) => (
-            <button
+            <Button
               key={tab.id}
               type="button"
+              variant={selectedOutcome === tab.id ? "accent" : "secondary"}
+              size="sm"
               onClick={() => setSelectedOutcome(tab.id)}
-              style={{
-                padding: "0.3rem 0.625rem",
-                borderRadius: "var(--radius-sm)",
-                border: selectedOutcome === tab.id ? "1px solid var(--color-yellow-dark)" : "1px solid var(--color-border)",
-                backgroundColor: selectedOutcome === tab.id ? "var(--color-yellow-light)" : "var(--color-surface)",
-                color: selectedOutcome === tab.id ? "var(--color-black)" : "var(--color-gray-700)",
-                fontSize: "var(--font-size-xs)",
-                fontWeight: selectedOutcome === tab.id ? "var(--font-weight-semibold)" : "normal",
-                cursor: "pointer",
-              }}
             >
               {tab.label}
-            </button>
+            </Button>
           ))}
         </div>
       </div>
@@ -457,21 +424,16 @@ export function AdminExternalOperationsSection({
                         <strong dir="ltr" style={{ color: "var(--color-black)" }}>
                           {op.external_reference}
                         </strong>
-                        <button
+                        <Button
                           type="button"
+                          variant="ghost"
+                          size="sm"
                           onClick={() => handleCopy(op.id, op.external_reference!)}
-                          style={{
-                            background: "none",
-                            border: "none",
-                            padding: "0.15rem",
-                            cursor: "pointer",
-                            color: copiedRefId === op.id ? "#059669" : "var(--color-gray-500)",
-                            display: "inline-flex",
-                          }}
                           title="نسخ الرقم"
+                          aria-label="نسخ الرقم"
                         >
                           <DynamicIcon name={copiedRefId === op.id ? "Check" : "Copy"} size={13} />
-                        </button>
+                        </Button>
                       </div>
                     )}
 
@@ -490,21 +452,18 @@ export function AdminExternalOperationsSection({
                         <span style={{ color: "var(--color-gray-500)" }}>المستند المرتبط:</span>
                         <strong style={{ color: "var(--color-black)" }}>{op.document_title}</strong>
                         {onPreviewDocument && op.document_id && (
-                          <button
+                          <Button
                             type="button"
+                            variant="secondary"
+                            size="sm"
                             onClick={() => {
                               const foundDoc = documents.find((d) => d.id === op.document_id);
                               if (foundDoc) onPreviewDocument(foundDoc);
                             }}
-                            className="btn btn--outline"
-                            style={{
-                              padding: "0.15rem 0.5rem",
-                              fontSize: "11px",
-                              marginRight: "0.25rem",
-                            }}
+                            style={{ marginInlineStart: "0.25rem" }}
                           >
                             معاينة
-                          </button>
+                          </Button>
                         )}
                       </div>
                     )}
@@ -563,143 +522,39 @@ export function AdminExternalOperationsSection({
       )}
 
       {/* Manual Recording Modal */}
-      {isModalOpen && (
-        <div
-          style={{
-            position: "fixed",
-            inset: 0,
-            backgroundColor: "rgba(0, 0, 0, 0.6)",
-            backdropFilter: "blur(2px)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            zIndex: 9999,
-            padding: "1rem",
-            overflowY: "auto",
-          }}
-          onClick={(e) => {
-            if (e.target === e.currentTarget && !isPending) {
-              setIsModalOpen(false);
-            }
-          }}
-        >
-          <div
-            className="card"
-            style={{
-              width: "100%",
-              maxWidth: "640px",
-              maxHeight: "90vh",
-              overflowY: "auto",
-              padding: "1.75rem",
-              borderRadius: "var(--radius-md)",
-              backgroundColor: "var(--color-surface)",
-              boxShadow: "var(--shadow-xl)",
-              border: "1px solid var(--color-border)",
-            }}
-          >
-            {/* Modal Header */}
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                marginBottom: "1.25rem",
-                borderBottom: "1px solid var(--color-border)",
-                paddingBottom: "0.75rem",
-              }}
+      <Modal
+        isOpen={isModalOpen}
+        onClose={() => {
+          if (!isPending) setIsModalOpen(false);
+        }}
+        size="lg"
+        headerVariant="light"
+        preventClose={isPending}
+        badge={<DynamicIcon name="PlusCircle" size={18} />}
+        title="تسجيل إجراء خارجي جديد (منظومة نافذة — Nafeza)"
+        feedback={
+          formError
+            ? { type: "error", text: formError }
+            : formSuccess
+            ? { type: "success", text: formSuccess }
+            : null
+        }
+      >
+        <form noValidate onSubmit={handleSubmit} className="ship-stack ship-stack--md">
+          {/* 1. Platform Selector */}
+          <div className="ship-field">
+            <label className="ship-label">المنصة الخارجية *</label>
+            <Button
+              type="button"
+              variant="secondary"
+              size="md"
+              className="btn--full"
+              onClick={() => handlePlatformChange("nafeza")}
             >
-              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                <DynamicIcon name="PlusCircle" size={20} style={{ color: "var(--color-yellow-dark)" }} />
-                <h3
-                  style={{
-                    fontSize: "var(--font-size-base)",
-                    fontWeight: "var(--font-weight-bold)",
-                    margin: 0,
-                    color: "var(--color-black)",
-                  }}
-                >
-                  تسجيل إجراء خارجي جديد (منظومة نافذة — Nafeza)
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => !isPending && setIsModalOpen(false)}
-                style={{
-                  background: "none",
-                  border: "none",
-                  cursor: "pointer",
-                  color: "var(--color-gray-500)",
-                  padding: "0.25rem",
-                }}
-              >
-                <DynamicIcon name="X" size={18} />
-              </button>
-            </div>
-
-            {/* Error & Success Messages */}
-            {formError && (
-              <div
-                style={{
-                  padding: "0.75rem",
-                  backgroundColor: "#fef2f2",
-                  border: "1px solid #f87171",
-                  borderRadius: "var(--radius-sm)",
-                  color: "#991b1b",
-                  fontSize: "var(--font-size-xs)",
-                  marginBottom: "1rem",
-                }}
-              >
-                {formError}
-              </div>
-            )}
-
-            {formSuccess && (
-              <div
-                style={{
-                  padding: "0.75rem",
-                  backgroundColor: "#ecfdf5",
-                  border: "1px solid #10b981",
-                  borderRadius: "var(--radius-sm)",
-                  color: "#065f46",
-                  fontSize: "var(--font-size-xs)",
-                  marginBottom: "1rem",
-                }}
-              >
-                {formSuccess}
-              </div>
-            )}
-
-            <form noValidate onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-              {/* 1. Platform Selector */}
-              <div>
-                <label style={{ fontSize: "var(--font-size-xs)", fontWeight: "var(--font-weight-semibold)", display: "block", marginBottom: "0.375rem" }}>
-                  المنصة الخارجية *
-                </label>
-                <div style={{ display: "flex", gap: "0.75rem" }}>
-                  <button
-                    type="button"
-                    onClick={() => handlePlatformChange("nafeza")}
-                    style={{
-                      flex: 1,
-                      padding: "0.625rem",
-                      borderRadius: "var(--radius-sm)",
-                      border: "2px solid var(--color-black)",
-                      backgroundColor: "var(--color-yellow-light)",
-                      color: "var(--color-black)",
-                      fontWeight: "var(--font-weight-bold)",
-                      fontSize: "var(--font-size-sm)",
-                      cursor: "default",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: "0.5rem",
-                    }}
-                  >
-                    <DynamicIcon name="Building2" size={16} />
-                    <span>منظومة نافذة (Nafeza)</span>
-                  </button>
-                </div>
-              </div>
+              <DynamicIcon name="Building2" size={16} />
+              <span>منظومة نافذة (Nafeza)</span>
+            </Button>
+          </div>
 
               {/* 2. Operation Type Selector */}
               <div>
@@ -921,47 +776,24 @@ export function AdminExternalOperationsSection({
                 />
               </div>
 
-              {/* Modal Buttons */}
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "flex-end",
-                  gap: "0.75rem",
-                  marginTop: "0.75rem",
-                  borderTop: "1px solid var(--color-border)",
-                  paddingTop: "1rem",
-                }}
-              >
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  disabled={isPending}
-                  className="btn btn--outline"
-                  style={{ padding: "0.5rem 1rem", fontSize: "var(--font-size-sm)" }}
-                >
-                  إلغاء
-                </button>
+          {/* Modal Buttons */}
+          <div className="ship-row ship-row--end ship-row--sm">
+            <Button
+              type="button"
+              variant="ghost"
+              size="md"
+              onClick={() => setIsModalOpen(false)}
+              disabled={isPending}
+            >
+              إلغاء
+            </Button>
 
-                <button
-                  type="submit"
-                  disabled={isPending}
-                  className="btn btn--primary"
-                  style={{
-                    padding: "0.5rem 1.25rem",
-                    fontSize: "var(--font-size-sm)",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "0.5rem",
-                  }}
-                >
-                  {isPending && <DynamicIcon name="Clock" size={16} />}
-                  <span>{isPending ? "جاري الحفظ..." : "حفظ وتوثيق الإجراء"}</span>
-                </button>
-              </div>
-            </form>
+            <Button type="submit" variant="primary" size="md" isLoading={isPending}>
+              <span>{isPending ? "جاري الحفظ..." : "حفظ وتوثيق الإجراء"}</span>
+            </Button>
           </div>
-        </div>
-      )}
+        </form>
+      </Modal>
     </div>
   );
 }
