@@ -322,7 +322,7 @@ export function AdminShipmentDetails({
             <span>الشحنات</span>
           </Link>
           <span className="text-neutral-300">/</span>
-          <span className="font-mono text-neutral-900 font-bold">
+          <span dir="ltr" className="ship-ltr text-neutral-900 font-bold">
             {shipment.reference_number || shipment.id.slice(0, 8)}
           </span>
         </div>
@@ -340,7 +340,7 @@ export function AdminShipmentDetails({
           <div className="space-y-3.5 min-w-0">
             {/* Top row: Title, Copy, Badges */}
             <div className="flex items-center gap-3 flex-wrap">
-              <h1 className="text-2xl sm:text-3xl font-black text-neutral-950 font-mono tracking-tight">
+              <h1 dir="ltr" className="ship-ltr text-2xl sm:text-3xl font-black text-neutral-950 tracking-tight">
                 {shipment.reference_number || shipment.id.slice(0, 8)}
               </h1>
 
@@ -740,8 +740,10 @@ export function AdminShipmentDetails({
                           </div>
 
                           <div className="min-w-0">
-                            <h4 className="text-xs sm:text-sm font-bold text-neutral-900 truncate" title={doc.title}>
-                              {doc.title || doc.document_type || "مستند"}
+                            <h4 className="text-xs sm:text-sm font-bold text-neutral-900 truncate" title={doc.file_name || doc.title}>
+                              <span dir="ltr" className="ship-ltr">
+                                {doc.title || doc.file_name || doc.document_type || "مستند"}
+                              </span>
                             </h4>
                             <p className="text-[11px] text-neutral-500 mt-0.5">
                               {doc.document_type || "مستند عام"}
@@ -922,7 +924,7 @@ export function AdminShipmentDetails({
                         value={minPrice}
                         onChange={(e) => setMinPrice(e.target.value)}
                         placeholder="مثال: 3000"
-                        className="w-full text-xs p-2.5 rounded-xl border border-neutral-300 font-mono focus:border-neutral-900 focus:outline-hidden"
+                        className="ship-input ship-input--mono"
                       />
                     </div>
                     <div>
@@ -935,7 +937,7 @@ export function AdminShipmentDetails({
                         value={maxPrice}
                         onChange={(e) => setMaxPrice(e.target.value)}
                         placeholder="مثال: 5000"
-                        className="w-full text-xs p-2.5 rounded-xl border border-neutral-300 font-mono focus:border-neutral-900 focus:outline-hidden"
+                        className="ship-input ship-input--mono"
                       />
                     </div>
                   </div>
@@ -945,7 +947,7 @@ export function AdminShipmentDetails({
                     <select
                       value={pricingCurrency}
                       onChange={(e) => setPricingCurrency(e.target.value)}
-                      className="w-full text-xs p-2.5 rounded-xl border border-neutral-300 bg-white focus:border-neutral-900 focus:outline-hidden"
+                      className="ship-select"
                     >
                       <option value="EGP">جنيه مصري (EGP)</option>
                       <option value="USD">دولار أمريكي (USD)</option>
@@ -1041,7 +1043,7 @@ export function AdminShipmentDetails({
                                 value={finalPriceInput}
                                 onChange={(e) => setFinalPriceInput(e.target.value)}
                                 placeholder="مثال: 4500"
-                                className="w-full text-xs p-2.5 rounded-xl border border-neutral-300 font-mono focus:border-neutral-900 focus:outline-hidden"
+                                className="ship-input ship-input--mono"
                               />
                             </div>
 

@@ -485,6 +485,8 @@ export function CustomerInvoiceReviewSection({
                 <DynamicIcon name="FileText" size={24} color="#d97706" />
                 <div>
                   <strong
+                    dir="ltr"
+                    className="ship-ltr"
                     style={{
                       fontSize: "var(--font-size-sm)",
                       color: "var(--color-black)",
@@ -691,7 +693,10 @@ export function CustomerInvoiceReviewSection({
                       display: "block",
                     }}
                   >
-                    {preliminaryInvoice.file_name} (النسخة الحالية)
+                    <span dir="ltr" className="ship-ltr">
+                      {preliminaryInvoice.file_name}
+                    </span>{" "}
+                    (النسخة الحالية)
                   </strong>
                   <span
                     style={{
@@ -833,6 +838,8 @@ export function CustomerInvoiceReviewSection({
                 <DynamicIcon name="FileCheck" size={24} color="#059669" />
                 <div>
                   <strong
+                    dir="ltr"
+                    className="ship-ltr"
                     style={{
                       fontSize: "var(--font-size-sm)",
                       color: "var(--color-black)",
@@ -943,9 +950,13 @@ export function CustomerInvoiceReviewSection({
 
             <div className="ship-stack ship-stack--xs">
               <strong>
-                {selectedFile
-                  ? selectedFile.name
-                  : "اضغط لاختيار النسخة المحدثة من الفاتورة أو اسحب الملف هنا"}
+                {selectedFile ? (
+                  <span dir="ltr" className="ship-ltr">
+                    {selectedFile.name}
+                  </span>
+                ) : (
+                  "اضغط لاختيار النسخة المحدثة من الفاتورة أو اسحب الملف هنا"
+                )}
               </strong>
               <span className="ship-muted">
                 {selectedFile

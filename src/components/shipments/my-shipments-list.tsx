@@ -95,24 +95,24 @@ export function MyShipmentsList({
   }
 
   return (
-    <div className="ship-stack--lg">
+    <div className="ship-list-page">
       {/* Page Header Toolbar */}
-      <div className="ship-card ship-row--between ship-row--wrap">
-        <div className="ship-row">
+      <div className="ship-list-header">
+        <div className="ship-list-header__brand">
           <div className="ship-icon-box ship-icon-box--lg ship-icon-box--accent">
             <DynamicIcon name="Package" size={22} />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-neutral-950 m-0">
+            <h1 className="ship-list-header__title">
               شحناتي
             </h1>
-            <p className="text-sm text-neutral-600 mt-1 m-0">
+            <p className="ship-list-header__subtitle">
               متابعة طلبات التخليص الجمركي والشحنات الخاصة بشركتك
             </p>
           </div>
         </div>
 
-        <div>
+        <div className="ship-list-header__actions">
           <Link href="/shipments/new" className="btn btn--primary btn--md">
             <DynamicIcon name="PlusCircle" size={16} />
             <span>إنشاء طلب تخليص شحنة</span>
@@ -142,7 +142,7 @@ export function MyShipmentsList({
           <div className="ship-tabs" role="tablist">
             <Button
               type="button"
-              variant={activeTab === "all" ? "primary" : "secondary"}
+              variant={activeTab === "all" ? "primary" : "ghost"}
               size="sm"
               role="tab"
               aria-selected={activeTab === "all"}
@@ -159,7 +159,7 @@ export function MyShipmentsList({
 
             <Button
               type="button"
-              variant={activeTab === "action_required" ? "accent" : "secondary"}
+              variant={activeTab === "action_required" ? "primary" : "ghost"}
               size="sm"
               role="tab"
               aria-selected={activeTab === "action_required"}
@@ -171,7 +171,7 @@ export function MyShipmentsList({
               <DynamicIcon name="AlertCircle" size={15} />
               <span>تتطلب إجراء منك</span>
               {actionCount > 0 && (
-                <span className="ship-badge ship-badge--warning">
+                <span className={`ship-badge ${activeTab === "action_required" ? "ship-badge--accent" : "ship-badge--warning"}`}>
                   {actionCount}
                 </span>
               )}
@@ -179,7 +179,7 @@ export function MyShipmentsList({
 
             <Button
               type="button"
-              variant={activeTab === "in_progress" ? "primary" : "secondary"}
+              variant={activeTab === "in_progress" ? "primary" : "ghost"}
               size="sm"
               role="tab"
               aria-selected={activeTab === "in_progress"}
@@ -197,7 +197,7 @@ export function MyShipmentsList({
 
             <Button
               type="button"
-              variant={activeTab === "completed" ? "primary" : "secondary"}
+              variant={activeTab === "completed" ? "primary" : "ghost"}
               size="sm"
               role="tab"
               aria-selected={activeTab === "completed"}
@@ -208,27 +208,32 @@ export function MyShipmentsList({
             >
               <DynamicIcon name="CheckCircle" size={15} />
               <span>مكتملة وجاهزة</span>
-              <span className={`ship-badge ${activeTab === "completed" ? "ship-badge--success" : "ship-badge--neutral"}`}>
+              <span className={`ship-badge ${activeTab === "completed" ? "ship-badge--accent" : "ship-badge--neutral"}`}>
                 {completedCount}
               </span>
             </Button>
           </div>
 
           {/* Search & Status Filter Bar */}
-          <div className="ship-card ship-card--compact ship-row--between ship-row--wrap">
-            <div className="customers-search-box" style={{ flex: "1 1 260px", maxWidth: "420px" }}>
-              <DynamicIcon name="Search" size={16} className="customers-search-box__icon" />
-              <input
-                type="text"
-                placeholder="ابحث برقم الشحنة، المورد، أو وصف البضاعة..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="customers-search-box__input"
-              />
+          <div className="ship-toolbar">
+            <div className="ship-search-wrap">
+              <div className="customers-search-box">
+                <span className="customers-search-box__icon" aria-hidden="true">
+                  <DynamicIcon name="Search" size={16} />
+                </span>
+                <input
+                  type="text"
+                  placeholder="ابحث برقم الشحنة، المورد، أو وصف البضاعة..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="ship-input"
+                  aria-label="بحث في شحناتي"
+                />
+              </div>
             </div>
 
-            <div className="ship-row--tight">
-              <label htmlFor="customer-shipment-status-filter" className="text-xs text-neutral-600 whitespace-nowrap">
+            <div className="ship-toolbar__filter">
+              <label htmlFor="customer-shipment-status-filter" className="ship-toolbar__filter-label">
                 تصفية تفصيلية:
               </label>
               <select
@@ -236,7 +241,6 @@ export function MyShipmentsList({
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
                 className="ship-select"
-                style={{ minWidth: "180px", width: "auto" }}
               >
                 <option value="all">كل الحالات</option>
                 <option value="awaiting_pricing">بانتظار التسعير</option>
@@ -365,7 +369,7 @@ export function MyShipmentsList({
         </div>
       ) : (
         <>
-          {/* Desktop Table View (visible on medium screens and up) */}
+          {/* Desktop Table View + Mobile Cards View */}
           <div
             className="card"
             style={{
@@ -374,9 +378,9 @@ export function MyShipmentsList({
               padding: 0,
             }}
           >
-            <div style={{ overflowX: "auto" }}>
+            <div className="responsive-table-desktop" style={{ overflowX: "auto" }}>
               <table
-                className="customers-table"
+                className="customers-table data-table-compact"
                 style={{ width: "100%", borderCollapse: "collapse", textAlign: "right" }}
               >
                 <thead>
@@ -386,25 +390,25 @@ export function MyShipmentsList({
                       borderBottom: "1px solid var(--color-border)",
                     }}
                   >
-                    <th style={{ padding: "0.875rem 1rem", fontSize: "var(--font-size-xs)", color: "var(--color-gray-600)" }}>
+                    <th style={{ width: "17%", color: "var(--color-gray-600)" }}>
                       الرقم المرجعي
                     </th>
-                    <th style={{ padding: "0.875rem 1rem", fontSize: "var(--font-size-xs)", color: "var(--color-gray-600)" }}>
+                    <th style={{ width: "17%", color: "var(--color-gray-600)" }}>
                       وصف البضاعة
                     </th>
-                    <th style={{ padding: "0.875rem 1rem", fontSize: "var(--font-size-xs)", color: "var(--color-gray-600)" }}>
+                    <th style={{ width: "14%", color: "var(--color-gray-600)" }}>
                       المورد
                     </th>
-                    <th style={{ padding: "0.875rem 1rem", fontSize: "var(--font-size-xs)", color: "var(--color-gray-600)" }}>
+                    <th style={{ width: "9%", color: "var(--color-gray-600)" }}>
                       بلد المنشأ
                     </th>
-                    <th style={{ padding: "0.875rem 1rem", fontSize: "var(--font-size-xs)", color: "var(--color-gray-600)" }}>
+                    <th style={{ width: "21%", color: "var(--color-gray-600)" }}>
                       الحالة والتسعير
                     </th>
-                    <th style={{ padding: "0.875rem 1rem", fontSize: "var(--font-size-xs)", color: "var(--color-gray-600)" }}>
+                    <th style={{ width: "10%", color: "var(--color-gray-600)" }}>
                       تاريخ الإنشاء
                     </th>
-                    <th style={{ padding: "0.875rem 1rem", fontSize: "var(--font-size-xs)", color: "var(--color-gray-600)", textAlign: "center" }}>
+                    <th style={{ width: "12%", color: "var(--color-gray-600)", textAlign: "center" }}>
                       الإجراءات
                     </th>
                   </tr>
@@ -418,53 +422,57 @@ export function MyShipmentsList({
                         transition: "background-color 0.15s ease",
                       }}
                     >
-                      <td style={{ padding: "1rem", whiteSpace: "nowrap" }}>
+                      <td>
                         <span
                           dir="ltr"
+                          className="table-cell-truncate ship-ltr"
+                          title={shipment.reference_number || ""}
                           style={{
-                            fontFamily: "var(--font-family-mono)",
                             fontWeight: "var(--font-weight-semibold)",
                             color: "var(--color-black)",
+                            fontSize: "12px",
                           }}
                         >
                           {shipment.reference_number}
                         </span>
                       </td>
-                      <td style={{ padding: "1rem" }}>
+                      <td>
                         <span
+                          className="table-cell-truncate"
+                          title={shipment.goods_description || ""}
                           style={{
                             fontWeight: "var(--font-weight-medium)",
                             color: "var(--color-black)",
-                            display: "-webkit-box",
-                            WebkitLineClamp: 1,
-                            WebkitBoxOrient: "vertical",
-                            overflow: "hidden",
+                            fontSize: "var(--font-size-xs)",
                           }}
                         >
                           {shipment.goods_description || "—"}
                         </span>
                       </td>
-                      <td style={{ padding: "1rem", color: "var(--color-gray-700)", whiteSpace: "nowrap" }}>
-                        {shipment.supplier_name || "—"}
+                      <td style={{ color: "var(--color-gray-700)", fontSize: "var(--font-size-xs)" }}>
+                        <span className="table-cell-truncate" title={shipment.supplier_name || ""}>
+                          {shipment.supplier_name || "—"}
+                        </span>
                       </td>
-                      <td style={{ padding: "1rem", color: "var(--color-gray-700)", whiteSpace: "nowrap" }}>
-                        {shipment.country_of_origin || "—"}
+                      <td style={{ color: "var(--color-gray-700)", fontSize: "var(--font-size-xs)" }}>
+                        <span className="table-cell-truncate" title={shipment.country_of_origin || ""}>
+                          {shipment.country_of_origin || "—"}
+                        </span>
                       </td>
-                      <td style={{ padding: "1rem", whiteSpace: "nowrap" }}>
-                        <div style={{ display: "flex", flexDirection: "column", gap: "0.3125rem", alignItems: "flex-start" }}>
+                      <td>
+                        <div style={{ display: "flex", flexDirection: "column", gap: "0.25rem", alignItems: "flex-start", minWidth: 0 }}>
                           <ShipmentStatusBadge status={shipment.status} />
                           {["awaiting_invoice_review", "invoice_revision_required", "invoice_approved"].includes(shipment.status) && (
                             <span
+                              className="table-cell-truncate"
                               style={{
-                                fontSize: "var(--font-size-xs)",
+                                fontSize: "11px",
                                 color: "#047857",
                                 fontWeight: "var(--font-weight-semibold)",
-                                display: "inline-flex",
-                                alignItems: "center",
-                                gap: "0.25rem",
+                                maxWidth: "100%",
                               }}
                             >
-                              <span>السعر:</span>
+                              <span>السعر: </span>
                               <strong>
                                 {shipment.pricing?.final_price !== null && shipment.pricing?.final_price !== undefined
                                   ? `${shipment.pricing.final_price.toLocaleString("ar-EG")} ج.م`
@@ -478,10 +486,12 @@ export function MyShipmentsList({
                           )}
                           {shipment.status === "price_proposed" && shipment.pricing && (
                             <span
+                              className="table-cell-truncate"
                               style={{
-                                fontSize: "var(--font-size-xs)",
+                                fontSize: "11px",
                                 color: "#1d4ed8",
                                 fontWeight: "var(--font-weight-medium)",
+                                maxWidth: "100%",
                               }}
                             >
                               العرض: {shipment.pricing.estimated_min_price.toLocaleString("ar-EG")} – {shipment.pricing.estimated_max_price.toLocaleString("ar-EG")} ج.م
@@ -489,10 +499,12 @@ export function MyShipmentsList({
                           )}
                           {shipment.status === "price_agreed" && shipment.pricing?.final_price !== null && shipment.pricing?.final_price !== undefined && (
                             <span
+                              className="table-cell-truncate"
                               style={{
-                                fontSize: "var(--font-size-xs)",
+                                fontSize: "11px",
                                 color: "var(--color-black)",
                                 fontWeight: "var(--font-weight-semibold)",
+                                maxWidth: "100%",
                               }}
                             >
                               النهائي: {shipment.pricing.final_price.toLocaleString("ar-EG")} ج.م
@@ -501,18 +513,20 @@ export function MyShipmentsList({
                           {shipment.acid?.acid_number && (() => {
                             const acidValid = isValidAcidNumber(shipment.acid.acid_number);
                             return (
-                              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.25rem" }}>
+                              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.25rem", maxWidth: "100%" }}>
                                 <span
                                   dir="ltr"
+                                  className="table-cell-truncate ship-ltr"
+                                  title={`ACID: ${shipment.acid.acid_number}`}
                                   style={{
-                                    fontSize: "11px",
-                                    fontFamily: "var(--font-family-mono)",
+                                    fontSize: "10px",
                                     color: acidValid ? "#065f46" : "#991b1b",
                                     backgroundColor: acidValid ? "rgba(16, 185, 129, 0.12)" : "rgba(239, 68, 68, 0.12)",
                                     border: acidValid ? "none" : "1px solid rgba(239, 68, 68, 0.35)",
-                                    padding: "0.15rem 0.4rem",
+                                    padding: "0.1rem 0.35rem",
                                     borderRadius: "4px",
                                     fontWeight: "600",
+                                    maxWidth: "100%",
                                   }}
                                 >
                                   ACID: {shipment.acid.acid_number}
@@ -536,10 +550,12 @@ export function MyShipmentsList({
                           })()}
                         </div>
                       </td>
-                      <td style={{ padding: "1rem", color: "var(--color-gray-500)", fontSize: "var(--font-size-sm)", whiteSpace: "nowrap" }}>
-                        {formatDateAr(shipment.created_at)}
+                      <td style={{ color: "var(--color-gray-500)", fontSize: "11px" }}>
+                        <span className="table-cell-truncate" title={formatDateAr(shipment.created_at)}>
+                          {formatDateAr(shipment.created_at)}
+                        </span>
                       </td>
-                      <td style={{ padding: "1rem", textAlign: "center", whiteSpace: "nowrap" }}>
+                      <td style={{ textAlign: "center" }}>
                         {shipment.status === "draft" ? (
                           <div className="ship-row--tight justify-center">
                             <Link
@@ -561,7 +577,7 @@ export function MyShipmentsList({
                             className="btn btn--secondary btn--sm"
                           >
                             <DynamicIcon name="Eye" size={14} />
-                            <span>عرض الشحنة</span>
+                            <span>التفاصيل</span>
                           </Link>
                         )}
                       </td>
@@ -569,6 +585,75 @@ export function MyShipmentsList({
                   ))}
                 </tbody>
               </table>
+            </div>
+
+            {/* Mobile Cards View */}
+            <div className="responsive-table-mobile" aria-label="قائمة شحناتي للجوال">
+              {filteredShipments.map((shipment) => (
+                <div key={shipment.id} className="mobile-record-card">
+                  <div className="mobile-record-card__header">
+                    <span dir="ltr" className="ship-ltr" style={{ fontWeight: 700, fontSize: "var(--font-size-sm)", color: "var(--color-black)" }}>
+                      {shipment.reference_number}
+                    </span>
+                    <ShipmentStatusBadge status={shipment.status} />
+                  </div>
+
+                  <div className="mobile-record-card__meta">
+                    <div style={{ gridColumn: "1 / -1" }}>
+                      <span style={{ color: "var(--color-text-muted)" }}>البضاعة: </span>
+                      <strong>{shipment.goods_description || "—"}</strong>
+                    </div>
+                    <div>
+                      <span style={{ color: "var(--color-text-muted)" }}>المورد: </span>
+                      <span>{shipment.supplier_name || "—"}</span>
+                    </div>
+                    <div>
+                      <span style={{ color: "var(--color-text-muted)" }}>المنشأ: </span>
+                      <span>{shipment.country_of_origin || "—"}</span>
+                    </div>
+                    <div>
+                      <span style={{ color: "var(--color-text-muted)" }}>التاريخ: </span>
+                      <span>{formatDateAr(shipment.created_at)}</span>
+                    </div>
+                    {shipment.acid?.acid_number && (
+                      <div style={{ gridColumn: "1 / -1", display: "flex", alignItems: "center", gap: "0.4rem", flexWrap: "wrap" }}>
+                        <span
+                          dir="ltr"
+                          className="ship-ltr"
+                          style={{
+                            fontSize: "11px",
+                            fontWeight: 700,
+                            color: isValidAcidNumber(shipment.acid.acid_number) ? "#065f46" : "#991b1b",
+                          }}
+                        >
+                          ACID: {shipment.acid.acid_number}
+                        </span>
+                        {!isValidAcidNumber(shipment.acid.acid_number) && (
+                          <span className="ship-badge ship-badge--danger">رقم غير صالح</span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="mobile-record-card__actions">
+                    {shipment.status === "draft" ? (
+                      <div className="ship-row--tight">
+                        <Link href={`/shipments/new?draftId=${shipment.id}`} className="btn btn--secondary btn--sm">
+                          إكمال المسودة
+                        </Link>
+                        <Link href={`/my-shipments/${shipment.id}`} className="btn btn--ghost btn--sm">
+                          عرض
+                        </Link>
+                      </div>
+                    ) : (
+                      <Link href={`/my-shipments/${shipment.id}`} className="btn btn--secondary btn--sm">
+                        <DynamicIcon name="Eye" size={14} />
+                        <span>عرض الشحنة</span>
+                      </Link>
+                    )}
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         </>

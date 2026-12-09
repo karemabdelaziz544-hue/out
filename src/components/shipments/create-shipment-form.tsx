@@ -627,15 +627,9 @@ export function CreateShipmentForm({
                   clearFieldError("goodsDescription");
                 }}
                 placeholder="مثال: قطع غيار سيارات، ملابس قطنية، مواد غذائية..."
-                className="customers-search-box__input"
                 aria-invalid={Boolean(fieldErrors.goodsDescription)}
-                style={{
-                  width: "100%",
-                  minHeight: "70px",
-                  resize: "vertical",
-                  borderColor: fieldErrors.goodsDescription ? "#dc2626" : undefined,
-                }}
                 disabled={isPending}
+                className={fieldErrors.goodsDescription ? "ship-textarea ship-textarea--error" : "ship-textarea"}
               />
               {fieldErrors.goodsDescription && (
                 <p role="alert" style={{ marginTop: "0.375rem", marginBottom: 0, fontSize: "var(--font-size-xs)", color: "#dc2626", fontWeight: 600 }}>
@@ -667,13 +661,9 @@ export function CreateShipmentForm({
                   clearFieldError("supplierName");
                 }}
                 placeholder="مثال: Shanghai Trading Co."
-                className="customers-search-box__input"
                 aria-invalid={Boolean(fieldErrors.supplierName)}
-                style={{
-                  width: "100%",
-                  borderColor: fieldErrors.supplierName ? "#dc2626" : undefined,
-                }}
                 disabled={isPending}
+                className={fieldErrors.supplierName ? "ship-input ship-input--error" : "ship-input"}
               />
               {fieldErrors.supplierName && (
                 <p role="alert" style={{ marginTop: "0.375rem", marginBottom: 0, fontSize: "var(--font-size-xs)", color: "#dc2626", fontWeight: 600 }}>
@@ -705,13 +695,9 @@ export function CreateShipmentForm({
                   clearFieldError("countryOfOrigin");
                 }}
                 placeholder="مثال: الصين، تركيا، ألمانيا..."
-                className="customers-search-box__input"
                 aria-invalid={Boolean(fieldErrors.countryOfOrigin)}
-                style={{
-                  width: "100%",
-                  borderColor: fieldErrors.countryOfOrigin ? "#dc2626" : undefined,
-                }}
                 disabled={isPending}
+                className={fieldErrors.countryOfOrigin ? "ship-input ship-input--error" : "ship-input"}
               />
               {fieldErrors.countryOfOrigin && (
                 <p role="alert" style={{ marginTop: "0.375rem", marginBottom: 0, fontSize: "var(--font-size-xs)", color: "#dc2626", fontWeight: 600 }}>
@@ -743,13 +729,9 @@ export function CreateShipmentForm({
                   clearFieldError("portOfArrival");
                 }}
                 placeholder="مثال: ميناء الإسكندرية، ميناء العين السخنة..."
-                className="customers-search-box__input"
                 aria-invalid={Boolean(fieldErrors.portOfArrival)}
-                style={{
-                  width: "100%",
-                  borderColor: fieldErrors.portOfArrival ? "#dc2626" : undefined,
-                }}
                 disabled={isPending}
+                className={fieldErrors.portOfArrival ? "ship-input ship-input--error" : "ship-input"}
               />
               {fieldErrors.portOfArrival && (
                 <p role="alert" style={{ marginTop: "0.375rem", marginBottom: 0, fontSize: "var(--font-size-xs)", color: "#dc2626", fontWeight: 600 }}>
@@ -779,9 +761,8 @@ export function CreateShipmentForm({
                 value={packagesCount}
                 onChange={(e) => setPackagesCount(e.target.value)}
                 placeholder="مثال: 50"
-                className="customers-search-box__input"
-                style={{ width: "100%" }}
                 disabled={isPending}
+                className="ship-input"
               />
             </div>
 
@@ -805,9 +786,8 @@ export function CreateShipmentForm({
                 value={packageType}
                 onChange={(e) => setPackageType(e.target.value)}
                 placeholder="مثال: كرتونة، حاوية 20 قدم، طبلية..."
-                className="customers-search-box__input"
-                style={{ width: "100%" }}
                 disabled={isPending}
+                className="ship-input"
               />
             </div>
 
@@ -833,9 +813,8 @@ export function CreateShipmentForm({
                 value={grossWeight}
                 onChange={(e) => setGrossWeight(e.target.value)}
                 placeholder="مثال: 1250.5"
-                className="customers-search-box__input"
-                style={{ width: "100%" }}
                 disabled={isPending}
+                className="ship-input"
               />
             </div>
           </div>
@@ -860,9 +839,8 @@ export function CreateShipmentForm({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="أي تعليمات أو ملاحظات خاصة بالشحنة..."
-              className="customers-search-box__input"
-              style={{ width: "100%", minHeight: "60px", resize: "vertical" }}
               disabled={isPending}
+              className="ship-textarea"
             />
           </div>
 
@@ -914,7 +892,10 @@ export function CreateShipmentForm({
                 <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                   <DynamicIcon name="CheckCircle" size={16} />
                   <span style={{ fontSize: "var(--font-size-sm)", fontWeight: "var(--font-weight-medium)" }}>
-                    تم رفع: {existingInvoice.file_name || existingInvoice.title}
+                    تم رفع:{" "}
+                    <span dir="ltr" className="ship-ltr">
+                      {existingInvoice.file_name || existingInvoice.title}
+                    </span>
                   </span>
                 </div>
                 {existingInvoice.file_url && (
@@ -987,7 +968,10 @@ export function CreateShipmentForm({
                 {selectedFile ? (
                   <div>
                     <div style={{ fontSize: "var(--font-size-sm)", fontWeight: "var(--font-weight-semibold)", color: "#166534" }}>
-                      تم تحديد الملف: {selectedFile.name}
+                      تم تحديد الملف:{" "}
+                      <span dir="ltr" className="ship-ltr">
+                        {selectedFile.name}
+                      </span>
                     </div>
                     <div style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-600)", marginTop: "0.25rem" }}>
                       الحجم: {(selectedFile.size / 1024 / 1024).toFixed(2)} ميجابايت • انقر أو اسحب لتغيير الملف

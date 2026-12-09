@@ -165,7 +165,9 @@ export function DocumentsTable({
                               width: "100%",
                             }}
                           >
-                            {displayTitle}
+                            <span dir="ltr" className="ship-ltr">
+                              {displayTitle}
+                            </span>
                           </button>
                         </div>
                       </div>
@@ -195,7 +197,7 @@ export function DocumentsTable({
                         <Link
                           href={`/shipments/${doc.shipment_id}`}
                           dir="ltr"
-                          className="table-cell-truncate"
+                          className="table-cell-truncate ship-ltr"
                           title={doc.shipment_number}
                           style={{
                             fontSize: "11px",

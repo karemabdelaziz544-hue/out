@@ -352,9 +352,9 @@ export function AdminInvoiceReviewSection({
           </span>
           <strong
             dir="ltr"
+            className="ship-ltr"
             style={{
               fontSize: "var(--font-size-sm)",
-              fontFamily: "var(--font-family-mono)",
               color: "var(--color-black)",
             }}
           >
@@ -501,7 +501,13 @@ export function AdminInvoiceReviewSection({
                       color: "var(--color-black)",
                     }}
                   >
-                    {preliminaryInvoice.file_name || "الفاتورة المبدئية"}
+                    {preliminaryInvoice.file_name ? (
+                      <span dir="ltr" className="ship-ltr">
+                        {preliminaryInvoice.file_name}
+                      </span>
+                    ) : (
+                      "الفاتورة المبدئية"
+                    )}
                   </h3>
                   {hasResubmittedVersion && preliminaryInvoice.status === "pending" && (
                     <span

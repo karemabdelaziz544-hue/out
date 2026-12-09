@@ -193,7 +193,7 @@ export function CustomerUnifiedStageModal({
                 <div className="grid grid-cols-2 gap-3 text-xs">
                   <div>
                     <span className="text-neutral-400 block text-[11px]">رقم الشحنة</span>
-                    <span className="font-mono font-bold text-neutral-900">
+                    <span dir="ltr" className="ship-ltr font-bold text-neutral-900">
                       {shipment.reference_number || shipment.id.slice(0, 8)}
                     </span>
                   </div>
@@ -414,7 +414,13 @@ export function CustomerUnifiedStageModal({
                   <DynamicIcon name="FileText" className="w-5 h-5 text-neutral-500" />
                   <div>
                     <h5 className="font-bold text-xs text-neutral-900">
-                      {invoiceDoc?.file_name || "الفاتورة المبدئية (Proforma Invoice)"}
+                      {invoiceDoc?.file_name ? (
+                        <span dir="ltr" className="ship-ltr">
+                          {invoiceDoc.file_name}
+                        </span>
+                      ) : (
+                        "الفاتورة المبدئية (Proforma Invoice)"
+                      )}
                     </h5>
                     <span className="text-[11px] text-neutral-500">
                       {invoiceDoc?.status === "approved"
@@ -614,7 +620,7 @@ export function CustomerUnifiedStageModal({
 
                       {doc && (
                         <div className="ship-row--between text-xs pt-1">
-                          <span className="text-neutral-500 truncate font-mono">{doc.file_name}</span>
+                          <span dir="ltr" className="ship-ltr text-neutral-500 truncate">{doc.file_name}</span>
                           {onPreviewDocument && (
                             <Button
                               type="button"

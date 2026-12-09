@@ -742,7 +742,7 @@ function AdminStageDetailModalContent({
                   <select
                     value={selectedCategory}
                     onChange={(e) => setSelectedCategory(e.target.value as GoodsCategory)}
-                    className="w-full text-xs p-2.5 rounded-lg border border-neutral-300 bg-white focus:border-neutral-900 focus:outline-hidden"
+                    className="ship-select"
                   >
                     {GOODS_CATEGORIES.map((cat) => (
                       <option key={cat} value={cat}>
@@ -799,7 +799,7 @@ function AdminStageDetailModalContent({
                     onChange={(e) => setClassificationNotes(e.target.value)}
                     rows={2}
                     placeholder="ملاحظات توجيهية لفريق المعاينة والتوثيق..."
-                    className="w-full text-xs p-2.5 rounded-lg border border-neutral-300 focus:border-neutral-900 focus:outline-hidden"
+                    className="ship-textarea"
                   />
                 </div>
 
@@ -909,7 +909,7 @@ function AdminStageDetailModalContent({
                         value={finalPriceInput}
                         onChange={(e) => setFinalPriceInput(e.target.value)}
                         placeholder="مثال: 5500"
-                        className="w-full text-xs p-2.5 rounded-lg border border-neutral-300 bg-white font-mono focus:border-neutral-900 focus:outline-hidden"
+                        className="ship-input ship-input--mono"
                       />
                     </div>
 
@@ -961,7 +961,7 @@ function AdminStageDetailModalContent({
                         value={minPrice}
                         onChange={(e) => setMinPrice(e.target.value)}
                         placeholder="مثال: 3000"
-                        className="w-full text-xs p-2.5 rounded-lg border border-neutral-300 font-mono focus:border-neutral-900 focus:outline-hidden"
+                        className="ship-input ship-input--mono"
                       />
                     </div>
                     <div>
@@ -974,7 +974,7 @@ function AdminStageDetailModalContent({
                         value={maxPrice}
                         onChange={(e) => setMaxPrice(e.target.value)}
                         placeholder="مثال: 5000"
-                        className="w-full text-xs p-2.5 rounded-lg border border-neutral-300 font-mono focus:border-neutral-900 focus:outline-hidden"
+                        className="ship-input ship-input--mono"
                       />
                     </div>
                   </div>
@@ -984,7 +984,7 @@ function AdminStageDetailModalContent({
                     <select
                       value={pricingCurrency}
                       onChange={(e) => setPricingCurrency(e.target.value)}
-                      className="w-full text-xs p-2.5 rounded-lg border border-neutral-300 bg-white focus:border-neutral-900 focus:outline-hidden"
+                      className="ship-select"
                     >
                       <option value="EGP">جنيه مصري (EGP)</option>
                       <option value="USD">دولار أمريكي (USD)</option>
@@ -1057,7 +1057,7 @@ function AdminStageDetailModalContent({
 
                 {preliminaryInvoiceDoc ? (
                   <div className="flex items-center justify-between pt-2 border-t border-neutral-200">
-                    <span className="text-xs text-neutral-600 truncate max-w-xs">
+                    <span dir="ltr" className="ship-ltr text-xs text-neutral-600 truncate max-w-xs">
                       {preliminaryInvoiceDoc.file_name}
                     </span>
                     <div className="ship-row ship-row--sm">
@@ -1110,7 +1110,7 @@ function AdminStageDetailModalContent({
                       onChange={(e) => setInvoiceRevisionNote(e.target.value)}
                       rows={2}
                       placeholder="اذكر البنود أو الأخطاء المطلوب تصحيحها في الفاتورة المبدئية..."
-                      className="w-full text-xs p-2 rounded border border-neutral-300"
+                      className="ship-textarea"
                     />
                     <div className="ship-row ship-row--end">
                       <Button
@@ -1185,9 +1185,7 @@ function AdminStageDetailModalContent({
                       }}
                       placeholder="مثال: 1234567890123456789"
                       aria-invalid={Boolean(acidFieldError)}
-                      className={`w-full text-xs p-2.5 rounded-lg border font-mono tracking-wider ${
-                        acidFieldError ? "border-rose-500 bg-rose-50/40" : "border-neutral-300"
-                      }`}
+                      className={acidFieldError ? "ship-input ship-input--mono ship-input--error" : "ship-input ship-input--mono"}
                     />
                     {acidFieldError && (
                       <p role="alert" className="mt-1.5 text-xs font-bold text-rose-600">
@@ -1206,7 +1204,7 @@ function AdminStageDetailModalContent({
                         value={acidCorrectionReason}
                         onChange={(e) => setAcidCorrectionReason(e.target.value)}
                         placeholder="مثال: تصحيح رقم ناقص إلى الرقم الرسمي المكون من 19 رقمًا"
-                        className="w-full text-xs p-2.5 rounded-lg border border-neutral-300"
+                        className="ship-input"
                       />
                     </div>
                   )}
@@ -1276,8 +1274,14 @@ function AdminStageDetailModalContent({
                       >
                         <div className="min-w-0">
                           <div className="text-xs font-bold text-neutral-900 truncate">{item.label}</div>
-                          <div className="text-[11px] text-neutral-500 font-mono mt-0.5 truncate">
-                            {doc ? doc.file_name : "لم يتم رفع المستند بعد من العميل"}
+                          <div className="text-[11px] text-neutral-500 mt-0.5 truncate">
+                            {doc ? (
+                              <span dir="ltr" className="ship-ltr">
+                                {doc.file_name}
+                              </span>
+                            ) : (
+                              "لم يتم رفع المستند بعد من العميل"
+                            )}
                           </div>
                         </div>
 
@@ -1355,7 +1359,7 @@ function AdminStageDetailModalContent({
                       onChange={(e) => setDocRevisionReason(e.target.value)}
                       rows={2}
                       placeholder="وضح الملاحظات والأخطاء المطلوب تصحيحها..."
-                      className="w-full text-xs p-2.5 rounded-lg border border-neutral-300 bg-white focus:outline-hidden focus:border-neutral-950"
+                      className="ship-textarea"
                     />
                     <div className="ship-row ship-row--end ship-row--sm">
                       <Button
@@ -1439,9 +1443,7 @@ function AdminStageDetailModalContent({
                           }}
                           placeholder="مثال: 46-2026-10293"
                           aria-invalid={Boolean(form46FieldError)}
-                          className={`w-full text-xs p-2.5 rounded-lg border font-mono bg-white ${
-                            form46FieldError ? "border-rose-500 bg-rose-50/40" : "border-neutral-300"
-                          }`}
+                          className={form46FieldError ? "ship-input ship-input--mono ship-input--error" : "ship-input ship-input--mono"}
                         />
                         {form46FieldError && (
                           <p role="alert" className="mt-1 text-xs font-bold text-rose-600">
@@ -1463,7 +1465,7 @@ function AdminStageDetailModalContent({
                           value={form46Notes}
                           onChange={(e) => setForm46Notes(e.target.value)}
                           placeholder="مثال: رقم القيد الصادر من جمرك الإسكندرية"
-                          className="w-full text-xs p-2.5 rounded-lg border border-neutral-300 bg-white"
+                          className="ship-input"
                         />
                       </div>
                     </div>
@@ -1540,7 +1542,7 @@ function AdminStageDetailModalContent({
                         <select
                           value={typeProcStatus}
                           onChange={(e) => setTypeProcStatus(e.target.value as CustomsStageStatus)}
-                          className="w-full text-xs p-2 rounded-lg border border-neutral-300 bg-white"
+                          className="ship-select"
                         >
                           <option value="in_progress">قيد التنفيذ / سحب العينات</option>
                           <option value="awaiting_external_response">بانتظار إفادات اللجان الرقابية</option>
@@ -1559,7 +1561,7 @@ function AdminStageDetailModalContent({
                           value={typeProcRef}
                           onChange={(e) => setTypeProcRef(e.target.value)}
                           placeholder="رقم مرجع المحضر أو الموافقة"
-                          className="w-full text-xs p-2 rounded-lg border border-neutral-300 font-mono bg-white"
+                          className="ship-input ship-input--mono"
                         />
                       </div>
                     </div>
@@ -1573,7 +1575,7 @@ function AdminStageDetailModalContent({
                         value={typeProcOutcome}
                         onChange={(e) => setTypeProcOutcome(e.target.value)}
                         placeholder="مثال: تمت مطابقة العينات وصدور موافقة سلامة الغذاء رقم 8812"
-                        className="w-full text-xs p-2 rounded-lg border border-neutral-300 bg-white"
+                        className="ship-input"
                       />
                     </div>
 
@@ -1586,7 +1588,7 @@ function AdminStageDetailModalContent({
                         onChange={(e) => setTypeProcNotes(e.target.value)}
                         placeholder="ملاحظات لجان الفحص وسحب العينات..."
                         rows={2}
-                        className="w-full text-xs p-2 rounded-lg border border-neutral-300 bg-white"
+                        className="ship-textarea"
                       />
                     </div>
 
@@ -1600,7 +1602,7 @@ function AdminStageDetailModalContent({
                           value={typeProcDelayReason}
                           onChange={(e) => setTypeProcDelayReason(e.target.value)}
                           placeholder="اكتب سبب التعليق أو التأخير..."
-                          className="w-full text-xs p-2 rounded-lg border border-rose-300 bg-rose-50/50"
+                          className="ship-input"
                         />
                       </div>
                     )}
@@ -1647,7 +1649,7 @@ function AdminStageDetailModalContent({
                 <select
                   value={stageStatus}
                   onChange={(e) => setStageStatus(e.target.value as CustomsStageStatus)}
-                  className="w-full text-xs p-2.5 rounded-xl border border-neutral-300 bg-white"
+                  className="ship-select"
                 >
                   <option value="in_progress">قيد الكشف الميداني في الساحة</option>
                   <option value="completed">مكتمل والأختام سليمة تماماً</option>
@@ -1665,7 +1667,7 @@ function AdminStageDetailModalContent({
                   value={stageRefNumber}
                   onChange={(e) => setStageRefNumber(e.target.value)}
                   placeholder="رقم إذن التسليم الملاحي أو قيد الكشف"
-                  className="w-full text-xs p-2.5 rounded-xl border border-neutral-300 font-mono"
+                  className="ship-input ship-input--mono"
                 />
               </div>
 
@@ -1678,7 +1680,7 @@ function AdminStageDetailModalContent({
                   value={stageOutcome}
                   onChange={(e) => setStageOutcome(e.target.value)}
                   placeholder="مثال: الحاوية وصلت بالساحة والأختام الملاحية والجمركية سليمة 100%"
-                  className="w-full text-xs p-2.5 rounded-xl border border-neutral-300"
+                  className="ship-input"
                 />
               </div>
 
@@ -1691,7 +1693,7 @@ function AdminStageDetailModalContent({
                   onChange={(e) => setStageNotes(e.target.value)}
                   placeholder="ملاحظات وصول الحاوية، موضعها بالساحة، والأختام..."
                   rows={2}
-                  className="w-full text-xs p-2.5 rounded-xl border border-neutral-300"
+                  className="ship-textarea"
                 />
               </div>
 
@@ -1705,7 +1707,7 @@ function AdminStageDetailModalContent({
                     value={stageDelayReason}
                     onChange={(e) => setStageDelayReason(e.target.value)}
                     placeholder="اكتب سبب التعليق أو التأخير..."
-                    className="w-full text-xs p-2.5 rounded-xl border border-rose-300 bg-rose-50/50"
+                    className="ship-input"
                   />
                 </div>
               )}
@@ -1749,7 +1751,7 @@ function AdminStageDetailModalContent({
                 <select
                   value={stageStatus}
                   onChange={(e) => setStageStatus(e.target.value as CustomsStageStatus)}
-                  className="w-full text-xs p-2.5 rounded-xl border border-neutral-300 bg-white"
+                  className="ship-select"
                 >
                   <option value="in_progress">قيد المعاينة وفتح الطرود</option>
                   <option value="completed">معاينة مكتملة ومطابقة رسمياً</option>
@@ -1767,7 +1769,7 @@ function AdminStageDetailModalContent({
                   value={stageRefNumber}
                   onChange={(e) => setStageRefNumber(e.target.value)}
                   placeholder="رقم المحضر الجمركي الرسمي"
-                  className="w-full text-xs p-2.5 rounded-xl border border-neutral-300 font-mono"
+                  className="ship-input ship-input--mono"
                 />
               </div>
 
@@ -1780,7 +1782,7 @@ function AdminStageDetailModalContent({
                   value={stageOutcome}
                   onChange={(e) => setStageOutcome(e.target.value)}
                   placeholder="مثال: مطابقة الأعداد والأوزان بنسبة 100% وصدور محضر المعاينة رقم 741"
-                  className="w-full text-xs p-2.5 rounded-xl border border-neutral-300"
+                  className="ship-input"
                 />
               </div>
 
@@ -1793,7 +1795,7 @@ function AdminStageDetailModalContent({
                   onChange={(e) => setStageNotes(e.target.value)}
                   placeholder="ملاحظات فحص الطرود، الأصناف، والوزن القائم والصافي..."
                   rows={2}
-                  className="w-full text-xs p-2.5 rounded-xl border border-neutral-300"
+                  className="ship-textarea"
                 />
               </div>
 
@@ -1807,7 +1809,7 @@ function AdminStageDetailModalContent({
                     value={stageDelayReason}
                     onChange={(e) => setStageDelayReason(e.target.value)}
                     placeholder="اكتب سبب التعليق أو التأخير..."
-                    className="w-full text-xs p-2.5 rounded-xl border border-rose-300 bg-rose-50/50"
+                    className="ship-input"
                   />
                 </div>
               )}
@@ -1841,7 +1843,7 @@ function AdminStageDetailModalContent({
                   value={stageRefNumber}
                   onChange={(e) => setStageRefNumber(e.target.value)}
                   placeholder="رقم البيان الجمركي الرسمي"
-                  className="w-full text-xs p-2.5 rounded-xl border border-neutral-300 font-mono"
+                  className="ship-input ship-input--mono"
                 />
               </div>
 
@@ -1858,7 +1860,7 @@ function AdminStageDetailModalContent({
                   value={declaration46Advisory}
                   onChange={(e) => setDeclaration46Advisory(e.target.value)}
                   placeholder="رقم 46 (استرشادي)"
-                  className="w-full text-xs p-2.5 rounded-xl border border-neutral-300 font-mono bg-white"
+                  className="ship-input ship-input--mono"
                 />
               </div>
 
@@ -1871,7 +1873,7 @@ function AdminStageDetailModalContent({
                   value={stageOutcome}
                   onChange={(e) => setStageOutcome(e.target.value)}
                   placeholder="مثال: تم إدراج بنود التعريفة ومطابقة الفاتورة مع الشهادة بنجاح"
-                  className="w-full text-xs p-2.5 rounded-xl border border-neutral-300"
+                  className="ship-input"
                 />
               </div>
 
@@ -1884,7 +1886,7 @@ function AdminStageDetailModalContent({
                   onChange={(e) => setStageNotes(e.target.value)}
                   placeholder="ملاحظات إضافية حول بنود الإدراج..."
                   rows={2}
-                  className="w-full text-xs p-2.5 rounded-xl border border-neutral-300"
+                  className="ship-textarea"
                 />
               </div>
 
@@ -1893,7 +1895,7 @@ function AdminStageDetailModalContent({
                 <select
                   value={stageStatus}
                   onChange={(e) => setStageStatus(e.target.value as CustomsStageStatus)}
-                  className="w-full text-xs p-2.5 rounded-xl border border-neutral-300 bg-white"
+                  className="ship-select"
                 >
                   <option value="in_progress">قيد إدراج البنود وتفريغ الفاتورة</option>
                   <option value="completed">مكتمل وموثق رسمياً</option>
@@ -1912,7 +1914,7 @@ function AdminStageDetailModalContent({
                     value={stageDelayReason}
                     onChange={(e) => setStageDelayReason(e.target.value)}
                     placeholder="اكتب سبب التعليق أو التأخير..."
-                    className="w-full text-xs p-2.5 rounded-xl border border-rose-300 bg-rose-50/50"
+                    className="ship-input"
                   />
                 </div>
               )}
@@ -1946,7 +1948,7 @@ function AdminStageDetailModalContent({
                   value={customsValueAmount}
                   onChange={(e) => setCustomsValueAmount(e.target.value)}
                   placeholder="القيمة المقدرة رسمياً"
-                  className="w-full text-xs p-2 rounded border border-neutral-300"
+                  className="ship-input"
                 />
               </div>
 
@@ -1960,7 +1962,7 @@ function AdminStageDetailModalContent({
                   value={tariffRatePercent}
                   onChange={(e) => setTariffRatePercent(e.target.value)}
                   placeholder="مثال: 14"
-                  className="w-full text-xs p-2 rounded border border-neutral-300"
+                  className="ship-input"
                 />
               </div>
 
@@ -1973,7 +1975,7 @@ function AdminStageDetailModalContent({
                   value={stageRefNumber}
                   onChange={(e) => setStageRefNumber(e.target.value)}
                   placeholder="رقم التقرير"
-                  className="w-full text-xs p-2 rounded border border-neutral-300 font-mono"
+                  className="ship-input ship-input--mono"
                 />
               </div>
 
@@ -1982,7 +1984,7 @@ function AdminStageDetailModalContent({
                 <select
                   value={stageStatus}
                   onChange={(e) => setStageStatus(e.target.value as CustomsStageStatus)}
-                  className="w-full text-xs p-2 rounded border border-neutral-300 bg-white"
+                  className="ship-select"
                 >
                   <option value="in_progress">قيد دراسة القيمة والتعريفة</option>
                   <option value="completed">اعتماد التقييم الجمركي رسمياً</option>
@@ -2021,8 +2023,8 @@ function AdminStageDetailModalContent({
                     value={assessedAmount}
                     onChange={(e) => setAssessedAmount(e.target.value)}
                     placeholder="قيمة المطالبة الجمركية الرسمية"
-                    className="w-full text-xs p-2 rounded border border-neutral-300"
                     required
+                    className="ship-input"
                   />
                 </div>
 
@@ -2060,8 +2062,8 @@ function AdminStageDetailModalContent({
                       value={directPaymentReceipt}
                       onChange={(e) => setDirectPaymentReceipt(e.target.value)}
                       placeholder="رقم الإيصال البنكي أو الجمركي"
-                      className="w-full text-xs p-2 rounded border border-neutral-300 font-mono"
                       required
+                      className="ship-input ship-input--mono"
                     />
                   </div>
                 ) : (
@@ -2075,7 +2077,7 @@ function AdminStageDetailModalContent({
                         value={outPaymentReference}
                         onChange={(e) => setOutPaymentReference(e.target.value)}
                         placeholder="رقم التحويل البنكي"
-                        className="w-full text-xs p-2 rounded border border-neutral-300 font-mono"
+                        className="ship-input ship-input--mono"
                       />
                     </div>
                     <div>
@@ -2087,7 +2089,7 @@ function AdminStageDetailModalContent({
                         value={paidByOutAmount}
                         onChange={(e) => setPaidByOutAmount(e.target.value)}
                         placeholder="المبلغ الفعلي المسدد"
-                        className="w-full text-xs p-2 rounded border border-neutral-300"
+                        className="ship-input"
                       />
                     </div>
                     <div>
@@ -2099,7 +2101,7 @@ function AdminStageDetailModalContent({
                         value={collectedFromCustomer}
                         onChange={(e) => setCollectedFromCustomer(e.target.value)}
                         placeholder="يجب أن يغطي الرسوم بالكامل"
-                        className="w-full text-xs p-2 rounded border border-neutral-300"
+                        className="ship-input"
                       />
                     </div>
                     <div>
@@ -2111,7 +2113,7 @@ function AdminStageDetailModalContent({
                         value={customerCollectionRef}
                         onChange={(e) => setCustomerCollectionRef(e.target.value)}
                         placeholder="رقم إيصال التحصيل الداخلي"
-                        className="w-full text-xs p-2 rounded border border-neutral-300 font-mono"
+                        className="ship-input ship-input--mono"
                       />
                     </div>
                   </div>
@@ -2125,7 +2127,7 @@ function AdminStageDetailModalContent({
                 <select
                   value={stageStatus}
                   onChange={(e) => setStageStatus(e.target.value as CustomsStageStatus)}
-                  className="w-full text-xs p-2 rounded border border-neutral-300 bg-white"
+                  className="ship-select"
                 >
                   <option value="in_progress">قيد السداد ومطابقة الإشعارات</option>
                   <option value="completed">تسوية مكتملة وسداد مؤكد (صفر مديونية)</option>
@@ -2163,8 +2165,8 @@ function AdminStageDetailModalContent({
                   value={releasePermitNumber}
                   onChange={(e) => setReleasePermitNumber(e.target.value)}
                   placeholder="رقم إذن الإفراج الصادر رسمياً"
-                  className="w-full text-xs p-2.5 rounded-lg border border-neutral-300 font-mono"
                   required
+                  className="ship-input ship-input--mono"
                 />
               </div>
 
@@ -2195,7 +2197,7 @@ function AdminStageDetailModalContent({
                 <select
                   value={stageStatus}
                   onChange={(e) => setStageStatus(e.target.value as CustomsStageStatus)}
-                  className="w-full text-xs p-2 rounded border border-neutral-300 bg-white"
+                  className="ship-select"
                 >
                   <option value="in_progress">قيد استصدار إذن الإفراج</option>
                   <option value="completed">إفراج وتسليم نهائي مكتمل ✓</option>

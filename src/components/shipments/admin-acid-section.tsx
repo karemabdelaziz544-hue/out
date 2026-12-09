@@ -678,20 +678,7 @@ export function AdminAcidSection({
                 placeholder="مثال: 4612345678901234567"
                 disabled={isSubmittingIssue}
                 aria-invalid={Boolean(acidFieldError)}
-                style={{
-                  width: "100%",
-                  padding: "0.625rem 0.875rem",
-                  fontSize: "var(--font-size-base)",
-                  fontFamily: "var(--font-family-mono)",
-                  fontWeight: "var(--font-weight-semibold)",
-                  letterSpacing: "0.05em",
-                  border: acidFieldError
-                    ? "1px solid #dc2626"
-                    : "1px solid var(--color-gray-300)",
-                  borderRadius: "var(--radius-md)",
-                  outline: "none",
-                  backgroundColor: "#ffffff",
-                }}
+                className={acidFieldError ? "ship-input ship-input--mono ship-input--error" : "ship-input ship-input--mono"}
               />
               {acidFieldError && (
                 <p
@@ -739,14 +726,7 @@ export function AdminAcidSection({
                 onChange={(e) => setIssueNotes(e.target.value)}
                 placeholder="أية ملاحظات إجرائية تخص إصدار هذا الرقم..."
                 disabled={isSubmittingIssue}
-                style={{
-                  width: "100%",
-                  padding: "0.5rem 0.75rem",
-                  fontSize: "var(--font-size-sm)",
-                  border: "1px solid var(--color-gray-300)",
-                  borderRadius: "var(--radius-md)",
-                  outline: "none",
-                }}
+                className="ship-input"
               />
             </div>
 
@@ -943,13 +923,7 @@ export function AdminAcidSection({
                       if (acidFieldError) setAcidFieldError(null);
                     }}
                     placeholder="1234567890123456789"
-                    style={{
-                      width: "100%",
-                      padding: "0.5rem 0.75rem",
-                      fontFamily: "var(--font-family-mono)",
-                      border: acidFieldError ? "1px solid #dc2626" : "1px solid var(--color-gray-300)",
-                      borderRadius: "var(--radius-md)",
-                    }}
+                    className={acidFieldError ? "ship-input ship-input--mono ship-input--error" : "ship-input ship-input--mono"}
                   />
                   {acidFieldError && (
                     <p role="alert" style={{ color: "#dc2626", fontSize: "var(--font-size-xs)", fontWeight: 600, marginTop: "0.25rem", marginBottom: 0 }}>
@@ -967,13 +941,7 @@ export function AdminAcidSection({
                     value={correctReason}
                     onChange={(e) => setCorrectReason(e.target.value)}
                     placeholder="مثال: تصحيح رقم غير مكتمل إلى 19 رقمًا"
-                    style={{
-                      width: "100%",
-                      padding: "0.5rem 0.75rem",
-                      border: "1px solid var(--color-gray-300)",
-                      borderRadius: "var(--radius-md)",
-                      fontSize: "var(--font-size-sm)",
-                    }}
+                    className="ship-input"
                   />
                 </div>
                 <Button

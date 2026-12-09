@@ -564,15 +564,7 @@ export function AdminExternalOperationsSection({
                 <select
                   value={formOperationType}
                   onChange={(e) => handleOperationTypeChange(e.target.value)}
-                  style={{
-                    width: "100%",
-                    padding: "0.625rem",
-                    borderRadius: "var(--radius-sm)",
-                    border: "1px solid var(--color-border)",
-                    backgroundColor: "var(--color-surface)",
-                    fontSize: "var(--font-size-sm)",
-                    fontFamily: "inherit",
-                  }}
+                  className="ship-select"
                 >
                   {EXTERNAL_OPERATION_TYPES.filter(
                     (t) => t.platform === formPlatform || t.platform === "both",
@@ -595,14 +587,7 @@ export function AdminExternalOperationsSection({
                   onChange={(e) => setFormTitle(e.target.value)}
                   required
                   placeholder="مثال: تقديم مستندات الشحنة على نافذة"
-                  style={{
-                    width: "100%",
-                    padding: "0.625rem",
-                    borderRadius: "var(--radius-sm)",
-                    border: "1px solid var(--color-border)",
-                    fontSize: "var(--font-size-sm)",
-                    fontFamily: "inherit",
-                  }}
+                  className="ship-input"
                 />
               </div>
 
@@ -617,14 +602,7 @@ export function AdminExternalOperationsSection({
                     value={formOperationDate}
                     onChange={(e) => setFormOperationDate(e.target.value)}
                     required
-                    style={{
-                      width: "100%",
-                      padding: "0.55rem",
-                      borderRadius: "var(--radius-sm)",
-                      border: "1px solid var(--color-border)",
-                      fontSize: "var(--font-size-xs)",
-                      fontFamily: "inherit",
-                    }}
+                    className="ship-input"
                   />
                   <span style={{ fontSize: "11px", color: "var(--color-gray-500)", marginTop: "0.2rem", display: "block" }}>
                     الوقت الفعلي الذي تم فيه الإجراء خارج المنظومة
@@ -639,15 +617,7 @@ export function AdminExternalOperationsSection({
                   <select
                     value={formOutcome}
                     onChange={(e) => setFormOutcome(e.target.value as ExternalOperationOutcome)}
-                    style={{
-                      width: "100%",
-                      padding: "0.55rem",
-                      borderRadius: "var(--radius-sm)",
-                      border: "1px solid var(--color-border)",
-                      backgroundColor: "var(--color-surface)",
-                      fontSize: "var(--font-size-xs)",
-                      fontFamily: "inherit",
-                    }}
+                    className="ship-select"
                   >
                     <option value="successful">ناجح ومكتمل (Successful)</option>
                     <option value="pending">قيد الانتظار (Pending)</option>
@@ -670,14 +640,7 @@ export function AdminExternalOperationsSection({
                     value={formExternalRef}
                     onChange={(e) => setFormExternalRef(e.target.value)}
                     placeholder="مثال: رقم 46 أو رقم المعاملة"
-                    style={{
-                      width: "100%",
-                      padding: "0.55rem",
-                      borderRadius: "var(--radius-sm)",
-                      border: "1px solid var(--color-border)",
-                      fontSize: "var(--font-size-xs)",
-                      fontFamily: "var(--font-family-mono)",
-                    }}
+                    className="ship-input ship-input--mono"
                   />
                 </div>
 
@@ -691,14 +654,7 @@ export function AdminExternalOperationsSection({
                     value={formAcidNumber}
                     onChange={(e) => setFormAcidNumber(e.target.value)}
                     placeholder="مثال: 123456789"
-                    style={{
-                      width: "100%",
-                      padding: "0.55rem",
-                      borderRadius: "var(--radius-sm)",
-                      border: "1px solid var(--color-border)",
-                      fontSize: "var(--font-size-xs)",
-                      fontFamily: "var(--font-family-mono)",
-                    }}
+                    className="ship-input ship-input--mono"
                   />
                 </div>
               </div>
@@ -711,15 +667,7 @@ export function AdminExternalOperationsSection({
                 <select
                   value={formDocumentId}
                   onChange={(e) => setFormDocumentId(e.target.value)}
-                  style={{
-                    width: "100%",
-                    padding: "0.55rem",
-                    borderRadius: "var(--radius-sm)",
-                    border: "1px solid var(--color-border)",
-                    backgroundColor: "var(--color-surface)",
-                    fontSize: "var(--font-size-xs)",
-                    fontFamily: "inherit",
-                  }}
+                  className="ship-select"
                 >
                   <option value="">— غير مرتبط بمستند محدد —</option>
                   {documents.map((d) => (
@@ -741,15 +689,7 @@ export function AdminExternalOperationsSection({
                   rows={3}
                   required={formOperationType.includes("other")}
                   placeholder="بيان تفاصيل الإجراء، اسم المسؤول الخارجي، أو الملاحظات التشغيلية..."
-                  style={{
-                    width: "100%",
-                    padding: "0.625rem",
-                    borderRadius: "var(--radius-sm)",
-                    border: "1px solid var(--color-border)",
-                    fontSize: "var(--font-size-sm)",
-                    fontFamily: "inherit",
-                    resize: "vertical",
-                  }}
+                  className="ship-textarea"
                 />
               </div>
 
@@ -764,15 +704,7 @@ export function AdminExternalOperationsSection({
                   rows={2}
                   dir="ltr"
                   placeholder="مثال: كود الاستجابة أو نص التحديث الصادر من منظومة نافذة"
-                  style={{
-                    width: "100%",
-                    padding: "0.625rem",
-                    borderRadius: "var(--radius-sm)",
-                    border: "1px solid var(--color-border)",
-                    fontSize: "var(--font-size-xs)",
-                    fontFamily: "var(--font-family-mono)",
-                    resize: "vertical",
-                  }}
+                  className="ship-textarea"
                 />
               </div>
 

@@ -35,24 +35,24 @@ export default async function ShipmentsPage({
   });
 
   return (
-    <div className="dashboard-content ship-stack--md">
+    <div className="dashboard-content ship-list-page">
       {/* Header Banner */}
-      <div className="ship-card ship-row--between ship-row--wrap">
-        <div className="ship-row">
+      <div className="ship-list-header">
+        <div className="ship-list-header__brand">
           <div className="ship-icon-box ship-icon-box--lg ship-icon-box--accent">
             <DynamicIcon name="Package" size={22} />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-neutral-950 m-0">
+            <h1 className="ship-list-header__title">
               إدارة الشحنات
             </h1>
-            <p className="text-sm text-neutral-600 mt-1 m-0">
+            <p className="ship-list-header__subtitle">
               متابعة جميع طلبات التخليص الجمركي والشحنات الواردة من العملاء
             </p>
           </div>
         </div>
 
-        <div className="ship-row--tight">
+        <div className="ship-list-header__actions">
           <span className="ship-badge ship-badge--pill ship-badge--neutral">
             إجمالي الطلبات: {totalCount}
           </span>

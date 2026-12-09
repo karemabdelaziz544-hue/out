@@ -357,7 +357,7 @@ export function ShipmentDetailsView({
             <span>شحناتي</span>
           </Link>
           <span className="text-neutral-300">/</span>
-          <span className="font-mono text-neutral-900 font-bold">
+          <span dir="ltr" className="ship-ltr text-neutral-900 font-bold">
             {shipment.reference_number || shipment.id.slice(0, 8)}
           </span>
         </div>
@@ -374,7 +374,7 @@ export function ShipmentDetailsView({
           {/* Reference & Core Meta */}
           <div className="space-y-3.5 min-w-0">
             <div className="flex items-center gap-3 flex-wrap">
-              <h1 className="text-2xl sm:text-3xl font-black text-neutral-950 font-mono tracking-tight">
+              <h1 dir="ltr" className="ship-ltr text-2xl sm:text-3xl font-black text-neutral-950 tracking-tight">
                 {shipment.reference_number || shipment.id.slice(0, 8)}
               </h1>
 
@@ -816,7 +816,13 @@ export function ShipmentDetailsView({
                           </span>
                         </div>
                         <p className="text-[11px] text-neutral-500 mt-1 truncate">
-                          {doc ? doc.file_name : "يرجى رفع المستند لإتمام التخليص"}
+                          {doc ? (
+                            <span dir="ltr" className="ship-ltr">
+                              {doc.file_name}
+                            </span>
+                          ) : (
+                            "يرجى رفع المستند لإتمام التخليص"
+                          )}
                         </p>
                         {isRevision && doc?.review_note && (
                           <div className="mt-2 p-2 bg-rose-50 border border-rose-200 rounded-lg text-[11px] text-rose-900">
@@ -927,8 +933,10 @@ export function ShipmentDetailsView({
                             </div>
 
                             <div className="min-w-0">
-                              <h5 className="text-xs sm:text-sm font-bold text-neutral-900 truncate" title={doc.title}>
-                                {doc.title || doc.document_type || "مستند"}
+                              <h5 className="text-xs sm:text-sm font-bold text-neutral-900 truncate" title={doc.file_name || doc.title}>
+                                <span dir="ltr" className="ship-ltr">
+                                  {doc.title || doc.file_name || doc.document_type || "مستند"}
+                                </span>
                               </h5>
                               <p className="text-[11px] text-neutral-500 mt-0.5">
                                 {doc.document_type || "مستند عام"}
@@ -1312,7 +1320,17 @@ export function ShipmentDetailsView({
                               {FINANCIAL_OBLIGATION_CLAIM_TYPE_LABELS[ob.claim_type] || ob.claim_type}
                             </div>
                             <div className="text-[11px] text-neutral-500 mt-0.5">
-                              {ob.customs_claim_number ? `مرجع: ${ob.customs_claim_number} • ` : ""}
+                              {ob.customs_claim_number ? (
+                                <>
+                                  مرجع:{" "}
+                                  <span dir="ltr" className="ship-ltr">
+                                    {ob.customs_claim_number}
+                                  </span>
+                                  {" • "}
+                                </>
+                              ) : (
+                                ""
+                              )}
                               {formatDateAr(ob.assessed_at)}
                             </div>
                           </div>
@@ -1358,7 +1376,17 @@ export function ShipmentDetailsView({
                               {tx.payment_method
                                 ? `${FINANCIAL_PAYMENT_METHOD_LABELS[tx.payment_method] || tx.payment_method} • `
                                 : ""}
-                              {tx.reference_number ? `مرجع: ${tx.reference_number} • ` : ""}
+                              {tx.reference_number ? (
+                                <>
+                                  مرجع:{" "}
+                                  <span dir="ltr" className="ship-ltr">
+                                    {tx.reference_number}
+                                  </span>
+                                  {" • "}
+                                </>
+                              ) : (
+                                ""
+                              )}
                               {formatDateAr(tx.transaction_date)}
                             </div>
                             {tx.description && (

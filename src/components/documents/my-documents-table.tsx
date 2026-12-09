@@ -193,10 +193,12 @@ export function MyDocumentsTable({
                               textAlign: "right",
                             }}
                           >
-                            {formatDocumentDisplayTitle(doc)}
+                            <span dir="ltr" className="ship-ltr">
+                              {formatDocumentDisplayTitle(doc)}
+                            </span>
                           </button>
                           <div style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-muted)" }}>
-                            {formatFileSize(doc.file_size)}
+                            <span dir="ltr" className="ship-ltr">{formatFileSize(doc.file_size)}</span>
                           </div>
                         </div>
                       </div>
@@ -218,7 +220,7 @@ export function MyDocumentsTable({
 
                     {/* 3. Shipment */}
                     <td>
-                      <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-secondary)" }}>
+                      <span dir="ltr" className="ship-ltr" style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-secondary)" }}>
                         {doc.shipment_number || "—"}
                       </span>
                     </td>

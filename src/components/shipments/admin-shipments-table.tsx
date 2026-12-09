@@ -94,31 +94,36 @@ export function AdminShipmentsTable({
   }
 
   return (
-    <div className="ship-stack--md">
+    <div className="ship-list-page">
       {/* Header & Controls Toolbar */}
-      <div className="ship-card ship-row--between ship-row--wrap">
+      <div className="ship-toolbar">
         {/* Search Input */}
-        <div className="customers-search-box" style={{ minWidth: "260px", flex: "1 1 300px" }}>
-          <DynamicIcon name="Search" size={16} className="customers-search-box__icon" />
-          <input
-            type="text"
-            placeholder="بحث بالرقم المرجعي، البضاعة، المورد..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="customers-search-box__input"
-          />
+        <div className="ship-search-wrap">
+          <div className="customers-search-box">
+            <span className="customers-search-box__icon" aria-hidden="true">
+              <DynamicIcon name="Search" size={16} />
+            </span>
+            <input
+              type="text"
+              placeholder="بحث بالرقم المرجعي، البضاعة، المورد..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="ship-input"
+              aria-label="بحث في الشحنات"
+            />
+          </div>
         </div>
 
         {/* Status Filter */}
-        <div className="ship-row--tight">
-          <span className="text-xs text-neutral-500">
+        <div className="ship-toolbar__filter">
+          <label htmlFor="admin-shipment-status-filter" className="ship-toolbar__filter-label">
             الحالة:
-          </span>
+          </label>
           <select
+            id="admin-shipment-status-filter"
             value={currentStatus}
             onChange={(e) => handleStatusChange(e.target.value)}
             className="ship-select"
-            style={{ minWidth: "160px", width: "auto" }}
           >
             <option value="all">الكل ({totalCount})</option>
             <option value="awaiting_pricing">بانتظار التسعير</option>
@@ -230,10 +235,9 @@ export function AdminShipmentsTable({
                     <td>
                       <span
                         dir="ltr"
-                        className="table-cell-truncate"
+                        className="table-cell-truncate ship-ltr"
                         title={shipment.reference_number || ""}
                         style={{
-                          fontFamily: "var(--font-family-mono)",
                           fontWeight: "var(--font-weight-semibold)",
                           color: "var(--color-black)",
                           fontSize: "12px",
@@ -337,24 +341,23 @@ export function AdminShipmentsTable({
                           const acidValid = isValidAcidNumber(shipment.acid.acid_number);
                           return (
                             <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.25rem", maxWidth: "100%" }}>
-                              <span
-                                dir="ltr"
-                                className="table-cell-truncate"
-                                title={`ACID: ${shipment.acid.acid_number}`}
-                                style={{
-                                  fontSize: "10px",
-                                  fontFamily: "var(--font-family-mono)",
-                                  color: acidValid ? "#065f46" : "#991b1b",
-                                  backgroundColor: acidValid ? "rgba(16, 185, 129, 0.12)" : "rgba(239, 68, 68, 0.12)",
-                                  border: acidValid ? "none" : "1px solid rgba(239, 68, 68, 0.35)",
-                                  padding: "0.1rem 0.35rem",
-                                  borderRadius: "4px",
-                                  fontWeight: "600",
-                                  maxWidth: "100%",
-                                }}
-                              >
-                                ACID: {shipment.acid.acid_number}
-                              </span>
+                                <span
+                                  dir="ltr"
+                                  className="table-cell-truncate ship-ltr"
+                                  title={`ACID: ${shipment.acid.acid_number}`}
+                                  style={{
+                                    fontSize: "10px",
+                                    color: acidValid ? "#065f46" : "#991b1b",
+                                    backgroundColor: acidValid ? "rgba(16, 185, 129, 0.12)" : "rgba(239, 68, 68, 0.12)",
+                                    border: acidValid ? "none" : "1px solid rgba(239, 68, 68, 0.35)",
+                                    padding: "0.1rem 0.35rem",
+                                    borderRadius: "4px",
+                                    fontWeight: "600",
+                                    maxWidth: "100%",
+                                  }}
+                                >
+                                  ACID: {shipment.acid.acid_number}
+                                </span>
                               {!acidValid && (
                                 <Link
                                   href={`/shipments/${shipment.id}?stage=03`}

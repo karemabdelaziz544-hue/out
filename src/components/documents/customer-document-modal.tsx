@@ -173,7 +173,9 @@ export function CustomerDocumentModal({
             <div>
               <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                 <h2 id="customer-doc-title" className="modal-title">
-                  {document.title}
+                  <span dir="ltr" className="ship-ltr">
+                    {document.title}
+                  </span>
                 </h2>
                 <span
                   className="status-badge"
@@ -298,9 +300,13 @@ export function CustomerDocumentModal({
                   ) : (
                     <div style={{ textAlign: "center", padding: "2rem" }}>
                       <DynamicIcon name="File" size={48} />
-                      <p style={{ marginTop: "1rem", fontWeight: 600 }}>{document.title}</p>
+                      <p style={{ marginTop: "1rem", fontWeight: 600 }}>
+                        <span dir="ltr" className="ship-ltr">
+                          {document.file_name || document.title}
+                        </span>
+                      </p>
                       <p style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-muted)" }}>
-                        حجم الملف: {formatFileSize(document.file_size)}
+                        حجم الملف: <span dir="ltr" className="ship-ltr">{formatFileSize(document.file_size)}</span>
                       </p>
                     </div>
                   )

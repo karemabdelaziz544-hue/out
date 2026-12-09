@@ -489,7 +489,7 @@ function CustomerStageDetailModalContent({
                   <div className="ship-box">
                     <div className="ship-row ship-row--between ship-row--wrap">
                       <div className="ship-stack ship-stack--xs ship-grow">
-                        <strong className="truncate">{doc.file_name}</strong>
+                        <strong dir="ltr" className="ship-ltr truncate">{doc.file_name}</strong>
                         <span className="ship-muted">
                           {isApproved
                             ? "فاتورة معتمدة رسمياً (غير قابلة للتعديل)"
@@ -611,7 +611,13 @@ function CustomerStageDetailModalContent({
                       <div className="ship-stack ship-stack--xs ship-grow">
                         <strong className="truncate">{docLabel}</strong>
                         <span className="ship-muted truncate">
-                          {doc ? doc.file_name : "لم يتم رفع المستند بعد"}
+                          {doc ? (
+                            <span dir="ltr" className="ship-ltr">
+                              {doc.file_name}
+                            </span>
+                          ) : (
+                            "لم يتم رفع المستند بعد"
+                          )}
                         </span>
                       </div>
 

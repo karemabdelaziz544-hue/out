@@ -551,6 +551,8 @@ export function AdminFinalDocumentsSection({
                     <div style={{ display: "flex", alignItems: "center", gap: "0.375rem" }}>
                       <DynamicIcon name="File" size={14} className="text-gray-500" />
                       <strong
+                        dir="ltr"
+                        className="ship-ltr"
                         style={{
                           color: "var(--color-black)",
                           whiteSpace: "nowrap",

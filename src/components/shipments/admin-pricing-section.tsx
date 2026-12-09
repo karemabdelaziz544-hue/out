@@ -257,10 +257,9 @@ export function AdminPricingSection({
                 value={minPrice}
                 onChange={(e) => setMinPrice(e.target.value)}
                 placeholder="مثال: 5000"
-                className="customers-search-box__input"
-                style={{ width: "100%" }}
                 disabled={isPending}
                 required
+                className="ship-input"
               />
             </div>
 
@@ -284,10 +283,9 @@ export function AdminPricingSection({
                 value={maxPrice}
                 onChange={(e) => setMaxPrice(e.target.value)}
                 placeholder="مثال: 7000"
-                className="customers-search-box__input"
-                style={{ width: "100%" }}
                 disabled={isPending}
                 required
+                className="ship-input"
               />
             </div>
 
@@ -307,9 +305,8 @@ export function AdminPricingSection({
                 id="currency"
                 value={currency}
                 onChange={(e) => setCurrency(e.target.value)}
-                className="customers-search-box__input"
-                style={{ width: "100%" }}
                 disabled={isPending}
+                className="ship-select"
               >
                 <option value="EGP">جنيه مصري (EGP)</option>
                 <option value="USD">دولار أمريكي (USD)</option>
@@ -430,10 +427,9 @@ export function AdminPricingSection({
                   value={finalPrice}
                   onChange={(e) => setFinalPrice(e.target.value)}
                   placeholder="مثال: 6000"
-                  className="customers-search-box__input"
-                  style={{ width: "100%" }}
                   disabled={isPending}
                   required
+                  className="ship-input"
                 />
               </div>
 

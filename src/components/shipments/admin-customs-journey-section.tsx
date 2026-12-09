@@ -1351,14 +1351,7 @@ export function AdminCustomsJourneySection({
                   onChange={(e) => setClassificationNotes(e.target.value)}
                   rows={2}
                   placeholder="بيان أسباب اختيار أو تعديل المسار الرقابي..."
-                  style={{
-                    width: "100%",
-                    padding: "0.6rem",
-                    borderRadius: "var(--radius-md)",
-                    border: "1px solid var(--color-border)",
-                    fontSize: "0.85rem",
-                    fontFamily: "inherit",
-                  }}
+                  className="ship-textarea"
                 />
               </div>
 
@@ -1406,15 +1399,7 @@ export function AdminCustomsJourneySection({
                 <select
                   value={formStatus}
                   onChange={(e) => setFormStatus(e.target.value as CustomsStageStatus)}
-                  style={{
-                    width: "100%",
-                    padding: "0.6rem",
-                    borderRadius: "var(--radius-md)",
-                    border: "1px solid var(--color-border)",
-                    fontSize: "0.85rem",
-                    fontFamily: "inherit",
-                    backgroundColor: "#ffffff",
-                  }}
+                  className="ship-select"
                 >
                   <option value="pending">بانتظار البدء (Pending)</option>
                   <option value="in_progress">قيد التنفيذ (In Progress)</option>
@@ -1436,13 +1421,7 @@ export function AdminCustomsJourneySection({
                   value={formOutcome}
                   onChange={(e) => setFormOutcome(e.target.value)}
                   placeholder="مثال: تم صدور تقرير المعاينة بمطابقة كاملة للأصناف والأوزان"
-                  style={{
-                    width: "100%",
-                    padding: "0.6rem",
-                    borderRadius: "var(--radius-md)",
-                    border: "1px solid var(--color-border)",
-                    fontSize: "0.85rem",
-                  }}
+                  className="ship-input"
                 />
               </div>
 
@@ -1456,14 +1435,7 @@ export function AdminCustomsJourneySection({
                   value={formRefNumber}
                   onChange={(e) => setFormRefNumber(e.target.value)}
                   placeholder="مثال: NAF-2026-98124 أو رقم إذن الإفراج"
-                  style={{
-                    width: "100%",
-                    padding: "0.6rem",
-                    borderRadius: "var(--radius-md)",
-                    border: "1px solid var(--color-border)",
-                    fontSize: "0.85rem",
-                    fontFamily: "monospace",
-                  }}
+                  className="ship-input"
                 />
               </div>
 
@@ -1478,15 +1450,7 @@ export function AdminCustomsJourneySection({
                     onChange={(e) => setFormDelayReason(e.target.value)}
                     rows={2}
                     placeholder="بيان سبب التأخير أو الفروقات التي تتطلب التصحيح..."
-                    style={{
-                      width: "100%",
-                      padding: "0.6rem",
-                      borderRadius: "var(--radius-md)",
-                      border: "1px solid #fca5a5",
-                      fontSize: "0.85rem",
-                      fontFamily: "inherit",
-                      backgroundColor: "#fef2f2",
-                    }}
+                    className="ship-textarea"
                   />
                 </div>
               )}
@@ -1501,14 +1465,7 @@ export function AdminCustomsJourneySection({
                   onChange={(e) => setFormNotes(e.target.value)}
                   rows={2}
                   placeholder="أية ملاحظات تشغيلية متعلقة باللجان أو المنظومة..."
-                  style={{
-                    width: "100%",
-                    padding: "0.6rem",
-                    borderRadius: "var(--radius-md)",
-                    border: "1px solid var(--color-border)",
-                    fontSize: "0.85rem",
-                    fontFamily: "inherit",
-                  }}
+                  className="ship-textarea"
                 />
               </div>
 
@@ -1551,14 +1508,7 @@ export function AdminCustomsJourneySection({
                     value={formDeclaration46}
                     onChange={(e) => setFormDeclaration46(e.target.value)}
                     placeholder="أدخل رقم 46 إن وجد"
-                    style={{
-                      width: "100%",
-                      padding: "0.55rem",
-                      borderRadius: "var(--radius-sm)",
-                      border: "1px solid #fde68a",
-                      fontSize: "0.85rem",
-                      fontFamily: "monospace",
-                    }}
+                    className="ship-input"
                   />
                   <small style={{ color: "#b45309", display: "block", marginTop: "0.3rem", fontSize: "11px" }}>
                     حقل استرشادي للمتابعة؛ المعنى والتوقيت الإلزامي بانتظار تأكيد خبير الجمارك ولا يعطل استكمال الإدراج.
@@ -1599,7 +1549,7 @@ export function AdminCustomsJourneySection({
                         value={formCustomsClaimNumber}
                         onChange={(e) => setFormCustomsClaimNumber(e.target.value)}
                         placeholder="رقم المطالبة الرسمية"
-                        style={{ width: "100%", padding: "0.5rem", borderRadius: "4px", border: "1px solid var(--color-border)", fontSize: "0.8rem" }}
+                        className="ship-input"
                       />
                     </div>
                     <div>
@@ -1613,7 +1563,7 @@ export function AdminCustomsJourneySection({
                         value={formDutiesAmount}
                         onChange={(e) => setFormDutiesAmount(e.target.value)}
                         placeholder="0.00"
-                        style={{ width: "100%", padding: "0.5rem", borderRadius: "4px", border: "1px solid var(--color-border)", fontSize: "0.8rem" }}
+                        className="ship-input"
                       />
                     </div>
                   </div>
@@ -1641,7 +1591,7 @@ export function AdminCustomsJourneySection({
                           value={formOutPaymentRef}
                           onChange={(e) => setFormOutPaymentRef(e.target.value)}
                           placeholder="رقم الإشعار البنكي"
-                          style={{ width: "100%", padding: "0.5rem", borderRadius: "4px", border: "1px solid var(--color-border)", fontSize: "0.8rem" }}
+                          className="ship-input"
                         />
                       </div>
                       <div>
@@ -1652,7 +1602,7 @@ export function AdminCustomsJourneySection({
                           type="date"
                           value={formOutPaymentDate}
                           onChange={(e) => setFormOutPaymentDate(e.target.value)}
-                          style={{ width: "100%", padding: "0.5rem", borderRadius: "4px", border: "1px solid var(--color-border)", fontSize: "0.8rem" }}
+                          className="ship-input"
                         />
                       </div>
                     </div>
@@ -1674,7 +1624,7 @@ export function AdminCustomsJourneySection({
                           value={formCollectedFromCustomer}
                           onChange={(e) => setFormCollectedFromCustomer(e.target.value)}
                           placeholder="0.00"
-                          style={{ width: "100%", padding: "0.5rem", borderRadius: "4px", border: "1px solid var(--color-border)", fontSize: "0.8rem" }}
+                          className="ship-input"
                         />
                       </div>
                       <div>
@@ -1686,7 +1636,7 @@ export function AdminCustomsJourneySection({
                           value={formCustomerCollectionRef}
                           onChange={(e) => setFormCustomerCollectionRef(e.target.value)}
                           placeholder="رقم إيصال التحصيل أو التحويل"
-                          style={{ width: "100%", padding: "0.5rem", borderRadius: "4px", border: "1px solid var(--color-border)", fontSize: "0.8rem" }}
+                          className="ship-input"
                         />
                       </div>
                     </div>
@@ -1699,7 +1649,7 @@ export function AdminCustomsJourneySection({
                     <select
                       value={formSettlementStatus}
                       onChange={(e) => setFormSettlementStatus(e.target.value)}
-                      style={{ width: "100%", padding: "0.5rem", borderRadius: "4px", border: "1px solid var(--color-border)", fontSize: "0.8rem", backgroundColor: "#ffffff" }}
+                      className="ship-select"
                     >
                       <option value="pending_payment">بانتظار صدور المطالبة أو السداد</option>
                       <option value="paid_by_out_awaiting_customer">مسددة من OUT — بانتظار تحصيلها من العميل</option>
@@ -1719,7 +1669,7 @@ export function AdminCustomsJourneySection({
                         value={formCustomerDirectPaymentRef}
                         onChange={(e) => setFormCustomerDirectPaymentRef(e.target.value)}
                         placeholder="رقم إيصال مصلحة الجمارك أو البنك..."
-                        style={{ width: "100%", padding: "0.4rem", borderRadius: "4px", border: "1px solid #86efac", fontSize: "0.8rem", backgroundColor: "#ffffff" }}
+                        className="ship-input"
                       />
                     </div>
                   )}

@@ -1600,6 +1600,7 @@ video {
   position: fixed;
   inset: 0;
   background-color: rgba(0, 0, 0, 0.6);
+  -webkit-backdrop-filter: blur(2px);
   backdrop-filter: blur(2px);
   animation: fadeIn 150ms ease;
 }
@@ -2387,8 +2388,8 @@ video {
   position: fixed;
   inset: 0;
   background-color: rgba(10, 10, 10, 0.68);
-  backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2899,8 +2900,8 @@ video {
 
 /* Backdrop & Glassmorphism */
 .backdrop-blur-sm {
-  backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
 }
 
 /* Unified Stage Modal Floating Container */
@@ -2913,8 +2914,8 @@ video {
   justify-content: center;
   padding: 1rem;
   background-color: rgba(10, 10, 10, 0.68);
-  backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   animation: modalFadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -2960,6 +2961,7 @@ video {
   position: sticky;
   top: 0;
   z-index: 100;
+  -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }
 
@@ -4388,8 +4390,8 @@ video {
   justify-content: center;
   padding: var(--space-4);
   background-color: rgba(10, 10, 10, 0.68);
-  backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   overscroll-behavior: contain;
   animation: modalFadeIn var(--transition-base);
 }
@@ -4799,13 +4801,191 @@ video {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  height: 100%;
   padding: var(--space-5);
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-xs);
   min-width: 0;
+  width: 100%;
+}
+
+.ship-grid > .ship-card {
+  height: 100%;
+}
+
+.ship-card.ship-row,
+.ship-card.ship-row--between,
+.ship-card.ship-row--wrap {
+  flex-direction: row;
+  align-items: center;
+}
+
+/* Shipments List Pages (/shipments & /my-shipments) */
+.ship-list-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+  min-width: 0;
+}
+
+.ship-list-header {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+  width: 100%;
+  min-width: 0;
+}
+
+.ship-list-header__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.ship-list-header__title {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-black);
+  margin: 0;
+  line-height: var(--line-height-tight);
+}
+
+.ship-list-header__subtitle {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+  margin: var(--space-1) 0 0;
+  line-height: var(--line-height-normal);
+}
+
+.ship-list-header__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.ship-toolbar {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+  width: 100%;
+  min-width: 0;
+}
+
+.ship-search-wrap {
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: 420px;
+  min-width: 0;
+}
+
+.ship-search-wrap .customers-search-box {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  flex: none;
+}
+
+.ship-search-wrap .customers-search-box__icon {
+  position: absolute;
+  top: 50%;
+  inset-inline-start: var(--space-3);
+  right: auto;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-muted);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.ship-search-wrap .ship-input {
+  padding-inline-start: 2.35rem;
+  padding-inline-end: var(--space-3);
+}
+
+.ship-toolbar__filter {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.ship-toolbar__filter-label {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.ship-toolbar__filter .ship-select {
+  width: auto;
+  min-width: 190px;
+}
+
+@media (max-width: 639px) {
+  .ship-list-page {
+    gap: var(--space-3);
+  }
+
+  .ship-list-header {
+    flex-direction: column;
+    align-items: stretch;
+    padding: var(--space-4);
+  }
+
+  .ship-list-header__actions {
+    width: 100%;
+  }
+
+  .ship-list-header__actions > a,
+  .ship-list-header__actions > button {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .ship-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    padding: var(--space-3);
+  }
+
+  .ship-search-wrap {
+    max-width: none;
+  }
+
+  .ship-toolbar__filter {
+    width: 100%;
+  }
+
+  .ship-toolbar__filter .ship-select {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+  }
 }
 
 .ship-card--compact {
@@ -5068,7 +5248,7 @@ video {
 .ship-field {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--space-2);
   width: 100%;
   min-width: 0;
 }
@@ -5078,12 +5258,38 @@ video {
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
+  margin: 0;
+}
+
+/* Consistent label-above-field spacing for every shipments form control */
+.ship-page label:has(+ .ship-input),
+.ship-page label:has(+ .ship-select),
+.ship-page label:has(+ .ship-textarea),
+.modal-body label:has(+ .ship-input),
+.modal-body label:has(+ .ship-select),
+.modal-body label:has(+ .ship-textarea),
+.card label:has(+ .ship-input),
+.card label:has(+ .ship-select),
+.card label:has(+ .ship-textarea) {
+  display: block;
+  margin-bottom: var(--space-2);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.ship-field > label:has(+ .ship-input),
+.ship-field > label:has(+ .ship-select),
+.ship-field > label:has(+ .ship-textarea) {
+  margin-bottom: 0;
 }
 
 .ship-input,
 .ship-select,
 .ship-textarea {
+  display: block;
   width: 100%;
+  min-width: 0;
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-md);
@@ -5091,6 +5297,8 @@ video {
   color: var(--color-text-primary);
   font-size: var(--font-size-sm);
   font-family: var(--font-family-base);
+  line-height: var(--line-height-normal);
+  box-sizing: border-box;
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
@@ -5099,10 +5307,38 @@ video {
   min-height: 40px;
 }
 
+.ship-select {
+  padding-inline-end: var(--space-8);
+}
+
 .ship-textarea {
-  min-height: 76px;
+  min-height: 88px;
   resize: vertical;
-  line-height: var(--line-height-normal);
+}
+
+.ship-input--mono {
+  font-family: var(--font-family-mono);
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.ship-input:disabled,
+.ship-select:disabled,
+.ship-textarea:disabled {
+  background-color: var(--color-gray-50);
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}
+
+@media (max-width: 639px) {
+  .ship-input,
+  .ship-select {
+    min-height: 44px;
+  }
+
+  .ship-textarea {
+    min-height: 96px;
+  }
 }
 
 .ship-input:focus,
@@ -5158,11 +5394,22 @@ video {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
   padding: var(--space-1);
   background-color: var(--color-gray-100);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
+  width: 100%;
+}
+
+.ship-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.ship-tabs > button {
+  flex-shrink: 0;
 }
 
 .ship-toast {

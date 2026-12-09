@@ -55,11 +55,29 @@ export function DocumentPreviewModal({
       size="xl"
       isLoading={isLoading || !document}
       badge={<DynamicIcon name="FileText" size={18} />}
-      title={document?.title || "معاينة المستند"}
+      title={
+        document?.title ? (
+          <span dir="ltr" className="ship-ltr">
+            {document.title}
+          </span>
+        ) : (
+          "معاينة المستند"
+        )
+      }
       subtitle={
         document ? (
           <span>
-            {document.document_type || "مستند عام"} • {formatDateAr(document.created_at)}
+            {document.document_type || "مستند عام"}
+            {document.file_name ? (
+              <>
+                {" • "}
+                <span dir="ltr" className="ship-ltr">
+                  {document.file_name}
+                </span>
+              </>
+            ) : null}
+            {" • "}
+            {formatDateAr(document.created_at)}
           </span>
         ) : undefined
       }
@@ -67,7 +85,7 @@ export function DocumentPreviewModal({
         <div className="ship-row ship-row--between ship-row--wrap ship-grow">
           <span className="ship-muted">
             حجم الملف:{" "}
-            <span className="ship-ltr">{formatFileSize(document?.file_size)}</span>
+            <span dir="ltr" className="ship-ltr">{formatFileSize(document?.file_size)}</span>
           </span>
 
           <div className="ship-row ship-row--sm">
@@ -100,7 +118,7 @@ export function DocumentPreviewModal({
                     {document.customer_name || document.customer_email || "عميل غير مسمى"}
                   </strong>
                   {document.customer_email && (
-                    <span className="ship-muted ship-ltr">{document.customer_email}</span>
+                    <span dir="ltr" className="ship-muted ship-ltr">{document.customer_email}</span>
                   )}
                 </div>
 
@@ -142,10 +160,10 @@ export function DocumentPreviewModal({
               ) : (
                 <div className="ship-stack ship-stack--sm items-center text-center p-6">
                   <DynamicIcon name="File" size={40} />
-                  <strong>{document.title}</strong>
+                  <strong dir="ltr" className="ship-ltr">{document.file_name || document.title}</strong>
                   <span className="ship-muted">
                     حجم الملف:{" "}
-                    <span className="ship-ltr">{formatFileSize(document.file_size)}</span>
+                    <span dir="ltr" className="ship-ltr">{formatFileSize(document.file_size)}</span>
                   </span>
                 </div>
               )

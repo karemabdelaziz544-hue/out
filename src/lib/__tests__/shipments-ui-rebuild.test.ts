@@ -167,4 +167,98 @@ describe("Shipments UI/UX rebuild invariants", () => {
       assert.ok(content.includes("<Modal"), `${rel} should render <Modal`);
     }
   });
+
+  it("keeps -webkit-backdrop-filter before unprefixed backdrop-filter in every globals.css rule", () => {
+    const css = fs.readFileSync(GLOBALS_CSS_PATH, "utf8");
+    const blocks = [...css.matchAll(/([^{}]+)\{([^{}]+backdrop-filter[^{}]+)\}/g)];
+    assert.ok(blocks.length >= 6, `Expected at least 6 backdrop-filter rules, found ${blocks.length}`);
+
+    for (const [, selector, body] of blocks) {
+      const webkitIdx = body.indexOf("-webkit-backdrop-filter");
+      const stdMatch = body.match(/(^|[^-])backdrop-filter\s*:/);
+      assert.ok(webkitIdx !== -1, `${selector.trim()} missing -webkit-backdrop-filter`);
+      assert.ok(stdMatch && stdMatch.index !== undefined, `${selector.trim()} missing standard backdrop-filter`);
+      const stdIdx = stdMatch.index + (stdMatch[1] ? stdMatch[1].length : 0);
+      assert.ok(
+        webkitIdx < stdIdx,
+        `${selector.trim()} must declare -webkit-backdrop-filter before unprefixed backdrop-filter`,
+      );
+    }
+  });
+
+  it("standardizes every shipments input, select, and textarea onto .ship-input/.ship-select/.ship-textarea with 40px/44px heights and zero inline sizing", () => {
+    const css = fs.readFileSync(GLOBALS_CSS_PATH, "utf8");
+    assert.match(css, /\.ship-input,\s*\.ship-select\s*\{[\s\S]*?min-height:\s*40px/);
+    assert.match(css, /@media\s*\(max-width:\s*639px\)\s*\{[\s\S]*?\.ship-input,\s*\.ship-select\s*\{[\s\S]*?min-height:\s*44px/);
+
+    const files = walkFiles(SHIPMENTS_DIR, ".tsx");
+    const violations: string[] = [];
+
+    for (const file of files) {
+      const src = fs.readFileSync(file, "utf8");
+      const re = /<(input|select|textarea)\b/g;
+      let m: RegExpExecArray | null;
+      while ((m = re.exec(src)) !== null) {
+        const tag = m[1];
+        const start = m.index;
+        let i = start + m[0].length;
+        let depth = 0;
+        let quote: string | null = null;
+        while (i < src.length) {
+          const ch = src[i];
+          if (quote) {
+            if (ch === "\\") {
+              i += 2;
+              continue;
+            }
+            if (ch === quote) quote = null;
+          } else {
+            if (ch === '"' || ch === "'" || ch === "`") quote = ch;
+            else if (ch === "{") depth++;
+            else if (ch === "}") depth--;
+            else if (ch === ">" && depth === 0) break;
+          }
+          i++;
+        }
+        const tagText = src.slice(start, i + 1);
+        if (tag === "input" && /type=["'](checkbox|radio|file|hidden)["']/.test(tagText)) {
+          continue;
+        }
+        const expected =
+          tag === "input" ? "ship-input" : tag === "select" ? "ship-select" : "ship-textarea";
+        if (!new RegExp(`\\b${expected}\\b`).test(tagText)) {
+          violations.push(`${path.basename(file)}: <${tag}> missing ${expected}`);
+        }
+        if (/style=\{\{[\s\S]*?\b(width|height|minHeight|padding|fontSize)\b/.test(tagText)) {
+          violations.push(`${path.basename(file)}: <${tag}> has inline sizing/padding`);
+        }
+      }
+    }
+
+    assert.deepEqual(violations, []);
+  });
+
+  it("wraps filenames in dir=ltr with .ship-ltr and keeps search-box sizing on .ship-search-wrap", () => {
+    const myList = fs.readFileSync(path.join(SHIPMENTS_DIR, "my-shipments-list.tsx"), "utf8");
+    const adminTable = fs.readFileSync(path.join(SHIPMENTS_DIR, "admin-shipments-table.tsx"), "utf8");
+    assert.ok(myList.includes("ship-search-wrap"));
+    assert.ok(myList.includes("ship-toolbar"));
+    assert.ok(myList.includes("ship-list-header"));
+    assert.ok(adminTable.includes("ship-search-wrap"));
+    assert.ok(adminTable.includes("ship-toolbar"));
+
+    const docFiles = [
+      "src/components/documents/document-preview-modal.tsx",
+      "src/components/documents/my-documents-table.tsx",
+      "src/components/documents/documents-table.tsx",
+      "src/components/shipments/shipment-details-view.tsx",
+      "src/components/shipments/customer-stage-detail-modal.tsx",
+      "src/components/shipments/admin-stage-detail-modal.tsx",
+    ];
+    for (const rel of docFiles) {
+      const content = fs.readFileSync(path.join(ROOT, rel), "utf8");
+      assert.ok(content.includes('dir="ltr"'), `${rel} should include dir="ltr"`);
+      assert.ok(content.includes("ship-ltr"), `${rel} should include ship-ltr`);
+    }
+  });
 });

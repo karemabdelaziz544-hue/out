@@ -655,13 +655,7 @@ export function StageWorkspaceModal({
                     setReferenceNumber(e.target.value);
                   }}
                   placeholder="مثال: DEC-2026-99120"
-                  style={{
-                    width: "100%",
-                    padding: "0.5rem 0.75rem",
-                    borderRadius: "var(--radius-sm)",
-                    border: "1px solid var(--color-border)",
-                    fontSize: "var(--font-size-sm)",
-                  }}
+                  className="ship-input"
                 />
               </div>
 
@@ -674,13 +668,7 @@ export function StageWorkspaceModal({
                   value={ref46Advisory}
                   onChange={(e) => setRef46Advisory(e.target.value)}
                   placeholder="مرجع إضافي اختياري حسب مصلحة الجمارك"
-                  style={{
-                    width: "100%",
-                    padding: "0.5rem 0.75rem",
-                    borderRadius: "var(--radius-sm)",
-                    border: "1px solid var(--color-border)",
-                    fontSize: "var(--font-size-sm)",
-                  }}
+                  className="ship-input"
                 />
                 <span style={{ fontSize: "11px", color: "var(--color-gray-500)", display: "block", marginTop: "0.25rem" }}>
                   المعنى الدقيق والتوقيت الإلزامي لـ «رقم 46» استرشادي ولا يعطل استكمال الإدراج.
@@ -711,13 +699,7 @@ export function StageWorkspaceModal({
                   value={customsClaimNumber}
                   onChange={(e) => setCustomsClaimNumber(e.target.value)}
                   placeholder="رقم المطالبة الرسمية"
-                  style={{
-                    width: "100%",
-                    padding: "0.5rem 0.75rem",
-                    borderRadius: "var(--radius-sm)",
-                    border: "1px solid var(--color-border)",
-                    fontSize: "var(--font-size-sm)",
-                  }}
+                  className="ship-input"
                 />
               </div>
 
@@ -730,13 +712,7 @@ export function StageWorkspaceModal({
                   value={dutiesAmount}
                   onChange={(e) => setDutiesAmount(e.target.value)}
                   placeholder="المبلغ المسدد للمصلحة"
-                  style={{
-                    width: "100%",
-                    padding: "0.5rem 0.75rem",
-                    borderRadius: "var(--radius-sm)",
-                    border: "1px solid var(--color-border)",
-                    fontSize: "var(--font-size-sm)",
-                  }}
+                  className="ship-input"
                 />
               </div>
 
@@ -747,13 +723,7 @@ export function StageWorkspaceModal({
                 <select
                   value={settlementStatus}
                   onChange={(e) => setSettlementStatus(e.target.value)}
-                  style={{
-                    width: "100%",
-                    padding: "0.5rem 0.75rem",
-                    borderRadius: "var(--radius-sm)",
-                    border: "1px solid var(--color-border)",
-                    fontSize: "var(--font-size-sm)",
-                  }}
+                  className="ship-select"
                 >
                   <option value="pending_payment">بانتظار السداد</option>
                   <option value="paid_by_out_awaiting_customer">مسددة من OUT — بانتظار تحصيل العميل</option>
@@ -777,13 +747,7 @@ export function StageWorkspaceModal({
                     onChange={(e) => setReferenceNumber(e.target.value)}
                     placeholder={stage.stage_key === "stage_10_clearance_release" ? "رقم إذن الإفراج (إلزامي)" : "رقم الإشعار / المرجع"}
                     disabled={stage.status === "completed"}
-                    style={{
-                      width: "100%",
-                      padding: "0.5rem 0.75rem",
-                      borderRadius: "var(--radius-sm)",
-                      border: "1px solid var(--color-border)",
-                      fontSize: "var(--font-size-sm)",
-                    }}
+                    className="ship-input"
                   />
                 </div>
 
@@ -797,13 +761,7 @@ export function StageWorkspaceModal({
                     onChange={(e) => setOutcome(e.target.value)}
                     placeholder="مثال: تم اعتماد الفحص دون ملاحظات"
                     disabled={stage.status === "completed"}
-                    style={{
-                      width: "100%",
-                      padding: "0.5rem 0.75rem",
-                      borderRadius: "var(--radius-sm)",
-                      border: "1px solid var(--color-border)",
-                      fontSize: "var(--font-size-sm)",
-                    }}
+                    className="ship-input"
                   />
                 </div>
               </div>
@@ -818,14 +776,7 @@ export function StageWorkspaceModal({
                   placeholder="سجل أية تفاصيل أو اشتراطات فنية خاصة بالمرحلة..."
                   rows={2}
                   disabled={stage.status === "completed"}
-                  style={{
-                    width: "100%",
-                    padding: "0.5rem 0.75rem",
-                    borderRadius: "var(--radius-sm)",
-                    border: "1px solid var(--color-border)",
-                    fontSize: "var(--font-size-sm)",
-                    resize: "vertical",
-                  }}
+                  className="ship-textarea"
                 />
               </div>
 
@@ -840,13 +791,7 @@ export function StageWorkspaceModal({
                     onChange={(e) => setRejectionReason(e.target.value)}
                     placeholder="سجل سبب التحفظ أو التأخير إن وجد..."
                     disabled={stage.status === "completed"}
-                    style={{
-                      width: "100%",
-                      padding: "0.5rem 0.75rem",
-                      borderRadius: "var(--radius-sm)",
-                      border: "1px solid #fdba74",
-                      fontSize: "var(--font-size-sm)",
-                    }}
+                    className="ship-input"
                   />
                 </div>
               )}

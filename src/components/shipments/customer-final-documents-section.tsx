@@ -796,6 +796,8 @@ export function CustomerFinalDocumentsSection({
                     >
                       <DynamicIcon name="File" size={14} className="text-gray-500 flex-shrink-0" />
                       <span
+                        dir="ltr"
+                        className="ship-ltr"
                         style={{
                           fontWeight: "var(--font-weight-medium)",
                           color: "var(--color-black)",
@@ -957,9 +959,9 @@ export function CustomerFinalDocumentsSection({
 
             {selectedFile ? (
               <div className="ship-stack ship-stack--xs">
-                <strong>{selectedFile.name}</strong>
+                <strong dir="ltr" className="ship-ltr">{selectedFile.name}</strong>
                 <span className="ship-muted">
-                  <span className="ship-ltr">{formatFileSize(selectedFile.size)}</span> • انقر لاختيار ملف آخر
+                  <span dir="ltr" className="ship-ltr">{formatFileSize(selectedFile.size)}</span> • انقر لاختيار ملف آخر
                 </span>
               </div>
             ) : (

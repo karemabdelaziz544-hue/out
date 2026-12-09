@@ -940,8 +940,8 @@ export function UnifiedStageModal({
                   onChange={(e) => setClassificationNotes(e.target.value)}
                   disabled={!isCurrent}
                   rows={2}
-                  className="w-full text-xs p-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-[#F5C500] disabled:bg-neutral-50"
                   placeholder="أي اشتراطات أو توجيهات خاصة بهذه الشحنة..."
+                  className="ship-textarea"
                 />
               </div>
 
@@ -1017,8 +1017,8 @@ export function UnifiedStageModal({
                         type="number"
                         value={minPrice}
                         onChange={(e) => setMinPrice(e.target.value)}
-                        className="w-full text-xs p-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-[#F5C500]"
                         placeholder="مثال: 5000"
+                        className="ship-input"
                       />
                     </div>
                     <div>
@@ -1029,8 +1029,8 @@ export function UnifiedStageModal({
                         type="number"
                         value={maxPrice}
                         onChange={(e) => setMaxPrice(e.target.value)}
-                        className="w-full text-xs p-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-[#F5C500]"
                         placeholder="مثال: 8000"
+                        className="ship-input"
                       />
                     </div>
                   </div>
@@ -1043,8 +1043,8 @@ export function UnifiedStageModal({
                       type="number"
                       value={finalPrice}
                       onChange={(e) => setFinalPrice(e.target.value)}
-                      className="w-full text-xs p-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-[#F5C500]"
                       placeholder="مثال: 6500"
+                      className="ship-input"
                     />
                   </div>
 
@@ -1087,7 +1087,7 @@ export function UnifiedStageModal({
                   <div className="flex items-center gap-3">
                     <DynamicIcon name="FileText" className="w-5 h-5 text-neutral-500" />
                     <div>
-                      <h5 className="font-bold text-xs text-neutral-900">{commercialInvoiceDoc.file_name}</h5>
+                      <h5 dir="ltr" className="ship-ltr font-bold text-xs text-neutral-900">{commercialInvoiceDoc.file_name}</h5>
                       <span className="text-[11px] text-neutral-500">
                         الحالة: {commercialInvoiceDoc.status === "approved" ? "معتمدة ✓" : "قيد المراجعة"}
                       </span>
@@ -1161,8 +1161,8 @@ export function UnifiedStageModal({
                         value={invoiceRevisionReason}
                         onChange={(e) => setInvoiceRevisionReason(e.target.value)}
                         rows={2}
-                        className="ship-textarea"
                         placeholder="وضح للعميل البنود التي تحتاج لتعديل..."
+                        className="ship-textarea"
                       />
                       <div className="ship-row--tight">
                         <Button
@@ -1233,10 +1233,8 @@ export function UnifiedStageModal({
                       dir="ltr"
                       maxLength={19}
                       aria-invalid={Boolean(acidFieldError)}
-                      className={`w-full text-base font-mono font-bold p-3 rounded-xl border focus:outline-none focus:ring-2 focus:ring-[#F5C500] text-center ${
-                        acidFieldError ? "border-rose-500 bg-rose-50/40" : "border-neutral-200"
-                      }`}
                       placeholder="مثال: 1234567890123456789"
+                      className={acidFieldError ? "ship-input ship-input--mono ship-input--error" : "ship-input ship-input--mono"}
                     />
                     {acidFieldError && (
                       <p role="alert" className="mt-1.5 text-xs font-bold text-rose-600">
@@ -1252,8 +1250,8 @@ export function UnifiedStageModal({
                       type="text"
                       value={acidNotes}
                       onChange={(e) => setAcidNotes(e.target.value)}
-                      className="w-full text-xs p-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-[#F5C500]"
                       placeholder="أي ملاحظات حول تاريخ الانتهاء أو الربط..."
+                      className="ship-input"
                     />
                   </div>
                   <Button
@@ -1324,7 +1322,7 @@ export function UnifiedStageModal({
 
                       {doc && (
                         <div className="ship-row--between text-xs pt-1">
-                          <span className="text-neutral-500 truncate font-mono">{doc.file_name}</span>
+                          <span dir="ltr" className="ship-ltr text-neutral-500 truncate">{doc.file_name}</span>
                           {onPreviewDocument && (
                             <Button
                               type="button"
@@ -1584,8 +1582,8 @@ export function UnifiedStageModal({
                             type="text"
                             value={cargoxEnvelopeNumber}
                             onChange={(e) => setCargoxEnvelopeNumber(e.target.value)}
-                            className="w-full text-xs p-2 rounded-lg border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-[#F5C500] bg-white font-mono"
                             placeholder="مثال: ENV-2026-XXXXX"
+                            className="ship-input ship-input--mono"
                           />
                         </div>
                       </div>
@@ -1597,7 +1595,7 @@ export function UnifiedStageModal({
                         <select
                           value={cargoxExemptionReason}
                           onChange={(e) => setCargoxExemptionReason(e.target.value as CargoXExemptionReason)}
-                          className="w-full text-xs p-2 rounded-lg border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-[#F5C500] bg-white"
+                          className="ship-select"
                         >
                           {Object.entries(CARGOX_EXEMPTION_REASON_LABELS).map(([key, label]) => (
                             <option key={key} value={key}>
@@ -1620,8 +1618,8 @@ export function UnifiedStageModal({
                       type="text"
                       value={customsDeclarationNumber}
                       onChange={(e) => setCustomsDeclarationNumber(e.target.value)}
-                      className="w-full text-xs p-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-[#F5C500]"
                       placeholder="رقم القيد أو البيان الجمركي..."
+                      className="ship-input"
                     />
                   </div>
 
@@ -1633,8 +1631,8 @@ export function UnifiedStageModal({
                       type="text"
                       value={ref46Advisory}
                       onChange={(e) => setRef46Advisory(e.target.value)}
-                      className="w-full text-xs p-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-[#F5C500]"
                       placeholder="رقم 46 الاسترشادي إن وجد..."
+                      className="ship-input"
                     />
                     <span className="text-[10px] text-neutral-400 mt-0.5 block">
                       هذا الحقل استرشادي غير إلزامي ولا يعطل سير المسار الجمركي.
@@ -1649,8 +1647,8 @@ export function UnifiedStageModal({
                       value={procedureOutcome}
                       onChange={(e) => setProcedureOutcome(e.target.value)}
                       rows={2}
-                      className="w-full text-xs p-2.5 rounded-xl border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-[#F5C500]"
                       placeholder="تمت المعاينة ومطابقة المواصفات واعتماد الفحص..."
+                      className="ship-textarea"
                     />
                   </div>
 
@@ -1705,8 +1703,8 @@ export function UnifiedStageModal({
                       type="text"
                       value={customsClaimNumber}
                       onChange={(e) => setCustomsClaimNumber(e.target.value)}
-                      className="w-full text-xs p-2 rounded-lg border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-[#F5C500] bg-white font-mono"
                       placeholder="رقم المطالبة الرسمية..."
+                      className="ship-input ship-input--mono"
                     />
                   </div>
                   <div>
@@ -1717,8 +1715,8 @@ export function UnifiedStageModal({
                       type="number"
                       value={dutiesAmount}
                       onChange={(e) => setDutiesAmount(e.target.value)}
-                      className="w-full text-xs p-2 rounded-lg border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-[#F5C500] bg-white font-mono"
                       placeholder="المبلغ المقدر..."
+                      className="ship-input ship-input--mono"
                     />
                   </div>
                   <div>
@@ -1729,8 +1727,8 @@ export function UnifiedStageModal({
                       type="number"
                       value={amountPaidByOut}
                       onChange={(e) => setAmountPaidByOut(e.target.value)}
-                      className="w-full text-xs p-2 rounded-lg border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-[#F5C500] bg-white font-mono"
                       placeholder="المبلغ المدفوع من OUT..."
+                      className="ship-input ship-input--mono"
                     />
                   </div>
                   <div>
@@ -1741,8 +1739,8 @@ export function UnifiedStageModal({
                       type="number"
                       value={amountCollectedFromCustomer}
                       onChange={(e) => setAmountCollectedFromCustomer(e.target.value)}
-                      className="w-full text-xs p-2 rounded-lg border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-[#F5C500] bg-white font-mono"
                       placeholder="المبلغ المحصل..."
+                      className="ship-input ship-input--mono"
                     />
                   </div>
 
@@ -1756,9 +1754,9 @@ export function UnifiedStageModal({
                         type="text"
                         value={customerDirectPaymentRef}
                         onChange={(e) => setCustomerDirectPaymentRef(e.target.value)}
-                        className="w-full text-xs p-2 rounded-lg border border-amber-300 focus:outline-none focus:ring-2 focus:ring-[#F5C500] bg-white font-mono"
                         placeholder="مثال: رقم إشعار السداد الجمركي / إيصال البنك..."
                         required
+                        className="ship-input ship-input--mono"
                       />
                       <p className="text-[10px] text-amber-700">
                         * يشترط إدخال وتوثيق رقم إيصال سداد العميل المعتمد قبل حفظ واعتماد اكتمال مرحلة الرسوم وتفعيل مرحلة الإفراج الجمركي.
@@ -1790,8 +1788,8 @@ export function UnifiedStageModal({
                             type="text"
                             value={additionalDisbursementReason}
                             onChange={(e) => setAdditionalDisbursementReason(e.target.value)}
-                            className="w-full text-xs p-2 rounded-lg border border-neutral-300 focus:outline-none focus:ring-2 focus:ring-[#F5C500] bg-white"
                             placeholder="توثيق سبب الزيادة ورقم الإيصال أو أمر التعديل..."
+                            className="ship-input"
                           />
                         </div>
                       ) : (
@@ -1829,7 +1827,7 @@ export function UnifiedStageModal({
                     <select
                       value={settlementStatus}
                       onChange={(e) => setSettlementStatus(e.target.value)}
-                      className="w-full text-xs p-2 rounded-lg border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-[#F5C500] bg-white"
+                      className="ship-select"
                     >
                       <option value="paid_by_out_awaiting_customer">سددت من OUT وبانتظار تحصيلها من العميل</option>
                       <option value="settled">تمت التسوية والسداد بالكامل</option>
@@ -1888,8 +1886,8 @@ export function UnifiedStageModal({
                         type="text"
                         value={releasePermitNumber}
                         onChange={(e) => setReleasePermitNumber(e.target.value)}
-                        className="w-full text-xs font-mono p-2 rounded-lg border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-[#F5C500]"
                         placeholder="أدخل رقم إذن الإفراج النهائي الرسمي..."
+                        className="ship-input ship-input--mono"
                       />
                       <Button
                         type="button"
@@ -1939,15 +1937,15 @@ export function UnifiedStageModal({
                           type="text"
                           value={transporterName}
                           onChange={(e) => setTransporterName(e.target.value)}
-                          className="w-full text-xs p-2 rounded-lg border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-[#F5C500]"
                           placeholder="اسم الناقل / السائق..."
+                          className="ship-input"
                         />
                         <input
                           type="text"
                           value={gatePassNumber}
                           onChange={(e) => setGatePassNumber(e.target.value)}
-                          className="w-full text-xs p-2 rounded-lg border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-[#F5C500]"
                           placeholder="رقم تصريح البوابة..."
+                          className="ship-input"
                         />
                       </div>
                       <Button
@@ -2001,15 +1999,15 @@ export function UnifiedStageModal({
                           type="text"
                           value={recipientName}
                           onChange={(e) => setRecipientName(e.target.value)}
-                          className="w-full text-xs p-2 rounded-lg border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-[#F5C500]"
                           placeholder="اسم المستلم أو ممثل العميل..."
+                          className="ship-input"
                         />
                         <input
                           type="text"
                           value={deliveryNotes}
                           onChange={(e) => setDeliveryNotes(e.target.value)}
-                          className="w-full text-xs p-2 rounded-lg border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-[#F5C500]"
                           placeholder="ملاحظات التسليم والتفريغ..."
+                          className="ship-input"
                         />
                       </div>
                       <Button
