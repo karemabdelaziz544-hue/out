@@ -29,7 +29,14 @@ export function getRoleLabel(role: UserRole): string {
 // ─── Date Utilities ───────────────────────────────────────────────────────────
 
 /**
- * Format a date string to Arabic locale.
+ * Canonical application timezone for deterministic SSR + Client hydration across
+ * UTC servers (Vercel) and browsers in any user timezone.
+ */
+export const APP_TIMEZONE = "Africa/Cairo";
+
+/**
+ * Format a date string to Arabic locale using the fixed application timezone
+ * so server-rendered HTML and client hydration always match.
  */
 export function formatDateAr(dateString: string): string {
   try {
@@ -37,6 +44,22 @@ export function formatDateAr(dateString: string): string {
       year: "numeric",
       month: "long",
       day: "numeric",
+      timeZone: APP_TIMEZONE,
+    }).format(new Date(dateString));
+  } catch {
+    return dateString;
+  }
+}
+
+/**
+ * Format a time string to Arabic locale using the fixed application timezone.
+ */
+export function formatTimeAr(dateString: string): string {
+  try {
+    return new Intl.DateTimeFormat("ar-EG", {
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: APP_TIMEZONE,
     }).format(new Date(dateString));
   } catch {
     return dateString;

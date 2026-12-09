@@ -155,12 +155,18 @@ export async function getShipmentCustomsJourneyInternal(
   }
 
   // 4. Fetch context for stages 1, 2, 3, 4, 9 synchronization
-  const [pricingRes, acidRes, docsRes, invoiceReviewRes] = await Promise.all([
+  const [pricingRes, pricingHistoryRes, acidRes, docsRes, invoiceReviewRes, financialSummaryRes] = await Promise.all([
     supabase
       .from("shipment_pricing")
       .select("status, final_price, estimated_min_price, estimated_max_price, approval_type, customer_approved_at")
       .eq("shipment_id", shipmentId)
       .maybeSingle(),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (supabase.from("shipment_pricing_history") as any)
+      .select("action")
+      .eq("shipment_id", shipmentId)
+      .eq("action", "customer_approved")
+      .limit(1),
     supabase
       .from("shipment_acids")
       .select("status, acid_number")
@@ -177,6 +183,7 @@ export async function getShipmentCustomsJourneyInternal(
       .order("performed_at", { ascending: false })
       .limit(1)
       .maybeSingle(),
+    getShipmentFinancialSummaryQuery(shipmentId).catch(() => ({ success: false as const })),
   ]);
 
   const pricing = pricingRes.data as {
@@ -187,9 +194,16 @@ export async function getShipmentCustomsJourneyInternal(
     approval_type?: string | null;
     customer_approved_at?: string | null;
   } | null;
+  const hasPriorPriceApproval =
+    existingStagesMap.get("stage_2_pricing")?.status === "completed" ||
+    (Array.isArray(pricingHistoryRes?.data) && pricingHistoryRes.data.length > 0);
   const acid = acidRes.data as { status?: string; acid_number?: string } | null;
   const documents = (docsRes.data || []) as DocumentItem[];
   const latestInvoiceReview = invoiceReviewRes?.data as { action?: string | null } | null;
+  const journeyFinancialSummary: ShipmentFinancialSummary | null =
+    financialSummaryRes.success && "data" in financialSummaryRes && financialSummaryRes.data
+      ? financialSummaryRes.data
+      : null;
 
   const existingSnapshotMap = new Map<string, StageStateSnapshot>();
   for (const [k, v] of existingStagesMap.entries()) {
@@ -287,12 +301,16 @@ export async function getShipmentCustomsJourneyInternal(
       }
 
       if (stageKey === "stage_2_pricing") {
-        if (pricing?.status === "customer_approved") {
+        if (pricing?.status === "customer_approved" || hasPriorPriceApproval) {
           calculatedStatus = "completed";
           outcome =
-            pricing.final_price !== null && pricing.final_price !== undefined
+            pricing?.status === "customer_approved" &&
+            pricing.final_price !== null &&
+            pricing.final_price !== undefined
               ? `تم اعتماد السعر النهائي (${pricing.final_price.toLocaleString("ar-EG")} EGP)`
-              : `تمت موافقة العميل على النطاق التقديري (${pricing.estimated_min_price?.toLocaleString("ar-EG") || "—"} – ${pricing.estimated_max_price?.toLocaleString("ar-EG") || "—"} EGP)`;
+              : pricing?.status === "final_proposed" && pricing.final_price !== null && pricing.final_price !== undefined
+              ? `تم اعتماد التسعير المبدئي — السعر النهائي المعدَّل (${pricing.final_price.toLocaleString("ar-EG")} EGP) بانتظار موافقة العميل قبل المرحلة 09`
+              : `تمت موافقة العميل على النطاق التقديري (${pricing?.estimated_min_price?.toLocaleString("ar-EG") || "—"} – ${pricing?.estimated_max_price?.toLocaleString("ar-EG") || "—"} EGP)`;
         } else if (pricing?.status && pricing.status !== "pending") {
           calculatedStatus = "in_progress";
         }
@@ -326,10 +344,13 @@ export async function getShipmentCustomsJourneyInternal(
         : existing?.status && existing.status !== "pending"
         ? existing.status
         : calculatedStatus;
+    // Never reopen a previously approved/completed Stage 2 when a later price edit occurs
+    // (a later price edit only gates Stage 9 completion).
     if (
       stageKey === "stage_2_pricing" &&
       pricing &&
       pricing.status !== "customer_approved" &&
+      !hasPriorPriceApproval &&
       currentStatus === "completed"
     ) {
       currentStatus = "in_progress";
@@ -408,6 +429,7 @@ export async function getShipmentCustomsJourneyInternal(
     const checklist = deriveStageChecklist(stageKey, {
       shipment: shipmentRow,
       pricing,
+      hasPriorPriceApproval,
       acid,
       documents,
       isPreliminaryInvoiceApproved:
@@ -419,6 +441,15 @@ export async function getShipmentCustomsJourneyInternal(
       stageData: baseStageData,
       effectiveForm46,
       regulatoryProcedures,
+      financialSummary: journeyFinancialSummary,
+      isFinancialGateSatisfied: Boolean(
+        stageKey === "stage_9_fees_payments" &&
+          currentStatus === "completed" &&
+          journeyFinancialSummary?.is_financial_settlement_complete,
+      ),
+      isLegacyTerminalExempt:
+        typeof baseStageData.legacy_financial_resolution === "string" &&
+        baseStageData.legacy_financial_resolution === "exempt_terminal_shipment",
       existingChecklist: Array.isArray(baseStageData.checklist)
         ? (baseStageData.checklist as Array<Record<string, unknown>>)
         : null,

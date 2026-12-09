@@ -18,11 +18,13 @@ function formatDate(dateStr?: string): { formattedDate: string; formattedTime?: 
       year: "numeric",
       month: "short",
       day: "numeric",
+      timeZone: "Africa/Cairo",
     }).format(d);
 
     const formattedTime = new Intl.DateTimeFormat("ar-EG", {
       hour: "2-digit",
       minute: "2-digit",
+      timeZone: "Africa/Cairo",
     }).format(d);
 
     return { formattedDate, formattedTime };

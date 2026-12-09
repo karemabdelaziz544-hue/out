@@ -49,6 +49,9 @@ export default async function AdminShipmentDetailsPage({
           stageHistory={details.stageHistory}
           externalOperations={details.externalOperations}
           journey={details.journey}
+          financialSummary={details.financialSummary ?? null}
+          customsObligations={details.customsObligations ?? []}
+          financialTransactions={details.financialTransactions ?? []}
         />
       </Suspense>
     </div>

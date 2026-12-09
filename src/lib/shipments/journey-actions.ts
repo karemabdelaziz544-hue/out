@@ -32,7 +32,14 @@ import {
   finalizeNotificationDispatch,
   type NotificationDispatchResult,
 } from "@/lib/notifications/queries";
-import { getStage9FinancialGateStatusQuery } from "./financial-queries";
+import { getStage9FinancialGateStatusQuery, getShipmentFinancialSummaryQuery } from "./financial-queries";
+import { evaluateStage9FinancialGate } from "./financial-calculations";
+import {
+  parseStage9SettlementInput,
+  buildPreservedStage9TypedData,
+  syncStage9SettlementToLedger,
+  type Stage9SettlementInput,
+} from "./stage9-settlement";
 import { validateForm46Number } from "./form46-validation";
 import {
   deriveStageChecklist,
@@ -486,18 +493,31 @@ export async function updateCustomsStageAction(
       stageData.declaration_46_number = form46Validation.value;
     }
 
-    // ─── Stage 9: Frozen Legacy JSONB (Authoritative truth is in Financial Ledger) ───
-    // Do NOT populate or overwrite `stage_9_fees_payments.stage_data` with `customs_duties_settlement`.
-    // Strip any legacy financial keys passed in stageData so `stage_data` is never used as the new financial source of truth.
+    // ─── Stage 9: Parse & Validate Settlement Fields (Ledger is Authoritative; Typed Input Preserved) ───
+    let parsedStage9Input: Stage9SettlementInput | null = null;
     if (stageKey === "stage_9_fees_payments") {
-      delete stageData.customs_duties_settlement;
-      delete stageData.assessed_customs_amount;
-      delete stageData.duties_amount;
-      delete stageData.amount_paid_by_out;
-      delete stageData.duties_paid_by_out;
-      delete stageData.amount_collected_from_customer;
-      delete stageData.collected_from_customer;
-      delete stageData.settlement_status;
+      if (user.role !== "admin") {
+        return {
+          success: false,
+          error: "حفظ وتسوية المرحلة التاسعة مقصور على مدير النظام (Admin) فقط.",
+        };
+      }
+      const parsedS9 = parseStage9SettlementInput(formData, stageData);
+      if (!parsedS9.valid || !parsedS9.input) {
+        return {
+          success: false,
+          error: parsedS9.error || "بيانات تسوية المرحلة التاسعة غير صالحة.",
+        };
+      }
+      parsedStage9Input = parsedS9.input;
+      if (!referenceNumber) {
+        referenceNumber =
+          parsedStage9Input.settlementMode === "customer_paid_direct"
+            ? parsedStage9Input.directPaymentReference
+            : parsedStage9Input.customerCollectionReference ||
+              parsedStage9Input.outPaymentReference ||
+              null;
+      }
     }
 
     // ─── Stage 7: Customs Declaration ───
@@ -616,9 +636,7 @@ export async function updateCustomsStageAction(
       return { success: false, error: "لم يتم العثور على بيانات الشحنة." };
     }
 
-    // ─── Authoritative Financial Gate Enforcement for Stage 9 and Stage 10 ───
-    // Block Stage 9 completion AND any Stage 10 completion or release/exit/delivery milestone
-    // unless Stage 9 is settled and (for Stage 10) already completed.
+    // ─── Authoritative Financial Gate Enforcement for Stage 10 (Stage 9 sync runs after OCC check) ───
     let stage9FinancialSummary: ShipmentFinancialSummary | null = null;
     let stage9GateSatisfied = false;
     let stage9LegacyExempt = false;
@@ -632,11 +650,7 @@ export async function updateCustomsStageAction(
         (!clearDelivery && Boolean(stageData.delivered_at)) ||
         Boolean(referenceNumber));
 
-    const requiresFinancialGate =
-      (stageKey === "stage_9_fees_payments" && status === "completed") ||
-      isRecordingStage10Milestone;
-
-    if (requiresFinancialGate) {
+    if (isRecordingStage10Milestone) {
       const gateRes = await getStage9FinancialGateStatusQuery(shipmentId, {
         supabase,
       });
@@ -658,7 +672,6 @@ export async function updateCustomsStageAction(
       );
 
       if (
-        stageKey === "stage_10_clearance_release" &&
         stage9Status !== "completed" &&
         !isLegacyTerminalExempt
       ) {
@@ -682,8 +695,8 @@ export async function updateCustomsStageAction(
       }
     }
 
-    // Fetch document statuses, all stages, regulatory procedures, pricing, ACID, and invoice review in parallel
-    const [shipDocsRes, allStagesRes, regProcsRes, pricingRes, acidRes, invoiceReviewRes] = await Promise.all([
+    // Fetch document statuses, all stages, regulatory procedures, pricing, pricing history, ACID, and invoice review in parallel
+    const [shipDocsRes, allStagesRes, regProcsRes, pricingRes, pricingHistoryRes, acidRes, invoiceReviewRes] = await Promise.all([
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (supabase.from("documents") as any).select("document_type, status").eq("shipment_id", shipmentId),
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -699,6 +712,12 @@ export async function updateCustomsStageAction(
         .select("status, estimated_min_price, estimated_max_price, final_price, customer_approved_at")
         .eq("shipment_id", shipmentId)
         .maybeSingle(),
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (supabase.from("shipment_pricing_history") as any)
+        .select("action")
+        .eq("shipment_id", shipmentId)
+        .eq("action", "customer_approved")
+        .limit(1),
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (supabase.from("shipment_acids") as any)
         .select("status, acid_number")
@@ -767,8 +786,14 @@ export async function updateCustomsStageAction(
       stagesMap.set("stage_1_intake", { status: "completed", is_applicable: true });
     }
 
+    const hasPriorPricingApproval =
+      stagesMap.get("stage_2_pricing")?.status === "completed" ||
+      Array.isArray(pricingHistoryRes?.data) && pricingHistoryRes.data.length > 0;
+
     const s2Satisfied =
-      pricingRow?.status === "customer_approved" || Boolean(pricingRow?.customer_approved_at);
+      hasPriorPricingApproval ||
+      pricingRow?.status === "customer_approved" ||
+      Boolean(pricingRow?.customer_approved_at);
     const s2Status = stagesMap.get("stage_2_pricing")?.status;
     if (
       s2Satisfied &&
@@ -845,8 +870,9 @@ export async function updateCustomsStageAction(
       }
     }
 
-    // ─── Idempotency Check ───
+    // ─── Idempotency Check (non-Stage-9 stages only; Stage 9 reconciles idempotently via ledger) ───
     if (
+      stageKey !== "stage_9_fees_payments" &&
       existingStage &&
       existingStage.status === status &&
       status === "completed" &&
@@ -863,15 +889,133 @@ export async function updateCustomsStageAction(
       ...stageData,
     };
 
-    if (stageKey === "stage_9_fees_payments") {
-      delete mergedStageData.customs_duties_settlement;
-      delete mergedStageData.assessed_customs_amount;
-      delete mergedStageData.duties_amount;
-      delete mergedStageData.amount_paid_by_out;
-      delete mergedStageData.duties_paid_by_out;
-      delete mergedStageData.amount_collected_from_customer;
-      delete mergedStageData.collected_from_customer;
-      delete mergedStageData.settlement_status;
+    // ─── Stage 9: Authoritative Ledger Sync + Preserved Typed Stage Data + Gate Enforcement ───
+    if (stageKey === "stage_9_fees_payments" && parsedStage9Input) {
+      const legacyResolution =
+        existingStage?.stage_data &&
+        typeof existingStage.stage_data === "object" &&
+        "legacy_financial_resolution" in existingStage.stage_data
+          ? String((existingStage.stage_data as Record<string, unknown>).legacy_financial_resolution || "")
+          : "";
+      stage9LegacyExempt =
+        (shipmentRow.status === "customs_cleared" || shipmentRow.status === "delivered") &&
+        legacyResolution === "exempt_terminal_shipment";
+
+      const financialActor = {
+        id: user.id,
+        email: user.email || "",
+        fullName: user.fullName || null,
+        role: user.role,
+        isActive: true,
+        provisioningStatus: "active",
+        companyId: user.companyId || null,
+      };
+
+      // Validate operational prerequisites BEFORE writing financial ledger entries when completing Stage 9
+      if (status === "completed") {
+        const preLedgerPrereq = validateStagePrerequisites({
+          shipmentStatus: shipmentRow.status,
+          stageKey,
+          targetStatus: status,
+          currentStatus: existingStage?.status || "pending",
+          stagesMap,
+          documentStatuses: docStatusMap,
+          regulatoryProcedures,
+          stageData: mergedStageData,
+          referenceNumber: referenceNumber || existingStage?.reference_number || null,
+          notes,
+          rejectionOrDelayReason,
+          isFinancialLedgerSettled: true,
+        });
+        if (!preLedgerPrereq.valid) {
+          return {
+            success: false,
+            error: preLedgerPrereq.error || "فشل التحقق من استيفاء متطلبات المرحلة التاسعة.",
+          };
+        }
+      }
+
+      if (parsedStage9Input.hasAnySubmittedField) {
+        const syncRes = await syncStage9SettlementToLedger({
+          supabase,
+          actor: financialActor,
+          shipmentId,
+          targetStatus: status,
+          input: parsedStage9Input,
+          notes,
+          rejectionOrDelayReason,
+          expectedUpdatedAt: existingStage?.updated_at
+            ? expectedUpdatedAt || existingStage.updated_at
+            : null,
+        });
+
+        if (!syncRes.success) {
+          return {
+            success: false,
+            error:
+              syncRes.error ||
+              "تعذر حفظ بيانات تسوية المرحلة التاسعة في دفتر الأستاذ المالي.",
+          };
+        }
+
+        stage9FinancialSummary = syncRes.summary || null;
+
+        // When Migration 0024 atomic RPC ran, ledger writes + Stage 9 row + history + Stage 10 activation
+        // already completed in one PostgreSQL transaction.
+        if (syncRes.handledStageUpdateAtomically) {
+          revalidatePath(`/shipments/${shipmentId}`);
+          revalidatePath("/shipments");
+          revalidatePath(`/my-shipments/${shipmentId}`);
+          revalidatePath("/my-shipments");
+          return {
+            success: true,
+            message: `تم حفظ وتحديث «${stageDef.title}» وترحيل القيود في دفتر الأستاذ المالي بنجاح.`,
+          };
+        }
+      }
+
+      if (!stage9FinancialSummary) {
+        const summaryRes = await getShipmentFinancialSummaryQuery(shipmentId, {
+          supabase,
+          actor: financialActor,
+        });
+        if (!summaryRes.success || !summaryRes.data) {
+          return {
+            success: false,
+            error:
+              summaryRes.error ||
+              "تعذر التحقق من الملخص المالي للشحنة في دفتر الأستاذ.",
+          };
+        }
+        stage9FinancialSummary = summaryRes.data;
+      }
+
+      const gateEval = evaluateStage9FinancialGate(stage9FinancialSummary);
+      stage9GateSatisfied = Boolean(
+        stage9LegacyExempt ||
+          (gateEval.canComplete && stage9FinancialSummary.is_financial_settlement_complete),
+      );
+
+      // Preserve submitted typed values in stage_data (do NOT strip them; ledger remains authoritative)
+      if (parsedStage9Input.hasAnySubmittedField) {
+        Object.assign(
+          mergedStageData,
+          buildPreservedStage9TypedData(
+            parsedStage9Input,
+            stage9FinancialSummary,
+            new Date().toISOString(),
+          ),
+        );
+      }
+
+      if (status === "completed" && !stage9GateSatisfied) {
+        return {
+          success: false,
+          error:
+            gateEval.blockingReasons[0]?.message ||
+            "لا يمكن إغلاق المرحلة التاسعة قبل استيفاء كافة شروط البوابة المالية والتسوية الكاملة.",
+        };
+      }
     }
 
     if (stageKey === "stage_10_clearance_release") {

@@ -45,6 +45,11 @@ import {
 } from "@/lib/shipments/pricing-actions";
 import type { AuthoritativeJourneyStage } from "@/types/journey";
 import type {
+  ShipmentCustomsObligation,
+  ShipmentFinancialSummary,
+  ShipmentFinancialTransaction,
+} from "@/types/financial";
+import type {
   Shipment,
   Company,
   Customer,
@@ -74,6 +79,9 @@ interface AdminShipmentDetailsProps {
   stageHistory?: ShipmentStageHistoryItem[];
   externalOperations?: ShipmentExternalOperation[];
   journey?: ShipmentCustomsJourney | null;
+  financialSummary?: ShipmentFinancialSummary | null;
+  customsObligations?: ShipmentCustomsObligation[];
+  financialTransactions?: ShipmentFinancialTransaction[];
 }
 
 export function AdminShipmentDetails({
@@ -89,6 +97,9 @@ export function AdminShipmentDetails({
   documentReviews = [],
   stageHistory = [],
   journey = null,
+  financialSummary = null,
+  customsObligations = [],
+  financialTransactions = [],
 }: AdminShipmentDetailsProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -181,6 +192,7 @@ export function AdminShipmentDetails({
     documents,
     acid: acidRecord,
     journey,
+    financialSummary,
     invoiceReviews,
     pricingHistory,
     acidHistory,
@@ -188,6 +200,11 @@ export function AdminShipmentDetails({
     stageHistory,
     isCustomerView: false,
   });
+
+  // Keep open stage modal synced with fresh server props after router.refresh()
+  const activeSelectedStage = selectedStage
+    ? authoritativeJourney.stages.find((st) => st.key === selectedStage.key) || selectedStage
+    : null;
 
   // Calculate high-level summary metrics
   const completedStagesCount = authoritativeJourney.completedCount;
@@ -1215,21 +1232,28 @@ export function AdminShipmentDetails({
       </section>
 
       {/* ── 5. Focused Unified Stage Popup (Section 3.D) ── */}
-      {selectedStage && (
+      {activeSelectedStage && (
         <AdminStageDetailModal
           isOpen={true}
           onClose={() => setSelectedStage(null)}
-          stage={selectedStage}
+          stage={activeSelectedStage}
           shipment={shipment}
           company={company}
           customer={customer}
           documents={documents}
           pricing={pricing}
+          pricingHistory={pricingHistory}
           acid={acidRecord}
           invoiceReviews={invoiceReviews}
           journey={journey}
+          financialSummary={financialSummary}
+          customsObligations={customsObligations}
+          financialTransactions={financialTransactions}
           onPreviewDocument={(doc) => setPreviewDoc(doc)}
-          onSelectTab={(tab) => setActiveTab(tab)}
+          onSelectTab={(tab) => {
+            setSelectedStage(null);
+            setActiveTab(tab);
+          }}
         />
       )}
 

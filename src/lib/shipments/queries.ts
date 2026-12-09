@@ -30,8 +30,18 @@ import type {
 import { matchFinalDocumentType } from "@/types/document";
 import { getShipmentExternalOperations } from "./external-operations-queries";
 import { getShipmentCustomsJourney } from "./journey-queries";
+import {
+  getShipmentFinancialSummaryQuery,
+  getShipmentCustomsObligationsQuery,
+  getShipmentFinancialTransactionsQuery,
+} from "./financial-queries";
 import { mergePricingIntoStageHistory } from "./activity-log";
 import type { ShipmentCustomsJourney } from "@/types/journey";
+import type {
+  ShipmentCustomsObligation,
+  ShipmentFinancialSummary,
+  ShipmentFinancialTransaction,
+} from "@/types/financial";
 
 /**
  * Helper to generate signed URLs for a batch of documents from the 'documents' bucket.
@@ -357,6 +367,9 @@ export interface AdminShipmentDetailsResult {
   stageHistory: ShipmentStageHistoryItem[];
   externalOperations: ShipmentExternalOperation[];
   journey?: ShipmentCustomsJourney | null;
+  financialSummary?: ShipmentFinancialSummary | null;
+  customsObligations?: ShipmentCustomsObligation[];
+  financialTransactions?: ShipmentFinancialTransaction[];
 }
 
 /**
@@ -573,6 +586,9 @@ export async function getAdminShipmentDetails(
     stageHistory,
     externalOperations,
     journey,
+    financialSummaryRes,
+    customsObligationsRes,
+    financialTransactionsRes,
   ] = await Promise.all([
     getCompanyById(shipment.company_id),
     supabase
@@ -590,7 +606,33 @@ export async function getAdminShipmentDetails(
     getShipmentStageHistory(shipment.id),
     getShipmentExternalOperations(shipment.id),
     getShipmentCustomsJourney(shipment.id),
+    isSuperAdmin
+      ? getShipmentFinancialSummaryQuery(shipment.id)
+      : Promise.resolve({ success: false as const }),
+    isSuperAdmin
+      ? getShipmentCustomsObligationsQuery(shipment.id)
+      : Promise.resolve({ success: false as const }),
+    isSuperAdmin
+      ? getShipmentFinancialTransactionsQuery(shipment.id)
+      : Promise.resolve({ success: false as const }),
   ]);
+
+  const financialSummary =
+    financialSummaryRes.success && "data" in financialSummaryRes && financialSummaryRes.data
+      ? financialSummaryRes.data
+      : null;
+
+  const customsObligations =
+    customsObligationsRes.success && "data" in customsObligationsRes && customsObligationsRes.data
+      ? customsObligationsRes.data
+      : [];
+
+  const financialTransactions =
+    financialTransactionsRes.success &&
+    "data" in financialTransactionsRes &&
+    financialTransactionsRes.data?.scope === "staff_full"
+      ? financialTransactionsRes.data.transactions
+      : [];
 
   return {
     shipment,
@@ -606,6 +648,9 @@ export async function getAdminShipmentDetails(
     stageHistory,
     externalOperations,
     journey,
+    financialSummary,
+    customsObligations,
+    financialTransactions,
   };
 }
 

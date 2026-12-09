@@ -1514,7 +1514,10 @@ export function ShipmentDetailsView({
           isOpen={true}
           onClose={() => setSelectedStation(null)}
           shipment={shipment}
-          station={selectedStation}
+          station={
+            customerSevenStations.stations.find((st) => st.key === selectedStation.key) ||
+            selectedStation
+          }
           documents={documents}
           pricing={pricing}
           acid={acidRecord}

@@ -72,6 +72,8 @@ export interface StageChecklistDerivationContext {
     final_price?: number | null;
     customer_approved_at?: string | null;
   } | null;
+  /** True when a price was already approved earlier (so a later price revision never reopens Stage 02) */
+  hasPriorPriceApproval?: boolean;
   acid?: {
     status?: string | null;
     acid_number?: string | null;
@@ -327,13 +329,18 @@ export function deriveStageChecklist(
             (ctx.pricing.estimated_min_price != null || ctx.pricing.final_price != null),
         );
         const isApproved =
+          Boolean(ctx.hasPriorPriceApproval) ||
+          stageStatus === "completed" ||
           ctx.pricing?.status === "customer_approved" ||
           Boolean(ctx.pricing?.customer_approved_at);
 
         if (itemDef.id === "chk_price_proposal") {
-          derivedStatus = hasProposal ? "completed" : "pending";
+          derivedStatus = hasProposal || isApproved ? "completed" : "pending";
         } else if (itemDef.id === "chk_customer_approval") {
           derivedStatus = isApproved ? "completed" : "pending";
+          if (isApproved && ctx.pricing?.status === "final_proposed") {
+            detail = "تم الاعتماد السابق — السعر النهائي المعدَّل بانتظار موافقة العميل قبل إغلاق المرحلة 09";
+          }
         } else if (itemDef.id === "chk_invoice_review") {
           derivedStatus = isPreliminaryInvoiceApproved ? "completed" : "pending";
         }
@@ -498,33 +505,74 @@ export function deriveStageChecklist(
 
         if (exemptOrGateOk) {
           derivedStatus = "completed";
+          if (financialSummary) {
+            if (itemDef.id === "chk_claim_received" && (financialSummary.assessed_customs_obligation ?? 0) > 0) {
+              detail = `مطالبة مسجلة: ${Number(financialSummary.assessed_customs_obligation).toLocaleString("ar-EG")} ج.م`;
+            } else if (itemDef.id === "chk_bank_payment" && (financialSummary.total_customs_covered ?? 0) > 0) {
+              detail = `تم تغطية الجمارك بالكامل (${Number(financialSummary.total_customs_covered).toLocaleString("ar-EG")} ج.م)`;
+            } else if (itemDef.id === "chk_payment_audit") {
+              detail = "تمت المطابقة والتحقق المالي بالكامل";
+            } else if (itemDef.id === "chk_customer_settlement") {
+              detail =
+                financialSummary.total_received_by_out != null
+                  ? `تم تحصيل كامل مستحقات OUT (${Number(financialSummary.total_received_by_out).toLocaleString("ar-EG")} ج.م)`
+                  : "تم تحصيل كامل مستحقات OUT";
+            }
+          }
         } else if (financialSummary) {
           if (itemDef.id === "chk_claim_received") {
-            derivedStatus =
-              financialSummary.assessed_customs_obligation > 0 ||
-              financialSummary.is_financial_settlement_complete
-                ? "completed"
-                : "pending";
+            const ok =
+              (financialSummary.assessed_customs_obligation ?? 0) > 0 ||
+              financialSummary.is_financial_settlement_complete;
+            derivedStatus = ok ? "completed" : "pending";
+            detail = ok
+              ? `مطالبة مسجلة: ${Number(financialSummary.assessed_customs_obligation ?? 0).toLocaleString("ar-EG")} ج.م`
+              : "أدخل إجمالي الرسوم الجمركية المقررة في نموذج التسوية أدناه";
           } else if (itemDef.id === "chk_bank_payment") {
-            derivedStatus =
-              financialSummary.remaining_customs_obligation <= 0 &&
-              financialSummary.pending_direct_customs_payments <= 0 &&
-              (financialSummary.assessed_customs_obligation > 0 ||
-                financialSummary.is_financial_settlement_complete)
-                ? "completed"
-                : "pending";
+            const ok =
+              (financialSummary.remaining_customs_obligation ?? 0) <= 0 &&
+              (financialSummary.pending_direct_customs_payments ?? 0) <= 0 &&
+              ((financialSummary.assessed_customs_obligation ?? 0) > 0 ||
+                financialSummary.is_financial_settlement_complete);
+            derivedStatus = ok ? "completed" : "pending";
+            detail = ok
+              ? `مغطى بالكامل: ${Number(financialSummary.total_customs_covered ?? financialSummary.assessed_customs_obligation ?? 0).toLocaleString("ar-EG")} ج.م`
+              : (financialSummary.remaining_customs_obligation ?? 0) > 0
+              ? `المتبقي لتغطية الجمارك: ${Number(financialSummary.remaining_customs_obligation).toLocaleString("ar-EG")} ج.م`
+              : "سجل سداد OUT أو إيصال السداد المباشر أدناه";
           } else if (itemDef.id === "chk_payment_audit") {
-            derivedStatus =
-              financialSummary.pending_direct_customs_payments <= 0 &&
-              financialSummary.is_financial_settlement_complete
-                ? "completed"
-                : "pending";
+            const ok =
+              (financialSummary.pending_direct_customs_payments ?? 0) <= 0 &&
+              financialSummary.is_financial_settlement_complete;
+            derivedStatus = ok ? "completed" : "pending";
+            if (!ok) {
+              if (!financialSummary.has_confirmed_final_price) {
+                detail = "بانتظار اعتماد السعر النهائي لأتعاب OUT من تبويب «التسعير والفواتير»";
+              } else if ((financialSummary.pending_direct_customs_payments ?? 0) > 0) {
+                detail = `بانتظار التحقق من إيصال سداد مباشر (${Number(financialSummary.pending_direct_customs_payments).toLocaleString("ar-EG")} ج.م)`;
+              } else if ((financialSummary.remaining_customs_obligation ?? 0) > 0) {
+                detail = `متبقي لتغطية الجمارك: ${Number(financialSummary.remaining_customs_obligation).toLocaleString("ar-EG")} ج.م`;
+              } else if ((financialSummary.outstanding_balance_to_out ?? 0) !== 0) {
+                detail = "بانتظار إتمام مطابقة تحصيل مستحقات OUT";
+              }
+            }
           } else if (itemDef.id === "chk_customer_settlement") {
-            derivedStatus =
-              financialSummary.outstanding_balance_to_out <= 0 &&
-              financialSummary.is_financial_settlement_complete
-                ? "completed"
-                : "pending";
+            const ok =
+              (financialSummary.outstanding_balance_to_out ?? 0) === 0 &&
+              financialSummary.is_financial_settlement_complete;
+            derivedStatus = ok ? "completed" : "pending";
+            if (ok) {
+              detail =
+                financialSummary.total_received_by_out != null
+                  ? `تم تحصيل ${Number(financialSummary.total_received_by_out).toLocaleString("ar-EG")} ج.م بالكامل`
+                  : "تم تحصيل مستحقات OUT بالكامل";
+            } else if (!financialSummary.has_confirmed_final_price) {
+              detail = "يتطلب اعتماد السعر النهائي لأتعاب OUT من تبويب «التسعير والفواتير» أولاً";
+            } else if ((financialSummary.outstanding_balance_to_out ?? 0) > 0) {
+              detail = `المتبقي للتحصيل لصالح OUT: ${Number(financialSummary.outstanding_balance_to_out).toLocaleString("ar-EG")} ج.م (إجمالي المستحق ${Number(financialSummary.total_customer_receivable_to_out ?? financialSummary.outstanding_balance_to_out).toLocaleString("ar-EG")} ج.م)`;
+            } else if ((financialSummary.outstanding_balance_to_out ?? 0) < 0) {
+              detail = `يوجد فائض تحصيل للعميل بقيمة ${Math.abs(Number(financialSummary.outstanding_balance_to_out)).toLocaleString("ar-EG")} ج.م — عدّل مبلغ التحصيل لتصفير الفارق`;
+            }
           }
         } else {
           // Legacy fallback when financialSummary is unavailable

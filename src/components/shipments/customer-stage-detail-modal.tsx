@@ -755,12 +755,46 @@ function CustomerStageDetailModalContent({
             )}
           </div>
 
+          {pricing?.status === "final_proposed" && pricing.final_price != null && (
+            <div className="ship-alert ship-alert--accent">
+              <DynamicIcon name="AlertTriangle" size={16} />
+              <div className="ship-stack ship-stack--xs ship-grow">
+                <strong>السعر النهائي المعدَّل بانتظار موافقتك قبل إغلاق التسوية</strong>
+                <p className="ship-section-subtitle">
+                  السعر النهائي المقترح لأتعاب OUT:{" "}
+                  <strong className="ship-ltr">
+                    {pricing.final_price.toLocaleString("ar-EG")} {pricing.currency || "EGP"}
+                  </strong>
+                  . يرجى اعتماده لاستكمال مرحلة التسوية المالية.
+                </p>
+                <div>
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    isLoading={isPending}
+                    onClick={handleApproveFinalPrice}
+                  >
+                    <DynamicIcon name="Check" size={14} />
+                    <span>{isPending ? "جاري الاعتماد..." : "اعتماد وموافقة على السعر النهائي"}</span>
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
+
           {financialSummary ? (
             <div className="ship-stack ship-stack--xs">
               <div className="ship-row ship-row--between">
                 <span className="ship-muted">إجمالي الرسوم الجمركية ({customsObligations.length} مطالبة):</span>
                 <strong className="ship-ltr">
                   {financialSummary.assessed_customs_obligation.toLocaleString("ar-EG")} ج.م
+                </strong>
+              </div>
+              <div className="ship-row ship-row--between">
+                <span className="ship-muted">المسدد لمصلحة الجمارك:</span>
+                <strong className="ship-ltr">
+                  {financialSummary.total_customs_covered.toLocaleString("ar-EG")} ج.م
                 </strong>
               </div>
               <div className="ship-row ship-row--between">
@@ -781,6 +815,18 @@ function CustomerStageDetailModalContent({
                 <span className="ship-muted">أتعاب OUT المعتمدة:</span>
                 <strong className="ship-ltr">
                   {financialSummary.confirmed_out_service_fee.toLocaleString("ar-EG")} ج.م
+                </strong>
+              </div>
+              <div className="ship-row ship-row--between">
+                <span className="ship-muted">إجمالي المستحق لشركة OUT:</span>
+                <strong className="ship-ltr">
+                  {financialSummary.total_customer_receivable_to_out.toLocaleString("ar-EG")} ج.م
+                </strong>
+              </div>
+              <div className="ship-row ship-row--between">
+                <span className="ship-muted">المبلغ المحصل لصالح OUT:</span>
+                <strong className="ship-ltr">
+                  {financialSummary.total_received_by_out.toLocaleString("ar-EG")} ج.م
                 </strong>
               </div>
               <div className="ship-row ship-row--between">

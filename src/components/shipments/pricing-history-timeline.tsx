@@ -43,6 +43,7 @@ export function PricingHistoryTimeline({
       const timePart = d.toLocaleTimeString("ar-EG", {
         hour: "2-digit",
         minute: "2-digit",
+        timeZone: "Africa/Cairo",
       });
       return `${datePart} — ${timePart}`;
     } catch {

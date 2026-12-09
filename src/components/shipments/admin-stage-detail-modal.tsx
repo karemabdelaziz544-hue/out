@@ -22,10 +22,16 @@ import type {
   Customer,
   DocumentItem,
   ShipmentPricing,
+  ShipmentPricingHistoryItem,
   ShipmentAcid,
   ShipmentInvoiceReview,
   ShipmentCustomsJourney,
 } from "@/types";
+import type {
+  ShipmentCustomsObligation,
+  ShipmentFinancialSummary,
+  ShipmentFinancialTransaction,
+} from "@/types/financial";
 import { matchFinalDocumentType } from "@/types";
 import {
   updateCustomsStageAction,
@@ -60,18 +66,48 @@ interface AdminStageDetailModalProps {
   customer: Customer | null;
   documents: DocumentItem[];
   pricing?: ShipmentPricing | null;
+  pricingHistory?: ShipmentPricingHistoryItem[];
   acid?: ShipmentAcid | null;
   invoiceReviews?: ShipmentInvoiceReview[];
   journey?: ShipmentCustomsJourney | null;
+  financialSummary?: ShipmentFinancialSummary | null;
+  customsObligations?: ShipmentCustomsObligation[];
+  financialTransactions?: ShipmentFinancialTransaction[];
   isLoading?: boolean;
   onPreviewDocument?: (doc: DocumentItem) => void;
   onSelectTab?: (tab: "documents" | "pricing" | "specs" | "activity") => void;
 }
 
 export function AdminStageDetailModal(props: AdminStageDetailModalProps) {
+  const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [feedbackStageKey, setFeedbackStageKey] = useState<string>(props.stage.key);
+
   if (!props.isOpen) return null;
-  const syncKey = `${props.stage.key}_${props.stage.dbStageRecord?.id || ""}_${props.stage.dbStageRecord?.updated_at || ""}_${props.shipment.id}_${props.shipment.updated_at || ""}_${props.pricing?.updated_at || ""}_${props.acid?.updated_at || ""}`;
-  return <AdminStageDetailModalContent key={syncKey} {...props} />;
+
+  const activeFeedback = feedbackStageKey === props.stage.key ? feedback : null;
+  const handleSetFeedback = (next: { type: "success" | "error"; text: string } | null) => {
+    setFeedbackStageKey(props.stage.key);
+    setFeedback(next);
+  };
+
+  const fs = props.financialSummary;
+  const fsKey = fs
+    ? `${fs.assessed_customs_obligation}_${fs.total_customs_covered}_${fs.total_received_by_out}_${fs.outstanding_balance_to_out}_${fs.has_confirmed_final_price}_${fs.is_financial_settlement_complete}`
+    : "no_fs";
+  const syncKey = `${props.stage.key}_${props.stage.dbStageRecord?.id || ""}_${props.stage.dbStageRecord?.updated_at || ""}_${props.shipment.id}_${props.shipment.updated_at || ""}_${props.pricing?.updated_at || ""}_${props.acid?.updated_at || ""}_${fsKey}`;
+  return (
+    <AdminStageDetailModalContent
+      key={syncKey}
+      {...props}
+      feedback={activeFeedback}
+      setFeedback={handleSetFeedback}
+    />
+  );
+}
+
+interface AdminStageDetailModalContentProps extends AdminStageDetailModalProps {
+  feedback: { type: "success" | "error"; text: string } | null;
+  setFeedback: (next: { type: "success" | "error"; text: string } | null) => void;
 }
 
 function AdminStageDetailModalContent({
@@ -83,15 +119,20 @@ function AdminStageDetailModalContent({
   customer,
   documents,
   pricing = null,
+  pricingHistory = [],
   acid = null,
   journey = null,
+  financialSummary = null,
+  customsObligations = [],
+  financialTransactions = [],
   isLoading = false,
   onPreviewDocument,
   onSelectTab,
-}: AdminStageDetailModalProps) {
+  feedback,
+  setFeedback,
+}: AdminStageDetailModalContentProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   // Stage 01: Classification state
   const [selectedCategory, setSelectedCategory] = useState<GoodsCategory>(
@@ -174,31 +215,118 @@ function AdminStageDetailModalContent({
     typeof s7Data.tariff_rate_percent === "number" ? s7Data.tariff_rate_percent.toString() : "",
   );
 
-  // Stage 09: Financial Settlement State
+  // Stage 09: Financial Settlement State (Authoritative Financial Ledger first, typed stage_data fallback)
   const settlement = (dbRecord?.stage_data?.customs_duties_settlement || dbRecord?.stage_data) as
     | CustomsDutiesSettlementData
     | undefined;
+  const activePrimaryObligation =
+    customsObligations.find(
+      (o) => o.claim_type === "primary_assessment" && o.status !== "cancelled",
+    ) || null;
+  const activeOutCustomsTx =
+    financialTransactions.find(
+      (t) =>
+        t.entry_status === "posted" &&
+        t.direction === 1 &&
+        !t.is_reversed &&
+        t.entry_category === "out_disbursement" &&
+        t.entry_type === "customs_duties",
+    ) || null;
+  const activeDirectCustomsTx =
+    financialTransactions.find(
+      (t) =>
+        t.entry_status === "posted" &&
+        t.direction === 1 &&
+        !t.is_reversed &&
+        t.entry_category === "customer_direct_customs_payment",
+    ) || null;
+  const activeCollectionTxs = financialTransactions.filter(
+    (t) =>
+      t.entry_status === "posted" &&
+      t.direction === 1 &&
+      !t.is_reversed &&
+      t.entry_category === "customer_payment_to_out",
+  );
+  const latestActiveCollectionTx = activeCollectionTxs[0] || null;
+
+  const ledgerAssessedAmount =
+    activePrimaryObligation?.assessed_amount ??
+    (financialSummary && financialSummary.assessed_customs_obligation > 0
+      ? financialSummary.assessed_customs_obligation
+      : null);
+  const ledgerPaidByOutAmount =
+    activeOutCustomsTx?.amount ??
+    (financialSummary && financialSummary.out_customs_disbursements > 0
+      ? financialSummary.out_customs_disbursements
+      : null);
+  const ledgerCollectedAmount =
+    financialSummary && financialSummary.total_received_by_out > 0
+      ? financialSummary.total_received_by_out
+      : null;
+
+  const initialSettlementMode: "paid_by_out" | "customer_paid_direct" = activeDirectCustomsTx
+    ? "customer_paid_direct"
+    : activeOutCustomsTx
+    ? "paid_by_out"
+    : settlement?.settlement_status === "customer_paid_direct"
+    ? "customer_paid_direct"
+    : "paid_by_out";
+
   const [assessedAmount, setAssessedAmount] = useState<string>(
-    settlement?.assessed_customs_amount ? settlement.assessed_customs_amount.toString() : "",
+    ledgerAssessedAmount != null
+      ? String(ledgerAssessedAmount)
+      : settlement?.assessed_customs_amount != null
+      ? String(settlement.assessed_customs_amount)
+      : "",
   );
   const [settlementMode, setSettlementMode] = useState<"paid_by_out" | "customer_paid_direct">(
-    settlement?.settlement_status === "customer_paid_direct" ? "customer_paid_direct" : "paid_by_out",
+    initialSettlementMode,
   );
   const [directPaymentReceipt, setDirectPaymentReceipt] = useState<string>(
-    settlement?.customer_direct_payment_reference || stageRefNumber || "",
+    activeDirectCustomsTx?.reference_number ||
+      settlement?.customer_direct_payment_reference ||
+      (initialSettlementMode === "customer_paid_direct" ? stageRefNumber : "") ||
+      "",
   );
   const [paidByOutAmount, setPaidByOutAmount] = useState<string>(
-    settlement?.amount_paid_by_out ? settlement.amount_paid_by_out.toString() : "",
+    ledgerPaidByOutAmount != null
+      ? String(ledgerPaidByOutAmount)
+      : settlement?.amount_paid_by_out != null
+      ? String(settlement.amount_paid_by_out)
+      : "",
   );
   const [outPaymentReference, setOutPaymentReference] = useState<string>(
-    settlement?.out_payment_reference || "",
+    activeOutCustomsTx?.reference_number || settlement?.out_payment_reference || "",
   );
   const [collectedFromCustomer, setCollectedFromCustomer] = useState<string>(
-    settlement?.amount_collected_from_customer ? settlement.amount_collected_from_customer.toString() : "",
+    ledgerCollectedAmount != null
+      ? String(ledgerCollectedAmount)
+      : settlement?.amount_collected_from_customer != null
+      ? String(settlement.amount_collected_from_customer)
+      : "",
   );
   const [customerCollectionRef, setCustomerCollectionRef] = useState<string>(
-    settlement?.customer_collection_reference || "",
+    latestActiveCollectionTx?.reference_number || settlement?.customer_collection_reference || "",
   );
+
+  // Detect whether typed stage_data differs from authoritative ledger values
+  const hasLedgerVsTypedDrift = Boolean(
+    financialSummary &&
+      settlement &&
+      ((settlement.assessed_customs_amount != null &&
+        Number(settlement.assessed_customs_amount) !== financialSummary.assessed_customs_obligation) ||
+        (settlement.amount_paid_by_out != null &&
+          Number(settlement.amount_paid_by_out) !== financialSummary.out_customs_disbursements) ||
+        (settlement.amount_collected_from_customer != null &&
+          Number(settlement.amount_collected_from_customer) !== financialSummary.total_received_by_out)),
+  );
+
+  // Stage 09: detect price re-approval requirement after an earlier approved price
+  const hasPriorPriceApproval =
+    journey?.stages?.some((s) => s.stage_key === "stage_2_pricing" && s.status === "completed") ||
+    pricingHistory.some((h) => h.action === "customer_approved");
+  const isPriceReapprovalPendingForStage9 =
+    hasPriorPriceApproval && pricing?.status === "final_proposed";
 
   // Stage 10: Clearance & Delivery State
   const [releasePermitNumber, setReleasePermitNumber] = useState<string>(
@@ -556,18 +684,70 @@ function AdminStageDetailModalContent({
       extraData.customs_value_egp = customsValueAmount ? Number(customsValueAmount) : null;
       extraData.tariff_rate_percent = tariffRatePercent ? Number(tariffRatePercent) : null;
     } else if (stage.key === "09_settlement") {
-      fd.append("assessed_customs_amount", assessedAmount);
+      // Client-side Arabic validation before hitting server action
+      const assessedNum = assessedAmount.trim() ? Number(assessedAmount) : 0;
+      const paidOutNum = paidByOutAmount.trim() ? Number(paidByOutAmount) : 0;
+      const collectedNum = collectedFromCustomer.trim() ? Number(collectedFromCustomer) : 0;
+
+      if (assessedAmount.trim() && (isNaN(assessedNum) || assessedNum < 0)) {
+        setFeedback({ type: "error", text: "قيمة إجمالي الرسوم الجمركية المقررة يجب أن تكون رقماً موجباً." });
+        return;
+      }
+      if (settlementMode === "paid_by_out" && paidOutNum > 0) {
+        if (assessedNum <= 0) {
+          setFeedback({ type: "error", text: "يرجى إدخال إجمالي الرسوم الجمركية المقررة قبل تسجيل سداد OUT." });
+          return;
+        }
+        if (paidOutNum > assessedNum) {
+          setFeedback({ type: "error", text: "المبلغ المسدد من OUT للجمارك لا يمكن أن يتجاوز إجمالي الرسوم الجمركية المقررة." });
+          return;
+        }
+        if (outPaymentReference.trim().length < 2) {
+          setFeedback({ type: "error", text: "يرجى إدخال مرجع سداد OUT للجمارك (حرفان على الأقل)." });
+          return;
+        }
+      }
+      if (settlementMode === "customer_paid_direct" && directPaymentReceipt.trim()) {
+        if (assessedNum <= 0) {
+          setFeedback({ type: "error", text: "يرجى إدخال إجمالي الرسوم الجمركية المقررة مع إيصال السداد المباشر." });
+          return;
+        }
+        if (directPaymentReceipt.trim().length < 2) {
+          setFeedback({ type: "error", text: "رقم إيصال السداد المباشر الرسمي يجب أن يكون حرفين على الأقل." });
+          return;
+        }
+      }
+      if (collectedNum > 0 && customerCollectionRef.trim().length < 2) {
+        setFeedback({ type: "error", text: "يرجى إدخال مرجع تحصيل العميل (حرفان على الأقل) عند تسجيل مبلغ محصل." });
+        return;
+      }
+
+      fd.append("assessed_customs_amount", assessedAmount.trim());
+      extraData.assessed_customs_amount = assessedAmount.trim() ? assessedNum : null;
       if (settlementMode === "customer_paid_direct") {
         fd.append("settlement_status", "customer_paid_direct");
-        fd.append("customer_direct_payment_reference", directPaymentReceipt);
-        fd.append("reference_number", directPaymentReceipt);
+        fd.append("customer_direct_payment_reference", directPaymentReceipt.trim());
+        fd.append("amount_collected_from_customer", collectedFromCustomer.trim());
+        fd.append("customer_collection_reference", customerCollectionRef.trim());
+        fd.set("reference_number", directPaymentReceipt.trim() || customerCollectionRef.trim());
+        extraData.settlement_status = "customer_paid_direct";
+        extraData.customer_direct_payment_reference = directPaymentReceipt.trim() || null;
+        extraData.amount_collected_from_customer = collectedFromCustomer.trim() ? collectedNum : null;
+        extraData.customer_collection_reference = customerCollectionRef.trim() || null;
       } else {
         fd.append("settlement_status", "paid_by_out");
-        fd.append("amount_paid_by_out", paidByOutAmount || assessedAmount);
-        fd.append("duties_paid_by_out", "true");
-        fd.append("out_payment_reference", outPaymentReference);
-        fd.append("amount_collected_from_customer", collectedFromCustomer);
-        fd.append("customer_collection_reference", customerCollectionRef);
+        fd.append("amount_paid_by_out", paidByOutAmount.trim());
+        fd.append("duties_paid_by_out", paidOutNum > 0 ? "true" : "false");
+        fd.append("out_payment_reference", outPaymentReference.trim());
+        fd.append("amount_collected_from_customer", collectedFromCustomer.trim());
+        fd.append("customer_collection_reference", customerCollectionRef.trim());
+        fd.set("reference_number", customerCollectionRef.trim() || outPaymentReference.trim());
+        extraData.settlement_status = "paid_by_out";
+        extraData.amount_paid_by_out = paidByOutAmount.trim() ? paidOutNum : null;
+        extraData.duties_paid_by_out = paidOutNum > 0;
+        extraData.out_payment_reference = outPaymentReference.trim() || null;
+        extraData.amount_collected_from_customer = collectedFromCustomer.trim() ? collectedNum : null;
+        extraData.customer_collection_reference = customerCollectionRef.trim() || null;
       }
     } else if (stage.key === "10_clearance_release") {
       extraData.release_permit_number = releasePermitNumber;
@@ -601,7 +781,7 @@ function AdminStageDetailModalContent({
     startTransition(async () => {
       const res = await updateCustomsStageAction(fd);
       if (res.success) {
-        setFeedback({ type: "success", text: "تم حفظ وتحديث حالة المرحلة بنجاح." });
+        setFeedback({ type: "success", text: res.message || "تم حفظ وتحديث حالة المرحلة بنجاح." });
         router.refresh();
       } else {
         setFeedback({ type: "error", text: res.error || "فشل تحديث المرحلة." });
@@ -2006,44 +2186,160 @@ function AdminStageDetailModalContent({
           )}
 
           {/* ══════════════════════════════════════════════════════════════════
-              STAGE 09: تسوية المستحقات (Package 4.1 Enforced)
+              STAGE 09: تسوية المستحقات (Authoritative Financial Ledger Sync)
              ══════════════════════════════════════════════════════════════════ */}
           {stage.key === "09_settlement" && (
-            <form noValidate
+            <form
+              id="stage-09-settlement-form"
+              noValidate
               onSubmit={(e) => handleUpdateOperationalStage("stage_9_fees_payments", e)}
-              className="flex flex-col gap-4"
+              className="ship-stack"
             >
-              <div className="p-3.5 bg-neutral-50 rounded-xl border border-neutral-200 flex flex-col gap-3">
+              {/* Price re-approval / unconfirmed final price gate banner */}
+              {isPriceReapprovalPendingForStage9 ? (
+                <div className="ship-alert ship-alert--accent" role="alert">
+                  <DynamicIcon name="AlertTriangle" size={16} />
+                  <div className="ship-stack ship-stack--xs ship-grow">
+                    <strong>السعر النهائي المعدَّل بانتظار موافقة العميل قبل إغلاق المرحلة 09</strong>
+                    <p className="ship-section-subtitle">
+                      تم تعديل السعر النهائي لأتعاب OUT إلى{" "}
+                      <strong className="ship-ltr">
+                        {pricing?.final_price?.toLocaleString("ar-EG")} {pricing?.currency || "EGP"}
+                      </strong>
+                      . تبقى المرحلة 02 والمراحل 03–08 مكتملة، ولكن يجب اعتماد العميل على السعر الجديد
+                      (من تبويب «التسعير والفواتير») قبل إغلاق المرحلة 09.
+                    </p>
+                    {onSelectTab && (
+                      <div>
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => onSelectTab("pricing")}
+                        >
+                          الانتقال إلى تبويب «التسعير والفواتير»
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ) : financialSummary && !financialSummary.has_confirmed_final_price ? (
+                <div className="ship-alert ship-alert--accent" role="alert">
+                  <DynamicIcon name="AlertTriangle" size={16} />
+                  <div className="ship-stack ship-stack--xs ship-grow">
+                    <strong>السعر النهائي لأتعاب OUT غير معتمد بعد</strong>
+                    <p className="ship-section-subtitle">
+                      يمكنك حفظ الرسوم الجمركية والمدفوعات الآن، ولكن إغلاق المرحلة 09 يتطلب تثبيت واعتماد
+                      السعر النهائي من العميل في تبويب «التسعير والفواتير».
+                    </p>
+                    {onSelectTab && (
+                      <div>
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => onSelectTab("pricing")}
+                        >
+                          فتح تبويب «التسعير والفواتير»
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ) : null}
+
+              {/* Authoritative Financial Ledger Summary */}
+              {financialSummary && (
+                <div className="ship-card ship-card--subtle ship-card--compact">
+                  <div className="ship-row ship-row--between ship-row--wrap">
+                    <strong className="ship-label">ملخص دفتر الأستاذ المالي المعتمد (المصدر المرجعي)</strong>
+                    <span
+                      className={
+                        financialSummary.is_financial_settlement_complete
+                          ? "ship-badge ship-badge--dark"
+                          : "ship-badge ship-badge--accent"
+                      }
+                    >
+                      {financialSummary.is_financial_settlement_complete
+                        ? "التسوية مكتملة (صفر مديونية)"
+                        : "بانتظار استكمال التسوية"}
+                    </span>
+                  </div>
+                  <div className="ship-grid ship-grid--2">
+                    <div className="ship-box ship-box--white">
+                      <span className="ship-muted">المطالبة الجمركية / المغطى للجمارك</span>
+                      <strong className="ship-ltr">
+                        {financialSummary.total_customs_covered.toLocaleString("ar-EG")} /{" "}
+                        {financialSummary.assessed_customs_obligation.toLocaleString("ar-EG")} ج.م
+                      </strong>
+                    </div>
+                    <div className="ship-box ship-box--white">
+                      <span className="ship-muted">أتعاب OUT المعتمدة</span>
+                      <strong className="ship-ltr">
+                        {financialSummary.has_confirmed_final_price
+                          ? `${financialSummary.confirmed_out_service_fee.toLocaleString("ar-EG")} ج.م`
+                          : "بانتظار اعتماد السعر النهائي"}
+                      </strong>
+                    </div>
+                    <div className="ship-box ship-box--white">
+                      <span className="ship-muted">إجمالي المستحق لـ OUT / المحصل</span>
+                      <strong className="ship-ltr">
+                        {financialSummary.total_received_by_out.toLocaleString("ar-EG")} /{" "}
+                        {financialSummary.total_customer_receivable_to_out.toLocaleString("ar-EG")} ج.م
+                      </strong>
+                    </div>
+                    <div className="ship-box ship-box--white">
+                      <span className="ship-muted">الرصيد المتبقي لصالح OUT</span>
+                      <strong className="ship-ltr">
+                        {financialSummary.outstanding_balance_to_out.toLocaleString("ar-EG")} ج.م
+                      </strong>
+                    </div>
+                  </div>
+                  {hasLedgerVsTypedDrift && (
+                    <p className="ship-muted">
+                      ملاحظة: القيم المعروضة أعلاه مأخوذة مباشرة من دفتر الأستاذ المالي المعتمد وتُعد المرجع
+                      الرسمي عند اختلافها عن آخر قيم مُدخَلة في سجل المرحلة.
+                    </p>
+                  )}
+                </div>
+              )}
+
+              <div className="ship-box ship-stack">
                 <div>
-                  <label className="block text-xs font-bold text-neutral-800 mb-1">
+                  <label htmlFor="s9-assessed-amount" className="ship-label">
                     إجمالي الرسوم الجمركية والضرائب المقررة (ج.م):
                   </label>
                   <input
+                    id="s9-assessed-amount"
+                    name="assessed_customs_amount"
                     type="number"
+                    min="0"
+                    step="0.01"
                     value={assessedAmount}
                     onChange={(e) => setAssessedAmount(e.target.value)}
                     placeholder="قيمة المطالبة الجمركية الرسمية"
-                    required
-                    className="ship-input"
+                    className="ship-input ship-input--mono"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-neutral-800 mb-1.5">
-                    مصدر سداد الرسوم الجمركية:
-                  </label>
-                  <div className="flex flex-col sm:flex-row gap-2 sm:gap-4 text-xs">
-                    <label className="flex items-center gap-1.5 cursor-pointer">
+                  <span className="ship-label">مصدر سداد الرسوم الجمركية:</span>
+                  <div className="ship-row ship-row--wrap">
+                    <label className="ship-row ship-row--sm cursor-pointer">
                       <input
                         type="radio"
+                        name="settlement_status"
+                        value="customer_paid_direct"
                         checked={settlementMode === "customer_paid_direct"}
                         onChange={() => setSettlementMode("customer_paid_direct")}
                       />
                       <span>سداد مباشر من العميل لمصلحة الجمارك</span>
                     </label>
-                    <label className="flex items-center gap-1.5 cursor-pointer">
+                    <label className="ship-row ship-row--sm cursor-pointer">
                       <input
                         type="radio"
+                        name="settlement_status"
+                        value="paid_by_out"
                         checked={settlementMode === "paid_by_out"}
                         onChange={() => setSettlementMode("paid_by_out")}
                       />
@@ -2053,26 +2349,65 @@ function AdminStageDetailModalContent({
                 </div>
 
                 {settlementMode === "customer_paid_direct" ? (
-                  <div>
-                    <label className="block text-xs font-bold text-neutral-800 mb-1">
-                      رقم إيصال السداد المباشر الرسمي (إلزامي):
-                    </label>
-                    <input
-                      type="text"
-                      value={directPaymentReceipt}
-                      onChange={(e) => setDirectPaymentReceipt(e.target.value)}
-                      placeholder="رقم الإيصال البنكي أو الجمركي"
-                      required
-                      className="ship-input ship-input--mono"
-                    />
+                  <div className="ship-grid ship-grid--2">
+                    <div>
+                      <label htmlFor="s9-direct-receipt" className="ship-label">
+                        رقم إيصال السداد المباشر الرسمي:
+                      </label>
+                      <input
+                        id="s9-direct-receipt"
+                        name="customer_direct_payment_reference"
+                        type="text"
+                        value={directPaymentReceipt}
+                        onChange={(e) => setDirectPaymentReceipt(e.target.value)}
+                        placeholder="رقم الإيصال البنكي أو الجمركي"
+                        className="ship-input ship-input--mono"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="s9-collected-direct" className="ship-label">
+                        أتعاب OUT المحصلة من العميل (ج.م):
+                      </label>
+                      <input
+                        id="s9-collected-direct"
+                        name="amount_collected_from_customer"
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={collectedFromCustomer}
+                        onChange={(e) => setCollectedFromCustomer(e.target.value)}
+                        placeholder={
+                          financialSummary?.confirmed_out_service_fee
+                            ? `المطلوب لأتعاب OUT: ${financialSummary.confirmed_out_service_fee}`
+                            : "قيمة أتعاب OUT المحصلة"
+                        }
+                        className="ship-input ship-input--mono"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="s9-collection-ref-direct" className="ship-label">
+                        مرجع تحصيل أتعاب OUT:
+                      </label>
+                      <input
+                        id="s9-collection-ref-direct"
+                        name="customer_collection_reference"
+                        type="text"
+                        value={customerCollectionRef}
+                        onChange={(e) => setCustomerCollectionRef(e.target.value)}
+                        placeholder="رقم إيصال التحصيل الداخلي"
+                        className="ship-input ship-input--mono"
+                      />
+                    </div>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 pt-2 border-t border-neutral-200">
+                  <div className="ship-grid ship-grid--2">
                     <div>
-                      <label className="block text-[11px] font-bold text-neutral-700 mb-1">
+                      <label htmlFor="s9-out-ref" className="ship-label">
                         مرجع سداد OUT للجمارك:
                       </label>
                       <input
+                        id="s9-out-ref"
+                        name="out_payment_reference"
                         type="text"
                         value={outPaymentReference}
                         onChange={(e) => setOutPaymentReference(e.target.value)}
@@ -2081,34 +2416,44 @@ function AdminStageDetailModalContent({
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-bold text-neutral-700 mb-1">
+                      <label htmlFor="s9-paid-out" className="ship-label">
                         المبلغ المسدد من OUT (ج.م):
                       </label>
                       <input
+                        id="s9-paid-out"
+                        name="amount_paid_by_out"
                         type="number"
+                        min="0"
+                        step="0.01"
                         value={paidByOutAmount}
                         onChange={(e) => setPaidByOutAmount(e.target.value)}
-                        placeholder="المبلغ الفعلي المسدد"
-                        className="ship-input"
+                        placeholder="المبلغ الفعلي المسدد للجمارك"
+                        className="ship-input ship-input--mono"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-bold text-neutral-700 mb-1">
+                      <label htmlFor="s9-collected" className="ship-label">
                         المبلغ المحصل من العميل (ج.م):
                       </label>
                       <input
+                        id="s9-collected"
+                        name="amount_collected_from_customer"
                         type="number"
+                        min="0"
+                        step="0.01"
                         value={collectedFromCustomer}
                         onChange={(e) => setCollectedFromCustomer(e.target.value)}
-                        placeholder="يجب أن يغطي الرسوم بالكامل"
-                        className="ship-input"
+                        placeholder="يشمل الرسوم المسددة من OUT + أتعاب OUT"
+                        className="ship-input ship-input--mono"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-bold text-neutral-700 mb-1">
+                      <label htmlFor="s9-collection-ref" className="ship-label">
                         مرجع تحصيل العميل:
                       </label>
                       <input
+                        id="s9-collection-ref"
+                        name="customer_collection_reference"
                         type="text"
                         value={customerCollectionRef}
                         onChange={(e) => setCustomerCollectionRef(e.target.value)}
@@ -2121,10 +2466,12 @@ function AdminStageDetailModalContent({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-neutral-800 mb-1">
+                <label htmlFor="s9-stage-status" className="ship-label">
                   حالة التسوية:
                 </label>
                 <select
+                  id="s9-stage-status"
+                  name="status"
                   value={stageStatus}
                   onChange={(e) => setStageStatus(e.target.value as CustomsStageStatus)}
                   className="ship-select"
@@ -2140,7 +2487,7 @@ function AdminStageDetailModalContent({
                 type="submit"
                 variant="primary"
                 size="md"
-                className="btn--full"
+                fullWidth
                 isLoading={isPending}
               >
                 حفظ واعتماد تسوية المستحقات

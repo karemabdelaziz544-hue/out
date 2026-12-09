@@ -197,15 +197,23 @@ export function buildAuthoritativeTenStageJourney(
     (!!shipment.goods_category && !!shipment.port_of_arrival && !["draft", "submitted"].includes(shipment.status));
 
   // Stage 02: Pricing & Customer Approval
-  // A stage must never be marked complete while pricing is open/unresolved
-  // (e.g. pending, proposed, negotiation_requested, or final_proposed).
-  const hasUnresolvedPricing = !!pricing && pricing.status !== "customer_approved";
+  // - Never complete Stage 02 if no price has ever been approved (e.g. open negotiation).
+  // - Once a price has been approved (stored stage_2_pricing completed or prior customer_approved
+  //   event in history), Stage 02 stays permanently completed; a later price change only creates
+  //   a re-approval gate on Stage 09 completion and must NEVER reopen Stage 02 or blank 03–08.
+  const hasPriorPriceApproval =
+    st2?.status === "completed" ||
+    (params.pricingHistory || []).some((h) => h.action === "customer_approved") ||
+    (params.stageHistory || []).some((h) => h.action === "customer_approved");
+
+  const hasUnresolvedInitialPricing =
+    !hasPriorPriceApproval && !!pricing && pricing.status !== "customer_approved";
   const isS2Done =
-    !hasUnresolvedPricing &&
-    (pricing?.status === "customer_approved" ||
-      !!pricing?.customer_approved_at ||
-      (!pricing &&
-        (st2?.status === "completed" ||
+    hasPriorPriceApproval ||
+    (!hasUnresolvedInitialPricing &&
+      (pricing?.status === "customer_approved" ||
+        !!pricing?.customer_approved_at ||
+        (!pricing &&
           ["customs_cleared", "delivered"].includes(shipment.status))));
 
   // Stage 03: Preliminary Invoice Review & Nafeza / ACID
@@ -292,6 +300,68 @@ export function buildAuthoritativeTenStageJourney(
     ? st9?.status === "completed" && financialSummary.is_financial_settlement_complete
     : st9?.status === "completed" && outstandingDutiesBalance <= 0;
 
+  // Stage 09 Price Approval / Re-approval Gate (never reopens Stage 02)
+  const hasConfirmedFinalPriceForStage9 = Boolean(
+    financialSummary?.has_confirmed_final_price ||
+      (pricing?.status === "customer_approved" &&
+        pricing.approval_type === "final_fixed" &&
+        pricing.final_price !== null &&
+        pricing.final_price !== undefined &&
+        Number(pricing.final_price) > 0),
+  );
+  const isPriceReapprovalPendingForStage9 =
+    hasPriorPriceApproval &&
+    Boolean(pricing) &&
+    pricing?.status === "final_proposed";
+
+  // Build exact, actionable Stage 09 prerequisite note naming what is missing and where to set it
+  const stage09MissingReasons: string[] = [];
+  if (!isS8Done) {
+    stage09MissingReasons.push("اعتماد التقييم الجمركي (افتح المرحلة 08 وسجل التقييم)");
+  }
+  if (isPriceReapprovalPendingForStage9) {
+    const proposedLabel =
+      pricing?.final_price != null
+        ? ` (${Number(pricing.final_price).toLocaleString("ar-EG")} ${pricing.currency || "ج.م"})`
+        : "";
+    stage09MissingReasons.push(
+      `موافقة العميل على السعر النهائي المعدَّل${proposedLabel} — يُعتمد من تبويب «التسعير والفواتير» قبل إغلاق المرحلة 09`,
+    );
+  } else if (!hasConfirmedFinalPriceForStage9) {
+    stage09MissingReasons.push(
+      "تثبيت واعتماد السعر النهائي لأتعاب OUT — يُسجَّل ويُعتمد من تبويب «التسعير والفواتير»",
+    );
+  }
+  if (financialSummary) {
+    if (financialSummary.assessed_customs_obligation <= 0) {
+      stage09MissingReasons.push(
+        "تسجيل إجمالي الرسوم الجمركية المقررة — في حقل «إجمالي الرسوم الجمركية» أسفل نافذة المرحلة 09",
+      );
+    } else if (financialSummary.remaining_customs_obligation > 0) {
+      stage09MissingReasons.push(
+        `سداد المتبقي لمصلحة الجمارك (${financialSummary.remaining_customs_obligation.toLocaleString("ar-EG")} ج.م) — في حقول سداد المرحلة 09`,
+      );
+    }
+    if (financialSummary.pending_direct_customs_payments > 0) {
+      stage09MissingReasons.push(
+        `التحقق من إيصال السداد الجمركي المباشر (${financialSummary.pending_direct_customs_payments.toLocaleString("ar-EG")} ج.م) في المرحلة 09`,
+      );
+    }
+    if (financialSummary.outstanding_balance_to_out > 0) {
+      stage09MissingReasons.push(
+        `تحصيل المتبقي لصالح OUT (${financialSummary.outstanding_balance_to_out.toLocaleString("ar-EG")} ج.م) — في حقل «المبلغ المحصل من العميل» بالمرحلة 09`,
+      );
+    } else if (financialSummary.outstanding_balance_to_out < 0) {
+      stage09MissingReasons.push(
+        `تسوية فائض التحصيل للعميل (${Math.abs(financialSummary.outstanding_balance_to_out).toLocaleString("ar-EG")} ج.م) — بتعديل مبلغ التحصيل في المرحلة 09`,
+      );
+    }
+  }
+  const stage09PrerequisiteText =
+    isS9Done || stage09MissingReasons.length === 0
+      ? null
+      : stage09MissingReasons.join(" • ");
+
   // Stage 10: Clearance, Release, Exit & Delivery
   // Terminal 'delivered' counts as S10 done only alongside Stage 9 completion or legacy exemption.
   const isS10Done =
@@ -304,6 +374,8 @@ export function buildAuthoritativeTenStageJourney(
       ? pricing.final_price !== null && pricing.final_price !== undefined
         ? `${pricing.final_price.toLocaleString("ar-EG")} ج.م (سعر نهائي معتمد)`
         : `نطاق معتمد: ${pricing.estimated_min_price.toLocaleString("ar-EG")} - ${pricing.estimated_max_price.toLocaleString("ar-EG")} ج.م`
+      : isPriceReapprovalPendingForStage9 && pricing?.final_price !== null && pricing?.final_price !== undefined
+      ? `تم التعديل إلى ${pricing.final_price.toLocaleString("ar-EG")} ج.م (بانتظار اعتماد العميل في المرحلة 09)`
       : pricing?.final_price !== null && pricing?.final_price !== undefined
       ? `نهائي مقترح: ${pricing.final_price.toLocaleString("ar-EG")} ج.م`
       : pricing?.estimated_min_price
@@ -320,6 +392,7 @@ export function buildAuthoritativeTenStageJourney(
       deriveStageChecklist(dbStageKey, {
         shipment,
         pricing,
+        hasPriorPriceApproval,
         acid,
         documents,
         isPreliminaryInvoiceUploaded: Boolean(preliminaryInvoiceDoc),
@@ -595,7 +668,9 @@ export function buildAuthoritativeTenStageJourney(
       customerDescription: "سداد ومطابقة الرسوم والضرائب الجمركية الرسمية وتوثيق إشعارات السداد البنكي",
       isCompletedRaw: isS9Done,
       isApplicable: true,
-      metaInfo: financialSummary
+      metaInfo: isPriceReapprovalPendingForStage9
+        ? `بانتظار موافقة العميل على السعر المعدَّل (${pricing?.final_price?.toLocaleString("ar-EG")} ج.م)`
+        : financialSummary
         ? financialSummary.pending_direct_customs_payments > 0
           ? `قيد التحقق: ${financialSummary.pending_direct_customs_payments.toLocaleString("ar-EG")} ج.م`
           : financialSummary.remaining_customs_obligation > 0
@@ -612,7 +687,7 @@ export function buildAuthoritativeTenStageJourney(
         : settlementData?.assessed_customs_amount ?? settlementData?.duties_amount
         ? `رسوم: ${(settlementData?.assessed_customs_amount ?? settlementData?.duties_amount)!.toLocaleString("ar-EG")} ج.م`
         : null,
-      prerequisiteText: "تتطلب اعتماد التقييم الجمركي وتثبيت السعر النهائي لأتعاب OUT أولاً",
+      prerequisiteText: stage09PrerequisiteText,
       mappedDbKeys: ["stage_9_fees_payments"],
       dbStageRecord: st9,
       assignedRole: "admin",
@@ -643,7 +718,9 @@ export function buildAuthoritativeTenStageJourney(
   ];
 
   // 5. Sequential Status & Active Stage Resolution
-  // Invariant: A stage MUST NEVER be marked complete while a required earlier stage is incomplete.
+  // Invariants:
+  // - A stored-completed stage MUST NEVER be reopened or described as waiting for a previous stage.
+  // - A non-stored (derived-only) stage MUST NOT be marked complete while a required earlier stage is incomplete.
   let foundActive = false;
   let allPriorRequiredComplete = true;
   let activeStageNumber: AuthoritativeStageNumber = "01";
@@ -655,7 +732,10 @@ export function buildAuthoritativeTenStageJourney(
     let isCurrent = false;
 
     const priorCompleteForStage = allPriorRequiredComplete;
-    const canMarkCompleted = def.isCompletedRaw && priorCompleteForStage;
+    const isStoredCompleted = def.dbStageRecord?.status === "completed";
+    const canMarkCompleted =
+      (isStoredCompleted && def.key !== "09_settlement") ||
+      (def.isCompletedRaw && (priorCompleteForStage || isStoredCompleted));
 
     const persistedStatus = def.dbStageRecord?.status;
     const hasMeaningfulPersistedStatus =
@@ -674,7 +754,7 @@ export function buildAuthoritativeTenStageJourney(
       status = "not_applicable";
       statusLabel = "غير منطبق";
     } else {
-      // This required applicable stage is NOT complete, so no subsequent stage can be complete.
+      // This required applicable stage is NOT complete, so no subsequent non-stored stage can be complete.
       allPriorRequiredComplete = false;
 
       if (!priorCompleteForStage) {
@@ -749,8 +829,14 @@ export function buildAuthoritativeTenStageJourney(
             statusLabel = "بانتظار موافقة الجهات الرقابية";
           }
         } else if (def.key === "09_settlement") {
-          if (financialSummary) {
-            if (financialSummary.outstanding_balance_to_out > 0) {
+          if (isPriceReapprovalPendingForStage9) {
+            status = "awaiting_external_response";
+            statusLabel = "بانتظار موافقة العميل على السعر الجديد";
+          } else if (financialSummary) {
+            if (!financialSummary.has_confirmed_final_price) {
+              status = "awaiting_external_response";
+              statusLabel = "بانتظار اعتماد السعر النهائي";
+            } else if (financialSummary.outstanding_balance_to_out > 0) {
               status = "awaiting_external_response";
               statusLabel = "بانتظار تحصيل المستحقات من العميل";
             } else if (financialSummary.pending_direct_customs_payments > 0) {
@@ -769,13 +855,14 @@ export function buildAuthoritativeTenStageJourney(
     }
 
     const opRecord = def.dbStageRecord;
-    const resolvedChecklist = priorCompleteForStage
-      ? def.checklist
-      : def.checklist.map((item) => ({
-          ...item,
-          isCompleted: false,
-          status: "pending" as const,
-        }));
+    const resolvedChecklist =
+      priorCompleteForStage || isStoredCompleted
+        ? def.checklist
+        : def.checklist.map((item) => ({
+            ...item,
+            isCompleted: false,
+            status: "pending" as const,
+          }));
 
     return {
       number: def.number,
@@ -920,7 +1007,27 @@ export function buildAuthoritativeTenStageJourney(
       whatNext = "مناقشة الأصناف والقيم مع المثمن والتوصل إلى القيمة الجمركية المعتمدة";
       actionLabel = "تسجيل واعتماد التثمين";
     } else if (activeStage.number === "09") {
-      if (outstandingDutiesBalance > 0) {
+      if (isPriceReapprovalPendingForStage9) {
+        whyActive = `تم تعديل السعر النهائي إلى ${pricing?.final_price?.toLocaleString("ar-EG") || "—"} ${pricing?.currency || "ج.م"} — يتطلب موافقة العميل قبل إغلاق المرحلة 09`;
+        whatNext = "متابعة العميل لاعتماد السعر النهائي الجديد من تبويب «التسعير والفواتير» ثم إغلاق التسوية في المرحلة 09";
+        actionLabel = "إدارة تسوية المرحلة 09";
+        blockedReason = "السعر النهائي الجديد بانتظار اعتماد العميل قبل إغلاق المرحلة 09";
+      } else if (financialSummary && !financialSummary.has_confirmed_final_price) {
+        whyActive = "لم يتم تثبيت واعتماد السعر النهائي لأتعاب OUT بعد";
+        whatNext = "تسجيل السعر النهائي واعتماده من العميل في تبويب «التسعير والفواتير» ثم استكمال التسوية";
+        actionLabel = "إدارة التسوية المالية";
+        blockedReason = "السعر النهائي لأتعاب OUT غير معتمد بعد";
+      } else if (financialSummary && financialSummary.remaining_customs_obligation > 0) {
+        whyActive = `في انتظار استكمال سداد الرسوم الجمركية (${financialSummary.remaining_customs_obligation.toLocaleString("ar-EG")} ج.م)`;
+        whatNext = "تسجيل سداد OUT أو إيصال السداد المباشر في نافذة المرحلة 09";
+        actionLabel = "تسجيل السداد والتسوية";
+        blockedReason = "الالتزام الجمركي غير مغطى بالكامل";
+      } else if (financialSummary && financialSummary.outstanding_balance_to_out > 0) {
+        whyActive = `في انتظار تحصيل المستحقات لصالح OUT (${financialSummary.outstanding_balance_to_out.toLocaleString("ar-EG")} ج.م)`;
+        whatNext = "تسجيل المبلغ المحصل من العميل ومرجع التحصيل في نافذة المرحلة 09";
+        actionLabel = "تسجيل التحصيل والتسوية";
+        blockedReason = "يوجد رصيد مستحق لصالح OUT بانتظار التحصيل";
+      } else if (outstandingDutiesBalance > 0) {
         whyActive = `في انتظار سداد وتسوية الرسوم الجمركية المستحقة (${outstandingDutiesBalance.toLocaleString("ar-EG")} ج.م)`;
         whatNext = "توثيق السداد وإيصالات الجمارك وأتعاب OUT والتأكد من عدم بقاء التزام مالي معلق";
         actionLabel = "تسجيل السداد والتسوية";
@@ -970,14 +1077,18 @@ export function buildAuthoritativeTenStageJourney(
   if (pricing?.status === "proposed" || pricing?.status === "final_proposed") {
     primaryCustomerAction = {
       actionType: "approve_price",
-      title: "اعتماد عرض سعر الخدمة",
+      title: isPriceReapprovalPendingForStage9
+        ? "اعتماد السعر النهائي المعدَّل (مطلوب قبل إغلاق التسوية)"
+        : "اعتماد عرض سعر الخدمة",
       description:
-        pricing.status === "final_proposed"
+        isPriceReapprovalPendingForStage9
+          ? `تم تعديل السعر النهائي لأتعاب التخليص إلى ${pricing.final_price?.toLocaleString("ar-EG") || "—"} ${pricing.currency || "ج.م"}. يرجى مراجعته واعتماده لاستكمال مرحلة التسوية المالية (المحطة 06).`
+          : pricing.status === "final_proposed"
           ? "قام فريق OUT بتحديد السعر النهائي لأتعاب التخليص الجمركي. يرجى مراجعة السعر النهائي واعتماده."
           : "قام فريق OUT بتقديم النطاق التقديري لأتعاب التخليص الجمركي. يمكنك الموافقة على النطاق للمتابعة أو طلب التفاوض.",
       buttonLabel: "مراجعة واعتماد السعر",
       targetTab: "pricing",
-      targetStageNumber: "02",
+      targetStageNumber: isPriceReapprovalPendingForStage9 ? "09" : "02",
     };
   } else if (
     shipment.status === "invoice_revision_required" ||

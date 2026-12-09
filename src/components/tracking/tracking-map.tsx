@@ -226,7 +226,7 @@ export function TrackingMap({ result }: TrackingMapProps) {
                 <strong className="schematic-step-name">{origin.name}</strong>
                 {result.departureDate && (
                   <span className="schematic-step-sub">
-                    {new Date(result.departureDate).toLocaleDateString("ar-EG")}
+                    {new Date(result.departureDate).toLocaleDateString("ar-EG", { timeZone: "Africa/Cairo" })}
                   </span>
                 )}
               </div>
@@ -250,7 +250,7 @@ export function TrackingMap({ result }: TrackingMapProps) {
                 <strong className="schematic-step-name">{destination.name}</strong>
                 {result.eta && (
                   <span className="schematic-step-sub arrival-eta">
-                    ETA: {new Date(result.eta).toLocaleDateString("ar-EG")}
+                    ETA: {new Date(result.eta).toLocaleDateString("ar-EG", { timeZone: "Africa/Cairo" })}
                   </span>
                 )}
               </div>

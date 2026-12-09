@@ -636,6 +636,16 @@ export async function adminSetFinalPriceAction(
     const wasPreviouslyApproved = pricing.status === "customer_approved";
     const wasRangeApproval = pricing.approval_type === "estimated_range";
 
+    // Check if this shipment EVER had a prior customer pricing approval so Stage 02 stays permanently complete
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: priorApprovals } = await (supabase.from("shipment_pricing_history") as any)
+      .select("id")
+      .eq("shipment_id", shipmentId)
+      .eq("action", "customer_approved")
+      .limit(1);
+    const hadAnyPriorApproval =
+      wasPreviouslyApproved || (Array.isArray(priorApprovals) && priorApprovals.length > 0);
+
     // Any new or updated final_price requires explicit customer confirmation (`final_proposed`)
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { error: updatePricingErr } = await (supabase.from("shipment_pricing") as any)
@@ -656,6 +666,39 @@ export async function adminSetFinalPriceAction(
 
     if (updatePricingErr) {
       return { success: false, error: "تعذر تسجيل السعر النهائي." };
+    }
+
+    // Once a price has been approved, Stage 02 MUST stay completed in shipment_customs_stages.
+    // A subsequent price edit creates a re-approval gate on Stage 09 ONLY and never reopens Stage 02.
+    if (hadAnyPriorApproval) {
+      const nowIso = new Date().toISOString();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data: existingS2 } = await (supabase.from("shipment_customs_stages") as any)
+        .select("id, status, completed_at")
+        .eq("shipment_id", shipmentId)
+        .eq("stage_key", "stage_2_pricing")
+        .maybeSingle();
+
+      if (!existingS2 || existingS2.status !== "completed") {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        await (supabase.from("shipment_customs_stages") as any).upsert(
+          {
+            shipment_id: shipmentId,
+            stage_key: "stage_2_pricing",
+            stage_order: 2,
+            status: "completed",
+            is_applicable: true,
+            expected_role: "admin",
+            role_confirmed: true,
+            outcome: `تم اعتماد التسعير المبدئي مسبقاً (السعر النهائي المعدَّل ${finalPrice} ${pricing.currency} بانتظار موافقة العميل قبل المرحلة 09)`,
+            completed_at: existingS2?.completed_at || pricing.customer_approved_at || nowIso,
+            completed_by: adminUser.id,
+            updated_at: nowIso,
+            updated_by: adminUser.id,
+          },
+          { onConflict: "shipment_id,stage_key" },
+        );
+      }
     }
 
     // Only transition shipments.status to 'price_agreed' during negotiation/price_agreed;
@@ -717,8 +760,8 @@ export async function adminSetFinalPriceAction(
     const { message, notificationWarning } = finalizeNotificationDispatch({
       action: "adminSetFinalPriceAction",
       shipmentId,
-      baseMessage: wasPreviouslyApproved
-        ? "تم تحديث السعر النهائي وإعادة فتحه بانتظار موافقة العميل."
+      baseMessage: hadAnyPriorApproval
+        ? "تم تحديث السعر النهائي وإرساله لاعتماد العميل قبل إغلاق المرحلة 09 (مع بقاء المرحلة 02 مكتملة)."
         : "تم حفظ السعر النهائي المتفق عليه، وأصبح جاهزاً لموافقة العميل.",
       result: notifResult,
     });
