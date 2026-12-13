@@ -453,20 +453,39 @@ export function ShipmentDetailsView({
 
           {/* Quick Primary Action & Current Station Callout */}
           <div className="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end gap-2.5 shrink-0">
-            <Button
-              type="button"
-              variant="primary"
-              size="md"
-              onClick={() => setSelectedStation(currentStationObj)}
-            >
-              <span className="ship-badge-dot" aria-hidden="true" />
-              <span>متابعة محطة الشحنة ({currentStationObj.number})</span>
-              <DynamicIcon name="ChevronLeft" size={16} />
-            </Button>
+            {(() => {
+              const lastStationObj =
+                customerSevenStations.stations[customerSevenStations.stations.length - 1] ||
+                currentStationObj;
+              const targetStation = customerSevenStations.isCompleted
+                ? lastStationObj
+                : currentStationObj;
 
-            <span className="text-xs text-neutral-500">
-              المحطة الحالية: <strong className="text-neutral-800">{currentStationObj.title}</strong>
-            </span>
+              return (
+                <>
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="md"
+                    onClick={() => setSelectedStation(targetStation)}
+                  >
+                    <span className="ship-badge-dot" aria-hidden="true" />
+                    <span>متابعة محطة الشحنة ({targetStation.number})</span>
+                    <DynamicIcon name="ChevronLeft" size={16} />
+                  </Button>
+
+                  {customerSevenStations.isCompleted ? (
+                    <span className="text-xs text-neutral-500">
+                      <strong className="text-neutral-800">تم إتمام جميع محطات الشحنة</strong>
+                    </span>
+                  ) : (
+                    <span className="text-xs text-neutral-500">
+                      المحطة الحالية: <strong className="text-neutral-800">{currentStationObj.title}</strong>
+                    </span>
+                  )}
+                </>
+              );
+            })()}
           </div>
         </div>
       </header>

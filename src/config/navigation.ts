@@ -88,6 +88,12 @@ export const ROLE_NAVIGATION: RoleNavigation = {
       icon: "Package",
     },
     {
+      id: "intake",
+      label: "طلبات واتساب",
+      href: routes.intake,
+      icon: "Phone",
+    },
+    {
       id: "documents",
       label: "المستندات",
       href: routes.documents,
@@ -138,6 +144,12 @@ export const ROLE_NAVIGATION: RoleNavigation = {
       label: "الشحنات",
       href: routes.shipments,
       icon: "Package",
+    },
+    {
+      id: "intake",
+      label: "طلبات واتساب",
+      href: routes.intake,
+      icon: "Phone",
     },
     {
       id: "documents",

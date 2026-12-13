@@ -1,0 +1,542 @@
+"use server";
+
+/**
+ * WhatsApp Intake — Admin Review & Conversion Server Actions
+ *
+ * Strictly additive: never calls or modifies `createOrSaveShipmentAction`.
+ * Operator never creates customer accounts — accounts are provisioned
+ * automatically at intake completion; the operator only reviews, fixes,
+ * optionally re-links to another existing customer, and converts to a draft shipment.
+ */
+
+import { revalidatePath } from "next/cache";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { requireRole } from "@/lib/auth/guards";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { validateEmailAddress } from "./phone";
+import {
+  WHATSAPP_INTAKE_DOCUMENT_LABELS,
+  WHATSAPP_INTAKE_DOCUMENT_TYPES,
+  type WhatsAppIntakeDocumentRow,
+  type WhatsAppIntakeDocumentType,
+  type WhatsAppIntakeDraftRow,
+} from "./types";
+
+export interface IntakeActionResult {
+  success: boolean;
+  message?: string;
+  error?: string;
+  shipmentId?: string;
+}
+
+/**
+ * Map WhatsApp intake document types onto the exact `public.documents`
+ * taxonomy used by the existing shipment document review screens.
+ */
+function mapIntakeDocTypeToShipmentDocument(docType: WhatsAppIntakeDocumentType): {
+  document_type: string;
+  title: string;
+} {
+  if (docType === "preliminary_invoice") {
+    return {
+      document_type: "فاتورة مبدئية",
+      title: "الفاتورة المبدئية",
+    };
+  }
+  return {
+    document_type: docType,
+    title: WHATSAPP_INTAKE_DOCUMENT_LABELS[docType],
+  };
+}
+
+/**
+ * Save operator edits to draft answers before conversion.
+ */
+export async function updateIntakeDraftAction(
+  draftId: string,
+  input: {
+    customer_email?: string | null;
+    supplier_name?: string | null;
+    country_of_origin?: string | null;
+    port_of_arrival?: string | null;
+    goods_description?: string | null;
+    packages_count?: number | string | null;
+    package_type?: string | null;
+    gross_weight?: number | string | null;
+    notes?: string | null;
+  },
+): Promise<IntakeActionResult> {
+  try {
+    await requireRole(["admin"]);
+    const admin = createAdminClient();
+
+    const { data: existing } = await admin
+      .from("whatsapp_intake_drafts")
+      .select("id, status")
+      .eq("id", draftId)
+      .maybeSingle();
+
+    if (!existing) {
+      return { success: false, error: "الطلب غير موجود." };
+    }
+
+    if ((existing as { status: string }).status === "converted") {
+      return {
+        success: false,
+        error: "لا يمكن تعديل طلب تم تحويله بالفعل إلى شحنة.",
+      };
+    }
+
+    let normalizedEmail: string | null = null;
+    if (input.customer_email && input.customer_email.trim()) {
+      const check = validateEmailAddress(input.customer_email);
+      if (!check.valid) {
+        return {
+          success: false,
+          error: "البريد الإلكتروني غير صحيح. اكتبه بالشكل example@domain.com",
+        };
+      }
+      normalizedEmail = check.normalized;
+    }
+
+    let packagesCount: number | null = null;
+    if (
+      input.packages_count !== null &&
+      input.packages_count !== undefined &&
+      String(input.packages_count).trim() !== ""
+    ) {
+      const n = Number(input.packages_count);
+      if (!Number.isInteger(n) || n < 0) {
+        return { success: false, error: "عدد الطرود يجب أن يكون رقماً صحيحاً." };
+      }
+      packagesCount = n;
+    }
+
+    let grossWeight: number | null = null;
+    if (
+      input.gross_weight !== null &&
+      input.gross_weight !== undefined &&
+      String(input.gross_weight).trim() !== ""
+    ) {
+      const w = Number(input.gross_weight);
+      if (!Number.isFinite(w) || w < 0) {
+        return { success: false, error: "الوزن الإجمالي يجب أن يكون رقماً صالحاً." };
+      }
+      grossWeight = w;
+    }
+
+    const { error } = await admin
+      .from("whatsapp_intake_drafts")
+      .update({
+        customer_email: normalizedEmail,
+        supplier_name: input.supplier_name?.trim() || null,
+        country_of_origin: input.country_of_origin?.trim() || null,
+        port_of_arrival: input.port_of_arrival?.trim() || null,
+        goods_description: input.goods_description?.trim() || null,
+        packages_count: packagesCount,
+        package_type: input.package_type?.trim() || null,
+        gross_weight: grossWeight,
+        notes: input.notes?.trim() || null,
+      })
+      .eq("id", draftId);
+
+    if (error) {
+      console.error("[whatsapp/convert] updateIntakeDraftAction error", {
+        draftId,
+        error: error.message,
+      });
+      return { success: false, error: "تعذر حفظ التعديلات. يرجى المحاولة مجدداً." };
+    }
+
+    revalidatePath("/intake");
+    revalidatePath(`/intake/${draftId}`);
+    return { success: true, message: "تم حفظ تعديلات الطلب بنجاح." };
+  } catch (error: unknown) {
+    console.error("[whatsapp/convert] updateIntakeDraftAction exception", {
+      draftId,
+      error: error instanceof Error ? error.message : "unknown_error",
+    });
+    return { success: false, error: "حدث خطأ غير متوقع أثناء حفظ التعديلات." };
+  }
+}
+
+/**
+ * Re-label an attached intake file if the customer sent documents out of order.
+ */
+export async function updateIntakeDocumentTypeAction(
+  draftId: string,
+  documentId: string,
+  documentType: WhatsAppIntakeDocumentType,
+): Promise<IntakeActionResult> {
+  try {
+    await requireRole(["admin"]);
+
+    if (!WHATSAPP_INTAKE_DOCUMENT_TYPES.includes(documentType)) {
+      return { success: false, error: "نوع المستند غير صالح." };
+    }
+
+    const admin = createAdminClient();
+    const { error } = await admin
+      .from("whatsapp_intake_documents")
+      .update({ document_type: documentType })
+      .eq("id", documentId)
+      .eq("draft_id", draftId);
+
+    if (error) {
+      console.error("[whatsapp/convert] updateIntakeDocumentTypeAction error", {
+        draftId,
+        documentId,
+        error: error.message,
+      });
+      return { success: false, error: "تعذر تحديث تصنيف المستند." };
+    }
+
+    revalidatePath(`/intake/${draftId}`);
+    return { success: true, message: "تم تحديث تصنيف المستند بنجاح." };
+  } catch (error: unknown) {
+    console.error("[whatsapp/convert] updateIntakeDocumentTypeAction exception", {
+      draftId,
+      error: error instanceof Error ? error.message : "unknown_error",
+    });
+    return { success: false, error: "حدث خطأ غير متوقع أثناء تحديث تصنيف المستند." };
+  }
+}
+
+/**
+ * Re-link an intake draft (and its WhatsApp contact) to a different existing customer.
+ * Admin only. Used when automatic matching picked the wrong person or failed.
+ */
+export async function relinkIntakeToCustomerAction(
+  draftId: string,
+  customerId: string,
+): Promise<IntakeActionResult> {
+  try {
+    await requireRole(["admin"]);
+    const admin = createAdminClient();
+
+    if (!customerId?.trim()) {
+      return { success: false, error: "يرجى اختيار عميل صالح." };
+    }
+
+    const { data: customer } = await admin
+      .from("profiles")
+      .select("id, role, company_id, email")
+      .eq("id", customerId.trim())
+      .maybeSingle();
+
+    if (!customer) {
+      return { success: false, error: "حساب العميل المحدد غير موجود." };
+    }
+
+    if ((customer as { role: string }).role !== "customer") {
+      return {
+        success: false,
+        error: "لا يمكن ربط الطلب بحساب موظف. يرجى اختيار حساب عميل.",
+      };
+    }
+
+    const { data: draft } = await admin
+      .from("whatsapp_intake_drafts")
+      .select("id, contact_id, status")
+      .eq("id", draftId)
+      .maybeSingle();
+
+    if (!draft) {
+      return { success: false, error: "الطلب غير موجود." };
+    }
+
+    if ((draft as { status: string }).status === "converted") {
+      return {
+        success: false,
+        error: "لا يمكن تغيير العميل بعد تحويل الطلب إلى شحنة.",
+      };
+    }
+
+    const typedCustomer = customer as {
+      id: string;
+      company_id: string | null;
+      email: string;
+    };
+
+    const { error: draftErr } = await admin
+      .from("whatsapp_intake_drafts")
+      .update({
+        customer_id: typedCustomer.id,
+        company_id: typedCustomer.company_id ?? null,
+        account_status: "linked_existing",
+        account_error: null,
+      })
+      .eq("id", draftId);
+
+    if (draftErr) {
+      return { success: false, error: "تعذر ربط الطلب بالعميل المحدد." };
+    }
+
+    const contactId = (draft as { contact_id: string | null }).contact_id;
+    if (contactId) {
+      await admin
+        .from("whatsapp_contacts")
+        .update({
+          customer_id: typedCustomer.id,
+          account_status: "linked_existing",
+          account_error: null,
+        })
+        .eq("id", contactId);
+    }
+
+    revalidatePath("/intake");
+    revalidatePath(`/intake/${draftId}`);
+    return { success: true, message: "تم ربط الطلب بحساب العميل المحدد بنجاح." };
+  } catch (error: unknown) {
+    console.error("[whatsapp/convert] relinkIntakeToCustomerAction error", {
+      draftId,
+      error: error instanceof Error ? error.message : "unknown_error",
+    });
+    return { success: false, error: "حدث خطأ غير متوقع أثناء ربط العميل." };
+  }
+}
+
+/**
+ * Core conversion implementation (also callable in integration tests with a verified operatorId).
+ */
+export async function convertIntakeDraftCore(
+  draftId: string,
+  operatorId: string,
+  adminClient?: SupabaseClient,
+): Promise<IntakeActionResult> {
+  const admin = adminClient ?? createAdminClient();
+
+  // 1. Load draft and documents
+  const { data: draftData, error: draftErr } = await admin
+    .from("whatsapp_intake_drafts")
+    .select("*")
+    .eq("id", draftId)
+    .maybeSingle();
+
+  if (draftErr || !draftData) {
+    return { success: false, error: "الطلب غير موجود." };
+  }
+
+  const draft = draftData as WhatsAppIntakeDraftRow;
+
+  if (draft.status === "converted" && draft.converted_shipment_id) {
+    return {
+      success: true,
+      shipmentId: draft.converted_shipment_id,
+      message: "تم تحويل هذا الطلب إلى شحنة مسبقاً.",
+    };
+  }
+
+  // 2. Require customer_id — never invent a customer on conversion
+  if (!draft.customer_id) {
+    return {
+      success: false,
+      error:
+        "لا يمكن تحويل الطلب إلى مسودة شحنة قبل ربطه بحساب عميل. يرجى استخدام «ربط بعميل آخر» أولاً.",
+    };
+  }
+
+  const { data: customerProfile, error: custErr } = await admin
+    .from("profiles")
+    .select("id, full_name, email, phone, company_id, role")
+    .eq("id", draft.customer_id)
+    .maybeSingle();
+
+  if (custErr || !customerProfile) {
+    return {
+      success: false,
+      error: "حساب العميل المرتبط غير موجود. يرجى ربط الطلب بعميل آخر أولاً.",
+    };
+  }
+
+  const customer = customerProfile as {
+    id: string;
+    full_name: string | null;
+    email: string;
+    phone: string | null;
+    company_id: string | null;
+    role: string;
+  };
+
+  if (customer.role !== "customer") {
+    return {
+      success: false,
+      error: "الحساب المرتبط ليس حساب عميل. يرجى ربط الطلب بحساب عميل أولاً.",
+    };
+  }
+
+  // 3. Ensure a company (shipments.company_id is NOT NULL)
+  let companyId = customer.company_id || draft.company_id || null;
+
+  if (!companyId) {
+    const companyName =
+      draft.supplier_name?.trim() ||
+      `شركة ${customer.full_name?.trim() || customer.email.split("@")[0]}`;
+
+    const { data: newCompany, error: compErr } = await admin
+      .from("companies")
+      .insert({
+        name: companyName,
+        email: draft.customer_email || customer.email,
+        phone: customer.phone || null,
+      })
+      .select("id")
+      .single();
+
+    if (compErr || !newCompany?.id) {
+      console.error("[whatsapp/convert] company creation failed", {
+        draftId,
+        error: compErr?.message,
+      });
+      return {
+        success: false,
+        error: "تعذر إنشاء سجل الشركة للعميل أثناء التحويل.",
+      };
+    }
+
+    companyId = String(newCompany.id);
+
+    // Associate company with customer profile so RLS allows them to view their shipment
+    await admin
+      .from("profiles")
+      .update({ company_id: companyId })
+      .eq("id", customer.id)
+      .is("company_id", null);
+
+    await admin
+      .from("whatsapp_intake_drafts")
+      .update({ company_id: companyId })
+      .eq("id", draft.id);
+  }
+
+  // 4. Insert draft shipment directly via admin client (NEVER call createOrSaveShipmentAction)
+  const { data: shipment, error: shipErr } = await admin
+    .from("shipments")
+    .insert({
+      customer_id: customer.id,
+      company_id: companyId,
+      created_by: operatorId,
+      status: "draft",
+      supplier_name: draft.supplier_name,
+      country_of_origin: draft.country_of_origin,
+      port_of_arrival: draft.port_of_arrival,
+      goods_description: draft.goods_description,
+      packages_count: draft.packages_count,
+      package_type: draft.package_type,
+      gross_weight: draft.gross_weight,
+      notes: draft.notes,
+    })
+    .select("id")
+    .single();
+
+  if (shipErr || !shipment?.id) {
+    console.error("[whatsapp/convert] shipment insert failed", {
+      draftId,
+      error: shipErr?.message,
+    });
+    return {
+      success: false,
+      error: "تعذر إنشاء مسودة الشحنة. يرجى المحاولة مجدداً.",
+    };
+  }
+
+  const shipmentId = String(shipment.id);
+
+  // 5. Copy intake documents into public.documents reusing the same storage paths & taxonomy
+  const { data: intakeDocs } = await admin
+    .from("whatsapp_intake_documents")
+    .select("*")
+    .eq("draft_id", draft.id)
+    .order("created_at", { ascending: true });
+
+  const docs = (intakeDocs || []) as WhatsAppIntakeDocumentRow[];
+  if (docs.length > 0) {
+    const docRows = docs.map((doc) => {
+      const mapped = mapIntakeDocTypeToShipmentDocument(doc.document_type);
+      return {
+        customer_id: customer.id,
+        company_id: companyId,
+        shipment_id: shipmentId,
+        title: mapped.title,
+        file_name:
+          doc.original_file_name?.trim() ||
+          doc.storage_path.split("/").pop() ||
+          "document",
+        file_path: doc.storage_path,
+        file_size: doc.file_size ?? 0,
+        mime_type: doc.mime_type || "application/octet-stream",
+        document_type: mapped.document_type,
+        status: "pending",
+        approved_at: null,
+        approved_by: null,
+      };
+    });
+
+    const { error: docsInsertErr } = await admin.from("documents").insert(docRows);
+    if (docsInsertErr) {
+      console.error("[whatsapp/convert] documents copy failed", {
+        draftId,
+        shipmentId,
+        error: docsInsertErr.message,
+      });
+      // Roll back draft shipment so we never leave an inconsistent conversion
+      await admin.from("shipments").delete().eq("id", shipmentId);
+      return {
+        success: false,
+        error: "تعذر ربط مستندات الطلب بالشحنة الجديدة. يرجى المحاولة مجدداً.",
+      };
+    }
+  }
+
+  // 6. Mark draft as converted
+  const nowIso = new Date().toISOString();
+  await admin
+    .from("whatsapp_intake_drafts")
+    .update({
+      status: "converted",
+      company_id: companyId,
+      converted_shipment_id: shipmentId,
+      reviewed_by: operatorId,
+      reviewed_at: nowIso,
+    })
+    .eq("id", draft.id);
+
+  return {
+    success: true,
+    shipmentId,
+    message: "تم تحويل الطلب إلى مسودة شحنة بنجاح.",
+  };
+}
+
+/**
+ * Convert a reviewed WhatsApp intake draft into a draft shipment and attach its files.
+ */
+export async function convertIntakeToDraftShipmentAction(
+  draftId: string,
+): Promise<IntakeActionResult> {
+  try {
+    const operator = await requireRole(["admin"]);
+    const result = await convertIntakeDraftCore(draftId, operator.id);
+
+    if (result.success) {
+      revalidatePath("/intake");
+      revalidatePath(`/intake/${draftId}`);
+      revalidatePath("/shipments");
+      revalidatePath("/documents");
+      if (result.shipmentId) {
+        revalidatePath(`/shipments/${result.shipmentId}`);
+      }
+    }
+
+    return result;
+  } catch (error: unknown) {
+    console.error("[whatsapp/convert] convertIntakeToDraftShipmentAction error", {
+      draftId,
+      error: error instanceof Error ? error.message : "unknown_error",
+    });
+    return {
+      success: false,
+      error: "حدث خطأ غير متوقع أثناء تحويل الطلب إلى مسودة شحنة.",
+    };
+  }
+}

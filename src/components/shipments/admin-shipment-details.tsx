@@ -428,19 +428,43 @@ export function AdminShipmentDetails({
 
           {/* Quick Primary Action & Current Stage Callout */}
           <div className="ship-stack ship-stack--xs ship-shrink-0">
-            <Button
-              type="button"
-              variant="primary"
-              size="lg"
-              onClick={() => setSelectedStage(currentStageObj)}
-            >
-              <span>إجراءات المرحلة الحالية ({currentStageObj.number})</span>
-              <DynamicIcon name="ChevronLeft" size={16} />
-            </Button>
+            {(() => {
+              const lastStageObj =
+                authoritativeJourney.stages[authoritativeJourney.stages.length - 1] ||
+                currentStageObj;
+              const targetStage = authoritativeJourney.isCompleted
+                ? lastStageObj
+                : currentStageObj;
 
-            <span className="ship-muted">
-              المرحلة النشطة: <strong>{currentStageObj.title}</strong>
-            </span>
+              return (
+                <>
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="lg"
+                    onClick={() => setSelectedStage(targetStage)}
+                  >
+                    <span>
+                      {authoritativeJourney.isCompleted
+                        ? `عرض المرحلة النهائية (${lastStageObj.number})`
+                        : `إجراءات المرحلة الحالية (${currentStageObj.number})`}
+                    </span>
+                    <DynamicIcon name="ChevronLeft" size={16} />
+                  </Button>
+
+                  {authoritativeJourney.isCompleted ? (
+                    <span className="ship-muted ship-row ship-row--sm">
+                      <DynamicIcon name="Check" size={14} />
+                      <strong>الرحلة مكتملة — تم التسليم للعميل</strong>
+                    </span>
+                  ) : (
+                    <span className="ship-muted">
+                      المرحلة النشطة: <strong>{currentStageObj.title}</strong>
+                    </span>
+                  )}
+                </>
+              );
+            })()}
           </div>
         </div>
       </header>

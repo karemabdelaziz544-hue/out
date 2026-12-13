@@ -44,6 +44,7 @@ export const routes = {
   resetPassword: "/reset-password",
   dashboard: "/dashboard",
   customers: "/customers",
+  intake: "/intake",
   shipments: "/shipments",
   createShipment: "/shipments/new",
   documents: "/documents",

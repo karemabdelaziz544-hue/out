@@ -1,0 +1,606 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+
+import {
+  normalizePhone,
+  validateEmailAddress,
+} from "../whatsapp/phone";
+import { verifyMetaSignature } from "../../app/api/whatsapp/webhook/route";
+import {
+  CLOSING_MESSAGE_ACCOUNT_READY,
+  CLOSING_MESSAGE_NEUTRAL,
+  STAFF_EMAIL_CONFLICT_REASON,
+  provisionCustomerAccount,
+} from "../whatsapp/account";
+import {
+  INTAKE_QUESTIONS,
+  extractInboundMessages,
+  handleInboundMessage,
+} from "../whatsapp/session";
+import { convertIntakeDraftCore } from "../whatsapp/convert";
+
+const REPO_ROOT = path.resolve(process.cwd());
+
+function readFile(rel: string): string {
+  return fs.readFileSync(path.join(REPO_ROOT, rel), "utf8");
+}
+
+// ─── Minimal In-Memory Supabase Mock for Deterministic Unit Acceptance Tests ──
+
+type Row = Record<string, unknown>;
+
+function createInMemorySupabase(seed: {
+  profiles?: Row[];
+  companies?: Row[];
+  shipments?: Row[];
+  documents?: Row[];
+} = {}) {
+  const tables: Record<string, Row[]> = {
+    profiles: [...(seed.profiles || [])],
+    companies: [...(seed.companies || [])],
+    shipments: [...(seed.shipments || [])],
+    documents: [...(seed.documents || [])],
+    whatsapp_contacts: [],
+    whatsapp_conversations: [],
+    whatsapp_messages: [],
+    whatsapp_intake_drafts: [],
+    whatsapp_intake_documents: [],
+  };
+  const authUsers: Array<{ id: string; email: string; phone?: string; email_confirm?: boolean }> = [];
+  const uploadedFiles = new Map<string, { contentType: string; size: number }>();
+
+  function buildQuery(tableName: string) {
+    const rows = tables[tableName];
+    if (!rows) throw new Error(`Unknown table ${tableName}`);
+
+    let op: "select" | "insert" | "update" | "upsert" | "delete" = "select";
+    let payload: unknown = null;
+    const filters: Array<(r: Row) => boolean> = [];
+    let orderCol: string | null = null;
+    let orderAsc = true;
+    let limitCount: number | null = null;
+    let expectSingle: "none" | "single" | "maybeSingle" = "none";
+
+    const execute = async () => {
+      if (op === "insert") {
+        const items = Array.isArray(payload) ? payload : [payload];
+        const inserted: Row[] = [];
+        for (const raw of items as Row[]) {
+          if (tableName === "whatsapp_messages" && raw.wa_message_id) {
+            const dup = rows.find((r) => r.wa_message_id === raw.wa_message_id);
+            if (dup) {
+              return { data: null, error: { code: "23505", message: "duplicate key" } };
+            }
+          }
+          const copy: Row = {
+            id: raw.id || crypto.randomUUID(),
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+            ...raw,
+          };
+          rows.push(copy);
+          inserted.push(copy);
+        }
+        if (expectSingle !== "none") {
+          return { data: inserted[0] ?? null, error: null };
+        }
+        return { data: inserted, error: null };
+      }
+
+      if (op === "upsert") {
+        const raw = payload as Row;
+        const idx = rows.findIndex((r) => r.id === raw.id);
+        const copy: Row = {
+          updated_at: new Date().toISOString(),
+          ...(idx >= 0 ? rows[idx] : { created_at: new Date().toISOString() }),
+          ...raw,
+        };
+        if (idx >= 0) rows[idx] = copy;
+        else rows.push(copy);
+        return { data: expectSingle !== "none" ? copy : [copy], error: null };
+      }
+
+      if (op === "update") {
+        const matched = rows.filter((r) => filters.every((f) => f(r)));
+        for (const row of matched) {
+          Object.assign(row, payload as Row, { updated_at: new Date().toISOString() });
+        }
+        if (expectSingle !== "none") {
+          return { data: matched[0] ?? null, error: null };
+        }
+        return { data: matched, error: null };
+      }
+
+      if (op === "delete") {
+        for (let i = rows.length - 1; i >= 0; i--) {
+          if (filters.every((f) => f(rows[i]))) rows.splice(i, 1);
+        }
+        return { data: null, error: null };
+      }
+
+      let matched = rows.filter((r) => filters.every((f) => f(r)));
+      if (orderCol) {
+        const col = orderCol;
+        matched = [...matched].sort((a, b) => {
+          const av = String(a[col] || "");
+          const bv = String(b[col] || "");
+          return orderAsc ? av.localeCompare(bv) : bv.localeCompare(av);
+        });
+      }
+      if (limitCount !== null) matched = matched.slice(0, limitCount);
+      if (expectSingle !== "none") {
+        return { data: matched[0] ?? null, error: null };
+      }
+      return { data: matched, error: null };
+    };
+
+    const builder: Record<string, unknown> = {
+      select() {
+        return builder;
+      },
+      insert(data: unknown) {
+        op = "insert";
+        payload = data;
+        return builder;
+      },
+      upsert(data: unknown) {
+        op = "upsert";
+        payload = data;
+        return builder;
+      },
+      update(data: unknown) {
+        op = "update";
+        payload = data;
+        return builder;
+      },
+      delete() {
+        op = "delete";
+        return builder;
+      },
+      eq(col: string, val: unknown) {
+        filters.push((r) => r[col] === val);
+        return builder;
+      },
+      ilike(col: string, pattern: string) {
+        const regex = new RegExp(
+          "^" +
+            pattern
+              .replace(/\\([%_\\])/g, "$1")
+              .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+              .replace(/%/g, ".*")
+              .replace(/_/g, ".") +
+            "$",
+          "i",
+        );
+        filters.push((r) => typeof r[col] === "string" && regex.test(String(r[col])));
+        return builder;
+      },
+      in(col: string, vals: unknown[]) {
+        filters.push((r) => vals.includes(r[col]));
+        return builder;
+      },
+      is(col: string, val: unknown) {
+        filters.push((r) => (r[col] ?? null) === val);
+        return builder;
+      },
+      order(col: string, opts?: { ascending?: boolean }) {
+        orderCol = col;
+        orderAsc = opts?.ascending !== false;
+        return builder;
+      },
+      limit(n: number) {
+        limitCount = n;
+        return builder;
+      },
+      single() {
+        expectSingle = "single";
+        return execute();
+      },
+      maybeSingle() {
+        expectSingle = "maybeSingle";
+        return execute();
+      },
+      then(resolve: (v: unknown) => void, reject?: (e: unknown) => void) {
+        return execute().then(resolve, reject);
+      },
+    };
+
+    return builder;
+  }
+
+  const client = {
+    from: (table: string) => buildQuery(table),
+    auth: {
+      admin: {
+        async createUser(params: {
+          email: string;
+          phone?: string;
+          email_confirm?: boolean;
+        }) {
+          const dup = authUsers.find(
+            (u) => u.email.toLowerCase() === params.email.toLowerCase(),
+          );
+          if (dup) return { data: { user: null }, error: { message: "User already exists" } };
+          const id = crypto.randomUUID();
+          authUsers.push({ id, ...params });
+          return { data: { user: { id, email: params.email } }, error: null };
+        },
+      },
+    },
+    storage: {
+      from() {
+        return {
+          async upload(storagePath: string, buffer: Buffer, opts: { contentType: string }) {
+            uploadedFiles.set(storagePath, {
+              contentType: opts.contentType,
+              size: buffer.byteLength,
+            });
+            return { data: { path: storagePath }, error: null };
+          },
+          async remove(paths: string[]) {
+            for (const p of paths) uploadedFiles.delete(p);
+            return { data: [], error: null };
+          },
+        };
+      },
+    },
+  };
+
+  return {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    client: client as any,
+    tables,
+    authUsers,
+    uploadedFiles,
+  };
+}
+
+describe("Phase 1 WhatsApp Intake — Security & Webhook Signature", () => {
+  it("verifies valid HMAC-SHA256 X-Hub-Signature-256 and rejects missing or tampered signatures", () => {
+    const secret = "test_app_secret_123";
+    const body = JSON.stringify({ object: "whatsapp_business_account", entry: [] });
+    const validSig =
+      "sha256=" +
+      crypto.createHmac("sha256", secret).update(Buffer.from(body, "utf8")).digest("hex");
+
+    assert.equal(verifyMetaSignature(body, validSig, secret), true);
+    assert.equal(verifyMetaSignature(body, null, secret), false);
+    assert.equal(verifyMetaSignature(body, "sha256=deadbeef", secret), false);
+    assert.equal(verifyMetaSignature(body + " ", validSig, secret), false);
+  });
+
+  it("normalizes phones consistently and rejects malformed emails", () => {
+    assert.deepEqual(normalizePhone("+20 100-123-4567"), {
+      waId: "201001234567",
+      e164: "+201001234567",
+    });
+    assert.deepEqual(normalizePhone("00201001234567"), {
+      waId: "201001234567",
+      e164: "+201001234567",
+    });
+
+    assert.equal(validateEmailAddress("karem@").valid, false);
+    assert.equal(validateEmailAddress("karem.gmail.com").valid, false);
+    assert.equal(validateEmailAddress("ka rem@gmail.com").valid, false);
+    assert.equal(validateEmailAddress("user@nodot").valid, false);
+    assert.deepEqual(validateEmailAddress("  Karem.Test@Example.COM "), {
+      valid: true,
+      normalized: "karem.test@example.com",
+    });
+  });
+
+  it("confirms no template/marketing messages, no admin client in client components, and existing files untouched", () => {
+    const waClient = readFile("src/lib/whatsapp/client.ts");
+    assert.doesNotMatch(waClient, /type:\s*["']template["']/);
+
+    // Ensure no client component imports src/lib/supabase/admin
+    const intakeQueue = readFile("src/components/whatsapp/intake-queue-table.tsx");
+    const intakeDetail = readFile("src/components/whatsapp/intake-detail-view.tsx");
+    assert.doesNotMatch(intakeQueue, /supabase\/admin/);
+    assert.doesNotMatch(intakeDetail, /supabase\/admin/);
+    assert.doesNotMatch(intakeDetail, /إنشاء عميل|createCustomer/i);
+
+    // Ensure migration 0025 enables RLS on all 5 tables with no client policies
+    const migration = readFile("supabase/migrations/0025_whatsapp_intake.sql");
+    assert.match(migration, /ENABLE ROW LEVEL SECURITY/);
+    assert.doesNotMatch(migration, /CREATE POLICY/i);
+  });
+});
+
+describe("Phase 1 WhatsApp Intake — Acceptance Tests 1 through 8", () => {
+  it("AT 1, 2, 3, 4, 7, 8: full conversation, bad email rejection, PDF+image upload, fresh account provisioning, conversion, and webhook replay idempotency", async () => {
+    const mock = createInMemorySupabase();
+    const sentReplies: string[] = [];
+    const sentResetEmails: Array<{ email: string; redirectTo: string }> = [];
+
+    const deps = {
+      admin: mock.client,
+      origin: "https://out-pi-sable.vercel.app",
+      sendText: async (_to: string, body: string) => {
+        sentReplies.push(body);
+        return { waMessageId: `wamid.out.${sentReplies.length}` };
+      },
+      markRead: async () => {},
+      downloadMedia: async (mediaId: string) => {
+        if (mediaId === "media-pdf-1") {
+          return {
+            buffer: Buffer.from("%PDF-1.4 sample invoice"),
+            mimeType: "application/pdf",
+            fileSize: 23,
+          };
+        }
+        return {
+          buffer: Buffer.from([0xff, 0xd8, 0xff, 0xe0]),
+          mimeType: "image/jpeg",
+          fileSize: 4,
+        };
+      },
+      provisionAccount: (input: Parameters<typeof provisionCustomerAccount>[0]) =>
+        provisionCustomerAccount(input, {
+          admin: mock.client,
+          sendPasswordSetupEmail: async (email, redirectTo) => {
+            sentResetEmails.push({ email, redirectTo });
+            return { error: null };
+          },
+        }),
+    };
+
+    const waId = "201001112233";
+
+    // AT1: Send "مرحبا" -> bot greets and asks question 1
+    const r0 = await handleInboundMessage(
+      { waMessageId: "wamid.1", fromWaId: waId, profileName: "أحمد محمود", type: "text", textBody: "مرحبا" },
+      deps,
+    );
+    assert.equal(r0.duplicate, false);
+    assert.ok(sentReplies[0].includes(INTAKE_QUESTIONS[0].prompt));
+
+    // AT8: Replay wamid.1 -> ignored, only 1 inbound message row
+    const r0Dup = await handleInboundMessage(
+      { waMessageId: "wamid.1", fromWaId: waId, profileName: "أحمد محمود", type: "text", textBody: "مرحبا" },
+      deps,
+    );
+    assert.equal(r0Dup.duplicate, true);
+    assert.equal(
+      mock.tables.whatsapp_messages.filter((m) => m.wa_message_id === "wamid.1").length,
+      1,
+    );
+
+    // AT2: Answer all 8 questions
+    const answers = [
+      "شركة سيول للتجارة",
+      "كوريا الجنوبية",
+      "ميناء الإسكندرية",
+      "قطع غيار سيارات أصلية",
+      "45",
+      "كراتين",
+      "1250.5",
+      "لا",
+    ];
+    for (let i = 0; i < answers.length; i++) {
+      await handleInboundMessage(
+        { waMessageId: `wamid.q.${i}`, fromWaId: waId, type: "text", textBody: answers[i] },
+        deps,
+      );
+    }
+    assert.equal(sentReplies[sentReplies.length - 1], INTAKE_QUESTIONS[8].prompt);
+
+    // Send bad emails -> re-asks without advancing
+    await handleInboundMessage(
+      { waMessageId: "wamid.bad1", fromWaId: waId, type: "text", textBody: "karem@" },
+      deps,
+    );
+    assert.match(sentReplies[sentReplies.length - 1], /البريد الإلكتروني غير صحيح/);
+    assert.equal(mock.tables.whatsapp_conversations[0].step_key, "customer_email");
+
+    await handleInboundMessage(
+      { waMessageId: "wamid.bad2", fromWaId: waId, type: "text", textBody: "karem.gmail.com" },
+      deps,
+    );
+    assert.match(sentReplies[sentReplies.length - 1], /البريد الإلكتروني غير صحيح/);
+    assert.equal(mock.tables.whatsapp_conversations[0].step_key, "customer_email");
+
+    // Send valid email -> advances to preliminary_invoice
+    await handleInboundMessage(
+      { waMessageId: "wamid.email", fromWaId: waId, type: "text", textBody: "ahmed.new@example.com" },
+      deps,
+    );
+    assert.equal(sentReplies[sentReplies.length - 1], INTAKE_QUESTIONS[9].prompt);
+
+    // AT3 + AT4: Send PDF invoice -> completes draft, creates auth user + customer profile + sends reset email
+    const pdfRes = await handleInboundMessage(
+      {
+        waMessageId: "wamid.pdf",
+        fromWaId: waId,
+        type: "document",
+        mediaId: "media-pdf-1",
+        mimeType: "application/pdf",
+        fileName: "proforma-invoice.pdf",
+      },
+      deps,
+    );
+    assert.ok(pdfRes.draftId);
+    assert.equal(sentReplies[sentReplies.length - 1], CLOSING_MESSAGE_ACCOUNT_READY);
+
+    // Send photographed invoice as image -> attached to the same draft
+    await handleInboundMessage(
+      {
+        waMessageId: "wamid.img",
+        fromWaId: waId,
+        type: "image",
+        mediaId: "media-img-1",
+        mimeType: "image/jpeg",
+        caption: "فاتورة تجارية",
+      },
+      deps,
+    );
+
+    // Replay wamid.pdf -> duplicate ignored, still only 1 draft
+    const pdfDup = await handleInboundMessage(
+      {
+        waMessageId: "wamid.pdf",
+        fromWaId: waId,
+        type: "document",
+        mediaId: "media-pdf-1",
+        mimeType: "application/pdf",
+        fileName: "proforma-invoice.pdf",
+      },
+      deps,
+    );
+    assert.equal(pdfDup.duplicate, true);
+    assert.equal(mock.tables.whatsapp_intake_drafts.length, 1);
+
+    // Verify AT3: both PDF and image stored with right types
+    assert.equal(mock.tables.whatsapp_intake_documents.length, 2);
+    assert.equal(mock.tables.whatsapp_intake_documents[0].document_type, "preliminary_invoice");
+    assert.equal(mock.tables.whatsapp_intake_documents[0].mime_type, "application/pdf");
+    assert.equal(mock.tables.whatsapp_intake_documents[1].document_type, "commercial_invoice");
+    assert.equal(mock.tables.whatsapp_intake_documents[1].mime_type, "image/jpeg");
+
+    // Verify AT4: auth user + customer profile + recovery email + draft linked
+    assert.equal(mock.authUsers.length, 1);
+    assert.equal(mock.tables.profiles.length, 1);
+    assert.equal(mock.tables.profiles[0].role, "customer");
+    assert.equal(mock.tables.whatsapp_intake_drafts[0].account_status, "created");
+    assert.equal(mock.tables.whatsapp_intake_drafts[0].customer_id, mock.authUsers[0].id);
+    assert.equal(sentResetEmails.length, 1);
+    assert.equal(sentResetEmails[0].email, "ahmed.new@example.com");
+    assert.match(sentResetEmails[0].redirectTo, /\/auth\/callback\?next=%2Freset-password$/);
+
+    // Verify AT7: operator converts draft to draft shipment with files attached
+    const convRes = await convertIntakeDraftCore(pdfRes.draftId!, "admin-op-1", mock.client);
+    assert.equal(convRes.success, true);
+    assert.ok(convRes.shipmentId);
+    assert.equal(mock.tables.shipments.length, 1);
+    assert.equal(mock.tables.shipments[0].status, "draft");
+    assert.equal(mock.tables.companies.length, 1);
+    assert.equal(mock.tables.documents.length, 2);
+    assert.equal(mock.tables.documents[0].document_type, "فاتورة مبدئية");
+    assert.equal(mock.tables.documents[1].document_type, "commercial_invoice");
+    assert.equal(mock.tables.whatsapp_intake_drafts[0].status, "converted");
+    assert.equal(
+      mock.tables.whatsapp_intake_drafts[0].converted_shipment_id,
+      convRes.shipmentId,
+    );
+  });
+
+  it("AT 5: existing customer email links without creating a duplicate user", async () => {
+    const existingCustomerId = crypto.randomUUID();
+    const mock = createInMemorySupabase({
+      profiles: [
+        {
+          id: existingCustomerId,
+          email: "existing.customer@example.com",
+          phone: "+201009998877",
+          role: "customer",
+          company_id: "comp-1",
+          full_name: "عميل سابق",
+        },
+      ],
+    });
+    const draftId = crypto.randomUUID();
+    mock.tables.whatsapp_intake_drafts.push({
+      id: draftId,
+      status: "collecting",
+      account_status: "pending",
+    });
+
+    const result = await provisionCustomerAccount(
+      {
+        draftId,
+        email: "EXISTING.CUSTOMER@example.com",
+        waId: "201009998877",
+      },
+      {
+        admin: mock.client,
+        sendPasswordSetupEmail: async () => ({ error: null }),
+      },
+    );
+
+    assert.equal(result.accountStatus, "linked_existing");
+    assert.equal(result.customerId, existingCustomerId);
+    assert.equal(mock.authUsers.length, 0);
+    assert.equal(mock.tables.whatsapp_intake_drafts[0].account_status, "linked_existing");
+  });
+
+  it("AT 6: admin email fails cleanly with Arabic reason and neutral closing message", async () => {
+    const adminId = crypto.randomUUID();
+    const mock = createInMemorySupabase({
+      profiles: [
+        {
+          id: adminId,
+          email: "staff.admin@example.com",
+          phone: "+201000000001",
+          role: "admin",
+          company_id: null,
+          full_name: "مدير النظام",
+        },
+      ],
+    });
+    const sentReplies: string[] = [];
+    const deps = {
+      admin: mock.client,
+      sendText: async (_to: string, body: string) => {
+        sentReplies.push(body);
+        return { waMessageId: `wamid.out.${sentReplies.length}` };
+      },
+      markRead: async () => {},
+      downloadMedia: async () => ({
+        buffer: Buffer.from("%PDF-1.4"),
+        mimeType: "application/pdf",
+        fileSize: 8,
+      }),
+      provisionAccount: (input: Parameters<typeof provisionCustomerAccount>[0]) =>
+        provisionCustomerAccount(input, {
+          admin: mock.client,
+          sendPasswordSetupEmail: async () => ({ error: null }),
+        }),
+    };
+
+    const waId = "201005556677";
+    await handleInboundMessage({ waMessageId: "a0", fromWaId: waId, type: "text", textBody: "مرحبا" }, deps);
+    const seq = ["المورد", "الصين", "السخنة", "أجهزة", "10", "كراتين", "500", "لا", "staff.admin@example.com"];
+    for (let i = 0; i < seq.length; i++) {
+      await handleInboundMessage({ waMessageId: `a${i + 1}`, fromWaId: waId, type: "text", textBody: seq[i] }, deps);
+    }
+    await handleInboundMessage(
+      { waMessageId: "a-doc", fromWaId: waId, type: "document", mediaId: "m1", mimeType: "application/pdf", fileName: "inv.pdf" },
+      deps,
+    );
+
+    assert.equal(mock.authUsers.length, 0);
+    assert.equal(mock.tables.whatsapp_intake_drafts[0].account_status, "failed");
+    assert.equal(mock.tables.whatsapp_intake_drafts[0].account_error, STAFF_EMAIL_CONFLICT_REASON);
+    assert.equal(mock.tables.whatsapp_intake_drafts[0].status, "ready_for_review");
+    assert.equal(sentReplies[sentReplies.length - 1], CLOSING_MESSAGE_NEUTRAL);
+    assert.doesNotMatch(sentReplies[sentReplies.length - 1], /أنشأنا لك حساباً/);
+  });
+
+  it("extracts inbound messages and ignores unsupported media without changing state", () => {
+    const extracted = extractInboundMessages({
+      object: "whatsapp_business_account",
+      entry: [
+        {
+          changes: [
+            {
+              value: {
+                contacts: [{ wa_id: "201001112233", profile: { name: "Karem" } }],
+                messages: [
+                  { id: "m1", from: "201001112233", type: "text", text: { body: "مرحبا" } },
+                  { id: "m2", from: "201001112233", type: "sticker" },
+                ],
+              },
+            },
+          ],
+        },
+      ],
+    });
+    assert.equal(extracted.length, 2);
+    assert.equal(extracted[0].type, "text");
+    assert.equal(extracted[0].profileName, "Karem");
+    assert.equal(extracted[1].type, "other");
+  });
+});

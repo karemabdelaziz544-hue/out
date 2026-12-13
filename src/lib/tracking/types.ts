@@ -122,7 +122,7 @@ export interface TrackingResult {
   outClearanceSummary?: OutClearanceSummary;
 
   // Data freshness & source
-  dataSource: "searates" | "mock" | "internal" | "none";
+  dataSource: "shipsgo" | "searates" | "mock" | "internal" | "none";
   lastUpdatedAt?: string;    // ISO 8601
   isDemo: boolean;
 

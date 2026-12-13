@@ -1,0 +1,1127 @@
+/**
+ * WhatsApp Intake — Deterministic Conversation State Machine (SERVER ONLY)
+ *
+ * Collects shipment details in exact order (mirroring create-shipment-form.tsx),
+ * validates numbers and customer email, stores attachments in Supabase Storage
+ * (`documents` bucket), automatically provisions/links the customer account,
+ * and sends the appropriate Arabic closing message.
+ *
+ * No AI, no template messages, no outbound messages outside the open 24h window.
+ */
+
+import crypto from "node:crypto";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { createAdminClient } from "@/lib/supabase/admin";
+import {
+  downloadMedia,
+  sendText,
+  markRead,
+  validateWhatsAppMediaMeta,
+  WhatsAppMediaValidationError,
+  type DownloadedMedia,
+  type SendTextResult,
+} from "./client";
+import {
+  CLOSING_MESSAGE_ACCOUNT_READY,
+  CLOSING_MESSAGE_NEUTRAL,
+  provisionCustomerAccount,
+  type ProvisionCustomerAccountInput,
+  type ProvisionCustomerAccountResult,
+} from "./account";
+import {
+  normalizeArabicDigits,
+  normalizePhone,
+  validateEmailAddress,
+} from "./phone";
+import type {
+  WhatsAppContactRow,
+  WhatsAppConversationRow,
+  WhatsAppIntakeDocumentType,
+  WhatsAppWebhookPayload,
+} from "./types";
+
+if (typeof window !== "undefined") {
+  throw new Error("src/lib/whatsapp/session.ts is server-only.");
+}
+
+// ─── Questionnaire Definition (Exact Order) ───────────────────────────────────
+
+export type IntakeStepKey =
+  | "supplier_name"
+  | "country_of_origin"
+  | "port_of_arrival"
+  | "goods_description"
+  | "packages_count"
+  | "package_type"
+  | "gross_weight"
+  | "notes"
+  | "customer_email"
+  | "preliminary_invoice";
+
+export interface IntakeQuestion {
+  key: IntakeStepKey;
+  prompt: string;
+}
+
+export const INTAKE_QUESTIONS: readonly IntakeQuestion[] = [
+  { key: "supplier_name", prompt: "ما اسم المورد أو المصنع؟" },
+  { key: "country_of_origin", prompt: "ما بلد المنشأ؟" },
+  { key: "port_of_arrival", prompt: "ما ميناء الوصول في مصر؟" },
+  { key: "goods_description", prompt: "اكتب وصفاً موجزاً للبضاعة." },
+  { key: "packages_count", prompt: "كم عدد الطرود؟" },
+  {
+    key: "package_type",
+    prompt: "ما نوع التغليف؟ (كراتين، طبليات، براميل...)",
+  },
+  { key: "gross_weight", prompt: "ما الوزن الإجمالي بالكيلوجرام؟" },
+  {
+    key: "notes",
+    prompt: 'هل هناك ملاحظات إضافية؟ اكتب "لا" إذا لم توجد.',
+  },
+  {
+    key: "customer_email",
+    prompt: "اكتب بريدك الإلكتروني حتى ننشئ لك حساباً تتابع عليه شحنتك.",
+  },
+  {
+    key: "preliminary_invoice",
+    prompt: "أرسل صورة أو ملف الفاتورة المبدئية.",
+  },
+] as const;
+
+const GREETING_PREFIX =
+  "أهلاً بك في منصة OUT للتخليص الجمركي. سأطرح عليك بعض الأسئلة السريعة لتسجيل طلب شحنتك.";
+
+const BAD_EMAIL_PROMPT =
+  "البريد الإلكتروني غير صحيح. اكتبه بالشكل example@domain.com";
+
+const BAD_INTEGER_PROMPT =
+  "يرجى إدخال عدد الطرود كرقم صحيح أكبر من صفر (مثال: 50).";
+
+const BAD_WEIGHT_PROMPT =
+  "يرجى إدخال الوزن الإجمالي كرقم صحيح أو عشري بالكيلوجرام (مثال: 1250).";
+
+const UNSUPPORTED_MESSAGE_PROMPT =
+  "عذراً، أتعامل حالياً مع الرسائل النصية والملفات أو الصور فقط. يرجى المتابعة بنص أو مستند.";
+
+const EXPECT_DOCUMENT_PROMPT =
+  "يرجى إرسال الفاتورة المبدئية كملف PDF أو صورة (JPG, PNG, WebP).";
+
+const ADDITIONAL_DOC_RECEIVED_PROMPT =
+  "تم استلام المستند وإرفاقه بطلبك بنجاح.";
+
+const EMAIL_CAPTURE_FAILED_REASON =
+  "تعذر التحقق من البريد الإلكتروني للعميل بعد عدة محاولات.";
+
+const MAX_EMAIL_RETRIES = 3; // On the 4th bad attempt, keep draft for manual review
+const WINDOW_DURATION_MS = 24 * 60 * 60 * 1000; // 24 hours
+
+// ─── Inbound Normalized Message ───────────────────────────────────────────────
+
+export interface InboundWhatsAppMessage {
+  waMessageId: string;
+  fromWaId: string;
+  profileName?: string | null;
+  type: "text" | "document" | "image" | "other";
+  textBody?: string;
+  mediaId?: string;
+  mimeType?: string;
+  fileName?: string;
+  caption?: string;
+}
+
+export interface SessionDependencies {
+  admin?: SupabaseClient;
+  sendText?: (toWaId: string, body: string) => Promise<SendTextResult>;
+  downloadMedia?: (mediaId: string) => Promise<DownloadedMedia>;
+  markRead?: (waMessageId: string) => Promise<void>;
+  provisionAccount?: (
+    input: ProvisionCustomerAccountInput,
+  ) => Promise<ProvisionCustomerAccountResult>;
+  origin?: string;
+}
+
+export interface HandleInboundResult {
+  duplicate: boolean;
+  conversationId?: string;
+  draftId?: string;
+  replySent?: string;
+}
+
+// ─── Pure Helpers ─────────────────────────────────────────────────────────────
+
+export function isConversationWindowOpen(
+  conversation: Pick<WhatsAppConversationRow, "window_expires_at">,
+  nowMs = Date.now(),
+): boolean {
+  if (!conversation.window_expires_at) return false;
+  const expiresMs = new Date(conversation.window_expires_at).getTime();
+  return !Number.isNaN(expiresMs) && expiresMs > nowMs;
+}
+
+function getQuestionByKey(key: string | null): IntakeQuestion | undefined {
+  return INTAKE_QUESTIONS.find((q) => q.key === key);
+}
+
+function getNextQuestion(currentKey: IntakeStepKey): IntakeQuestion | null {
+  const idx = INTAKE_QUESTIONS.findIndex((q) => q.key === currentKey);
+  if (idx < 0 || idx + 1 >= INTAKE_QUESTIONS.length) return null;
+  return INTAKE_QUESTIONS[idx + 1];
+}
+
+function parsePositiveInteger(raw: string): number | null {
+  const normalized = normalizeArabicDigits(raw).trim();
+  if (!/^\d+$/.test(normalized)) return null;
+  const val = parseInt(normalized, 10);
+  if (!Number.isFinite(val) || val <= 0 || val > 1_000_000) return null;
+  return val;
+}
+
+function parsePositiveNumber(raw: string): number | null {
+  const normalized = normalizeArabicDigits(raw).trim();
+  if (!/^\d+(\.\d+)?$/.test(normalized)) return null;
+  const val = parseFloat(normalized);
+  if (!Number.isFinite(val) || val <= 0 || val > 100_000_000) return null;
+  return val;
+}
+
+function isNoneAnswer(raw: string): boolean {
+  const cleaned = raw.trim().toLowerCase();
+  return (
+    cleaned === "لا" ||
+    cleaned === "لا يوجد" ||
+    cleaned === "لا توجد" ||
+    cleaned === "لايوجد" ||
+    cleaned === "none" ||
+    cleaned === "no" ||
+    cleaned === "-"
+  );
+}
+
+function sanitizeFileName(rawName: string | undefined, mimeType: string): string {
+  const extFromMime: Record<string, string> = {
+    "application/pdf": "pdf",
+    "image/jpeg": "jpg",
+    "image/png": "png",
+    "image/webp": "webp",
+  };
+  const fallbackExt = extFromMime[mimeType] || "bin";
+  const base = (rawName?.trim() || `document.${fallbackExt}`)
+    .replace(/[^a-zA-Z0-9._\-\u0600-\u06FF]/g, "_")
+    .replace(/_+/g, "_")
+    .toLowerCase();
+
+  if (!base.includes(".")) {
+    return `${base}.${fallbackExt}`;
+  }
+  return base;
+}
+
+/**
+ * Infer intake document type from caption or filename for additional uploads.
+ */
+export function inferIntakeDocumentType(
+  stepKey: string | null,
+  caption?: string,
+  fileName?: string,
+): WhatsAppIntakeDocumentType {
+  const hint = `${caption || ""} ${fileName || ""}`.toLowerCase();
+
+  if (
+    hint.includes("packing") ||
+    hint.includes("قائمة التعبئة") ||
+    hint.includes("قائمة تعبئة") ||
+    hint.includes("تعبئة")
+  ) {
+    return "packing_list";
+  }
+  if (
+    hint.includes("bill of lading") ||
+    hint.includes("bill_of_lading") ||
+    hint.includes("بوليصة") ||
+    /\bb\/?l\b/.test(hint)
+  ) {
+    return "bill_of_lading";
+  }
+  if (
+    hint.includes("origin") ||
+    hint.includes("شهادة منشأ") ||
+    hint.includes("شهادة المنشأ") ||
+    hint.includes("منشأ")
+  ) {
+    return "certificate_of_origin";
+  }
+  if (
+    hint.includes("commercial") ||
+    hint.includes("فاتورة تجارية") ||
+    hint.includes("الفاتورة التجارية")
+  ) {
+    return "commercial_invoice";
+  }
+  if (stepKey === "preliminary_invoice") {
+    return "preliminary_invoice";
+  }
+  return "preliminary_invoice";
+}
+
+// ─── Webhook Payload Parsing ──────────────────────────────────────────────────
+
+export function extractInboundMessages(
+  payload: WhatsAppWebhookPayload,
+): InboundWhatsAppMessage[] {
+  const result: InboundWhatsAppMessage[] = [];
+  const entries = Array.isArray(payload.entry) ? payload.entry : [];
+
+  for (const entry of entries) {
+    const changes = Array.isArray(entry.changes) ? entry.changes : [];
+    for (const change of changes) {
+      const value = change.value;
+      if (!value || !Array.isArray(value.messages)) continue;
+
+      const profileByWaId = new Map<string, string>();
+      for (const c of value.contacts || []) {
+        if (c.wa_id && c.profile?.name) {
+          profileByWaId.set(c.wa_id, c.profile.name);
+        }
+      }
+
+      for (const msg of value.messages) {
+        if (!msg.id || !msg.from) continue;
+
+        const profileName = profileByWaId.get(msg.from) ?? null;
+
+        if (msg.type === "text") {
+          result.push({
+            waMessageId: msg.id,
+            fromWaId: msg.from,
+            profileName,
+            type: "text",
+            textBody: msg.text?.body ?? "",
+          });
+        } else if (msg.type === "document" && msg.document?.id) {
+          result.push({
+            waMessageId: msg.id,
+            fromWaId: msg.from,
+            profileName,
+            type: "document",
+            mediaId: msg.document.id,
+            mimeType: msg.document.mime_type,
+            fileName: msg.document.filename,
+            caption: msg.document.caption,
+          });
+        } else if (msg.type === "image" && msg.image?.id) {
+          result.push({
+            waMessageId: msg.id,
+            fromWaId: msg.from,
+            profileName,
+            type: "image",
+            mediaId: msg.image.id,
+            mimeType: msg.image.mime_type,
+            caption: msg.image.caption,
+          });
+        } else {
+          result.push({
+            waMessageId: msg.id,
+            fromWaId: msg.from,
+            profileName,
+            type: "other",
+          });
+        }
+      }
+    }
+  }
+
+  return result;
+}
+
+/**
+ * Process delivery statuses from Meta webhooks and update whatsapp_messages.status.
+ */
+export async function processDeliveryStatuses(
+  payload: WhatsAppWebhookPayload,
+  adminClient?: SupabaseClient,
+): Promise<void> {
+  const admin = adminClient ?? createAdminClient();
+  const entries = Array.isArray(payload.entry) ? payload.entry : [];
+
+  for (const entry of entries) {
+    for (const change of entry.changes || []) {
+      const statuses = change.value?.statuses;
+      if (!Array.isArray(statuses)) continue;
+
+      for (const st of statuses) {
+        if (!st.id || !st.status) continue;
+        const mappedStatus =
+          st.status === "sent" ||
+          st.status === "delivered" ||
+          st.status === "read" ||
+          st.status === "failed"
+            ? st.status
+            : null;
+        if (!mappedStatus) continue;
+
+        const errText =
+          st.errors && st.errors.length > 0
+            ? st.errors
+                .map((e) => `${e.code ?? ""}: ${e.title || e.message || ""}`.trim())
+                .join("; ")
+            : null;
+
+        await admin
+          .from("whatsapp_messages")
+          .update({
+            status: mappedStatus,
+            ...(errText ? { error: errText } : {}),
+          })
+          .eq("wa_message_id", st.id);
+      }
+    }
+  }
+}
+
+// ─── Core Session Orchestrator ────────────────────────────────────────────────
+
+async function upsertContact(
+  admin: SupabaseClient,
+  rawWaId: string,
+  profileName?: string | null,
+): Promise<WhatsAppContactRow> {
+  const { waId, e164 } = normalizePhone(rawWaId);
+  const nowIso = new Date().toISOString();
+
+  const { data: existing } = await admin
+    .from("whatsapp_contacts")
+    .select("*")
+    .eq("wa_id", waId)
+    .maybeSingle();
+
+  if (existing) {
+    const { data: updated, error } = await admin
+      .from("whatsapp_contacts")
+      .update({
+        last_seen_at: nowIso,
+        phone_e164: e164 || (existing as WhatsAppContactRow).phone_e164,
+        profile_name:
+          profileName?.trim() || (existing as WhatsAppContactRow).profile_name,
+      })
+      .eq("id", (existing as WhatsAppContactRow).id)
+      .select("*")
+      .single();
+
+    if (error || !updated) {
+      return existing as WhatsAppContactRow;
+    }
+    return updated as WhatsAppContactRow;
+  }
+
+  const { data: created, error } = await admin
+    .from("whatsapp_contacts")
+    .insert({
+      wa_id: waId,
+      phone_e164: e164 || null,
+      profile_name: profileName?.trim() || null,
+      first_seen_at: nowIso,
+      last_seen_at: nowIso,
+      account_status: "unknown",
+    })
+    .select("*")
+    .single();
+
+  if (error || !created) {
+    throw new Error(`Failed to create WhatsApp contact: ${error?.message}`);
+  }
+
+  return created as WhatsAppContactRow;
+}
+
+async function getOrCreateConversation(
+  admin: SupabaseClient,
+  contact: WhatsAppContactRow,
+  inboundType: InboundWhatsAppMessage["type"],
+  textBody?: string,
+): Promise<{ conversation: WhatsAppConversationRow; isNew: boolean }> {
+  const windowExpiresAt = new Date(Date.now() + WINDOW_DURATION_MS).toISOString();
+
+  const { data: latest } = await admin
+    .from("whatsapp_conversations")
+    .select("*")
+    .eq("contact_id", contact.id)
+    .order("updated_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  const latestConv = latest as WhatsAppConversationRow | null;
+
+  // Resume active conversation in progress
+  if (
+    latestConv &&
+    (latestConv.state === "greeting" ||
+      latestConv.state === "asking" ||
+      latestConv.state === "confirming")
+  ) {
+    const { data: refreshed } = await admin
+      .from("whatsapp_conversations")
+      .update({ window_expires_at: windowExpiresAt })
+      .eq("id", latestConv.id)
+      .select("*")
+      .single();
+    return {
+      conversation: (refreshed as WhatsAppConversationRow) || latestConv,
+      isNew: false,
+    };
+  }
+
+  // If latest conversation is completed and customer sends an additional document/image
+  // while its draft is still open for review, reuse that conversation so all files stay together!
+  if (
+    latestConv &&
+    latestConv.state === "completed" &&
+    latestConv.intake_draft_id &&
+    (inboundType === "document" || inboundType === "image")
+  ) {
+    const { data: draft } = await admin
+      .from("whatsapp_intake_drafts")
+      .select("id, status")
+      .eq("id", latestConv.intake_draft_id)
+      .maybeSingle();
+
+    if (
+      draft &&
+      (draft.status === "ready_for_review" || draft.status === "collecting")
+    ) {
+      await admin
+        .from("whatsapp_conversations")
+        .update({ window_expires_at: windowExpiresAt })
+        .eq("id", latestConv.id);
+      return { conversation: latestConv, isNew: false };
+    }
+  }
+
+  // Start a fresh conversation (ignore empty textCheck)
+  void textBody;
+  const { data: created, error } = await admin
+    .from("whatsapp_conversations")
+    .insert({
+      contact_id: contact.id,
+      state: "asking",
+      step_key: INTAKE_QUESTIONS[0].key,
+      answers: {},
+      window_expires_at: windowExpiresAt,
+    })
+    .select("*")
+    .single();
+
+  if (error || !created) {
+    throw new Error(`Failed to create conversation: ${error?.message}`);
+  }
+
+  return { conversation: created as WhatsAppConversationRow, isNew: true };
+}
+
+async function sendAndRecordReply(
+  admin: SupabaseClient,
+  conversation: WhatsAppConversationRow,
+  toWaId: string,
+  body: string,
+  sender: (toWaId: string, body: string) => Promise<SendTextResult>,
+): Promise<void> {
+  let waMessageId: string | null = null;
+  let status: "sent" | "failed" = "sent";
+  let errText: string | null = null;
+
+  try {
+    const res = await sender(toWaId, body);
+    waMessageId = res.waMessageId;
+  } catch (error: unknown) {
+    status = "failed";
+    errText = error instanceof Error ? error.message : "send_failed";
+    console.error("[whatsapp/session] sendText failed", {
+      conversationId: conversation.id,
+      error: errText,
+    });
+  }
+
+  await admin.from("whatsapp_messages").insert({
+    conversation_id: conversation.id,
+    direction: "outbound",
+    wa_message_id: waMessageId,
+    type: "text",
+    body,
+    status,
+    error: errText,
+  });
+}
+
+async function ensureDraftForConversation(
+  admin: SupabaseClient,
+  conversation: WhatsAppConversationRow,
+  contact: WhatsAppContactRow,
+  answers: Record<string, unknown>,
+  initialStatus: "collecting" | "ready_for_review" = "collecting",
+): Promise<string> {
+  const emailFailed = answers._email_capture_failed === true;
+  const baseNotes =
+    typeof answers.notes === "string" && answers.notes.trim()
+      ? answers.notes.trim()
+      : null;
+  const emailNote = emailFailed
+    ? "ملاحظة النظام: تعذر التقاط بريد إلكتروني صحيح من العميل أثناء محادثة واتساب."
+    : null;
+  const combinedNotes = [baseNotes, emailNote].filter(Boolean).join("\n") || null;
+
+  const draftFields = {
+    conversation_id: conversation.id,
+    contact_id: contact.id,
+    status: initialStatus,
+    customer_email:
+      typeof answers.customer_email === "string" ? answers.customer_email : null,
+    supplier_name:
+      typeof answers.supplier_name === "string" ? answers.supplier_name : null,
+    country_of_origin:
+      typeof answers.country_of_origin === "string"
+        ? answers.country_of_origin
+        : null,
+    port_of_arrival:
+      typeof answers.port_of_arrival === "string"
+        ? answers.port_of_arrival
+        : null,
+    goods_description:
+      typeof answers.goods_description === "string"
+        ? answers.goods_description
+        : null,
+    packages_count:
+      typeof answers.packages_count === "number" ? answers.packages_count : null,
+    package_type:
+      typeof answers.package_type === "string" ? answers.package_type : null,
+    gross_weight:
+      typeof answers.gross_weight === "number" ? answers.gross_weight : null,
+    notes: combinedNotes,
+  };
+
+  if (conversation.intake_draft_id) {
+    await admin
+      .from("whatsapp_intake_drafts")
+      .update(draftFields)
+      .eq("id", conversation.intake_draft_id);
+    return conversation.intake_draft_id;
+  }
+
+  const { data: created, error } = await admin
+    .from("whatsapp_intake_drafts")
+    .insert({
+      ...draftFields,
+      account_status: emailFailed ? "failed" : "pending",
+      account_error: emailFailed ? EMAIL_CAPTURE_FAILED_REASON : null,
+    })
+    .select("id")
+    .single();
+
+  if (error || !created?.id) {
+    throw new Error(`Failed to create intake draft: ${error?.message}`);
+  }
+
+  const draftId = String(created.id);
+  await admin
+    .from("whatsapp_conversations")
+    .update({ intake_draft_id: draftId })
+    .eq("id", conversation.id);
+
+  return draftId;
+}
+
+async function storeIntakeAttachment(
+  admin: SupabaseClient,
+  draftId: string,
+  msg: InboundWhatsAppMessage,
+  stepKey: string | null,
+  downloader: (mediaId: string) => Promise<DownloadedMedia>,
+): Promise<void> {
+  if (!msg.mediaId) {
+    throw new WhatsAppMediaValidationError(EXPECT_DOCUMENT_PROMPT);
+  }
+
+  // Validate declared mime early when available
+  if (msg.mimeType) {
+    validateWhatsAppMediaMeta(msg.mimeType);
+  }
+
+  const downloaded = await downloader(msg.mediaId);
+  const docId = crypto.randomUUID();
+  const safeName = sanitizeFileName(msg.fileName, downloaded.mimeType);
+  const storagePath = `whatsapp-intake/${draftId}/${docId}/${safeName}`;
+  const docType = inferIntakeDocumentType(stepKey, msg.caption, msg.fileName);
+
+  const { error: uploadErr } = await admin.storage
+    .from("documents")
+    .upload(storagePath, downloaded.buffer, {
+      contentType: downloaded.mimeType,
+      upsert: false,
+    });
+
+  if (uploadErr) {
+    throw new Error(`Storage upload failed: ${uploadErr.message}`);
+  }
+
+  const { error: dbErr } = await admin.from("whatsapp_intake_documents").insert({
+    id: docId,
+    draft_id: draftId,
+    document_type: docType,
+    storage_path: storagePath,
+    mime_type: downloaded.mimeType,
+    file_size: downloaded.fileSize,
+    original_file_name: msg.fileName?.trim() || safeName,
+    media_id: msg.mediaId,
+  });
+
+  if (dbErr) {
+    await admin.storage.from("documents").remove([storagePath]);
+    throw new Error(`Document metadata insert failed: ${dbErr.message}`);
+  }
+}
+
+/**
+ * Handle a single inbound WhatsApp message deterministically and idempotently.
+ */
+export async function handleInboundMessage(
+  msg: InboundWhatsAppMessage,
+  deps: SessionDependencies = {},
+): Promise<HandleInboundResult> {
+  const admin = deps.admin ?? createAdminClient();
+  const sender = deps.sendText ?? sendText;
+  const downloader = deps.downloadMedia ?? downloadMedia;
+  const markAsRead = deps.markRead ?? markRead;
+  const provision = deps.provisionAccount ?? provisionCustomerAccount;
+
+  // 1. Idempotency check BEFORE creating state or replying
+  const { data: existingMsg } = await admin
+    .from("whatsapp_messages")
+    .select("id")
+    .eq("wa_message_id", msg.waMessageId)
+    .maybeSingle();
+
+  if (existingMsg) {
+    return { duplicate: true };
+  }
+
+  const contact = await upsertContact(admin, msg.fromWaId, msg.profileName);
+  const { conversation, isNew } = await getOrCreateConversation(
+    admin,
+    contact,
+    msg.type,
+    msg.textBody,
+  );
+
+  // 2. Atomically record the inbound message (unique wa_message_id guards races)
+  const { error: msgInsertErr } = await admin.from("whatsapp_messages").insert({
+    conversation_id: conversation.id,
+    direction: "inbound",
+    wa_message_id: msg.waMessageId,
+    type: msg.type,
+    body: msg.textBody ?? msg.caption ?? null,
+    media_id: msg.mediaId ?? null,
+    mime_type: msg.mimeType ?? null,
+    file_name: msg.fileName ?? null,
+    status: "received",
+  });
+
+  if (msgInsertErr) {
+    // Postgres unique_violation (23505): concurrent webhook duplicate
+    if (msgInsertErr.code === "23505") {
+      return { duplicate: true };
+    }
+    throw new Error(`Failed to persist inbound message: ${msgInsertErr.message}`);
+  }
+
+  // Best-effort read receipt (never fail intake if it errors)
+  try {
+    await markAsRead(msg.waMessageId);
+  } catch {
+    // Ignore read-receipt failures
+  }
+
+  // 3. Non-text, non-document, non-image messages: reply once without changing state
+  if (msg.type === "other") {
+    await sendAndRecordReply(
+      admin,
+      conversation,
+      contact.wa_id,
+      UNSUPPORTED_MESSAGE_PROMPT,
+      sender,
+    );
+    return {
+      duplicate: false,
+      conversationId: conversation.id,
+      replySent: UNSUPPORTED_MESSAGE_PROMPT,
+    };
+  }
+
+  // 4. Additional attachment sent after completion while draft is still open for review
+  if (
+    conversation.state === "completed" &&
+    conversation.intake_draft_id &&
+    (msg.type === "document" || msg.type === "image")
+  ) {
+    try {
+      await storeIntakeAttachment(
+        admin,
+        conversation.intake_draft_id,
+        msg,
+        null,
+        downloader,
+      );
+      await sendAndRecordReply(
+        admin,
+        conversation,
+        contact.wa_id,
+        ADDITIONAL_DOC_RECEIVED_PROMPT,
+        sender,
+      );
+      return {
+        duplicate: false,
+        conversationId: conversation.id,
+        draftId: conversation.intake_draft_id,
+        replySent: ADDITIONAL_DOC_RECEIVED_PROMPT,
+      };
+    } catch (error: unknown) {
+      const reply =
+        error instanceof WhatsAppMediaValidationError
+          ? error.userMessage
+          : "تعذر حفظ الملف حالياً. يرجى إعادة الإرسال بصيغة PDF أو صورة (JPG, PNG, WebP).";
+      await sendAndRecordReply(admin, conversation, contact.wa_id, reply, sender);
+      return {
+        duplicate: false,
+        conversationId: conversation.id,
+        draftId: conversation.intake_draft_id,
+        replySent: reply,
+      };
+    }
+  }
+
+  // 5. Brand-new conversation: greet and ask Question 1
+  if (isNew) {
+    const greetingReply = `${GREETING_PREFIX}\n\n${INTAKE_QUESTIONS[0].prompt}`;
+    await sendAndRecordReply(
+      admin,
+      conversation,
+      contact.wa_id,
+      greetingReply,
+      sender,
+    );
+    return {
+      duplicate: false,
+      conversationId: conversation.id,
+      replySent: greetingReply,
+    };
+  }
+
+  const answers: Record<string, unknown> = {
+    ...(conversation.answers || {}),
+  };
+  const currentStep = (conversation.step_key ||
+    INTAKE_QUESTIONS[0].key) as IntakeStepKey;
+  const currentQuestion = getQuestionByKey(currentStep) ?? INTAKE_QUESTIONS[0];
+
+  // 6. Handle final step: preliminary_invoice (document or image upload)
+  if (currentStep === "preliminary_invoice") {
+    if (msg.type !== "document" && msg.type !== "image") {
+      await sendAndRecordReply(
+        admin,
+        conversation,
+        contact.wa_id,
+        EXPECT_DOCUMENT_PROMPT,
+        sender,
+      );
+      return {
+        duplicate: false,
+        conversationId: conversation.id,
+        replySent: EXPECT_DOCUMENT_PROMPT,
+      };
+    }
+
+    // Create draft in 'collecting' status first so the file is attached safely
+    let draftId: string;
+    try {
+      draftId = await ensureDraftForConversation(
+        admin,
+        conversation,
+        contact,
+        answers,
+        "collecting",
+      );
+      await storeIntakeAttachment(
+        admin,
+        draftId,
+        msg,
+        "preliminary_invoice",
+        downloader,
+      );
+    } catch (error: unknown) {
+      const reply =
+        error instanceof WhatsAppMediaValidationError
+          ? error.userMessage
+          : "تعذر تحميل الملف. يرجى إرسال ملف PDF أو صورة (JPG, PNG, WebP) بحجم لا يتجاوز 20 ميجابايت.";
+      await sendAndRecordReply(admin, conversation, contact.wa_id, reply, sender);
+      return {
+        duplicate: false,
+        conversationId: conversation.id,
+        replySent: reply,
+      };
+    }
+
+    // Run automatic account provisioning BEFORE sending the closing message
+    let closingMessage = CLOSING_MESSAGE_NEUTRAL;
+    const capturedEmail =
+      typeof answers.customer_email === "string"
+        ? answers.customer_email
+        : null;
+
+    if (capturedEmail && answers._email_capture_failed !== true) {
+      const prov = await provision({
+        draftId,
+        contactId: contact.id,
+        email: capturedEmail,
+        waId: contact.wa_id,
+        profileName: contact.profile_name,
+        supplierName:
+          typeof answers.supplier_name === "string"
+            ? answers.supplier_name
+            : null,
+        origin: deps.origin,
+      });
+
+      if (
+        prov.accountStatus === "created" ||
+        prov.accountStatus === "linked_existing"
+      ) {
+        closingMessage = CLOSING_MESSAGE_ACCOUNT_READY;
+      } else {
+        closingMessage = CLOSING_MESSAGE_NEUTRAL;
+      }
+    } else {
+      await admin
+        .from("whatsapp_intake_drafts")
+        .update({
+          account_status: "failed",
+          account_error: EMAIL_CAPTURE_FAILED_REASON,
+        })
+        .eq("id", draftId);
+    }
+
+    // Mark draft ready for review and conversation completed
+    await admin
+      .from("whatsapp_intake_drafts")
+      .update({ status: "ready_for_review" })
+      .eq("id", draftId);
+
+    await admin
+      .from("whatsapp_conversations")
+      .update({
+        state: "completed",
+        step_key: null,
+        intake_draft_id: draftId,
+        answers,
+      })
+      .eq("id", conversation.id);
+
+    await sendAndRecordReply(
+      admin,
+      conversation,
+      contact.wa_id,
+      closingMessage,
+      sender,
+    );
+
+    return {
+      duplicate: false,
+      conversationId: conversation.id,
+      draftId,
+      replySent: closingMessage,
+    };
+  }
+
+  // 7. Text-answer steps (1..9)
+  if (msg.type !== "text" || !msg.textBody?.trim()) {
+    await sendAndRecordReply(
+      admin,
+      conversation,
+      contact.wa_id,
+      currentQuestion.prompt,
+      sender,
+    );
+    return {
+      duplicate: false,
+      conversationId: conversation.id,
+      replySent: currentQuestion.prompt,
+    };
+  }
+
+  const rawText = msg.textBody.trim();
+
+  if (currentStep === "packages_count") {
+    const parsedInt = parsePositiveInteger(rawText);
+    if (parsedInt === null) {
+      await sendAndRecordReply(
+        admin,
+        conversation,
+        contact.wa_id,
+        BAD_INTEGER_PROMPT,
+        sender,
+      );
+      return {
+        duplicate: false,
+        conversationId: conversation.id,
+        replySent: BAD_INTEGER_PROMPT,
+      };
+    }
+    answers.packages_count = parsedInt;
+  } else if (currentStep === "gross_weight") {
+    const parsedNum = parsePositiveNumber(rawText);
+    if (parsedNum === null) {
+      await sendAndRecordReply(
+        admin,
+        conversation,
+        contact.wa_id,
+        BAD_WEIGHT_PROMPT,
+        sender,
+      );
+      return {
+        duplicate: false,
+        conversationId: conversation.id,
+        replySent: BAD_WEIGHT_PROMPT,
+      };
+    }
+    answers.gross_weight = parsedNum;
+  } else if (currentStep === "notes") {
+    answers.notes = isNoneAnswer(rawText) ? null : rawText;
+  } else if (currentStep === "customer_email") {
+    const emailCheck = validateEmailAddress(rawText);
+    if (!emailCheck.valid) {
+      const prevAttempts =
+        typeof answers._email_attempts === "number"
+          ? answers._email_attempts
+          : 0;
+      const nextAttempts = prevAttempts + 1;
+      answers._email_attempts = nextAttempts;
+
+      if (nextAttempts <= MAX_EMAIL_RETRIES) {
+        await admin
+          .from("whatsapp_conversations")
+          .update({ answers, step_key: "customer_email" })
+          .eq("id", conversation.id);
+
+        await sendAndRecordReply(
+          admin,
+          conversation,
+          contact.wa_id,
+          BAD_EMAIL_PROMPT,
+          sender,
+        );
+        return {
+          duplicate: false,
+          conversationId: conversation.id,
+          replySent: BAD_EMAIL_PROMPT,
+        };
+      }
+
+      // 4th failed email attempt: never lose the intake — create ready_for_review draft
+      answers._email_capture_failed = true;
+      answers.customer_email = null;
+      const draftId = await ensureDraftForConversation(
+        admin,
+        conversation,
+        contact,
+        answers,
+        "ready_for_review",
+      );
+      await admin
+        .from("whatsapp_intake_drafts")
+        .update({
+          status: "ready_for_review",
+          account_status: "failed",
+          account_error: EMAIL_CAPTURE_FAILED_REASON,
+        })
+        .eq("id", draftId);
+
+      // Still allow uploading the invoice so documents are captured
+      const nextQ = getNextQuestion("customer_email")!;
+      await admin
+        .from("whatsapp_conversations")
+        .update({
+          answers,
+          step_key: nextQ.key,
+          intake_draft_id: draftId,
+        })
+        .eq("id", conversation.id);
+
+      await sendAndRecordReply(
+        admin,
+        conversation,
+        contact.wa_id,
+        nextQ.prompt,
+        sender,
+      );
+      return {
+        duplicate: false,
+        conversationId: conversation.id,
+        draftId,
+        replySent: nextQ.prompt,
+      };
+    }
+
+    answers.customer_email = emailCheck.normalized;
+    answers._email_capture_failed = false;
+  } else {
+    // Plain text fields: supplier_name, country_of_origin, port_of_arrival, goods_description, package_type
+    answers[currentStep] = rawText;
+  }
+
+  // Advance to next question
+  const nextQuestion = getNextQuestion(currentStep);
+  if (!nextQuestion) {
+    return { duplicate: false, conversationId: conversation.id };
+  }
+
+  await admin
+    .from("whatsapp_conversations")
+    .update({
+      state: "asking",
+      step_key: nextQuestion.key,
+      answers,
+    })
+    .eq("id", conversation.id);
+
+  await sendAndRecordReply(
+    admin,
+    conversation,
+    contact.wa_id,
+    nextQuestion.prompt,
+    sender,
+  );
+
+  return {
+    duplicate: false,
+    conversationId: conversation.id,
+    replySent: nextQuestion.prompt,
+  };
+}
+
+/**
+ * Process an entire Meta webhook payload (statuses + inbound messages).
+ */
+export async function processWebhookPayload(
+  payload: WhatsAppWebhookPayload,
+  deps: SessionDependencies = {},
+): Promise<void> {
+  await processDeliveryStatuses(payload, deps.admin);
+
+  const inboundMessages = extractInboundMessages(payload);
+  for (const msg of inboundMessages) {
+    try {
+      await handleInboundMessage(msg, deps);
+    } catch (error: unknown) {
+      console.error("[whatsapp/session] handleInboundMessage error", {
+        waMessageId: msg.waMessageId,
+        error: error instanceof Error ? error.message : "unknown_error",
+      });
+    }
+  }
+}

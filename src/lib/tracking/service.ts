@@ -16,6 +16,7 @@
 import type { TrackingResult, TrackingLookupRequest, OutClearanceSummary } from "./types";
 import type { ShipmentAcidRow, ShipmentRow } from "@/types/database";
 import type { TrackingProviderAdapter } from "./providers/tracking-adapter";
+import { ShipsgoProvider } from "./providers/shipsgo-provider";
 import { SearatesProvider } from "./providers/searates-provider";
 import { MockProvider } from "./providers/mock-provider";
 import {
@@ -55,7 +56,7 @@ function checkRateLimit(clientIp: string): boolean {
 
 // Clean up stale entries periodically (every 5 minutes)
 if (typeof setInterval !== "undefined") {
-  setInterval(() => {
+  const rateLimitCleanup = setInterval(() => {
     const now = Date.now();
     for (const [ip, entry] of rateLimitMap) {
       if (now - entry.windowStart > RATE_LIMIT_WINDOW_MS * 2) {
@@ -63,6 +64,9 @@ if (typeof setInterval !== "undefined") {
       }
     }
   }, 300_000);
+  if (typeof rateLimitCleanup === "object" && "unref" in rateLimitCleanup) {
+    rateLimitCleanup.unref();
+  }
 }
 
 // ─── In-Memory Cache ──────────────────────────────────────────────────────────
@@ -98,10 +102,15 @@ function setCachedResult(key: string, result: TrackingResult): void {
 // ─── Provider Selection ───────────────────────────────────────────────────────
 
 function getMaritimeProvider(): TrackingProviderAdapter {
-  const apiKey = process.env.SEARATES_API_KEY;
+  const shipsgoToken = process.env.SHIPSGO_API_TOKEN?.trim();
+  if (shipsgoToken && shipsgoToken.length > 0) {
+    return new ShipsgoProvider({ apiKey: shipsgoToken });
+  }
+
+  const apiKey = process.env.SEARATES_API_KEY?.trim();
   const isDev = process.env.NODE_ENV === "development";
 
-  // If API key is available, always use real provider
+  // If SeaRates API key is available, use SeaRates provider
   if (apiKey && apiKey.length > 0) {
     return new SearatesProvider({ apiKey });
   }

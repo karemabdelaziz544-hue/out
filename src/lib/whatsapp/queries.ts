@@ -1,0 +1,243 @@
+/**
+ * WhatsApp Intake — Server-Only Admin Queries
+ *
+ * Protected by requireRole(["admin", "manager"]) and executed through
+ * the server-only service-role client (RLS on whatsapp_* tables has no
+ * client-role policies).
+ */
+
+import { requireRole } from "@/lib/auth/guards";
+import { createAdminClient } from "@/lib/supabase/admin";
+import type {
+  WhatsAppContactRow,
+  WhatsAppDraftStatus,
+  WhatsAppIntakeDocumentRow,
+  WhatsAppIntakeDocumentWithPreview,
+  WhatsAppIntakeDraftRow,
+  WhatsAppIntakeQueueItem,
+  WhatsAppMessageRow,
+} from "./types";
+
+if (typeof window !== "undefined") {
+  throw new Error("src/lib/whatsapp/queries.ts is server-only.");
+}
+
+export interface CustomerOption {
+  id: string;
+  full_name: string | null;
+  email: string;
+  phone: string | null;
+}
+
+export interface IntakeDetailPayload {
+  draft: WhatsAppIntakeDraftRow;
+  contact: WhatsAppContactRow | null;
+  documents: WhatsAppIntakeDocumentWithPreview[];
+  messages: WhatsAppMessageRow[];
+  linkedCustomer: CustomerOption | null;
+  customers: CustomerOption[];
+  currentUserRole: "admin" | "manager";
+}
+
+/**
+ * List WhatsApp intake drafts for the admin review queue, newest first.
+ */
+export async function getWhatsAppIntakeQueue(filterStatus?: string): Promise<{
+  items: WhatsAppIntakeQueueItem[];
+  counts: Record<string, number>;
+}> {
+  await requireRole(["admin", "manager"]);
+  const admin = createAdminClient();
+
+  const { data: allDrafts, error } = await admin
+    .from("whatsapp_intake_drafts")
+    .select("*")
+    .order("created_at", { ascending: false })
+    .limit(200);
+
+  if (error || !allDrafts) {
+    console.error("[whatsapp/queries] getWhatsAppIntakeQueue error", {
+      error: error?.message,
+    });
+    return { items: [], counts: { all: 0 } };
+  }
+
+  const drafts = allDrafts as WhatsAppIntakeDraftRow[];
+  const counts: Record<string, number> = {
+    all: drafts.length,
+    ready_for_review: 0,
+    collecting: 0,
+    converted: 0,
+    rejected: 0,
+  };
+  for (const d of drafts) {
+    counts[d.status] = (counts[d.status] ?? 0) + 1;
+  }
+
+  const validStatuses: WhatsAppDraftStatus[] = [
+    "collecting",
+    "ready_for_review",
+    "converted",
+    "rejected",
+  ];
+  const filtered =
+    filterStatus && validStatuses.includes(filterStatus as WhatsAppDraftStatus)
+      ? drafts.filter((d) => d.status === filterStatus)
+      : drafts;
+
+  if (filtered.length === 0) {
+    return { items: [], counts };
+  }
+
+  const contactIds = Array.from(
+    new Set(filtered.map((d) => d.contact_id).filter(Boolean) as string[]),
+  );
+  const customerIds = Array.from(
+    new Set(filtered.map((d) => d.customer_id).filter(Boolean) as string[]),
+  );
+  const draftIds = filtered.map((d) => d.id);
+
+  const [contactsRes, docsRes, customersRes] = await Promise.all([
+    contactIds.length > 0
+      ? admin
+          .from("whatsapp_contacts")
+          .select("id, wa_id, phone_e164, profile_name")
+          .in("id", contactIds)
+      : Promise.resolve({ data: [] }),
+    admin
+      .from("whatsapp_intake_documents")
+      .select("id, draft_id")
+      .in("draft_id", draftIds),
+    customerIds.length > 0
+      ? admin
+          .from("profiles")
+          .select("id, full_name, email, phone")
+          .in("id", customerIds)
+      : Promise.resolve({ data: [] }),
+  ]);
+
+  const contactsById = new Map<
+    string,
+    Pick<WhatsAppContactRow, "id" | "wa_id" | "phone_e164" | "profile_name">
+  >();
+  for (const c of (contactsRes.data || []) as Array<
+    Pick<WhatsAppContactRow, "id" | "wa_id" | "phone_e164" | "profile_name">
+  >) {
+    contactsById.set(c.id, c);
+  }
+
+  const docCountByDraft = new Map<string, number>();
+  for (const doc of (docsRes.data || []) as Array<{ id: string; draft_id: string }>) {
+    docCountByDraft.set(
+      doc.draft_id,
+      (docCountByDraft.get(doc.draft_id) ?? 0) + 1,
+    );
+  }
+
+  const customersById = new Map<string, CustomerOption>();
+  for (const cust of (customersRes.data || []) as CustomerOption[]) {
+    customersById.set(cust.id, cust);
+  }
+
+  const items: WhatsAppIntakeQueueItem[] = filtered.map((draft) => ({
+    ...draft,
+    contact: draft.contact_id ? contactsById.get(draft.contact_id) ?? null : null,
+    documents_count: docCountByDraft.get(draft.id) ?? 0,
+    linked_customer: draft.customer_id
+      ? customersById.get(draft.customer_id) ?? null
+      : null,
+  }));
+
+  return { items, counts };
+}
+
+/**
+ * Fetch a single intake draft with contact, files (+ signed preview URLs),
+ * conversation transcript, linked customer, and customer list for re-linking.
+ */
+export async function getWhatsAppIntakeDetail(
+  draftId: string,
+): Promise<IntakeDetailPayload | null> {
+  const currentUser = await requireRole(["admin", "manager"]);
+  const admin = createAdminClient();
+
+  const { data: draft, error } = await admin
+    .from("whatsapp_intake_drafts")
+    .select("*")
+    .eq("id", draftId)
+    .maybeSingle();
+
+  if (error || !draft) {
+    return null;
+  }
+
+  const typedDraft = draft as WhatsAppIntakeDraftRow;
+
+  const [contactRes, docsRes, msgsRes, customersRes] = await Promise.all([
+    typedDraft.contact_id
+      ? admin
+          .from("whatsapp_contacts")
+          .select("*")
+          .eq("id", typedDraft.contact_id)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+    admin
+      .from("whatsapp_intake_documents")
+      .select("*")
+      .eq("draft_id", typedDraft.id)
+      .order("created_at", { ascending: true }),
+    typedDraft.conversation_id
+      ? admin
+          .from("whatsapp_messages")
+          .select("*")
+          .eq("conversation_id", typedDraft.conversation_id)
+          .order("created_at", { ascending: true })
+          .limit(100)
+      : Promise.resolve({ data: [] }),
+    admin
+      .from("profiles")
+      .select("id, full_name, email, phone")
+      .eq("role", "customer")
+      .order("created_at", { ascending: false })
+      .limit(250),
+  ]);
+
+  const rawDocs = (docsRes.data || []) as WhatsAppIntakeDocumentRow[];
+  const documents: WhatsAppIntakeDocumentWithPreview[] = await Promise.all(
+    rawDocs.map(async (doc) => {
+      const { data: signed } = await admin.storage
+        .from("documents")
+        .createSignedUrl(doc.storage_path, 3600);
+      return {
+        ...doc,
+        signed_url: signed?.signedUrl ?? null,
+      };
+    }),
+  );
+
+  const customers = (customersRes.data || []) as CustomerOption[];
+  let linkedCustomer: CustomerOption | null = null;
+
+  if (typedDraft.customer_id) {
+    linkedCustomer =
+      customers.find((c) => c.id === typedDraft.customer_id) ?? null;
+    if (!linkedCustomer) {
+      const { data: singleCust } = await admin
+        .from("profiles")
+        .select("id, full_name, email, phone")
+        .eq("id", typedDraft.customer_id)
+        .maybeSingle();
+      linkedCustomer = (singleCust as CustomerOption | null) ?? null;
+    }
+  }
+
+  return {
+    draft: typedDraft,
+    contact: (contactRes.data as WhatsAppContactRow | null) ?? null,
+    documents,
+    messages: (msgsRes.data || []) as WhatsAppMessageRow[],
+    linkedCustomer,
+    customers,
+    currentUserRole: currentUser.role === "admin" ? "admin" : "manager",
+  };
+}

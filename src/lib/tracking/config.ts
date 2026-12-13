@@ -3,5 +3,7 @@
  */
 
 export function isPublicTrackingEnabled(): boolean {
-  return Boolean(process.env.SEARATES_API_KEY?.trim());
+  return Boolean(
+    process.env.SHIPSGO_API_TOKEN?.trim() || process.env.SEARATES_API_KEY?.trim(),
+  );
 }
