@@ -4,14 +4,19 @@
  * Runs automatically when a WhatsApp intake conversation completes, BEFORE
  * sending the closing message to the customer.
  *
- * Guarantees:
- * - Idempotent: existing customer profiles are linked without duplication.
- * - Safe: non-customer accounts (admin, manager, staff) are never modified.
- * - Resilient: never throws into the conversation flow; failures are recorded
- *   in Arabic on the draft and contact while keeping the intake intact.
+ * Uses `admin.auth.admin.generateLink({ type: 'recovery' })` to mint a
+ * password-setup link server-side and returns it to the WhatsApp session
+ * so the link is delivered directly in the customer's chat (bypassing
+ * Supabase's org-restricted built-in mailer).
+ *
+ * SECURITY:
+ * - Never log the minted action_link, any token, or any message body.
+ * - Never modify non-customer accounts (admin, manager, staff).
+ * - Never throw into the conversation flow; failures are recorded in Arabic
+ *   on the draft and contact while keeping the intake intact.
  */
 
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { routes } from "@/config/app";
 import { normalizePhone, validateEmailAddress } from "./phone";
@@ -24,14 +29,28 @@ if (typeof window !== "undefined") {
 export const STAFF_EMAIL_CONFLICT_REASON =
   "البريد الإلكتروني مسجل لحساب موظف، لا يمكن ربطه بحساب عميل.";
 
-export const PASSWORD_EMAIL_FAILED_REASON =
-  "تم إنشاء الحساب لكن تعذر إرسال بريد تعيين كلمة المرور.";
+export const PASSWORD_LINK_FAILED_REASON =
+  "تم إنشاء الحساب لكن تعذر إنشاء رابط تعيين كلمة المرور.";
 
 export const CLOSING_MESSAGE_ACCOUNT_READY =
-  "تم استلام طلبك ورفع مستنداته. أنشأنا لك حساباً على منصة OUT، وسيصلك بريد إلكتروني لتعيين كلمة المرور، وبعدها تقدر تتابع شحنتك من الموقع. سيراجع فريقنا الطلب ويتواصل معك.";
+  "تم استلام طلبك ورفع مستنداته، وتم ربط الطلب بحسابك على منصة OUT لمتابعة شحنتك. سيراجع فريقنا الطلب ويتواصل معك.";
 
 export const CLOSING_MESSAGE_NEUTRAL =
   "تم استلام طلبك ورفع مستنداته، وسيراجعه فريقنا ويتواصل معك.";
+
+export function buildAccountReadyClosingMessage(
+  passwordSetupLink: string | null,
+): string {
+  if (passwordSetupLink) {
+    return `تم استلام طلبك ورفع مستنداته. حسابك جاهز على منصة OUT، لتعيين كلمة المرور ومتابعة شحنتك:\n${passwordSetupLink}\nسيراجع فريقنا الطلب ويتواصل معك.`;
+  }
+  return CLOSING_MESSAGE_ACCOUNT_READY;
+}
+
+export interface MintPasswordSetupLinkResult {
+  actionLink: string | null;
+  error: { message: string; code?: string } | null;
+}
 
 export interface ProvisionCustomerAccountInput {
   draftId: string;
@@ -48,15 +67,15 @@ export interface ProvisionCustomerAccountResult {
   customerId: string | null;
   companyId: string | null;
   accountError: string | null;
-  passwordEmailSent: boolean;
+  passwordSetupLink: string | null;
 }
 
 export interface ProvisionAccountDeps {
   admin?: SupabaseClient;
-  sendPasswordSetupEmail?: (
+  generatePasswordSetupLink?: (
     email: string,
     redirectTo: string,
-  ) => Promise<{ error: { message: string } | null }>;
+  ) => Promise<MintPasswordSetupLinkResult>;
 }
 
 interface MatchedProfile {
@@ -72,41 +91,70 @@ function escapeIlike(value: string): string {
   return value.replace(/[%_\\]/g, "\\$&");
 }
 
-function resolveSiteOrigin(explicitOrigin?: string): string {
+export function resolveSiteOrigin(explicitOrigin?: string): string {
   const fromEnv = process.env.NEXT_PUBLIC_APP_URL?.trim();
-  const base = explicitOrigin?.trim() || fromEnv || "https://out-pi-sable.vercel.app";
+  const base =
+    explicitOrigin?.trim() || fromEnv || "https://out-pi-sable.vercel.app";
   return base.replace(/\/+$/, "");
 }
 
-async function defaultSendPasswordSetupEmail(
+export function buildPasswordResetRedirectUrl(explicitOrigin?: string): string {
+  const origin = resolveSiteOrigin(explicitOrigin);
+  return `${origin}/auth/callback?next=${encodeURIComponent(routes.resetPassword)}`;
+}
+
+function extractShortErrorCode(error: unknown): string {
+  if (error && typeof error === "object") {
+    const maybeCode = (error as { code?: unknown }).code;
+    if (typeof maybeCode === "string" && maybeCode.trim()) {
+      return maybeCode.trim().replace(/[^a-zA-Z0-9_.:-]/g, "_").slice(0, 40);
+    }
+    const maybeName = (error as { name?: unknown }).name;
+    if (typeof maybeName === "string" && maybeName.trim() && maybeName !== "Error") {
+      return maybeName.trim().replace(/[^a-zA-Z0-9_.:-]/g, "_").slice(0, 40);
+    }
+  }
+  return "unexpected_error";
+}
+
+/**
+ * Mint a Supabase Auth recovery `action_link` using the service-role admin client.
+ * Does not invoke Supabase's built-in email mailer, so any valid customer email works.
+ * NEVER log the returned `actionLink` or any query tokens.
+ */
+export async function mintPasswordSetupLink(
+  admin: SupabaseClient,
   email: string,
   redirectTo: string,
-): Promise<{ error: { message: string } | null }> {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
+): Promise<MintPasswordSetupLinkResult> {
+  const { data, error } = await admin.auth.admin.generateLink({
+    type: "recovery",
+    email,
+    options: { redirectTo },
+  });
 
-  if (!supabaseUrl || !anonKey) {
+  if (error) {
     return {
-      error: { message: "Missing Supabase URL or anon key for recovery email." },
+      actionLink: null,
+      error: {
+        message: error.message,
+        code: (error as { code?: string }).code,
+      },
     };
   }
 
-  /**
-   * Why `resetPasswordForEmail` instead of `inviteUserByEmail`:
-   * The repo has no custom mail provider and no invite-specific callback route.
-   * `resetPasswordForEmail` is already wired end-to-end (including `/auth/callback`
-   * token exchange and `/reset-password` at `src/lib/auth/actions.ts:252`), and it
-   * works cleanly for users created with `email_confirm: true`.
-   */
-  const publicClient = createClient(supabaseUrl, anonKey, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
+  const actionLink = data?.properties?.action_link?.trim() || null;
+  if (!actionLink) {
+    return {
+      actionLink: null,
+      error: {
+        message: "generateLink succeeded without properties.action_link",
+        code: "missing_action_link",
+      },
+    };
+  }
 
-  const { error } = await publicClient.auth.resetPasswordForEmail(email, {
-    redirectTo,
-  });
-
-  return { error: error ? { message: error.message } : null };
+  return { actionLink, error: null };
 }
 
 async function persistOutcome(
@@ -211,15 +259,18 @@ async function findExistingProfile(
 
 /**
  * Automatically link or provision a customer account for a WhatsApp intake draft.
- * Never throws; always records status and Arabic error reason on failure.
+ * Returns the minted recovery link when a new account is created so the caller
+ * delivers it over WhatsApp. Never throws.
  */
 export async function provisionCustomerAccount(
   input: ProvisionCustomerAccountInput,
   deps: ProvisionAccountDeps = {},
 ): Promise<ProvisionCustomerAccountResult> {
   const admin = deps.admin ?? createAdminClient();
-  const sendResetEmail =
-    deps.sendPasswordSetupEmail ?? defaultSendPasswordSetupEmail;
+  const generateLink =
+    deps.generatePasswordSetupLink ??
+    ((email: string, redirectTo: string) =>
+      mintPasswordSetupLink(admin, email, redirectTo));
 
   try {
     const { waId, e164 } = normalizePhone(input.waId || "");
@@ -236,7 +287,7 @@ export async function provisionCustomerAccount(
         customerId: null,
         companyId: null,
         accountError: reason,
-        passwordEmailSent: false,
+        passwordSetupLink: null,
       };
     }
 
@@ -264,7 +315,7 @@ export async function provisionCustomerAccount(
           customerId: existingProfile.id,
           companyId: existingProfile.company_id ?? null,
           accountError: null,
-          passwordEmailSent: false,
+          passwordSetupLink: null,
         };
       }
 
@@ -280,7 +331,7 @@ export async function provisionCustomerAccount(
         customerId: null,
         companyId: null,
         accountError: STAFF_EMAIL_CONFLICT_REASON,
-        passwordEmailSent: false,
+        passwordSetupLink: null,
       };
     }
 
@@ -303,13 +354,14 @@ export async function provisionCustomerAccount(
       });
 
     if (createUserError || !createdAuth?.user?.id) {
+      const code = extractShortErrorCode(createUserError);
       console.error("[whatsapp/account] createUser failed", {
         draftId: input.draftId,
+        code,
         error: createUserError?.message || "missing_user_id",
       });
 
-      const reason =
-        "تعذر إنشاء حساب العميل تلقائياً، يرجى المراجعة والربط يدوياً.";
+      const reason = `تعذر إنشاء حساب العميل تلقائياً (${code})، يرجى المراجعة والربط يدوياً.`;
       await persistOutcome(admin, input.draftId, input.contactId, {
         account_status: "failed",
         account_error: reason,
@@ -320,7 +372,7 @@ export async function provisionCustomerAccount(
         customerId: null,
         companyId: null,
         accountError: reason,
-        passwordEmailSent: false,
+        passwordSetupLink: null,
       };
     }
 
@@ -342,15 +394,16 @@ export async function provisionCustomerAccount(
     );
 
     if (profileError) {
+      const code = extractShortErrorCode(profileError);
       console.error("[whatsapp/account] profiles upsert failed", {
         draftId: input.draftId,
         userId: newUserId,
+        code,
         error: profileError.message,
       });
 
       // Leave auth user in place; do not retry blindly
-      const reason =
-        "تم إنشاء مستخدم المصادقة لكن تعذر حفظ ملف العميل، يرجى المراجعة.";
+      const reason = `تم إنشاء مستخدم المصادقة لكن تعذر حفظ ملف العميل (${code})، يرجى المراجعة.`;
       await persistOutcome(admin, input.draftId, input.contactId, {
         account_status: "failed",
         account_error: reason,
@@ -361,7 +414,7 @@ export async function provisionCustomerAccount(
         customerId: null,
         companyId: null,
         accountError: reason,
-        passwordEmailSent: false,
+        passwordSetupLink: null,
       };
     }
 
@@ -372,36 +425,37 @@ export async function provisionCustomerAccount(
       account_error: null,
     });
 
-    // Step 4: Trigger password-set email via Supabase recovery flow
-    const origin = resolveSiteOrigin(input.origin);
-    const redirectTo = `${origin}/auth/callback?next=${encodeURIComponent(routes.resetPassword)}`;
-
-    const { error: mailError } = await sendResetEmail(
+    // Step 4: Mint recovery link via service-role admin API (delivered over WhatsApp)
+    const redirectTo = buildPasswordResetRedirectUrl(input.origin);
+    const { actionLink, error: linkError } = await generateLink(
       normalizedEmail,
       redirectTo,
     );
 
-    if (mailError) {
-      console.error("[whatsapp/account] resetPasswordForEmail failed", {
+    if (linkError || !actionLink) {
+      const code = linkError?.code || extractShortErrorCode(linkError);
+      console.error("[whatsapp/account] generateLink failed", {
         draftId: input.draftId,
         userId: newUserId,
-        error: mailError.message,
+        code,
+        error: linkError?.message || "missing_action_link",
       });
 
       // Keep the created account linked, but mark account_status='failed' so
-      // the bot does NOT send the "account is ready" closing message.
+      // the bot falls back to the neutral closing message and the operator sees why.
+      const reason = `${PASSWORD_LINK_FAILED_REASON} (${code})`;
       await persistOutcome(admin, input.draftId, input.contactId, {
         customer_id: newUserId,
         account_status: "failed",
-        account_error: PASSWORD_EMAIL_FAILED_REASON,
+        account_error: reason,
       });
 
       return {
         accountStatus: "failed",
         customerId: newUserId,
         companyId: null,
-        accountError: PASSWORD_EMAIL_FAILED_REASON,
-        passwordEmailSent: false,
+        accountError: reason,
+        passwordSetupLink: null,
       };
     }
 
@@ -410,16 +464,18 @@ export async function provisionCustomerAccount(
       customerId: newUserId,
       companyId: null,
       accountError: null,
-      passwordEmailSent: true,
+      passwordSetupLink: actionLink,
     };
   } catch (error: unknown) {
+    const rawMessage = error instanceof Error ? error.message : String(error);
+    const shortCode = extractShortErrorCode(error);
     console.error("[whatsapp/account] unexpected provisioning failure", {
       draftId: input.draftId,
-      error: error instanceof Error ? error.message : "unknown_error",
+      code: shortCode,
+      error: rawMessage,
     });
 
-    const reason =
-      "حدث خطأ غير متوقع أثناء إنشاء حساب العميل، يرجى المراجعة والربط يدوياً.";
+    const reason = `حدث خطأ أثناء إنشاء حساب العميل (${shortCode})، يرجى المراجعة والربط يدوياً.`;
     try {
       await persistOutcome(admin, input.draftId, input.contactId, {
         account_status: "failed",
@@ -429,7 +485,7 @@ export async function provisionCustomerAccount(
       console.error("[whatsapp/account] failed to persist error status", {
         draftId: input.draftId,
         error:
-          persistErr instanceof Error ? persistErr.message : "unknown_error",
+          persistErr instanceof Error ? persistErr.message : String(persistErr),
       });
     }
 
@@ -438,7 +494,7 @@ export async function provisionCustomerAccount(
       customerId: null,
       companyId: null,
       accountError: reason,
-      passwordEmailSent: false,
+      passwordSetupLink: null,
     };
   }
 }

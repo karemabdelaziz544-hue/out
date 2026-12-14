@@ -8,6 +8,7 @@ import { DynamicIcon } from "@/components/ui/icon";
 import {
   convertIntakeToDraftShipmentAction,
   relinkIntakeToCustomerAction,
+  resendPasswordSetupLinkAction,
   updateIntakeDocumentTypeAction,
   updateIntakeDraftAction,
 } from "@/lib/whatsapp/convert";
@@ -153,6 +154,27 @@ export function IntakeDetailView({ detail }: IntakeDetailViewProps) {
     });
   }
 
+  function handleResendPasswordLink() {
+    setFeedback(null);
+    startTransition(async () => {
+      const res = await resendPasswordSetupLinkAction(draft.id);
+      if (res.success) {
+        setFeedback({
+          type: "success",
+          text:
+            res.message ||
+            "تم إرسال رابط تعيين كلمة المرور للعميل عبر واتساب بنجاح.",
+        });
+        router.refresh();
+      } else {
+        setFeedback({
+          type: "error",
+          text: res.error || "تعذر إعادة إرسال رابط تعيين كلمة المرور.",
+        });
+      }
+    });
+  }
+
   return (
     <div className="ship-stack ship-stack--md" dir="rtl">
       {/* Breadcrumb & Top Header */}
@@ -250,37 +272,63 @@ export function IntakeDetailView({ detail }: IntakeDetailViewProps) {
           </div>
         )}
 
-        {draft.account_status === "failed" && draft.account_error && linkedCustomer && (
-          <div className="ship-box ship-box--accent ship-row ship-row--sm">
-            <DynamicIcon name="AlertTriangle" size={16} />
-            <span>{draft.account_error}</span>
+        {draft.account_status === "failed" && linkedCustomer && (
+          <div className="ship-box ship-box--accent ship-stack ship-stack--xs">
+            {draft.account_error && (
+              <div className="ship-row ship-row--sm">
+                <DynamicIcon name="AlertTriangle" size={16} />
+                <span>{draft.account_error}</span>
+              </div>
+            )}
+            {!isConverted && (
+              <span className="ship-muted">
+                تنبيه: لم يتمكن العميل من استلام رابط الدخول بعد، ولن يتمكن من تسجيل الدخول حتى تعيد إرسال رابط تعيين كلمة المرور. يمكنك المتابعة بالتحويل إلى مسودة شحنة دون تعطيل.
+              </span>
+            )}
           </div>
         )}
 
-        {/* Two Actions Only: Convert to Draft Shipment & Relink to Another Customer */}
-        {isAdmin && !isConverted && (
+        {/* Operator Actions */}
+        {isAdmin && (
           <div className="ship-row ship-row--sm ship-row--wrap">
-            <Button
-              type="button"
-              variant="primary"
-              size="md"
-              disabled={isPending || !draft.customer_id}
-              onClick={handleConvertToShipment}
-            >
-              <DynamicIcon name="Package" size={16} />
-              <span>تحويل إلى مسودة شحنة</span>
-            </Button>
+            {!isConverted && (
+              <>
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="md"
+                  disabled={isPending || !draft.customer_id}
+                  onClick={handleConvertToShipment}
+                >
+                  <DynamicIcon name="Package" size={16} />
+                  <span>تحويل إلى مسودة شحنة</span>
+                </Button>
 
-            <Button
-              type="button"
-              variant="secondary"
-              size="md"
-              disabled={isPending}
-              onClick={() => setShowRelinkBox((prev) => !prev)}
-            >
-              <DynamicIcon name="Users" size={16} />
-              <span>ربط بعميل آخر</span>
-            </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="md"
+                  disabled={isPending}
+                  onClick={() => setShowRelinkBox((prev) => !prev)}
+                >
+                  <DynamicIcon name="Users" size={16} />
+                  <span>ربط بعميل آخر</span>
+                </Button>
+              </>
+            )}
+
+            {draft.customer_id && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="md"
+                disabled={isPending}
+                onClick={handleResendPasswordLink}
+              >
+                <DynamicIcon name="Mail" size={16} />
+                <span>إعادة إرسال رابط تعيين كلمة المرور</span>
+              </Button>
+            )}
           </div>
         )}
 

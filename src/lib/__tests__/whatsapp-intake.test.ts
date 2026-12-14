@@ -10,8 +10,9 @@ import {
 } from "../whatsapp/phone";
 import { verifyMetaSignature } from "../../app/api/whatsapp/webhook/route";
 import {
-  CLOSING_MESSAGE_ACCOUNT_READY,
+  buildAccountReadyClosingMessage,
   CLOSING_MESSAGE_NEUTRAL,
+  PASSWORD_LINK_FAILED_REASON,
   STAFF_EMAIL_CONFLICT_REASON,
   provisionCustomerAccount,
 } from "../whatsapp/account";
@@ -55,6 +56,7 @@ function createInMemorySupabase(seed: {
     whatsapp_intake_documents: [],
   };
   const authUsers: Array<{ id: string; email: string; phone?: string; email_confirm?: boolean }> = [];
+  const generatedLinks: Array<{ type: string; email: string; redirectTo?: string }> = [];
   const uploadedFiles = new Map<string, { contentType: string; size: number }>();
 
   function buildQuery(tableName: string) {
@@ -233,6 +235,25 @@ function createInMemorySupabase(seed: {
           authUsers.push({ id, ...params });
           return { data: { user: { id, email: params.email } }, error: null };
         },
+        async generateLink(params: {
+          type: string;
+          email: string;
+          options?: { redirectTo?: string };
+        }) {
+          generatedLinks.push({
+            type: params.type,
+            email: params.email,
+            redirectTo: params.options?.redirectTo,
+          });
+          return {
+            data: {
+              properties: {
+                action_link: `https://example.supabase.co/auth/v1/verify?type=recovery&token=minted_tok_123`,
+              },
+            },
+            error: null,
+          };
+        },
       },
     },
     storage: {
@@ -259,6 +280,7 @@ function createInMemorySupabase(seed: {
     client: client as any,
     tables,
     authUsers,
+    generatedLinks,
     uploadedFiles,
   };
 }
@@ -319,7 +341,6 @@ describe("Phase 1 WhatsApp Intake — Acceptance Tests 1 through 8", () => {
   it("AT 1, 2, 3, 4, 7, 8: full conversation, bad email rejection, PDF+image upload, fresh account provisioning, conversion, and webhook replay idempotency", async () => {
     const mock = createInMemorySupabase();
     const sentReplies: string[] = [];
-    const sentResetEmails: Array<{ email: string; redirectTo: string }> = [];
 
     const deps = {
       admin: mock.client,
@@ -344,13 +365,7 @@ describe("Phase 1 WhatsApp Intake — Acceptance Tests 1 through 8", () => {
         };
       },
       provisionAccount: (input: Parameters<typeof provisionCustomerAccount>[0]) =>
-        provisionCustomerAccount(input, {
-          admin: mock.client,
-          sendPasswordSetupEmail: async (email, redirectTo) => {
-            sentResetEmails.push({ email, redirectTo });
-            return { error: null };
-          },
-        }),
+        provisionCustomerAccount(input, { admin: mock.client }),
     };
 
     const waId = "201001112233";
@@ -429,7 +444,17 @@ describe("Phase 1 WhatsApp Intake — Acceptance Tests 1 through 8", () => {
       deps,
     );
     assert.ok(pdfRes.draftId);
-    assert.equal(sentReplies[sentReplies.length - 1], CLOSING_MESSAGE_ACCOUNT_READY);
+    assert.equal(
+      sentReplies[sentReplies.length - 1],
+      buildAccountReadyClosingMessage(
+        "https://example.supabase.co/auth/v1/verify?type=recovery&token=minted_tok_123",
+      ),
+    );
+    assert.ok(
+      sentReplies[sentReplies.length - 1].includes(
+        "https://example.supabase.co/auth/v1/verify?type=recovery&token=minted_tok_123",
+      ),
+    );
 
     // Send photographed invoice as image -> attached to the same draft
     await handleInboundMessage(
@@ -468,15 +493,17 @@ describe("Phase 1 WhatsApp Intake — Acceptance Tests 1 through 8", () => {
     assert.equal(mock.tables.whatsapp_intake_documents[1].document_type, "commercial_invoice");
     assert.equal(mock.tables.whatsapp_intake_documents[1].mime_type, "image/jpeg");
 
-    // Verify AT4: auth user + customer profile + recovery email + draft linked
+    // Verify AT4: auth user + customer profile + generateLink recovery link + draft linked
     assert.equal(mock.authUsers.length, 1);
     assert.equal(mock.tables.profiles.length, 1);
     assert.equal(mock.tables.profiles[0].role, "customer");
     assert.equal(mock.tables.whatsapp_intake_drafts[0].account_status, "created");
+    assert.equal(mock.tables.whatsapp_intake_drafts[0].account_error, null);
     assert.equal(mock.tables.whatsapp_intake_drafts[0].customer_id, mock.authUsers[0].id);
-    assert.equal(sentResetEmails.length, 1);
-    assert.equal(sentResetEmails[0].email, "ahmed.new@example.com");
-    assert.match(sentResetEmails[0].redirectTo, /\/auth\/callback\?next=%2Freset-password$/);
+    assert.equal(mock.generatedLinks.length, 1);
+    assert.equal(mock.generatedLinks[0].type, "recovery");
+    assert.equal(mock.generatedLinks[0].email, "ahmed.new@example.com");
+    assert.match(mock.generatedLinks[0].redirectTo || "", /\/auth\/callback\?next=%2Freset-password$/);
 
     // Verify AT7: operator converts draft to draft shipment with files attached
     const convRes = await convertIntakeDraftCore(pdfRes.draftId!, "admin-op-1", mock.client);
@@ -524,7 +551,6 @@ describe("Phase 1 WhatsApp Intake — Acceptance Tests 1 through 8", () => {
       },
       {
         admin: mock.client,
-        sendPasswordSetupEmail: async () => ({ error: null }),
       },
     );
 
@@ -564,7 +590,6 @@ describe("Phase 1 WhatsApp Intake — Acceptance Tests 1 through 8", () => {
       provisionAccount: (input: Parameters<typeof provisionCustomerAccount>[0]) =>
         provisionCustomerAccount(input, {
           admin: mock.client,
-          sendPasswordSetupEmail: async () => ({ error: null }),
         }),
     };
 
@@ -794,5 +819,137 @@ describe("WhatsApp BSUID (from_user_id) Support", () => {
     assert.equal(outRow?.status, "delivered");
     assert.equal(mock.tables.whatsapp_contacts[0].wa_user_id, "BSUID_BOTH_001");
     assert.equal(mock.tables.whatsapp_conversations[0].wa_user_id, "BSUID_BOTH_001");
+  });
+});
+
+describe("WhatsApp Password Setup Link via generateLink", () => {
+  it("mints recovery link via admin.auth.admin.generateLink (no mailer), includes link in WhatsApp closing message, and keeps account_status=created", async () => {
+    const mock = createInMemorySupabase();
+    const sentReplies: string[] = [];
+    const deps = {
+      admin: mock.client,
+      origin: "https://out-pi-sable.vercel.app",
+      markRead: async () => {},
+      sendText: async (_target: WhatsAppRecipient, body: string) => {
+        sentReplies.push(body);
+        return { waMessageId: `wamid.gl.out.${sentReplies.length}` };
+      },
+      downloadMedia: async () => ({
+        buffer: Buffer.from("%PDF-1.4"),
+        mimeType: "application/pdf",
+        fileSize: 8,
+      }),
+      provisionAccount: (input: Parameters<typeof provisionCustomerAccount>[0]) =>
+        provisionCustomerAccount(input, { admin: mock.client }),
+    };
+
+    const waId = "201007778899";
+    await handleInboundMessage({ waMessageId: "gl0", fromWaId: waId, fromUserId: null, type: "text", textBody: "مرحبا" }, deps);
+    const seq = ["المورد", "كوريا", "الإسكندرية", "شحنة", "12", "كراتين", "300", "لا", "real.customer@external-company.com"];
+    for (let i = 0; i < seq.length; i++) {
+      await handleInboundMessage({ waMessageId: `gl${i + 1}`, fromWaId: waId, fromUserId: null, type: "text", textBody: seq[i] }, deps);
+    }
+    await handleInboundMessage(
+      { waMessageId: "gl-doc", fromWaId: waId, fromUserId: null, type: "document", mediaId: "m-gl", mimeType: "application/pdf", fileName: "inv.pdf" },
+      deps,
+    );
+
+    const closing = sentReplies[sentReplies.length - 1];
+    assert.ok(closing.includes("https://example.supabase.co/auth/v1/verify?type=recovery&token=minted_tok_123"));
+    assert.equal(mock.tables.whatsapp_intake_drafts[0].account_status, "created");
+    assert.equal(mock.tables.whatsapp_intake_drafts[0].account_error, null);
+    assert.equal(mock.generatedLinks.length, 1);
+    assert.equal(mock.generatedLinks[0].email, "real.customer@external-company.com");
+
+    // Stored outbound transcript redacts the raw token
+    const lastStoredOut = [...mock.tables.whatsapp_messages].reverse().find((m) => m.direction === "outbound");
+    assert.doesNotMatch(String(lastStoredOut?.body || ""), /minted_tok_123/);
+  });
+
+  it("falls back to neutral closing message and sets account_status=failed only when minting fails, while still allowing conversion with a warning", async () => {
+    const mock = createInMemorySupabase();
+    const sentReplies: string[] = [];
+    const deps = {
+      admin: mock.client,
+      origin: "https://out-pi-sable.vercel.app",
+      markRead: async () => {},
+      sendText: async (_target: WhatsAppRecipient, body: string) => {
+        sentReplies.push(body);
+        return { waMessageId: `wamid.glf.out.${sentReplies.length}` };
+      },
+      downloadMedia: async () => ({
+        buffer: Buffer.from("%PDF-1.4"),
+        mimeType: "application/pdf",
+        fileSize: 8,
+      }),
+      provisionAccount: (input: Parameters<typeof provisionCustomerAccount>[0]) =>
+        provisionCustomerAccount(input, {
+          admin: mock.client,
+          generatePasswordSetupLink: async () => ({
+            actionLink: null,
+            error: { message: "link generation unavailable", code: "link_gen_failed" },
+          }),
+        }),
+    };
+
+    const waId = "201007778800";
+    await handleInboundMessage({ waMessageId: "glf0", fromWaId: waId, fromUserId: null, type: "text", textBody: "مرحبا" }, deps);
+    const seq = ["المورد", "كوريا", "الإسكندرية", "شحنة", "12", "كراتين", "300", "لا", "mint.fail@external-company.com"];
+    for (let i = 0; i < seq.length; i++) {
+      await handleInboundMessage({ waMessageId: `glf${i + 1}`, fromWaId: waId, fromUserId: null, type: "text", textBody: seq[i] }, deps);
+    }
+    const done = await handleInboundMessage(
+      { waMessageId: "glf-doc", fromWaId: waId, fromUserId: null, type: "document", mediaId: "m-glf", mimeType: "application/pdf", fileName: "inv.pdf" },
+      deps,
+    );
+
+    const closing = sentReplies[sentReplies.length - 1];
+    assert.equal(closing, CLOSING_MESSAGE_NEUTRAL);
+    assert.equal(mock.tables.whatsapp_intake_drafts[0].account_status, "failed");
+    assert.match(String(mock.tables.whatsapp_intake_drafts[0].account_error), new RegExp(PASSWORD_LINK_FAILED_REASON));
+    assert.match(String(mock.tables.whatsapp_intake_drafts[0].account_error), /link_gen_failed/);
+    assert.ok(mock.tables.whatsapp_intake_drafts[0].customer_id);
+
+    // Conversion still succeeds (not blocked) and surfaces a warning
+    const conv = await convertIntakeDraftCore(done.draftId!, "admin-op-1", mock.client);
+    assert.equal(conv.success, true);
+    assert.ok(conv.shipmentId);
+    assert.ok(conv.warning);
+  });
+
+  it("includes a short error code in account_error when an unexpected error is thrown", async () => {
+    const mock = createInMemorySupabase();
+    const draftId = crypto.randomUUID();
+    mock.tables.whatsapp_intake_drafts.push({
+      id: draftId,
+      status: "collecting",
+      account_status: "pending",
+    });
+
+    const boomError = Object.assign(new Error("connection reset"), { code: "ECONNRESET" });
+    const failingAdmin = {
+      ...mock.client,
+      auth: {
+        admin: {
+          async createUser() {
+            throw boomError;
+          },
+        },
+      },
+    };
+
+    const res = await provisionCustomerAccount(
+      {
+        draftId,
+        email: "crash.test@external-company.com",
+        waId: "201009990000",
+      },
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      { admin: failingAdmin as any },
+    );
+
+    assert.equal(res.accountStatus, "failed");
+    assert.match(res.accountError || "", /ECONNRESET/);
+    assert.equal(res.passwordSetupLink, null);
   });
 });

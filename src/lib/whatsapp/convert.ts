@@ -13,6 +13,11 @@ import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireRole } from "@/lib/auth/guards";
 import { createAdminClient } from "@/lib/supabase/admin";
+import {
+  buildPasswordResetRedirectUrl,
+  mintPasswordSetupLink,
+} from "./account";
+import { sendText } from "./client";
 import { validateEmailAddress } from "./phone";
 import {
   WHATSAPP_INTAKE_DOCUMENT_LABELS,
@@ -25,6 +30,7 @@ import {
 export interface IntakeActionResult {
   success: boolean;
   message?: string;
+  warning?: string;
   error?: string;
   shipmentId?: string;
 }
@@ -505,7 +511,185 @@ export async function convertIntakeDraftCore(
     success: true,
     shipmentId,
     message: "تم تحويل الطلب إلى مسودة شحنة بنجاح.",
+    ...(draft.account_status === "failed"
+      ? {
+          warning:
+            "تنبيه: حالة حساب العميل ما زالت «فشل»، وقد لا يتمكن العميل من تسجيل الدخول بعد حتى يتم إعادة إرسال رابط تعيين كلمة المرور.",
+        }
+      : {}),
   };
+}
+
+/**
+ * Mint a fresh password-setup recovery link for the draft's linked customer
+ * and send it to them directly over WhatsApp. Never logs the link or token.
+ */
+export async function resendPasswordSetupLinkAction(
+  draftId: string,
+): Promise<IntakeActionResult> {
+  try {
+    await requireRole(["admin"]);
+    const admin = createAdminClient();
+
+    const { data: draftData } = await admin
+      .from("whatsapp_intake_drafts")
+      .select("id, customer_id, contact_id, conversation_id, account_status")
+      .eq("id", draftId)
+      .maybeSingle();
+
+    if (!draftData) {
+      return { success: false, error: "الطلب غير موجود." };
+    }
+
+    const draft = draftData as {
+      id: string;
+      customer_id: string | null;
+      contact_id: string | null;
+      conversation_id: string | null;
+      account_status: string;
+    };
+
+    if (!draft.customer_id) {
+      return {
+        success: false,
+        error: "لا يوجد حساب عميل مرتبط بهذا الطلب لإرسال رابط تعيين كلمة المرور.",
+      };
+    }
+
+    const { data: customer } = await admin
+      .from("profiles")
+      .select("id, email, role")
+      .eq("id", draft.customer_id)
+      .maybeSingle();
+
+    const typedCustomer = customer as {
+      id: string;
+      email: string | null;
+      role: string;
+    } | null;
+
+    if (!typedCustomer?.email || typedCustomer.role !== "customer") {
+      return {
+        success: false,
+        error: "تعذر العثور على بريد إلكتروني صالح لحساب العميل المرتبط.",
+      };
+    }
+
+    if (!draft.contact_id) {
+      return {
+        success: false,
+        error: "لا يوجد جهة اتصال واتساب مرتبطة بهذا الطلب.",
+      };
+    }
+
+    const { data: contact } = await admin
+      .from("whatsapp_contacts")
+      .select("id, wa_id, wa_user_id")
+      .eq("id", draft.contact_id)
+      .maybeSingle();
+
+    const typedContact = contact as {
+      id: string;
+      wa_id: string | null;
+      wa_user_id: string | null;
+    } | null;
+
+    if (!typedContact || (!typedContact.wa_id && !typedContact.wa_user_id)) {
+      return {
+        success: false,
+        error: "لا يتوفر معرف واتساب صالح لإرسال الرابط إلى العميل.",
+      };
+    }
+
+    const redirectTo = buildPasswordResetRedirectUrl();
+    const { actionLink, error: linkError } = await mintPasswordSetupLink(
+      admin,
+      typedCustomer.email,
+      redirectTo,
+    );
+
+    if (linkError || !actionLink) {
+      console.error("[whatsapp/convert] resend generateLink failed", {
+        draftId,
+        code: linkError?.code,
+        error: linkError?.message || "missing_action_link",
+      });
+      return {
+        success: false,
+        error: "تعذر إنشاء رابط تعيين كلمة المرور. يرجى المحاولة مجدداً.",
+      };
+    }
+
+    const usedWaId = typedContact.wa_id || null;
+    const usedUserId = usedWaId ? null : typedContact.wa_user_id || null;
+    const whatsappBody = `حسابك جاهز على منصة OUT. لتعيين كلمة المرور ومتابعة شحنتك:\n${actionLink}`;
+
+    let waMessageId: string | null = null;
+    try {
+      const sent = await sendText(
+        usedWaId ? { toWaId: usedWaId } : { toUserId: usedUserId },
+        whatsappBody,
+      );
+      waMessageId = sent.waMessageId;
+    } catch (sendErr: unknown) {
+      console.error("[whatsapp/convert] resend sendText failed", {
+        draftId,
+        error: sendErr instanceof Error ? sendErr.message : "send_failed",
+      });
+      return {
+        success: false,
+        error:
+          "تعذر إرسال الرابط عبر واتساب (قد تكون نافذة المحادثة مغلقة أو حدث خطأ في الإرسال).",
+      };
+    }
+
+    if (draft.conversation_id) {
+      const { error: msgErr } = await admin.from("whatsapp_messages").insert({
+        conversation_id: draft.conversation_id,
+        direction: "outbound",
+        wa_message_id: waMessageId,
+        wa_id: usedWaId,
+        from_wa_user_id: usedUserId,
+        type: "text",
+        body: "تم إعادة إرسال رابط تعيين كلمة المرور للعميل عبر واتساب.",
+        status: "sent",
+        error: null,
+      });
+      if (msgErr) {
+        console.error("[whatsapp/convert] failed to record resent link message", {
+          draftId,
+          error: msgErr.message,
+        });
+      }
+    }
+
+    if (draft.account_status === "failed") {
+      await admin
+        .from("whatsapp_intake_drafts")
+        .update({ account_status: "created", account_error: null })
+        .eq("id", draft.id);
+      await admin
+        .from("whatsapp_contacts")
+        .update({ account_status: "created", account_error: null })
+        .eq("id", typedContact.id);
+    }
+
+    revalidatePath("/intake");
+    revalidatePath(`/intake/${draftId}`);
+    return {
+      success: true,
+      message: "تم إرسال رابط تعيين كلمة المرور للعميل عبر واتساب بنجاح.",
+    };
+  } catch (error: unknown) {
+    console.error("[whatsapp/convert] resendPasswordSetupLinkAction error", {
+      draftId,
+      error: error instanceof Error ? error.message : "unknown_error",
+    });
+    return {
+      success: false,
+      error: "حدث خطأ غير متوقع أثناء إعادة إرسال رابط تعيين كلمة المرور.",
+    };
+  }
 }
 
 /**

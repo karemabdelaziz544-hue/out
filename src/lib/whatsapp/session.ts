@@ -23,6 +23,7 @@ import {
   type WhatsAppRecipient,
 } from "./client";
 import {
+  buildAccountReadyClosingMessage,
   CLOSING_MESSAGE_ACCOUNT_READY,
   CLOSING_MESSAGE_NEUTRAL,
   provisionCustomerAccount,
@@ -673,6 +674,7 @@ async function sendAndRecordReply(
   contact: Pick<WhatsAppContactRow, "wa_id" | "wa_user_id">,
   body: string,
   sender: (target: WhatsAppRecipient, body: string) => Promise<SendTextResult>,
+  recordedBody?: string,
 ): Promise<void> {
   let waMessageId: string | null = null;
   let status: "sent" | "failed" = "sent";
@@ -704,7 +706,7 @@ async function sendAndRecordReply(
     wa_id: usedWaId,
     from_wa_user_id: usedUserId,
     type: "text",
-    body,
+    body: recordedBody ?? body,
     status,
     error: errText,
   });
@@ -1044,6 +1046,7 @@ export async function handleInboundMessage(
 
     // Run automatic account provisioning BEFORE sending the closing message
     let closingMessage = CLOSING_MESSAGE_NEUTRAL;
+    let recordedClosingMessage: string | undefined;
     const capturedEmail =
       typeof answers.customer_email === "string"
         ? answers.customer_email
@@ -1063,10 +1066,12 @@ export async function handleInboundMessage(
         origin: deps.origin,
       });
 
-      if (
-        prov.accountStatus === "created" ||
-        prov.accountStatus === "linked_existing"
-      ) {
+      if (prov.accountStatus === "created" && prov.passwordSetupLink) {
+        closingMessage = buildAccountReadyClosingMessage(prov.passwordSetupLink);
+        recordedClosingMessage = buildAccountReadyClosingMessage(
+          "[رابط تعيين كلمة المرور]",
+        );
+      } else if (prov.accountStatus === "linked_existing") {
         closingMessage = CLOSING_MESSAGE_ACCOUNT_READY;
       } else {
         closingMessage = CLOSING_MESSAGE_NEUTRAL;
@@ -1103,6 +1108,7 @@ export async function handleInboundMessage(
       contact,
       closingMessage,
       sender,
+      recordedClosingMessage,
     );
 
     return {
