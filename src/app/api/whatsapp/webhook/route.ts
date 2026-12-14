@@ -7,11 +7,11 @@
  * Security:
  * - Always verifies X-Hub-Signature-256 on raw body bytes with timingSafeEqual.
  * - Rejects unsigned or invalid requests with 403.
- * - Returns 200 immediately and processes events via Next.js `after()`.
+ * - Processes events before returning 200 so serverless execution never drops them.
  */
 
 import crypto from "node:crypto";
-import { after, NextResponse, type NextRequest } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { processWebhookPayload } from "@/lib/whatsapp/session";
 import type { WhatsAppWebhookPayload } from "@/lib/whatsapp/types";
 
@@ -82,20 +82,50 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid JSON payload" }, { status: 400 });
   }
 
+  const entries = Array.isArray(payload.entry) ? payload.entry : [];
+  const entryCount = entries.reduce(
+    (sum, entry) => sum + (Array.isArray(entry.changes) ? entry.changes.length : 0),
+    0,
+  );
+  let phoneNumberIdInPayload: string | null = null;
+  for (const entry of entries) {
+    for (const change of entry.changes || []) {
+      if (change.value?.metadata?.phone_number_id) {
+        phoneNumberIdInPayload = change.value.metadata.phone_number_id;
+        break;
+      }
+    }
+    if (phoneNumberIdInPayload) break;
+  }
+
+  console.log("[whatsapp/webhook] received", {
+    changes: entryCount,
+    phoneNumberIdInPayload,
+    matchesEnv: phoneNumberIdInPayload === process.env.WHATSAPP_PHONE_NUMBER_ID,
+  });
+
+  if (
+    phoneNumberIdInPayload &&
+    phoneNumberIdInPayload !== process.env.WHATSAPP_PHONE_NUMBER_ID
+  ) {
+    console.warn("[whatsapp/webhook] phone_number_id mismatch", {
+      phoneNumberIdInPayload,
+      envPhoneNumberId: process.env.WHATSAPP_PHONE_NUMBER_ID,
+    });
+  }
+
   const origin =
     process.env.NEXT_PUBLIC_APP_URL?.trim() ||
     `${request.headers.get("x-forwarded-proto") || "https"}://${request.headers.get("host") || "out-pi-sable.vercel.app"}`;
 
-  // Return 200 immediately so Meta never times out or disables the webhook
-  after(async () => {
-    try {
-      await processWebhookPayload(payload, { origin });
-    } catch (error: unknown) {
-      console.error("[whatsapp/webhook] background processing error", {
-        error: error instanceof Error ? error.message : "unknown_error",
-      });
-    }
-  });
+  try {
+    await processWebhookPayload(payload, { origin });
+  } catch (error: unknown) {
+    console.error("[whatsapp/webhook] processing failed", {
+      message: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+    });
+  }
 
   return NextResponse.json({ received: true }, { status: 200 });
 }
