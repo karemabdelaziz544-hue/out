@@ -83,10 +83,6 @@ export async function POST(request: NextRequest) {
   }
 
   const entries = Array.isArray(payload.entry) ? payload.entry : [];
-  const entryCount = entries.reduce(
-    (sum, entry) => sum + (Array.isArray(entry.changes) ? entry.changes.length : 0),
-    0,
-  );
   let phoneNumberIdInPayload: string | null = null;
   for (const entry of entries) {
     for (const change of entry.changes || []) {
@@ -99,7 +95,12 @@ export async function POST(request: NextRequest) {
   }
 
   console.log("[whatsapp/webhook] received", {
-    changes: entryCount,
+    changes: entries.length,
+    field: entries[0]?.changes?.[0]?.field ?? null,
+    hasMessages: Array.isArray(entries[0]?.changes?.[0]?.value?.messages),
+    hasStatuses: Array.isArray(entries[0]?.changes?.[0]?.value?.statuses),
+    messagesLength: entries[0]?.changes?.[0]?.value?.messages?.length ?? 0,
+    statusValue: entries[0]?.changes?.[0]?.value?.statuses?.[0]?.status ?? null,
     phoneNumberIdInPayload,
     matchesEnv: phoneNumberIdInPayload === process.env.WHATSAPP_PHONE_NUMBER_ID,
   });

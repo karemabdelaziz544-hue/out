@@ -1114,6 +1114,10 @@ export async function processWebhookPayload(
   await processDeliveryStatuses(payload, deps.admin);
 
   const inboundMessages = extractInboundMessages(payload);
+  console.log("[whatsapp/session] inbound parsed", {
+    count: inboundMessages.length,
+    types: inboundMessages.map((m) => m.type),
+  });
   for (const msg of inboundMessages) {
     try {
       await handleInboundMessage(msg, deps);
