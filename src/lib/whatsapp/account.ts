@@ -37,7 +37,7 @@ export interface ProvisionCustomerAccountInput {
   draftId: string;
   contactId?: string | null;
   email: string;
-  waId: string;
+  waId?: string | null;
   profileName?: string | null;
   supplierName?: string | null;
   origin?: string;
@@ -222,7 +222,7 @@ export async function provisionCustomerAccount(
     deps.sendPasswordSetupEmail ?? defaultSendPasswordSetupEmail;
 
   try {
-    const { waId, e164 } = normalizePhone(input.waId);
+    const { waId, e164 } = normalizePhone(input.waId || "");
     const emailCheck = validateEmailAddress(input.email);
 
     if (!emailCheck.valid) {

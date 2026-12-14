@@ -101,7 +101,7 @@ export async function getWhatsAppIntakeQueue(filterStatus?: string): Promise<{
     contactIds.length > 0
       ? admin
           .from("whatsapp_contacts")
-          .select("id, wa_id, phone_e164, profile_name")
+          .select("id, wa_id, wa_user_id, phone_e164, profile_name")
           .in("id", contactIds)
       : Promise.resolve({ data: [] }),
     admin
@@ -118,10 +118,10 @@ export async function getWhatsAppIntakeQueue(filterStatus?: string): Promise<{
 
   const contactsById = new Map<
     string,
-    Pick<WhatsAppContactRow, "id" | "wa_id" | "phone_e164" | "profile_name">
+    Pick<WhatsAppContactRow, "id" | "wa_id" | "wa_user_id" | "phone_e164" | "profile_name">
   >();
   for (const c of (contactsRes.data || []) as Array<
-    Pick<WhatsAppContactRow, "id" | "wa_id" | "phone_e164" | "profile_name">
+    Pick<WhatsAppContactRow, "id" | "wa_id" | "wa_user_id" | "phone_e164" | "profile_name">
   >) {
     contactsById.set(c.id, c);
   }

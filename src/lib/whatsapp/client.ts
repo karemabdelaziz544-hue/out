@@ -111,14 +111,59 @@ export interface SendTextResult {
   waMessageId: string | null;
 }
 
+export type WhatsAppRecipient =
+  | string
+  | {
+      toWaId?: string | null;
+      toUserId?: string | null;
+    };
+
+/**
+ * Build the Meta Cloud API text message payload.
+ * - When a phone number (`toWaId`) is known, sends `to: <phone>` and never `recipient`.
+ * - When only a BSUID (`toUserId`) is known, omits `to` and sends `recipient: <BSUID>`.
+ */
+export function buildOutboundTextPayload(
+  target: WhatsAppRecipient,
+  body: string,
+): Record<string, unknown> {
+  const toWaId =
+    typeof target === "string"
+      ? target.trim() || null
+      : target.toWaId?.trim() || null;
+  const toUserId =
+    typeof target === "string" ? null : target.toUserId?.trim() || null;
+
+  if (!toWaId && !toUserId) {
+    throw new WhatsAppGraphError(
+      "Cannot send WhatsApp message without either a phone number or BSUID.",
+      { status: 400 },
+    );
+  }
+
+  const payload: Record<string, unknown> = {
+    messaging_product: "whatsapp",
+    recipient_type: "individual",
+    ...(toWaId ? { to: toWaId } : { recipient: toUserId }),
+    type: "text",
+    text: {
+      preview_url: false,
+      body,
+    },
+  };
+
+  return payload;
+}
+
 /**
  * Send a free-form text reply inside an open customer conversation window.
  */
 export async function sendText(
-  toWaId: string,
+  target: WhatsAppRecipient,
   body: string,
 ): Promise<SendTextResult> {
   const { phoneNumberId, accessToken } = getWhatsAppConfig();
+  const payload = buildOutboundTextPayload(target, body);
 
   const response = await fetchWithTimeout(
     `${GRAPH_API_BASE}/${encodeURIComponent(phoneNumberId)}/messages`,
@@ -128,16 +173,7 @@ export async function sendText(
         Authorization: `Bearer ${accessToken}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        messaging_product: "whatsapp",
-        recipient_type: "individual",
-        to: toWaId,
-        type: "text",
-        text: {
-          preview_url: false,
-          body,
-        },
-      }),
+      body: JSON.stringify(payload),
     },
   );
 

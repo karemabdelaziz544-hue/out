@@ -95,22 +95,9 @@ export async function POST(request: NextRequest) {
   }
 
   console.log("[whatsapp/webhook] received", {
-    changes: entries.length,
     field: entries[0]?.changes?.[0]?.field ?? null,
-    hasMessages: Array.isArray(entries[0]?.changes?.[0]?.value?.messages),
-    hasStatuses: Array.isArray(entries[0]?.changes?.[0]?.value?.statuses),
     messagesLength: entries[0]?.changes?.[0]?.value?.messages?.length ?? 0,
-    statusValue: entries[0]?.changes?.[0]?.value?.statuses?.[0]?.status ?? null,
-    phoneNumberIdInPayload,
     matchesEnv: phoneNumberIdInPayload === process.env.WHATSAPP_PHONE_NUMBER_ID,
-  });
-
-  const firstMessage = entries[0]?.changes?.[0]?.value?.messages?.[0];
-  console.log("[whatsapp/webhook] first message", {
-    keys: firstMessage ? Object.keys(firstMessage) : null,
-    id: firstMessage?.id ?? null,
-    from: firstMessage?.from ?? null,
-    type: firstMessage?.type ?? null,
   });
 
   if (

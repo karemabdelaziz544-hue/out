@@ -20,6 +20,7 @@ import {
   WhatsAppMediaValidationError,
   type DownloadedMedia,
   type SendTextResult,
+  type WhatsAppRecipient,
 } from "./client";
 import {
   CLOSING_MESSAGE_ACCOUNT_READY,
@@ -119,7 +120,8 @@ const WINDOW_DURATION_MS = 24 * 60 * 60 * 1000; // 24 hours
 
 export interface InboundWhatsAppMessage {
   waMessageId: string;
-  fromWaId: string;
+  fromWaId: string | null;
+  fromUserId: string | null;
   profileName?: string | null;
   type: "text" | "document" | "image" | "other";
   textBody?: string;
@@ -131,7 +133,10 @@ export interface InboundWhatsAppMessage {
 
 export interface SessionDependencies {
   admin?: SupabaseClient;
-  sendText?: (toWaId: string, body: string) => Promise<SendTextResult>;
+  sendText?: (
+    target: WhatsAppRecipient,
+    body: string,
+  ) => Promise<SendTextResult>;
   downloadMedia?: (mediaId: string) => Promise<DownloadedMedia>;
   markRead?: (waMessageId: string) => Promise<void>;
   provisionAccount?: (
@@ -277,29 +282,38 @@ export function extractInboundMessages(
       const value = change.value;
       if (!value || !Array.isArray(value.messages)) continue;
 
-      const profileByWaId = new Map<string, string>();
+      const profileByIdentifier = new Map<string, string>();
       for (const c of value.contacts || []) {
-        if (c.wa_id && c.profile?.name) {
-          profileByWaId.set(c.wa_id, c.profile.name);
-        }
+        const name = c.profile?.name;
+        if (!name) continue;
+        if (c.wa_id) profileByIdentifier.set(c.wa_id, name);
+        if (c.user_id) profileByIdentifier.set(c.user_id, name);
       }
 
       for (const msg of value.messages) {
-        if (!msg.id || !msg.from) {
+        const fromWaId = msg.from ?? null;
+        const fromUserId = msg.from_user_id ?? null;
+
+        if (!msg.id || (!fromWaId && !fromUserId)) {
           console.error("[whatsapp/session] skipping malformed message", {
             keys: Object.keys(msg),
             hasId: Boolean(msg.id),
-            hasFrom: Boolean(msg.from),
+            hasFrom: Boolean(fromWaId),
+            hasFromUserId: Boolean(fromUserId),
           });
           continue;
         }
 
-        const profileName = profileByWaId.get(msg.from) ?? null;
+        const profileName =
+          (fromWaId ? profileByIdentifier.get(fromWaId) : undefined) ??
+          (fromUserId ? profileByIdentifier.get(fromUserId) : undefined) ??
+          null;
 
         if (msg.type === "text") {
           result.push({
             waMessageId: msg.id,
-            fromWaId: msg.from,
+            fromWaId,
+            fromUserId,
             profileName,
             type: "text",
             textBody: msg.text?.body ?? "",
@@ -307,7 +321,8 @@ export function extractInboundMessages(
         } else if (msg.type === "document" && msg.document?.id) {
           result.push({
             waMessageId: msg.id,
-            fromWaId: msg.from,
+            fromWaId,
+            fromUserId,
             profileName,
             type: "document",
             mediaId: msg.document.id,
@@ -318,7 +333,8 @@ export function extractInboundMessages(
         } else if (msg.type === "image" && msg.image?.id) {
           result.push({
             waMessageId: msg.id,
-            fromWaId: msg.from,
+            fromWaId,
+            fromUserId,
             profileName,
             type: "image",
             mediaId: msg.image.id,
@@ -328,7 +344,8 @@ export function extractInboundMessages(
         } else {
           result.push({
             waMessageId: msg.id,
-            fromWaId: msg.from,
+            fromWaId,
+            fromUserId,
             profileName,
             type: "other",
           });
@@ -342,6 +359,8 @@ export function extractInboundMessages(
 
 /**
  * Process delivery statuses from Meta webhooks and update whatsapp_messages.status.
+ * Primary match stays on `wa_message_id`; `recipient_user_id` / `contacts[].user_id`
+ * are used only to backfill a missing identity on existing rows.
  */
 export async function processDeliveryStatuses(
   payload: WhatsAppWebhookPayload,
@@ -352,8 +371,18 @@ export async function processDeliveryStatuses(
 
   for (const entry of entries) {
     for (const change of entry.changes || []) {
-      const statuses = change.value?.statuses;
+      const value = change.value;
+      const statuses = value?.statuses;
       if (!Array.isArray(statuses)) continue;
+
+      const userIdByWaId = new Map<string, string>();
+      const waIdByUserId = new Map<string, string>();
+      for (const c of value?.contacts || []) {
+        if (c.wa_id && c.user_id) {
+          userIdByWaId.set(c.wa_id, c.user_id);
+          waIdByUserId.set(c.user_id, c.wa_id);
+        }
+      }
 
       for (const st of statuses) {
         if (!st.id || !st.status) continue;
@@ -373,13 +402,89 @@ export async function processDeliveryStatuses(
                 .join("; ")
             : null;
 
-        await admin
+        const { data: updatedMsg } = await admin
           .from("whatsapp_messages")
           .update({
             status: mappedStatus,
             ...(errText ? { error: errText } : {}),
           })
-          .eq("wa_message_id", st.id);
+          .eq("wa_message_id", st.id)
+          .select("conversation_id")
+          .maybeSingle();
+
+        // Backfill missing wa_user_id / wa_id on the conversation & contact when present
+        const statusWaId =
+          st.recipient_id?.trim() ||
+          (st.recipient_user_id ? waIdByUserId.get(st.recipient_user_id) : undefined) ||
+          null;
+        const statusUserId =
+          st.recipient_user_id?.trim() ||
+          (st.recipient_id ? userIdByWaId.get(st.recipient_id) : undefined) ||
+          null;
+
+        const convId = (updatedMsg as { conversation_id?: string } | null)
+          ?.conversation_id;
+
+        if (convId && (statusUserId || statusWaId)) {
+          const { data: conv } = await admin
+            .from("whatsapp_conversations")
+            .select("id, contact_id, wa_user_id")
+            .eq("id", convId)
+            .maybeSingle();
+
+          const typedConv = conv as {
+            id: string;
+            contact_id: string;
+            wa_user_id: string | null;
+          } | null;
+
+          if (typedConv) {
+            if (statusUserId && !typedConv.wa_user_id) {
+              await admin
+                .from("whatsapp_conversations")
+                .update({ wa_user_id: statusUserId })
+                .eq("id", typedConv.id)
+                .is("wa_user_id", null);
+            }
+
+            if (typedConv.contact_id) {
+              const { data: contact } = await admin
+                .from("whatsapp_contacts")
+                .select("id, wa_id, wa_user_id, phone_e164")
+                .eq("id", typedConv.contact_id)
+                .maybeSingle();
+
+              const typedContact = contact as {
+                id: string;
+                wa_id: string | null;
+                wa_user_id: string | null;
+                phone_e164: string | null;
+              } | null;
+
+              if (typedContact) {
+                const contactPatch: Record<string, unknown> = {};
+                if (statusUserId && !typedContact.wa_user_id) {
+                  contactPatch.wa_user_id = statusUserId;
+                }
+                if (statusWaId && !typedContact.wa_id) {
+                  const norm = normalizePhone(statusWaId);
+                  if (norm.waId) {
+                    contactPatch.wa_id = norm.waId;
+                    if (!typedContact.phone_e164 && norm.e164) {
+                      contactPatch.phone_e164 = norm.e164;
+                    }
+                  }
+                }
+                if (Object.keys(contactPatch).length > 0) {
+                  await admin
+                    .from("whatsapp_contacts")
+                    .update(contactPatch)
+                    .eq("id", typedContact.id);
+                }
+              }
+            }
+          }
+        }
       }
     }
   }
@@ -389,33 +494,52 @@ export async function processDeliveryStatuses(
 
 async function upsertContact(
   admin: SupabaseClient,
-  rawWaId: string,
+  rawWaId: string | null,
+  rawUserId: string | null,
   profileName?: string | null,
 ): Promise<WhatsAppContactRow> {
-  const { waId, e164 } = normalizePhone(rawWaId);
+  const norm = rawWaId ? normalizePhone(rawWaId) : { waId: "", e164: "" };
+  const waId = norm.waId || null;
+  const e164 = norm.e164 || null;
+  const waUserId = rawUserId?.trim() || null;
   const nowIso = new Date().toISOString();
 
-  const { data: existing } = await admin
-    .from("whatsapp_contacts")
-    .select("*")
-    .eq("wa_id", waId)
-    .maybeSingle();
+  // Resolve by wa_id when present, otherwise fall back to wa_user_id (BSUID)
+  let existing: WhatsAppContactRow | null = null;
+  if (waId) {
+    const { data } = await admin
+      .from("whatsapp_contacts")
+      .select("*")
+      .eq("wa_id", waId)
+      .maybeSingle();
+    existing = (data as WhatsAppContactRow | null) ?? null;
+  }
+
+  if (!existing && waUserId) {
+    const { data } = await admin
+      .from("whatsapp_contacts")
+      .select("*")
+      .eq("wa_user_id", waUserId)
+      .maybeSingle();
+    existing = (data as WhatsAppContactRow | null) ?? null;
+  }
 
   if (existing) {
     const { data: updated, error } = await admin
       .from("whatsapp_contacts")
       .update({
         last_seen_at: nowIso,
-        phone_e164: e164 || (existing as WhatsAppContactRow).phone_e164,
-        profile_name:
-          profileName?.trim() || (existing as WhatsAppContactRow).profile_name,
+        wa_id: existing.wa_id || waId,
+        wa_user_id: existing.wa_user_id || waUserId,
+        phone_e164: existing.phone_e164 || e164,
+        profile_name: profileName?.trim() || existing.profile_name,
       })
-      .eq("id", (existing as WhatsAppContactRow).id)
+      .eq("id", existing.id)
       .select("*")
       .single();
 
     if (error || !updated) {
-      return existing as WhatsAppContactRow;
+      return existing;
     }
     return updated as WhatsAppContactRow;
   }
@@ -424,7 +548,8 @@ async function upsertContact(
     .from("whatsapp_contacts")
     .insert({
       wa_id: waId,
-      phone_e164: e164 || null,
+      wa_user_id: waUserId,
+      phone_e164: e164,
       profile_name: profileName?.trim() || null,
       first_seen_at: nowIso,
       last_seen_at: nowIso,
@@ -448,15 +573,26 @@ async function getOrCreateConversation(
 ): Promise<{ conversation: WhatsAppConversationRow; isNew: boolean }> {
   const windowExpiresAt = new Date(Date.now() + WINDOW_DURATION_MS).toISOString();
 
-  const { data: latest } = await admin
+  let latestConv: WhatsAppConversationRow | null = null;
+  const { data: latestByContact } = await admin
     .from("whatsapp_conversations")
     .select("*")
     .eq("contact_id", contact.id)
     .order("updated_at", { ascending: false })
     .limit(1)
     .maybeSingle();
+  latestConv = (latestByContact as WhatsAppConversationRow | null) ?? null;
 
-  const latestConv = latest as WhatsAppConversationRow | null;
+  if (!latestConv && contact.wa_user_id) {
+    const { data: latestByUserId } = await admin
+      .from("whatsapp_conversations")
+      .select("*")
+      .eq("wa_user_id", contact.wa_user_id)
+      .order("updated_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    latestConv = (latestByUserId as WhatsAppConversationRow | null) ?? null;
+  }
 
   // Resume active conversation in progress
   if (
@@ -467,7 +603,10 @@ async function getOrCreateConversation(
   ) {
     const { data: refreshed } = await admin
       .from("whatsapp_conversations")
-      .update({ window_expires_at: windowExpiresAt })
+      .update({
+        window_expires_at: windowExpiresAt,
+        wa_user_id: latestConv.wa_user_id || contact.wa_user_id || null,
+      })
       .eq("id", latestConv.id)
       .select("*")
       .single();
@@ -497,7 +636,10 @@ async function getOrCreateConversation(
     ) {
       await admin
         .from("whatsapp_conversations")
-        .update({ window_expires_at: windowExpiresAt })
+        .update({
+          window_expires_at: windowExpiresAt,
+          wa_user_id: latestConv.wa_user_id || contact.wa_user_id || null,
+        })
         .eq("id", latestConv.id);
       return { conversation: latestConv, isNew: false };
     }
@@ -509,6 +651,7 @@ async function getOrCreateConversation(
     .from("whatsapp_conversations")
     .insert({
       contact_id: contact.id,
+      wa_user_id: contact.wa_user_id || null,
       state: "asking",
       step_key: INTAKE_QUESTIONS[0].key,
       answers: {},
@@ -527,16 +670,23 @@ async function getOrCreateConversation(
 async function sendAndRecordReply(
   admin: SupabaseClient,
   conversation: WhatsAppConversationRow,
-  toWaId: string,
+  contact: Pick<WhatsAppContactRow, "wa_id" | "wa_user_id">,
   body: string,
-  sender: (toWaId: string, body: string) => Promise<SendTextResult>,
+  sender: (target: WhatsAppRecipient, body: string) => Promise<SendTextResult>,
 ): Promise<void> {
   let waMessageId: string | null = null;
   let status: "sent" | "failed" = "sent";
   let errText: string | null = null;
 
+  // Prefer phone number when known; fall back to BSUID only when phone is unavailable
+  const usedWaId = contact.wa_id || null;
+  const usedUserId = usedWaId ? null : contact.wa_user_id || null;
+
   try {
-    const res = await sender(toWaId, body);
+    const res = await sender(
+      usedWaId ? { toWaId: usedWaId } : { toUserId: usedUserId },
+      body,
+    );
     waMessageId = res.waMessageId;
   } catch (error: unknown) {
     status = "failed";
@@ -547,15 +697,24 @@ async function sendAndRecordReply(
     });
   }
 
-  await admin.from("whatsapp_messages").insert({
+  const { error: insertError } = await admin.from("whatsapp_messages").insert({
     conversation_id: conversation.id,
     direction: "outbound",
     wa_message_id: waMessageId,
+    wa_id: usedWaId,
+    from_wa_user_id: usedUserId,
     type: "text",
     body,
     status,
     error: errText,
   });
+
+  if (insertError) {
+    console.error("[whatsapp/session] failed to record outbound message", {
+      conversationId: conversation.id,
+      error: insertError.message,
+    });
+  }
 }
 
 async function ensureDraftForConversation(
@@ -709,7 +868,12 @@ export async function handleInboundMessage(
     return { duplicate: true };
   }
 
-  const contact = await upsertContact(admin, msg.fromWaId, msg.profileName);
+  const contact = await upsertContact(
+    admin,
+    msg.fromWaId,
+    msg.fromUserId,
+    msg.profileName,
+  );
   const { conversation, isNew } = await getOrCreateConversation(
     admin,
     contact,
@@ -717,11 +881,15 @@ export async function handleInboundMessage(
     msg.textBody,
   );
 
+  const inboundWaId = msg.fromWaId ? normalizePhone(msg.fromWaId).waId || null : null;
+
   // 2. Atomically record the inbound message (unique wa_message_id guards races)
   const { error: msgInsertErr } = await admin.from("whatsapp_messages").insert({
     conversation_id: conversation.id,
     direction: "inbound",
     wa_message_id: msg.waMessageId,
+    wa_id: inboundWaId,
+    from_wa_user_id: msg.fromUserId,
     type: msg.type,
     body: msg.textBody ?? msg.caption ?? null,
     media_id: msg.mediaId ?? null,
@@ -750,7 +918,7 @@ export async function handleInboundMessage(
     await sendAndRecordReply(
       admin,
       conversation,
-      contact.wa_id,
+      contact,
       UNSUPPORTED_MESSAGE_PROMPT,
       sender,
     );
@@ -778,7 +946,7 @@ export async function handleInboundMessage(
       await sendAndRecordReply(
         admin,
         conversation,
-        contact.wa_id,
+        contact,
         ADDITIONAL_DOC_RECEIVED_PROMPT,
         sender,
       );
@@ -793,7 +961,7 @@ export async function handleInboundMessage(
         error instanceof WhatsAppMediaValidationError
           ? error.userMessage
           : "تعذر حفظ الملف حالياً. يرجى إعادة الإرسال بصيغة PDF أو صورة (JPG, PNG, WebP).";
-      await sendAndRecordReply(admin, conversation, contact.wa_id, reply, sender);
+      await sendAndRecordReply(admin, conversation, contact, reply, sender);
       return {
         duplicate: false,
         conversationId: conversation.id,
@@ -809,7 +977,7 @@ export async function handleInboundMessage(
     await sendAndRecordReply(
       admin,
       conversation,
-      contact.wa_id,
+      contact,
       greetingReply,
       sender,
     );
@@ -833,7 +1001,7 @@ export async function handleInboundMessage(
       await sendAndRecordReply(
         admin,
         conversation,
-        contact.wa_id,
+        contact,
         EXPECT_DOCUMENT_PROMPT,
         sender,
       );
@@ -866,7 +1034,7 @@ export async function handleInboundMessage(
         error instanceof WhatsAppMediaValidationError
           ? error.userMessage
           : "تعذر تحميل الملف. يرجى إرسال ملف PDF أو صورة (JPG, PNG, WebP) بحجم لا يتجاوز 20 ميجابايت.";
-      await sendAndRecordReply(admin, conversation, contact.wa_id, reply, sender);
+      await sendAndRecordReply(admin, conversation, contact, reply, sender);
       return {
         duplicate: false,
         conversationId: conversation.id,
@@ -932,7 +1100,7 @@ export async function handleInboundMessage(
     await sendAndRecordReply(
       admin,
       conversation,
-      contact.wa_id,
+      contact,
       closingMessage,
       sender,
     );
@@ -950,7 +1118,7 @@ export async function handleInboundMessage(
     await sendAndRecordReply(
       admin,
       conversation,
-      contact.wa_id,
+      contact,
       currentQuestion.prompt,
       sender,
     );
@@ -969,7 +1137,7 @@ export async function handleInboundMessage(
       await sendAndRecordReply(
         admin,
         conversation,
-        contact.wa_id,
+        contact,
         BAD_INTEGER_PROMPT,
         sender,
       );
@@ -986,7 +1154,7 @@ export async function handleInboundMessage(
       await sendAndRecordReply(
         admin,
         conversation,
-        contact.wa_id,
+        contact,
         BAD_WEIGHT_PROMPT,
         sender,
       );
@@ -1018,7 +1186,7 @@ export async function handleInboundMessage(
         await sendAndRecordReply(
           admin,
           conversation,
-          contact.wa_id,
+          contact,
           BAD_EMAIL_PROMPT,
           sender,
         );
@@ -1062,7 +1230,7 @@ export async function handleInboundMessage(
       await sendAndRecordReply(
         admin,
         conversation,
-        contact.wa_id,
+        contact,
         nextQ.prompt,
         sender,
       );
@@ -1099,7 +1267,7 @@ export async function handleInboundMessage(
   await sendAndRecordReply(
     admin,
     conversation,
-    contact.wa_id,
+    contact,
     nextQuestion.prompt,
     sender,
   );

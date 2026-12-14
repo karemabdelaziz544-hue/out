@@ -19,7 +19,12 @@ import {
   INTAKE_QUESTIONS,
   extractInboundMessages,
   handleInboundMessage,
+  processDeliveryStatuses,
 } from "../whatsapp/session";
+import {
+  buildOutboundTextPayload,
+  type WhatsAppRecipient,
+} from "../whatsapp/client";
 import { convertIntakeDraftCore } from "../whatsapp/convert";
 
 const REPO_ROOT = path.resolve(process.cwd());
@@ -319,7 +324,7 @@ describe("Phase 1 WhatsApp Intake — Acceptance Tests 1 through 8", () => {
     const deps = {
       admin: mock.client,
       origin: "https://out-pi-sable.vercel.app",
-      sendText: async (_to: string, body: string) => {
+      sendText: async (_to: WhatsAppRecipient, body: string) => {
         sentReplies.push(body);
         return { waMessageId: `wamid.out.${sentReplies.length}` };
       },
@@ -352,7 +357,7 @@ describe("Phase 1 WhatsApp Intake — Acceptance Tests 1 through 8", () => {
 
     // AT1: Send "مرحبا" -> bot greets and asks question 1
     const r0 = await handleInboundMessage(
-      { waMessageId: "wamid.1", fromWaId: waId, profileName: "أحمد محمود", type: "text", textBody: "مرحبا" },
+      { waMessageId: "wamid.1", fromWaId: waId, fromUserId: null, profileName: "أحمد محمود", type: "text", textBody: "مرحبا" },
       deps,
     );
     assert.equal(r0.duplicate, false);
@@ -360,7 +365,7 @@ describe("Phase 1 WhatsApp Intake — Acceptance Tests 1 through 8", () => {
 
     // AT8: Replay wamid.1 -> ignored, only 1 inbound message row
     const r0Dup = await handleInboundMessage(
-      { waMessageId: "wamid.1", fromWaId: waId, profileName: "أحمد محمود", type: "text", textBody: "مرحبا" },
+      { waMessageId: "wamid.1", fromWaId: waId, fromUserId: null, profileName: "أحمد محمود", type: "text", textBody: "مرحبا" },
       deps,
     );
     assert.equal(r0Dup.duplicate, true);
@@ -382,7 +387,7 @@ describe("Phase 1 WhatsApp Intake — Acceptance Tests 1 through 8", () => {
     ];
     for (let i = 0; i < answers.length; i++) {
       await handleInboundMessage(
-        { waMessageId: `wamid.q.${i}`, fromWaId: waId, type: "text", textBody: answers[i] },
+        { waMessageId: `wamid.q.${i}`, fromWaId: waId, fromUserId: null, type: "text", textBody: answers[i] },
         deps,
       );
     }
@@ -390,14 +395,14 @@ describe("Phase 1 WhatsApp Intake — Acceptance Tests 1 through 8", () => {
 
     // Send bad emails -> re-asks without advancing
     await handleInboundMessage(
-      { waMessageId: "wamid.bad1", fromWaId: waId, type: "text", textBody: "karem@" },
+      { waMessageId: "wamid.bad1", fromWaId: waId, fromUserId: null, type: "text", textBody: "karem@" },
       deps,
     );
     assert.match(sentReplies[sentReplies.length - 1], /البريد الإلكتروني غير صحيح/);
     assert.equal(mock.tables.whatsapp_conversations[0].step_key, "customer_email");
 
     await handleInboundMessage(
-      { waMessageId: "wamid.bad2", fromWaId: waId, type: "text", textBody: "karem.gmail.com" },
+      { waMessageId: "wamid.bad2", fromWaId: waId, fromUserId: null, type: "text", textBody: "karem.gmail.com" },
       deps,
     );
     assert.match(sentReplies[sentReplies.length - 1], /البريد الإلكتروني غير صحيح/);
@@ -405,7 +410,7 @@ describe("Phase 1 WhatsApp Intake — Acceptance Tests 1 through 8", () => {
 
     // Send valid email -> advances to preliminary_invoice
     await handleInboundMessage(
-      { waMessageId: "wamid.email", fromWaId: waId, type: "text", textBody: "ahmed.new@example.com" },
+      { waMessageId: "wamid.email", fromWaId: waId, fromUserId: null, type: "text", textBody: "ahmed.new@example.com" },
       deps,
     );
     assert.equal(sentReplies[sentReplies.length - 1], INTAKE_QUESTIONS[9].prompt);
@@ -415,6 +420,7 @@ describe("Phase 1 WhatsApp Intake — Acceptance Tests 1 through 8", () => {
       {
         waMessageId: "wamid.pdf",
         fromWaId: waId,
+        fromUserId: null,
         type: "document",
         mediaId: "media-pdf-1",
         mimeType: "application/pdf",
@@ -430,6 +436,7 @@ describe("Phase 1 WhatsApp Intake — Acceptance Tests 1 through 8", () => {
       {
         waMessageId: "wamid.img",
         fromWaId: waId,
+        fromUserId: null,
         type: "image",
         mediaId: "media-img-1",
         mimeType: "image/jpeg",
@@ -443,6 +450,7 @@ describe("Phase 1 WhatsApp Intake — Acceptance Tests 1 through 8", () => {
       {
         waMessageId: "wamid.pdf",
         fromWaId: waId,
+        fromUserId: null,
         type: "document",
         mediaId: "media-pdf-1",
         mimeType: "application/pdf",
@@ -543,7 +551,7 @@ describe("Phase 1 WhatsApp Intake — Acceptance Tests 1 through 8", () => {
     const sentReplies: string[] = [];
     const deps = {
       admin: mock.client,
-      sendText: async (_to: string, body: string) => {
+      sendText: async (_to: WhatsAppRecipient, body: string) => {
         sentReplies.push(body);
         return { waMessageId: `wamid.out.${sentReplies.length}` };
       },
@@ -561,13 +569,13 @@ describe("Phase 1 WhatsApp Intake — Acceptance Tests 1 through 8", () => {
     };
 
     const waId = "201005556677";
-    await handleInboundMessage({ waMessageId: "a0", fromWaId: waId, type: "text", textBody: "مرحبا" }, deps);
+    await handleInboundMessage({ waMessageId: "a0", fromWaId: waId, fromUserId: null, type: "text", textBody: "مرحبا" }, deps);
     const seq = ["المورد", "الصين", "السخنة", "أجهزة", "10", "كراتين", "500", "لا", "staff.admin@example.com"];
     for (let i = 0; i < seq.length; i++) {
-      await handleInboundMessage({ waMessageId: `a${i + 1}`, fromWaId: waId, type: "text", textBody: seq[i] }, deps);
+      await handleInboundMessage({ waMessageId: `a${i + 1}`, fromWaId: waId, fromUserId: null, type: "text", textBody: seq[i] }, deps);
     }
     await handleInboundMessage(
-      { waMessageId: "a-doc", fromWaId: waId, type: "document", mediaId: "m1", mimeType: "application/pdf", fileName: "inv.pdf" },
+      { waMessageId: "a-doc", fromWaId: waId, fromUserId: null, type: "document", mediaId: "m1", mimeType: "application/pdf", fileName: "inv.pdf" },
       deps,
     );
 
@@ -602,5 +610,189 @@ describe("Phase 1 WhatsApp Intake — Acceptance Tests 1 through 8", () => {
     assert.equal(extracted[0].type, "text");
     assert.equal(extracted[0].profileName, "Karem");
     assert.equal(extracted[1].type, "other");
+  });
+});
+
+describe("WhatsApp BSUID (from_user_id) Support", () => {
+  it("parses and persists a text message with only from_user_id (no from) and replies with recipient", async () => {
+    const mock = createInMemorySupabase();
+    const outboundPayloads: Array<Record<string, unknown>> = [];
+
+    const extracted = extractInboundMessages({
+      object: "whatsapp_business_account",
+      entry: [
+        {
+          changes: [
+            {
+              field: "messages",
+              value: {
+                contacts: [
+                  { user_id: "BSUID_USER_001", profile: { name: "Username Customer" } },
+                ],
+                messages: [
+                  {
+                    id: "wamid.bsuid.1",
+                    from_user_id: "BSUID_USER_001",
+                    timestamp: "1765680000",
+                    type: "text",
+                    text: { body: "مرحبا" },
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      ],
+    });
+
+    assert.equal(extracted.length, 1);
+    assert.equal(extracted[0].fromWaId, null);
+    assert.equal(extracted[0].fromUserId, "BSUID_USER_001");
+    assert.equal(extracted[0].profileName, "Username Customer");
+
+    const deps = {
+      admin: mock.client,
+      markRead: async () => {},
+      sendText: async (target: WhatsAppRecipient, body: string) => {
+        outboundPayloads.push(buildOutboundTextPayload(target, body));
+        return { waMessageId: `wamid.bsuid.out.${outboundPayloads.length}` };
+      },
+    };
+
+    const r1 = await handleInboundMessage(extracted[0], deps);
+    assert.equal(r1.duplicate, false);
+
+    // Contact & conversation created with wa_user_id and wa_id = null
+    assert.equal(mock.tables.whatsapp_contacts.length, 1);
+    assert.equal(mock.tables.whatsapp_contacts[0].wa_id, null);
+    assert.equal(mock.tables.whatsapp_contacts[0].wa_user_id, "BSUID_USER_001");
+    assert.equal(mock.tables.whatsapp_conversations.length, 1);
+    assert.equal(mock.tables.whatsapp_conversations[0].wa_user_id, "BSUID_USER_001");
+
+    // Inbound row persisted with from_wa_user_id set and wa_id null
+    const inbound = mock.tables.whatsapp_messages.find((m) => m.direction === "inbound");
+    assert.ok(inbound);
+    assert.equal(inbound.wa_id, null);
+    assert.equal(inbound.from_wa_user_id, "BSUID_USER_001");
+
+    // Outbound payload uses `recipient` and omits `to`
+    assert.equal(outboundPayloads.length, 1);
+    assert.equal(outboundPayloads[0].recipient, "BSUID_USER_001");
+    assert.equal("to" in outboundPayloads[0], false);
+
+    // Outbound row records the BSUID identifier used
+    const outbound = mock.tables.whatsapp_messages.find((m) => m.direction === "outbound");
+    assert.ok(outbound);
+    assert.equal(outbound.wa_id, null);
+    assert.equal(outbound.from_wa_user_id, "BSUID_USER_001");
+
+    // Second message from the same BSUID resumes the same contact & conversation
+    await handleInboundMessage(
+      {
+        waMessageId: "wamid.bsuid.2",
+        fromWaId: null,
+        fromUserId: "BSUID_USER_001",
+        type: "text",
+        textBody: "شركة النيل",
+      },
+      deps,
+    );
+    assert.equal(mock.tables.whatsapp_contacts.length, 1);
+    assert.equal(mock.tables.whatsapp_conversations.length, 1);
+    assert.equal(mock.tables.whatsapp_conversations[0].step_key, "country_of_origin");
+  });
+
+  it("prefers phone number (`to`) when both from and from_user_id are present, and backfills missing identity on status webhooks", async () => {
+    const mock = createInMemorySupabase();
+    const outboundPayloads: Array<Record<string, unknown>> = [];
+
+    const extracted = extractInboundMessages({
+      object: "whatsapp_business_account",
+      entry: [
+        {
+          changes: [
+            {
+              field: "messages",
+              value: {
+                contacts: [
+                  { wa_id: "201001234567", user_id: "BSUID_BOTH_001", profile: { name: "Phone Name" } },
+                ],
+                messages: [
+                  {
+                    id: "wamid.both.1",
+                    from: "201001234567",
+                    from_user_id: "BSUID_BOTH_001",
+                    type: "text",
+                    text: { body: "مرحبا" },
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      ],
+    });
+
+    assert.equal(extracted.length, 1);
+    assert.equal(extracted[0].fromWaId, "201001234567");
+    assert.equal(extracted[0].fromUserId, "BSUID_BOTH_001");
+    assert.equal(extracted[0].profileName, "Phone Name");
+
+    await handleInboundMessage(extracted[0], {
+      admin: mock.client,
+      markRead: async () => {},
+      sendText: async (target: WhatsAppRecipient, body: string) => {
+        outboundPayloads.push(buildOutboundTextPayload(target, body));
+        return { waMessageId: "wamid.both.out.1" };
+      },
+    });
+
+    // Outbound body sends `to` and NEVER `recipient` when phone is known
+    assert.equal(outboundPayloads.length, 1);
+    assert.equal(outboundPayloads[0].to, "201001234567");
+    assert.equal("recipient" in outboundPayloads[0], false);
+
+    // Direct buildOutboundTextPayload assertions
+    const phoneOnly = buildOutboundTextPayload({ toWaId: "201001234567", toUserId: "BSUID_X" }, "hi");
+    assert.equal(phoneOnly.to, "201001234567");
+    assert.equal("recipient" in phoneOnly, false);
+
+    const bsuidOnly = buildOutboundTextPayload({ toWaId: null, toUserId: "BSUID_X" }, "hi");
+    assert.equal(bsuidOnly.recipient, "BSUID_X");
+    assert.equal("to" in bsuidOnly, false);
+
+    // Delivery status webhook updates status by wa_message_id and fills missing wa_user_id
+    mock.tables.whatsapp_contacts[0].wa_user_id = null;
+    mock.tables.whatsapp_conversations[0].wa_user_id = null;
+    await processDeliveryStatuses(
+      {
+        object: "whatsapp_business_account",
+        entry: [
+          {
+            changes: [
+              {
+                field: "messages",
+                value: {
+                  statuses: [
+                    {
+                      id: "wamid.both.out.1",
+                      status: "delivered",
+                      recipient_id: "201001234567",
+                      recipient_user_id: "BSUID_BOTH_001",
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+        ],
+      },
+      mock.client,
+    );
+
+    const outRow = mock.tables.whatsapp_messages.find((m) => m.wa_message_id === "wamid.both.out.1");
+    assert.equal(outRow?.status, "delivered");
+    assert.equal(mock.tables.whatsapp_contacts[0].wa_user_id, "BSUID_BOTH_001");
+    assert.equal(mock.tables.whatsapp_conversations[0].wa_user_id, "BSUID_BOTH_001");
   });
 });

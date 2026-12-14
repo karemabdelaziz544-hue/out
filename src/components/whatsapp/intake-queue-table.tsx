@@ -138,7 +138,9 @@ export function IntakeQueueTable({
                 {items.map((item) => {
                   const phoneDisplay =
                     item.contact?.phone_e164 ||
-                    (item.contact?.wa_id ? `+${item.contact.wa_id}` : "—");
+                    (item.contact?.wa_id
+                      ? `+${item.contact.wa_id}`
+                      : item.contact?.wa_user_id || "—");
                   return (
                     <tr key={item.id}>
                       <td style={{ whiteSpace: "nowrap" }}>

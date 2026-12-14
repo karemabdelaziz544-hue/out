@@ -79,7 +79,8 @@ export function IntakeDetailView({ detail }: IntakeDetailViewProps) {
   const [selectedCustomerId, setSelectedCustomerId] = useState(draft.customer_id || "");
 
   const phoneDisplay =
-    contact?.phone_e164 || (contact?.wa_id ? `+${contact.wa_id}` : "—");
+    contact?.phone_e164 ||
+    (contact?.wa_id ? `+${contact.wa_id}` : contact?.wa_user_id || "—");
 
   function handleSaveEdits(e: React.FormEvent) {
     e.preventDefault();

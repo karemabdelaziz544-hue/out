@@ -83,7 +83,8 @@ export const WHATSAPP_ALLOWED_MIME_TYPES = [
 
 export interface WhatsAppContactRow {
   id: string;
-  wa_id: string;
+  wa_id: string | null;
+  wa_user_id: string | null;
   phone_e164: string | null;
   profile_name: string | null;
   first_seen_at: string;
@@ -98,6 +99,7 @@ export interface WhatsAppContactRow {
 export interface WhatsAppConversationRow {
   id: string;
   contact_id: string;
+  wa_user_id: string | null;
   state: WhatsAppConversationState;
   step_key: string | null;
   answers: Record<string, unknown>;
@@ -112,6 +114,8 @@ export interface WhatsAppMessageRow {
   conversation_id: string;
   direction: "inbound" | "outbound";
   wa_message_id: string | null;
+  wa_id: string | null;
+  from_wa_user_id: string | null;
   type: "text" | "document" | "image" | "other" | null;
   body: string | null;
   media_id: string | null;
@@ -162,7 +166,7 @@ export interface WhatsAppIntakeDocumentRow {
 export interface WhatsAppIntakeQueueItem extends WhatsAppIntakeDraftRow {
   contact: Pick<
     WhatsAppContactRow,
-    "id" | "wa_id" | "phone_e164" | "profile_name"
+    "id" | "wa_id" | "wa_user_id" | "phone_e164" | "profile_name"
   > | null;
   documents_count: number;
   linked_customer?: {
@@ -192,9 +196,11 @@ export interface WhatsAppWebhookPayload {
         contacts?: Array<{
           profile?: { name?: string };
           wa_id?: string;
+          user_id?: string;
         }>;
         messages?: Array<{
           from?: string;
+          from_user_id?: string;
           id?: string;
           timestamp?: string;
           type?: string;
@@ -218,6 +224,7 @@ export interface WhatsAppWebhookPayload {
           status?: string;
           timestamp?: string;
           recipient_id?: string;
+          recipient_user_id?: string;
           errors?: Array<{ code?: number; title?: string; message?: string }>;
         }>;
       };
