@@ -1,11 +1,11 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ResetPasswordForm } from "./reset-password-form";
 import { getAuthUser } from "@/lib/auth/session";
-import { createClient } from "@/lib/supabase/server";
 import { DynamicIcon } from "@/components/ui/icon";
 import { routes } from "@/config/app";
 import { RECOVERY_COOKIE_NAME } from "@/lib/auth/constants";
@@ -34,24 +34,18 @@ export default async function ResetPasswordPage({
   const cookieStore = await cookies();
   const hasRecoveryCookie = cookieStore.get(RECOVERY_COOKIE_NAME)?.value === "1";
 
+  // Never verify token_hash in a Server Component (cookies cannot be persisted here).
+  // Delegate to the /auth/callback Route Handler so session + recovery cookies are set.
+  if (params.token_hash && params.type === "recovery") {
+    redirect(
+      `/auth/callback?token_hash=${encodeURIComponent(params.token_hash)}&type=recovery&next=${encodeURIComponent(routes.resetPassword)}`,
+    );
+  }
+
   let hasValidRecoverySession = false;
 
-  // Support direct Supabase recovery links with token_hash & type=recovery
-  if (params.token_hash && params.type === "recovery") {
-    try {
-      const supabase = await createClient();
-      const { data, error } = await supabase.auth.verifyOtp({
-        type: "recovery",
-        token_hash: params.token_hash,
-      });
-      if (!error && data?.user) {
-        hasValidRecoverySession = true;
-      }
-    } catch {
-      hasValidRecoverySession = false;
-    }
-  } else if (hasRecoveryCookie) {
-    // Recovery session established via /auth/callback?code=...&next=/reset-password
+  if (hasRecoveryCookie) {
+    // Recovery session established via /auth/callback
     const user = await getAuthUser();
     hasValidRecoverySession = Boolean(user);
   }

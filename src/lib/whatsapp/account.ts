@@ -118,9 +118,10 @@ function extractShortErrorCode(error: unknown): string {
 }
 
 /**
- * Mint a Supabase Auth recovery `action_link` using the service-role admin client.
- * Does not invoke Supabase's built-in email mailer, so any valid customer email works.
- * NEVER log the returned `actionLink` or any query tokens.
+ * Mint a Supabase Auth recovery `hashed_token` using the service-role admin client
+ * and build our own `/auth/callback` URL so verification runs in the Route Handler
+ * (where session cookies can be persisted) instead of an implicit URL fragment.
+ * NEVER log the returned link or hashed token.
  */
 export async function mintPasswordSetupLink(
   admin: SupabaseClient,
@@ -143,17 +144,18 @@ export async function mintPasswordSetupLink(
     };
   }
 
-  const actionLink = data?.properties?.action_link?.trim() || null;
-  if (!actionLink) {
+  const hashedToken = data?.properties?.hashed_token?.trim() || null;
+  if (!hashedToken) {
     return {
       actionLink: null,
       error: {
-        message: "generateLink succeeded without properties.action_link",
-        code: "missing_action_link",
+        message: "generateLink succeeded without properties.hashed_token",
+        code: "missing_hashed_token",
       },
     };
   }
 
+  const actionLink = `${resolveSiteOrigin()}/auth/callback?token_hash=${encodeURIComponent(hashedToken)}&type=recovery&next=${encodeURIComponent(routes.resetPassword)}`;
   return { actionLink, error: null };
 }
 

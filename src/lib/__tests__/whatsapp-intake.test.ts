@@ -12,10 +12,13 @@ import { verifyMetaSignature } from "../../app/api/whatsapp/webhook/route";
 import {
   buildAccountReadyClosingMessage,
   CLOSING_MESSAGE_NEUTRAL,
+  mintPasswordSetupLink,
   PASSWORD_LINK_FAILED_REASON,
   STAFF_EMAIL_CONFLICT_REASON,
   provisionCustomerAccount,
 } from "../whatsapp/account";
+import { handleAuthCallback } from "../auth/callback-handler";
+import { RECOVERY_COOKIE_NAME } from "../auth/constants";
 import {
   INTAKE_QUESTIONS,
   extractInboundMessages,
@@ -248,7 +251,8 @@ function createInMemorySupabase(seed: {
           return {
             data: {
               properties: {
-                action_link: `https://example.supabase.co/auth/v1/verify?type=recovery&token=minted_tok_123`,
+                hashed_token: "hashed_recovery_tok_123",
+                action_link: `https://example.supabase.co/auth/v1/verify?type=recovery&token=implicit_ignored#access_token=abc`,
               },
             },
             error: null,
@@ -444,17 +448,14 @@ describe("Phase 1 WhatsApp Intake — Acceptance Tests 1 through 8", () => {
       deps,
     );
     assert.ok(pdfRes.draftId);
+    const expectedMintedUrl =
+      "https://out-pi-sable.vercel.app/auth/callback?token_hash=hashed_recovery_tok_123&type=recovery&next=%2Freset-password";
     assert.equal(
       sentReplies[sentReplies.length - 1],
-      buildAccountReadyClosingMessage(
-        "https://example.supabase.co/auth/v1/verify?type=recovery&token=minted_tok_123",
-      ),
+      buildAccountReadyClosingMessage(expectedMintedUrl),
     );
-    assert.ok(
-      sentReplies[sentReplies.length - 1].includes(
-        "https://example.supabase.co/auth/v1/verify?type=recovery&token=minted_tok_123",
-      ),
-    );
+    assert.ok(sentReplies[sentReplies.length - 1].includes("token_hash=hashed_recovery_tok_123"));
+    assert.doesNotMatch(sentReplies[sentReplies.length - 1], /#access_token/);
 
     // Send photographed invoice as image -> attached to the same draft
     await handleInboundMessage(
@@ -855,7 +856,8 @@ describe("WhatsApp Password Setup Link via generateLink", () => {
     );
 
     const closing = sentReplies[sentReplies.length - 1];
-    assert.ok(closing.includes("https://example.supabase.co/auth/v1/verify?type=recovery&token=minted_tok_123"));
+    assert.ok(closing.includes("/auth/callback?token_hash=hashed_recovery_tok_123&type=recovery&next=%2Freset-password"));
+    assert.doesNotMatch(closing, /#access_token/);
     assert.equal(mock.tables.whatsapp_intake_drafts[0].account_status, "created");
     assert.equal(mock.tables.whatsapp_intake_drafts[0].account_error, null);
     assert.equal(mock.generatedLinks.length, 1);
@@ -863,7 +865,7 @@ describe("WhatsApp Password Setup Link via generateLink", () => {
 
     // Stored outbound transcript redacts the raw token
     const lastStoredOut = [...mock.tables.whatsapp_messages].reverse().find((m) => m.direction === "outbound");
-    assert.doesNotMatch(String(lastStoredOut?.body || ""), /minted_tok_123/);
+    assert.doesNotMatch(String(lastStoredOut?.body || ""), /hashed_recovery_tok_123/);
   });
 
   it("falls back to neutral closing message and sets account_status=failed only when minting fails, while still allowing conversion with a warning", async () => {
@@ -951,5 +953,124 @@ describe("WhatsApp Password Setup Link via generateLink", () => {
     assert.equal(res.accountStatus, "failed");
     assert.match(res.accountError || "", /ECONNRESET/);
     assert.equal(res.passwordSetupLink, null);
+  });
+
+  it("mintPasswordSetupLink returns /auth/callback?token_hash=... with no #access_token, and fails with missing_hashed_token when omitted", async () => {
+    const prevAppUrl = process.env.NEXT_PUBLIC_APP_URL;
+    try {
+      process.env.NEXT_PUBLIC_APP_URL = "https://out-pi-sable.vercel.app";
+      const mock = createInMemorySupabase();
+
+      const ok = await mintPasswordSetupLink(
+        mock.client,
+        "user@example.com",
+        "https://out-pi-sable.vercel.app/auth/callback?next=%2Freset-password",
+      );
+      assert.equal(ok.error, null);
+      assert.ok(ok.actionLink);
+      assert.ok(ok.actionLink.includes("/auth/callback?token_hash=hashed_recovery_tok_123"));
+      assert.ok(ok.actionLink.includes("type=recovery"));
+      assert.ok(ok.actionLink.includes("next=%2Freset-password"));
+      assert.doesNotMatch(ok.actionLink, /#access_token/);
+
+      const missingTokenAdmin = {
+        auth: {
+          admin: {
+            async generateLink() {
+              return { data: { properties: { action_link: "https://supa/verify#access_token=xyz" } }, error: null };
+            },
+          },
+        },
+      };
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const missing = await mintPasswordSetupLink(missingTokenAdmin as any, "user@example.com", "https://out-pi-sable.vercel.app/auth/callback");
+      assert.equal(missing.actionLink, null);
+      assert.equal(missing.error?.code, "missing_hashed_token");
+    } finally {
+      if (prevAppUrl !== undefined) process.env.NEXT_PUBLIC_APP_URL = prevAppUrl;
+      else delete process.env.NEXT_PUBLIC_APP_URL;
+    }
+  });
+
+  it("auth callback verifies recovery token_hash, sets recovery cookie, handles expired/reused tokens, and keeps missing-param error", async () => {
+    const verifiedCalls: Array<{ type: string; token_hash: string }> = [];
+
+    // 1. Valid recovery token_hash -> redirects to /reset-password and sets httpOnly recovery cookie
+    const okRes = await handleAuthCallback(
+      new Request(
+        "https://out-pi-sable.vercel.app/auth/callback?token_hash=valid_hash_999&type=recovery&next=%2Freset-password",
+      ),
+      async () => ({
+        auth: {
+          exchangeCodeForSession: async () => ({ error: null }),
+          verifyOtp: async (params) => {
+            verifiedCalls.push(params);
+            return { error: null };
+          },
+        },
+      }),
+    );
+    assert.equal(okRes.status, 307);
+    assert.equal(
+      okRes.headers.get("location"),
+      "https://out-pi-sable.vercel.app/reset-password",
+    );
+    assert.equal(verifiedCalls.length, 1);
+    assert.deepEqual(verifiedCalls[0], { type: "recovery", token_hash: "valid_hash_999" });
+    const recoveryCookie = okRes.cookies.get(RECOVERY_COOKIE_NAME);
+    assert.equal(recoveryCookie?.value, "1");
+    assert.equal(recoveryCookie?.httpOnly, true);
+
+    // 2. Expired recovery token -> /login with Arabic expiry message
+    const expiredRes = await handleAuthCallback(
+      new Request(
+        "https://out-pi-sable.vercel.app/auth/callback?token_hash=exp_hash&type=recovery&next=%2Freset-password",
+      ),
+      async () => ({
+        auth: {
+          exchangeCodeForSession: async () => ({ error: null }),
+          verifyOtp: async () => ({ error: { message: "Token has expired or is invalid" } }),
+        },
+      }),
+    );
+    assert.equal(expiredRes.status, 307);
+    assert.equal(
+      expiredRes.headers.get("location"),
+      `https://out-pi-sable.vercel.app/login?error=${encodeURIComponent("رابط التأكيد منتهي الصلاحية، يرجى طلب رابط جديد.")}`,
+    );
+
+    // 3. Reused/invalid recovery token -> /login with Arabic invalid message
+    const invalidRes = await handleAuthCallback(
+      new Request(
+        "https://out-pi-sable.vercel.app/auth/callback?token_hash=used_hash&type=recovery&next=%2Freset-password",
+      ),
+      async () => ({
+        auth: {
+          exchangeCodeForSession: async () => ({ error: null }),
+          verifyOtp: async () => ({ error: { message: "Invalid OTP token" } }),
+        },
+      }),
+    );
+    assert.equal(invalidRes.status, 307);
+    assert.equal(
+      invalidRes.headers.get("location"),
+      `https://out-pi-sable.vercel.app/login?error=${encodeURIComponent("رابط التأكيد غير صالح أو تم استخدامه مسبقًا.")}`,
+    );
+
+    // 4. Neither code nor token_hash -> existing missing-auth error
+    const missingRes = await handleAuthCallback(
+      new Request("https://out-pi-sable.vercel.app/auth/callback"),
+      async () => ({
+        auth: {
+          exchangeCodeForSession: async () => ({ error: null }),
+          verifyOtp: async () => ({ error: null }),
+        },
+      }),
+    );
+    assert.equal(missingRes.status, 307);
+    assert.equal(
+      missingRes.headers.get("location"),
+      `https://out-pi-sable.vercel.app/login?error=${encodeURIComponent("رمز المصادقة مفقود أو غير صالح.")}`,
+    );
   });
 });
