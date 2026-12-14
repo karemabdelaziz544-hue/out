@@ -105,6 +105,14 @@ export async function POST(request: NextRequest) {
     matchesEnv: phoneNumberIdInPayload === process.env.WHATSAPP_PHONE_NUMBER_ID,
   });
 
+  const firstMessage = entries[0]?.changes?.[0]?.value?.messages?.[0];
+  console.log("[whatsapp/webhook] first message", {
+    keys: firstMessage ? Object.keys(firstMessage) : null,
+    id: firstMessage?.id ?? null,
+    from: firstMessage?.from ?? null,
+    type: firstMessage?.type ?? null,
+  });
+
   if (
     phoneNumberIdInPayload &&
     phoneNumberIdInPayload !== process.env.WHATSAPP_PHONE_NUMBER_ID

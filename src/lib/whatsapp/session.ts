@@ -285,7 +285,14 @@ export function extractInboundMessages(
       }
 
       for (const msg of value.messages) {
-        if (!msg.id || !msg.from) continue;
+        if (!msg.id || !msg.from) {
+          console.error("[whatsapp/session] skipping malformed message", {
+            keys: Object.keys(msg),
+            hasId: Boolean(msg.id),
+            hasFrom: Boolean(msg.from),
+          });
+          continue;
+        }
 
         const profileName = profileByWaId.get(msg.from) ?? null;
 
