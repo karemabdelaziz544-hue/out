@@ -39,14 +39,24 @@ const ALLOWED_MIME_TYPES = [
 /**
  * Create or save a shipment clearance request (as draft or awaiting_pricing).
  */
+export interface CreateOrSaveShipmentDeps {
+  requireAuth?: typeof requireAuth;
+  getCustomerCompany?: typeof getCustomerCompany;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  createClient?: () => Promise<any>;
+  revalidatePath?: typeof revalidatePath;
+  notifyAdmins?: typeof notifyAdmins;
+}
+
 export async function createOrSaveShipmentAction(
   formData: FormData,
+  deps?: CreateOrSaveShipmentDeps,
 ): Promise<ShipmentActionResult> {
   try {
-    const currentUser = await requireAuth();
+    const currentUser = await (deps?.requireAuth ?? requireAuth)();
 
     // 1. Verify that Customer has a linked Company (Server-side ownership verification)
-    const company = await getCustomerCompany();
+    const company = await (deps?.getCustomerCompany ?? getCustomerCompany)();
     if (!company) {
       return {
         success: false,
@@ -101,7 +111,7 @@ export async function createOrSaveShipmentAction(
       }
     }
 
-    const supabase = await createClient();
+    const supabase = await (deps?.createClient ?? createClient)();
 
     let shipmentId = shipmentIdInput;
     let existingShipment: {
@@ -128,10 +138,13 @@ export async function createOrSaveShipmentAction(
         return { success: false, error: "غير مصرح لك بتعديل هذه الشحنة." };
       }
 
-      if (data.status !== "draft" && actionType === "draft") {
+      if (data.status !== "draft") {
         return {
           success: false,
-          error: "لا يمكن تعديل هذه الشحنة لأنها دخلت مرحلة المعالجة بالفعل.",
+          error:
+            actionType === "submit"
+              ? "لا يمكن إعادة إرسال هذه الشحنة لأنها لم تعد في حالة المسودة."
+              : "لا يمكن تعديل هذه الشحنة لأنها دخلت مرحلة المعالجة بالفعل.",
         };
       }
 
@@ -212,6 +225,7 @@ export async function createOrSaveShipmentAction(
           updated_by: currentUser.id,
         })
         .eq("id", shipmentId!)
+        .eq("status", "draft")
         .select("id, reference_number, status")
         .single();
 
@@ -313,17 +327,18 @@ export async function createOrSaveShipmentAction(
       }
     }
 
-    revalidatePath("/my-shipments");
-    revalidatePath("/shipments");
-    revalidatePath("/dashboard");
+    const revalidate = deps?.revalidatePath ?? revalidatePath;
+    revalidate("/my-shipments");
+    revalidate("/shipments");
+    revalidate("/dashboard");
     if (shipmentId) {
-      revalidatePath(`/my-shipments/${shipmentId}`);
-      revalidatePath(`/shipments/${shipmentId}`);
+      revalidate(`/my-shipments/${shipmentId}`);
+      revalidate(`/shipments/${shipmentId}`);
     }
 
     let notifResult = null;
     if (actionType === "submit" && shipmentId) {
-      notifResult = await notifyAdmins({
+      notifResult = await (deps?.notifyAdmins ?? notifyAdmins)({
         shipmentId,
         title: "طلب تخليص شحنة جديد",
         message: `تم إرسال طلب تخليص شحنة جديد برقم ${referenceNumber || ""} من شركة ${company.name}.`,

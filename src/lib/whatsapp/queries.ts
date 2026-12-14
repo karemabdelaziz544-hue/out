@@ -31,6 +31,7 @@ export interface CustomerOption {
 
 export interface IntakeDetailPayload {
   draft: WhatsAppIntakeDraftRow;
+  goodsCategory: "agricultural" | "industrial" | "food" | "other" | null;
   contact: WhatsAppContactRow | null;
   documents: WhatsAppIntakeDocumentWithPreview[];
   messages: WhatsAppMessageRow[];
@@ -173,12 +174,19 @@ export async function getWhatsAppIntakeDetail(
 
   const typedDraft = draft as WhatsAppIntakeDraftRow;
 
-  const [contactRes, docsRes, msgsRes, customersRes] = await Promise.all([
+  const [contactRes, convRes, docsRes, msgsRes, customersRes] = await Promise.all([
     typedDraft.contact_id
       ? admin
           .from("whatsapp_contacts")
           .select("*")
           .eq("id", typedDraft.contact_id)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+    typedDraft.conversation_id
+      ? admin
+          .from("whatsapp_conversations")
+          .select("answers")
+          .eq("id", typedDraft.conversation_id)
           .maybeSingle()
       : Promise.resolve({ data: null }),
     admin
@@ -201,6 +209,17 @@ export async function getWhatsAppIntakeDetail(
       .order("created_at", { ascending: false })
       .limit(250),
   ]);
+
+  const rawCategory = (
+    convRes.data as { answers?: Record<string, unknown> } | null
+  )?.answers?.goods_category;
+  const goodsCategory =
+    rawCategory === "agricultural" ||
+    rawCategory === "industrial" ||
+    rawCategory === "food" ||
+    rawCategory === "other"
+      ? rawCategory
+      : null;
 
   const rawDocs = (docsRes.data || []) as WhatsAppIntakeDocumentRow[];
   const documents: WhatsAppIntakeDocumentWithPreview[] = await Promise.all(
@@ -233,6 +252,7 @@ export async function getWhatsAppIntakeDetail(
 
   return {
     draft: typedDraft,
+    goodsCategory,
     contact: (contactRes.data as WhatsAppContactRow | null) ?? null,
     documents,
     messages: (msgsRes.data || []) as WhatsAppMessageRow[],

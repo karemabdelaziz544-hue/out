@@ -62,6 +62,7 @@ export async function updateIntakeDraftAction(
   draftId: string,
   input: {
     customer_email?: string | null;
+    goods_category?: string | null;
     supplier_name?: string | null;
     country_of_origin?: string | null;
     port_of_arrival?: string | null;
@@ -78,7 +79,7 @@ export async function updateIntakeDraftAction(
 
     const { data: existing } = await admin
       .from("whatsapp_intake_drafts")
-      .select("id, status")
+      .select("id, status, conversation_id")
       .eq("id", draftId)
       .maybeSingle();
 
@@ -86,12 +87,32 @@ export async function updateIntakeDraftAction(
       return { success: false, error: "الطلب غير موجود." };
     }
 
-    if ((existing as { status: string }).status === "converted") {
+    const existingDraft = existing as {
+      id: string;
+      status: string;
+      conversation_id: string | null;
+    };
+
+    if (existingDraft.status === "converted") {
       return {
         success: false,
         error: "لا يمكن تعديل طلب تم تحويله بالفعل إلى شحنة.",
       };
     }
+
+    const VALID_GOODS_CATEGORIES = [
+      "agricultural",
+      "industrial",
+      "food",
+      "other",
+    ] as const;
+    const goodsCategory =
+      input.goods_category &&
+      (VALID_GOODS_CATEGORIES as readonly string[]).includes(
+        input.goods_category,
+      )
+        ? input.goods_category
+        : null;
 
     let normalizedEmail: string | null = null;
     if (input.customer_email && input.customer_email.trim()) {
@@ -152,6 +173,22 @@ export async function updateIntakeDraftAction(
         error: error.message,
       });
       return { success: false, error: "تعذر حفظ التعديلات. يرجى المحاولة مجدداً." };
+    }
+
+    if (goodsCategory && existingDraft.conversation_id) {
+      const { data: conv } = await admin
+        .from("whatsapp_conversations")
+        .select("answers")
+        .eq("id", existingDraft.conversation_id)
+        .maybeSingle();
+      const prevAnswers =
+        ((conv as { answers?: Record<string, unknown> } | null)?.answers as
+          | Record<string, unknown>
+          | undefined) || {};
+      await admin
+        .from("whatsapp_conversations")
+        .update({ answers: { ...prevAnswers, goods_category: goodsCategory } })
+        .eq("id", existingDraft.conversation_id);
     }
 
     revalidatePath("/intake");
@@ -338,7 +375,7 @@ export async function convertIntakeDraftCore(
     return {
       success: false,
       error:
-        "لا يمكن تحويل الطلب إلى مسودة شحنة قبل ربطه بحساب عميل. يرجى استخدام «ربط بعميل آخر» أولاً.",
+        "لا يمكن تحويل الطلب قبل ربطه بحساب عميل. يرجى استخدام «ربط بعميل آخر» أولاً.",
     };
   }
 
@@ -415,14 +452,36 @@ export async function convertIntakeDraftCore(
       .eq("id", draft.id);
   }
 
-  // 4. Insert draft shipment directly via admin client (NEVER call createOrSaveShipmentAction)
+  // Resolve goods_category from the intake conversation's JSONB answers (no schema migration required)
+  let resolvedGoodsCategory: "agricultural" | "industrial" | "food" | "other" = "other";
+  if (draft.conversation_id) {
+    const { data: convData } = await admin
+      .from("whatsapp_conversations")
+      .select("answers")
+      .eq("id", draft.conversation_id)
+      .maybeSingle();
+    const rawCat = (
+      convData as { answers?: Record<string, unknown> } | null
+    )?.answers?.goods_category;
+    if (
+      rawCat === "agricultural" ||
+      rawCat === "industrial" ||
+      rawCat === "food" ||
+      rawCat === "other"
+    ) {
+      resolvedGoodsCategory = rawCat;
+    }
+  }
+
+  // 4. Insert shipment directly via admin client in `awaiting_pricing` so the operator can price immediately
   const { data: shipment, error: shipErr } = await admin
     .from("shipments")
     .insert({
       customer_id: customer.id,
       company_id: companyId,
       created_by: operatorId,
-      status: "draft",
+      status: "awaiting_pricing",
+      goods_category: resolvedGoodsCategory,
       supplier_name: draft.supplier_name,
       country_of_origin: draft.country_of_origin,
       port_of_arrival: draft.port_of_arrival,
@@ -442,7 +501,7 @@ export async function convertIntakeDraftCore(
     });
     return {
       success: false,
-      error: "تعذر إنشاء مسودة الشحنة. يرجى المحاولة مجدداً.",
+      error: "تعذر إنشاء الشحنة. يرجى المحاولة مجدداً.",
     };
   }
 
@@ -510,7 +569,7 @@ export async function convertIntakeDraftCore(
   return {
     success: true,
     shipmentId,
-    message: "تم تحويل الطلب إلى مسودة شحنة بنجاح.",
+    message: "تم تحويل الطلب إلى شحنة وإرسالها للتسعير بنجاح.",
     ...(draft.account_status === "failed"
       ? {
           warning:

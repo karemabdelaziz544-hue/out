@@ -46,11 +46,20 @@ const VALID_ADMIN_APPROVAL_CHANNELS: PricingApprovalChannel[] = [
  * Shipment status transitions from 'awaiting_pricing' -> 'price_proposed'.
  * Pricing status transitions to 'proposed'.
  */
+export interface SubmitPriceEstimateDeps {
+  requireRole?: typeof requireRole;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  createClient?: () => Promise<any>;
+  createNotification?: typeof createNotification;
+  revalidatePath?: typeof revalidatePath;
+}
+
 export async function submitPriceEstimateAction(
   formData: FormData,
+  deps?: SubmitPriceEstimateDeps,
 ): Promise<PricingActionResult> {
   try {
-    const adminUser = await requireRole(["admin"]);
+    const adminUser = await (deps?.requireRole ?? requireRole)(["admin"]);
     const shipmentId = formData.get("shipment_id") as string;
     const minPriceRaw = formData.get("estimated_min_price") as string;
     const maxPriceRaw = formData.get("estimated_max_price") as string;
@@ -76,7 +85,7 @@ export async function submitPriceEstimateAction(
       };
     }
 
-    const supabase = await createClient();
+    const supabase = await (deps?.createClient ?? createClient)();
 
     // Verify shipment existence and eligible status
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -180,7 +189,7 @@ export async function submitPriceEstimateAction(
 
     let notifResult = null;
     if (shipment?.customer_id) {
-      notifResult = await createNotification({
+      notifResult = await (deps?.createNotification ?? createNotification)({
         userId: shipment.customer_id,
         shipmentId,
         title: "تم تقديم عرض السعر",
@@ -190,10 +199,11 @@ export async function submitPriceEstimateAction(
       });
     }
 
-    revalidatePath("/shipments");
-    revalidatePath(`/shipments/${shipmentId}`);
-    revalidatePath("/my-shipments");
-    revalidatePath(`/my-shipments/${shipmentId}`);
+    const revalidate = deps?.revalidatePath ?? revalidatePath;
+    revalidate("/shipments");
+    revalidate(`/shipments/${shipmentId}`);
+    revalidate("/my-shipments");
+    revalidate(`/my-shipments/${shipmentId}`);
 
     const { message, notificationWarning } = finalizeNotificationDispatch({
       action: "submitPriceEstimateAction",

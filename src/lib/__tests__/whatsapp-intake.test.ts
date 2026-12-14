@@ -23,6 +23,7 @@ import {
   INTAKE_QUESTIONS,
   extractInboundMessages,
   handleInboundMessage,
+  parseGoodsCategoryAnswer,
   processDeliveryStatuses,
 } from "../whatsapp/session";
 import {
@@ -30,6 +31,8 @@ import {
   type WhatsAppRecipient,
 } from "../whatsapp/client";
 import { convertIntakeDraftCore } from "../whatsapp/convert";
+import { submitPriceEstimateAction } from "../shipments/pricing-actions";
+import { createOrSaveShipmentAction } from "../shipments/actions";
 
 const REPO_ROOT = path.resolve(process.cwd());
 
@@ -52,6 +55,9 @@ function createInMemorySupabase(seed: {
     companies: [...(seed.companies || [])],
     shipments: [...(seed.shipments || [])],
     documents: [...(seed.documents || [])],
+    shipment_pricing: [],
+    shipment_pricing_history: [],
+    shipment_stage_history: [],
     whatsapp_contacts: [],
     whatsapp_conversations: [],
     whatsapp_messages: [],
@@ -427,12 +433,19 @@ describe("Phase 1 WhatsApp Intake — Acceptance Tests 1 through 8", () => {
     assert.match(sentReplies[sentReplies.length - 1], /البريد الإلكتروني غير صحيح/);
     assert.equal(mock.tables.whatsapp_conversations[0].step_key, "customer_email");
 
-    // Send valid email -> advances to preliminary_invoice
+    // Send valid email -> advances to goods_category
     await handleInboundMessage(
       { waMessageId: "wamid.email", fromWaId: waId, fromUserId: null, type: "text", textBody: "ahmed.new@example.com" },
       deps,
     );
     assert.equal(sentReplies[sentReplies.length - 1], INTAKE_QUESTIONS[9].prompt);
+
+    // Send goods_category -> advances to preliminary_invoice
+    await handleInboundMessage(
+      { waMessageId: "wamid.cat", fromWaId: waId, fromUserId: null, type: "text", textBody: "2" },
+      deps,
+    );
+    assert.equal(sentReplies[sentReplies.length - 1], INTAKE_QUESTIONS[10].prompt);
 
     // AT3 + AT4: Send PDF invoice -> completes draft, creates auth user + customer profile + sends reset email
     const pdfRes = await handleInboundMessage(
@@ -506,12 +519,14 @@ describe("Phase 1 WhatsApp Intake — Acceptance Tests 1 through 8", () => {
     assert.equal(mock.generatedLinks[0].email, "ahmed.new@example.com");
     assert.match(mock.generatedLinks[0].redirectTo || "", /\/auth\/callback\?next=%2Freset-password$/);
 
-    // Verify AT7: operator converts draft to draft shipment with files attached
+    // Verify AT7: operator converts draft straight to awaiting_pricing shipment with goods_category & files attached
     const convRes = await convertIntakeDraftCore(pdfRes.draftId!, "admin-op-1", mock.client);
     assert.equal(convRes.success, true);
+    assert.equal(convRes.message, "تم تحويل الطلب إلى شحنة وإرسالها للتسعير بنجاح.");
     assert.ok(convRes.shipmentId);
     assert.equal(mock.tables.shipments.length, 1);
-    assert.equal(mock.tables.shipments[0].status, "draft");
+    assert.equal(mock.tables.shipments[0].status, "awaiting_pricing");
+    assert.equal(mock.tables.shipments[0].goods_category, "industrial");
     assert.equal(mock.tables.companies.length, 1);
     assert.equal(mock.tables.documents.length, 2);
     assert.equal(mock.tables.documents[0].document_type, "فاتورة مبدئية");
@@ -521,6 +536,30 @@ describe("Phase 1 WhatsApp Intake — Acceptance Tests 1 through 8", () => {
       mock.tables.whatsapp_intake_drafts[0].converted_shipment_id,
       convRes.shipmentId,
     );
+
+    // submitPriceEstimateAction succeeds immediately on the freshly converted shipment
+    const estForm = new FormData();
+    estForm.set("shipment_id", convRes.shipmentId!);
+    estForm.set("estimated_min_price", "4500");
+    estForm.set("estimated_max_price", "6000");
+    estForm.set("currency", "EGP");
+    const priceRes = await submitPriceEstimateAction(estForm, {
+      requireRole: async () => ({
+        id: "admin-op-1",
+        email: "admin@out.example.com",
+        role: "admin",
+        fullName: "Admin",
+        phone: null,
+        avatarUrl: null,
+        isActive: true,
+      }),
+      createClient: async () => mock.client,
+      createNotification: async () => ({ ok: true, sentCount: 1 }),
+      revalidatePath: () => {},
+    });
+    assert.equal(priceRes.success, true);
+    assert.equal(mock.tables.shipments[0].status, "price_proposed");
+    assert.equal(mock.tables.shipment_pricing.length, 1);
   });
 
   it("AT 5: existing customer email links without creating a duplicate user", async () => {
@@ -596,7 +635,7 @@ describe("Phase 1 WhatsApp Intake — Acceptance Tests 1 through 8", () => {
 
     const waId = "201005556677";
     await handleInboundMessage({ waMessageId: "a0", fromWaId: waId, fromUserId: null, type: "text", textBody: "مرحبا" }, deps);
-    const seq = ["المورد", "الصين", "السخنة", "أجهزة", "10", "كراتين", "500", "لا", "staff.admin@example.com"];
+    const seq = ["المورد", "الصين", "السخنة", "أجهزة", "10", "كراتين", "500", "لا", "staff.admin@example.com", "صناعية"];
     for (let i = 0; i < seq.length; i++) {
       await handleInboundMessage({ waMessageId: `a${i + 1}`, fromWaId: waId, fromUserId: null, type: "text", textBody: seq[i] }, deps);
     }
@@ -846,7 +885,7 @@ describe("WhatsApp Password Setup Link via generateLink", () => {
 
     const waId = "201007778899";
     await handleInboundMessage({ waMessageId: "gl0", fromWaId: waId, fromUserId: null, type: "text", textBody: "مرحبا" }, deps);
-    const seq = ["المورد", "كوريا", "الإسكندرية", "شحنة", "12", "كراتين", "300", "لا", "real.customer@external-company.com"];
+    const seq = ["المورد", "كوريا", "الإسكندرية", "شحنة", "12", "كراتين", "300", "لا", "real.customer@external-company.com", "1"];
     for (let i = 0; i < seq.length; i++) {
       await handleInboundMessage({ waMessageId: `gl${i + 1}`, fromWaId: waId, fromUserId: null, type: "text", textBody: seq[i] }, deps);
     }
@@ -896,7 +935,7 @@ describe("WhatsApp Password Setup Link via generateLink", () => {
 
     const waId = "201007778800";
     await handleInboundMessage({ waMessageId: "glf0", fromWaId: waId, fromUserId: null, type: "text", textBody: "مرحبا" }, deps);
-    const seq = ["المورد", "كوريا", "الإسكندرية", "شحنة", "12", "كراتين", "300", "لا", "mint.fail@external-company.com"];
+    const seq = ["المورد", "كوريا", "الإسكندرية", "شحنة", "12", "كراتين", "300", "لا", "mint.fail@external-company.com", "3"];
     for (let i = 0; i < seq.length; i++) {
       await handleInboundMessage({ waMessageId: `glf${i + 1}`, fromWaId: waId, fromUserId: null, type: "text", textBody: seq[i] }, deps);
     }
@@ -1072,5 +1111,138 @@ describe("WhatsApp Password Setup Link via generateLink", () => {
       missingRes.headers.get("location"),
       `https://out-pi-sable.vercel.app/login?error=${encodeURIComponent("رمز المصادقة مفقود أو غير صالح.")}`,
     );
+  });
+});
+
+describe("WhatsApp Goods Category & Submit Hardening", () => {
+  it("parses every numbered option (ASCII & Arabic-Indic) and typed word for goods_category", () => {
+    assert.equal(parseGoodsCategoryAnswer("1"), "agricultural");
+    assert.equal(parseGoodsCategoryAnswer("١"), "agricultural");
+    assert.equal(parseGoodsCategoryAnswer("زراعية"), "agricultural");
+    assert.equal(parseGoodsCategoryAnswer("زراعي"), "agricultural");
+
+    assert.equal(parseGoodsCategoryAnswer("2"), "industrial");
+    assert.equal(parseGoodsCategoryAnswer("٢"), "industrial");
+    assert.equal(parseGoodsCategoryAnswer("صناعية"), "industrial");
+    assert.equal(parseGoodsCategoryAnswer("2- صناعية"), "industrial");
+
+    assert.equal(parseGoodsCategoryAnswer("3"), "food");
+    assert.equal(parseGoodsCategoryAnswer("٣"), "food");
+    assert.equal(parseGoodsCategoryAnswer("غذائية"), "food");
+    assert.equal(parseGoodsCategoryAnswer("أغذية"), "food");
+
+    assert.equal(parseGoodsCategoryAnswer("4"), "other");
+    assert.equal(parseGoodsCategoryAnswer("٤"), "other");
+    assert.equal(parseGoodsCategoryAnswer("أخرى"), "other");
+    assert.equal(parseGoodsCategoryAnswer("اخرى"), "other");
+
+    assert.equal(parseGoodsCategoryAnswer("غير معروف"), null);
+    assert.equal(parseGoodsCategoryAnswer("9"), null);
+  });
+
+  it("re-asks goods_category on invalid input and carries typed word into awaiting_pricing shipment", async () => {
+    const mock = createInMemorySupabase();
+    const sentReplies: string[] = [];
+    const deps = {
+      admin: mock.client,
+      markRead: async () => {},
+      sendText: async (_t: WhatsAppRecipient, body: string) => {
+        sentReplies.push(body);
+        return { waMessageId: `wamid.gc.out.${sentReplies.length}` };
+      },
+      downloadMedia: async () => ({
+        buffer: Buffer.from("%PDF-1.4"),
+        mimeType: "application/pdf",
+        fileSize: 8,
+      }),
+      provisionAccount: (input: Parameters<typeof provisionCustomerAccount>[0]) =>
+        provisionCustomerAccount(input, { admin: mock.client }),
+    };
+
+    const waId = "201008889900";
+    await handleInboundMessage({ waMessageId: "gc0", fromWaId: waId, fromUserId: null, type: "text", textBody: "مرحبا" }, deps);
+    const seq = ["المورد", "تركيا", "الإسكندرية", "فواكه طازجة", "50", "كراتين", "2000", "لا", "agri.customer@external-company.com"];
+    for (let i = 0; i < seq.length; i++) {
+      await handleInboundMessage({ waMessageId: `gc${i + 1}`, fromWaId: waId, fromUserId: null, type: "text", textBody: seq[i] }, deps);
+    }
+
+    // Invalid goods category -> stays on goods_category and re-asks
+    await handleInboundMessage({ waMessageId: "gc-bad", fromWaId: waId, fromUserId: null, type: "text", textBody: "سيارات" }, deps);
+    assert.equal(mock.tables.whatsapp_conversations[0].step_key, "goods_category");
+    assert.match(sentReplies[sentReplies.length - 1], /يرجى اختيار نوع الشحنة/);
+
+    // Typed Arabic word -> accepted and advances to preliminary_invoice
+    await handleInboundMessage({ waMessageId: "gc-ok", fromWaId: waId, fromUserId: null, type: "text", textBody: "زراعية" }, deps);
+    assert.equal(mock.tables.whatsapp_conversations[0].step_key, "preliminary_invoice");
+
+    const done = await handleInboundMessage(
+      { waMessageId: "gc-doc", fromWaId: waId, fromUserId: null, type: "document", mediaId: "m-gc", mimeType: "application/pdf", fileName: "inv.pdf" },
+      deps,
+    );
+
+    const conv = await convertIntakeDraftCore(done.draftId!, "admin-op-1", mock.client);
+    assert.equal(conv.success, true);
+    assert.equal(mock.tables.shipments[0].status, "awaiting_pricing");
+    assert.equal(mock.tables.shipments[0].goods_category, "agricultural");
+  });
+
+  it("rejects createOrSaveShipmentAction submit on a non-draft shipment and never resets its status", async () => {
+    const custId = crypto.randomUUID();
+    const compId = crypto.randomUUID();
+    const shipId = crypto.randomUUID();
+    const mock = createInMemorySupabase({
+      shipments: [
+        {
+          id: shipId,
+          company_id: compId,
+          customer_id: custId,
+          status: "price_agreed",
+          reference_number: "OUT-2026-000123",
+          goods_category: "industrial",
+        },
+      ],
+    });
+
+    const formData = new FormData();
+    formData.set("shipment_id", shipId);
+    formData.set("action_type", "submit");
+    formData.set("goods_category", "industrial");
+    formData.set("supplier_name", "Supplier");
+    formData.set("country_of_origin", "China");
+    formData.set("port_of_arrival", "Alexandria");
+    formData.set("goods_description", "Goods");
+
+    const res = await createOrSaveShipmentAction(formData, {
+      requireAuth: async () => ({
+        id: custId,
+        email: "cust@example.com",
+        role: "customer",
+        fullName: "Customer",
+        phone: null,
+        avatarUrl: null,
+        isActive: true,
+      }),
+      getCustomerCompany: async () => ({
+        id: compId,
+        name: "Customer Co",
+        commercial_registration_number: null,
+        tax_card_number: null,
+        import_card_number: null,
+        vat_number: null,
+        phone: null,
+        email: null,
+        address: null,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      }),
+      createClient: async () => mock.client,
+      revalidatePath: () => {},
+      notifyAdmins: async () => ({ ok: true, sentCount: 1 }),
+    });
+
+    assert.equal(res.success, false);
+    assert.match(res.error || "", /المسودة/);
+    // Status remains untouched (NOT reset to awaiting_pricing)
+    assert.equal(mock.tables.shipments[0].status, "price_agreed");
   });
 });

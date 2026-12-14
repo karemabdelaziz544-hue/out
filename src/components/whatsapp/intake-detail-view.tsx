@@ -49,7 +49,16 @@ function formatDate(iso: string): string {
 
 export function IntakeDetailView({ detail }: IntakeDetailViewProps) {
   const router = useRouter();
-  const { draft, contact, documents, messages, linkedCustomer, customers, currentUserRole } = detail;
+  const {
+    draft,
+    goodsCategory: initialGoodsCategory,
+    contact,
+    documents,
+    messages,
+    linkedCustomer,
+    customers,
+    currentUserRole,
+  } = detail;
   const isAdmin = currentUserRole === "admin";
   const isConverted = draft.status === "converted";
 
@@ -73,6 +82,7 @@ export function IntakeDetailView({ detail }: IntakeDetailViewProps) {
       : "",
   );
   const [customerEmail, setCustomerEmail] = useState(draft.customer_email || "");
+  const [goodsCategory, setGoodsCategory] = useState(initialGoodsCategory || "other");
   const [notes, setNotes] = useState(draft.notes || "");
 
   // Relink customer state
@@ -96,6 +106,7 @@ export function IntakeDetailView({ detail }: IntakeDetailViewProps) {
         package_type: packageType,
         gross_weight: grossWeight,
         customer_email: customerEmail,
+        goods_category: goodsCategory,
         notes,
       });
       if (res.success) {
@@ -148,7 +159,7 @@ export function IntakeDetailView({ detail }: IntakeDetailViewProps) {
       } else {
         setFeedback({
           type: "error",
-          text: res.error || "تعذر تحويل الطلب إلى مسودة شحنة.",
+          text: res.error || "تعذر تحويل الطلب إلى شحنة.",
         });
       }
     });
@@ -282,7 +293,7 @@ export function IntakeDetailView({ detail }: IntakeDetailViewProps) {
             )}
             {!isConverted && (
               <span className="ship-muted">
-                تنبيه: لم يتمكن العميل من استلام رابط الدخول بعد، ولن يتمكن من تسجيل الدخول حتى تعيد إرسال رابط تعيين كلمة المرور. يمكنك المتابعة بالتحويل إلى مسودة شحنة دون تعطيل.
+                تنبيه: لم يتمكن العميل من استلام رابط الدخول بعد، ولن يتمكن من تسجيل الدخول حتى تعيد إرسال رابط تعيين كلمة المرور. يمكنك المتابعة بتحويل الشحنة وإرسالها للتسعير دون تعطيل.
               </span>
             )}
           </div>
@@ -301,7 +312,7 @@ export function IntakeDetailView({ detail }: IntakeDetailViewProps) {
                   onClick={handleConvertToShipment}
                 >
                   <DynamicIcon name="Package" size={16} />
-                  <span>تحويل إلى مسودة شحنة</span>
+                  <span>تحويل الشحنة وإرسالها للتسعير</span>
                 </Button>
 
                 <Button
@@ -481,6 +492,28 @@ export function IntakeDetailView({ detail }: IntakeDetailViewProps) {
               onChange={(e) => setGrossWeight(e.target.value)}
               disabled={!isAdmin || isConverted || isPending}
             />
+          </div>
+
+          <div className="ship-field">
+            <label htmlFor="intake-goods-category" className="ship-label">
+              نوع الشحنة
+            </label>
+            <select
+              id="intake-goods-category"
+              className="ship-select"
+              value={goodsCategory}
+              onChange={(e) =>
+                setGoodsCategory(
+                  e.target.value as "agricultural" | "industrial" | "food" | "other",
+                )
+              }
+              disabled={!isAdmin || isConverted || isPending}
+            >
+              <option value="agricultural">زراعية</option>
+              <option value="industrial">صناعية</option>
+              <option value="food">غذائية</option>
+              <option value="other">أخرى</option>
+            </select>
           </div>
         </div>
 

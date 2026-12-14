@@ -58,7 +58,14 @@ export type IntakeStepKey =
   | "gross_weight"
   | "notes"
   | "customer_email"
+  | "goods_category"
   | "preliminary_invoice";
+
+export type IntakeGoodsCategory =
+  | "agricultural"
+  | "industrial"
+  | "food"
+  | "other";
 
 export interface IntakeQuestion {
   key: IntakeStepKey;
@@ -85,6 +92,11 @@ export const INTAKE_QUESTIONS: readonly IntakeQuestion[] = [
     prompt: "اكتب بريدك الإلكتروني حتى ننشئ لك حساباً تتابع عليه شحنتك.",
   },
   {
+    key: "goods_category",
+    prompt:
+      "ما نوع الشحنة؟ اختر الرقم أو اكتب النوع:\n1- زراعية\n2- صناعية\n3- غذائية\n4- أخرى",
+  },
+  {
     key: "preliminary_invoice",
     prompt: "أرسل صورة أو ملف الفاتورة المبدئية.",
   },
@@ -95,6 +107,9 @@ const GREETING_PREFIX =
 
 const BAD_EMAIL_PROMPT =
   "البريد الإلكتروني غير صحيح. اكتبه بالشكل example@domain.com";
+
+const BAD_GOODS_CATEGORY_PROMPT =
+  "يرجى اختيار نوع الشحنة برقم من 1 إلى 4 أو كتابة النوع:\n1- زراعية\n2- صناعية\n3- غذائية\n4- أخرى";
 
 const BAD_INTEGER_PROMPT =
   "يرجى إدخال عدد الطرود كرقم صحيح أكبر من صفر (مثال: 50).";
@@ -201,6 +216,81 @@ function isNoneAnswer(raw: string): boolean {
     cleaned === "no" ||
     cleaned === "-"
   );
+}
+
+/**
+ * Parse the customer's goods-category answer into the canonical `goods_category`
+ * enum (`agricultural` | `industrial` | `food` | `other`).
+ * Accepts numbered choices (1–4, ASCII or Arabic-Indic) as well as typed Arabic/English words.
+ */
+export function parseGoodsCategoryAnswer(raw: string): IntakeGoodsCategory | null {
+  const normalized = normalizeArabicDigits(raw)
+    .trim()
+    .toLowerCase()
+    .replace(/[أإآ]/g, "ا")
+    .replace(/ة/g, "ه");
+
+  if (!normalized) return null;
+
+  const numMatch = normalized.match(/^([1-4])(?:\s*[-.)\u200f]|$)/);
+  if (numMatch) {
+    switch (numMatch[1]) {
+      case "1":
+        return "agricultural";
+      case "2":
+        return "industrial";
+      case "3":
+        return "food";
+      case "4":
+        return "other";
+    }
+  }
+
+  if (
+    normalized === "زراعيه" ||
+    normalized === "زراعي" ||
+    normalized === "زراعه" ||
+    normalized === "agricultural" ||
+    normalized === "agriculture" ||
+    normalized.includes("زراع")
+  ) {
+    return "agricultural";
+  }
+
+  if (
+    normalized === "صناعيه" ||
+    normalized === "صناعي" ||
+    normalized === "صناعه" ||
+    normalized === "industrial" ||
+    normalized === "industry" ||
+    normalized.includes("صناع")
+  ) {
+    return "industrial";
+  }
+
+  if (
+    normalized === "غذائيه" ||
+    normalized === "غذائي" ||
+    normalized === "اغذيه" ||
+    normalized === "غذاء" ||
+    normalized === "food" ||
+    normalized.includes("غذائ") ||
+    normalized.includes("اغذيه")
+  ) {
+    return "food";
+  }
+
+  if (
+    normalized === "اخرى" ||
+    normalized === "اخري" ||
+    normalized === "عام" ||
+    normalized === "بضائع اخرى" ||
+    normalized === "other"
+  ) {
+    return "other";
+  }
+
+  return null;
 }
 
 function sanitizeFileName(rawName: string | undefined, mimeType: string): string {
@@ -1250,6 +1340,23 @@ export async function handleInboundMessage(
 
     answers.customer_email = emailCheck.normalized;
     answers._email_capture_failed = false;
+  } else if (currentStep === "goods_category") {
+    const parsedCategory = parseGoodsCategoryAnswer(rawText);
+    if (!parsedCategory) {
+      await sendAndRecordReply(
+        admin,
+        conversation,
+        contact,
+        BAD_GOODS_CATEGORY_PROMPT,
+        sender,
+      );
+      return {
+        duplicate: false,
+        conversationId: conversation.id,
+        replySent: BAD_GOODS_CATEGORY_PROMPT,
+      };
+    }
+    answers.goods_category = parsedCategory;
   } else {
     // Plain text fields: supplier_name, country_of_origin, port_of_arrival, goods_description, package_type
     answers[currentStep] = rawText;
