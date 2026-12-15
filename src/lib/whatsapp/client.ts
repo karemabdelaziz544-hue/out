@@ -1,13 +1,14 @@
 /**
  * Meta WhatsApp Cloud API (Graph v21.0) Client — SERVER ONLY
  *
- * Thin wrapper for Phase 1 intake conversations:
- * - sendText(toWaId, body)
+ * Thin wrapper for WhatsApp messaging:
+ * - sendText(target, body)
+ * - sendInteractiveButtons(target, body, buttons)
+ * - sendTemplate(target, templateName, languageCode, components)
  * - getMediaUrl(mediaId)
  * - downloadMedia(mediaId)
  * - markRead(waMessageId)
  *
- * No template or marketing messages are implemented or sent.
  * Never logs WHATSAPP_ACCESS_TOKEN or customer document contents.
  */
 
@@ -118,15 +119,9 @@ export type WhatsAppRecipient =
       toUserId?: string | null;
     };
 
-/**
- * Build the Meta Cloud API text message payload.
- * - When a phone number (`toWaId`) is known, sends `to: <phone>` and never `recipient`.
- * - When only a BSUID (`toUserId`) is known, omits `to` and sends `recipient: <BSUID>`.
- */
-export function buildOutboundTextPayload(
+function resolveRecipientField(
   target: WhatsAppRecipient,
-  body: string,
-): Record<string, unknown> {
+): { to: string } | { recipient: string } {
   const toWaId =
     typeof target === "string"
       ? target.trim() || null
@@ -141,29 +136,90 @@ export function buildOutboundTextPayload(
     );
   }
 
-  const payload: Record<string, unknown> = {
+  return toWaId ? { to: toWaId } : { recipient: toUserId! };
+}
+
+/**
+ * Build the Meta Cloud API text message payload.
+ * - When a phone number (`toWaId`) is known, sends `to: <phone>` and never `recipient`.
+ * - When only a BSUID (`toUserId`) is known, omits `to` and sends `recipient: <BSUID>`.
+ */
+export function buildOutboundTextPayload(
+  target: WhatsAppRecipient,
+  body: string,
+): Record<string, unknown> {
+  return {
     messaging_product: "whatsapp",
     recipient_type: "individual",
-    ...(toWaId ? { to: toWaId } : { recipient: toUserId }),
+    ...resolveRecipientField(target),
     type: "text",
     text: {
       preview_url: false,
       body,
     },
   };
+}
 
-  return payload;
+export interface WhatsAppInteractiveButton {
+  id: string;
+  title: string;
 }
 
 /**
- * Send a free-form text reply inside an open customer conversation window.
+ * Build the Meta Cloud API interactive reply-buttons payload.
  */
-export async function sendText(
+export function buildInteractiveButtonsPayload(
   target: WhatsAppRecipient,
   body: string,
+  buttons: WhatsAppInteractiveButton[],
+): Record<string, unknown> {
+  return {
+    messaging_product: "whatsapp",
+    recipient_type: "individual",
+    ...resolveRecipientField(target),
+    type: "interactive",
+    interactive: {
+      type: "button",
+      body: { text: body },
+      action: {
+        buttons: buttons.slice(0, 3).map((b) => ({
+          type: "reply",
+          reply: {
+            id: b.id,
+            title: b.title,
+          },
+        })),
+      },
+    },
+  };
+}
+
+/**
+ * Build the Meta Cloud API approved template message payload.
+ */
+export function buildTemplatePayload(
+  target: WhatsAppRecipient,
+  templateName: string,
+  languageCode: string,
+  components?: Array<Record<string, unknown>>,
+): Record<string, unknown> {
+  return {
+    messaging_product: "whatsapp",
+    recipient_type: "individual",
+    ...resolveRecipientField(target),
+    type: "template",
+    template: {
+      name: templateName,
+      language: { code: languageCode },
+      ...(components && components.length > 0 ? { components } : {}),
+    },
+  };
+}
+
+async function postMessagePayload(
+  payload: Record<string, unknown>,
 ): Promise<SendTextResult> {
   const { phoneNumberId, accessToken } = getWhatsAppConfig();
-  const payload = buildOutboundTextPayload(target, body);
 
   const response = await fetchWithTimeout(
     `${GRAPH_API_BASE}/${encodeURIComponent(phoneNumberId)}/messages`,
@@ -188,6 +244,43 @@ export async function sendText(
   return {
     waMessageId: data?.messages?.[0]?.id ?? null,
   };
+}
+
+/**
+ * Send a free-form text reply inside an open customer conversation window.
+ */
+export async function sendText(
+  target: WhatsAppRecipient,
+  body: string,
+): Promise<SendTextResult> {
+  return postMessagePayload(buildOutboundTextPayload(target, body));
+}
+
+/**
+ * Send an interactive message with up to 3 quick-reply buttons inside an open window.
+ */
+export async function sendInteractiveButtons(
+  target: WhatsAppRecipient,
+  body: string,
+  buttons: WhatsAppInteractiveButton[],
+): Promise<SendTextResult> {
+  return postMessagePayload(
+    buildInteractiveButtonsPayload(target, body, buttons),
+  );
+}
+
+/**
+ * Send a Meta-approved template message (used when the 24h window is closed).
+ */
+export async function sendTemplate(
+  target: WhatsAppRecipient,
+  templateName: string,
+  languageCode: string,
+  components?: Array<Record<string, unknown>>,
+): Promise<SendTextResult> {
+  return postMessagePayload(
+    buildTemplatePayload(target, templateName, languageCode, components),
+  );
 }
 
 export interface MediaUrlInfo {

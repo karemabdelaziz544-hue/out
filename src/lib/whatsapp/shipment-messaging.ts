@@ -1,0 +1,182 @@
+"use server";
+
+/**
+ * Operator WhatsApp Messaging from the Shipment Page (SERVER ACTIONS)
+ *
+ * Enforces:
+ * - Admin role only (`requireRole(["admin"])`)
+ * - Honest 24h customer-service window check via `isConversationWindowOpen`
+ *   BEFORE calling Meta Cloud API (refusing with the Arabic closed-window message)
+ * - Records outbound `whatsapp_messages` row and checks `{ error }`
+ */
+
+import { revalidatePath } from "next/cache";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { requireRole } from "@/lib/auth/guards";
+import { createAdminClient } from "@/lib/supabase/admin";
+import {
+  sendText,
+  type SendTextResult,
+  type WhatsAppRecipient,
+} from "./client";
+import { isConversationWindowOpen } from "./session";
+import type {
+  WhatsAppContactRow,
+  WhatsAppConversationRow,
+} from "./types";
+
+const WHATSAPP_WINDOW_CLOSED_ERROR = "مغلقة — لن يصل إلا قالب معتمد";
+
+export interface SendShipmentWhatsAppResult {
+  success: boolean;
+  message?: string;
+  error?: string;
+  waMessageId?: string | null;
+}
+
+export interface SendShipmentWhatsAppDeps {
+  requireRole?: typeof requireRole;
+  admin?: SupabaseClient;
+  sendText?: (
+    target: WhatsAppRecipient,
+    body: string,
+  ) => Promise<SendTextResult>;
+  revalidatePath?: typeof revalidatePath;
+  nowMs?: number;
+}
+
+/**
+ * Send a free-form operator WhatsApp text message on a shipment's conversation.
+ * Refuses before calling Meta if the 24-hour window is closed.
+ */
+export async function sendShipmentWhatsAppMessageAction(
+  shipmentId: string,
+  body: string,
+  deps?: SendShipmentWhatsAppDeps,
+): Promise<SendShipmentWhatsAppResult> {
+  try {
+    await (deps?.requireRole ?? requireRole)(["admin"]);
+
+    const trimmedBody = (body || "").trim();
+    if (!trimmedBody) {
+      return {
+        success: false,
+        error: "يرجى كتابة نص الرسالة قبل الإرسال.",
+      };
+    }
+
+    const admin = deps?.admin ?? createAdminClient();
+    const sender = deps?.sendText ?? sendText;
+
+    // Locate the shipment's linked WhatsApp conversation
+    const { data: convData } = await admin
+      .from("whatsapp_conversations")
+      .select("*")
+      .eq("shipment_id", shipmentId)
+      .order("updated_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    const conversation = convData as WhatsAppConversationRow | null;
+    if (!conversation) {
+      return {
+        success: false,
+        error: "لا توجد محادثة واتساب مرتبطة بهذه الشحنة.",
+      };
+    }
+
+    // Enforce the 24h window BEFORE calling Meta
+    if (!isConversationWindowOpen(conversation, deps?.nowMs ?? Date.now())) {
+      return {
+        success: false,
+        error: WHATSAPP_WINDOW_CLOSED_ERROR,
+      };
+    }
+
+    const { data: contactData } = await admin
+      .from("whatsapp_contacts")
+      .select("*")
+      .eq("id", conversation.contact_id)
+      .maybeSingle();
+
+    const contact = contactData as WhatsAppContactRow | null;
+    const usedWaId = contact?.wa_id || null;
+    const usedUserId = usedWaId
+      ? null
+      : contact?.wa_user_id || conversation.wa_user_id || null;
+
+    if (!usedWaId && !usedUserId) {
+      return {
+        success: false,
+        error: "لا يتوفر معرف واتساب صالح للعميل.",
+      };
+    }
+
+    let waMessageId: string | null = null;
+    let status: "sent" | "failed" = "sent";
+    let errText: string | null = null;
+
+    try {
+      const sent = await sender(
+        usedWaId ? { toWaId: usedWaId } : { toUserId: usedUserId },
+        trimmedBody,
+      );
+      waMessageId = sent.waMessageId;
+    } catch (error: unknown) {
+      status = "failed";
+      errText = error instanceof Error ? error.message : "send_failed";
+      console.error("[whatsapp/shipment-messaging] sendText failed", {
+        shipmentId,
+        conversationId: conversation.id,
+        error: errText,
+      });
+    }
+
+    const { error: insertError } = await admin.from("whatsapp_messages").insert({
+      conversation_id: conversation.id,
+      direction: "outbound",
+      wa_message_id: waMessageId,
+      wa_id: usedWaId,
+      from_wa_user_id: usedUserId,
+      type: "text",
+      body: trimmedBody,
+      status,
+      error: errText,
+    });
+
+    if (insertError) {
+      console.error(
+        "[whatsapp/shipment-messaging] failed to record outbound message",
+        {
+          shipmentId,
+          conversationId: conversation.id,
+          error: insertError.message,
+        },
+      );
+    }
+
+    (deps?.revalidatePath ?? revalidatePath)(`/shipments/${shipmentId}`);
+
+    if (status === "failed") {
+      return {
+        success: false,
+        error: "تعذر إرسال الرسالة عبر واتساب. يرجى المحاولة لاحقاً.",
+      };
+    }
+
+    return {
+      success: true,
+      message: "تم إرسال الرسالة عبر واتساب بنجاح.",
+      waMessageId,
+    };
+  } catch (error: unknown) {
+    console.error("[whatsapp/shipment-messaging] unexpected error", {
+      shipmentId,
+      error: error instanceof Error ? error.message : "unknown_error",
+    });
+    return {
+      success: false,
+      error: "حدث خطأ غير متوقع أثناء إرسال رسالة واتساب.",
+    };
+  }
+}

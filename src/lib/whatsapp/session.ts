@@ -139,8 +139,10 @@ export interface InboundWhatsAppMessage {
   fromWaId: string | null;
   fromUserId: string | null;
   profileName?: string | null;
-  type: "text" | "document" | "image" | "other";
+  type: "text" | "document" | "image" | "interactive" | "other";
   textBody?: string;
+  buttonId?: string;
+  buttonTitle?: string;
   mediaId?: string;
   mimeType?: string;
   fileName?: string;
@@ -165,6 +167,7 @@ export interface HandleInboundResult {
   duplicate: boolean;
   conversationId?: string;
   draftId?: string;
+  shipmentId?: string | null;
   replySent?: string;
 }
 
@@ -431,6 +434,21 @@ export function extractInboundMessages(
             mediaId: msg.image.id,
             mimeType: msg.image.mime_type,
             caption: msg.image.caption,
+          });
+        } else if (
+          msg.type === "interactive" &&
+          msg.interactive?.button_reply?.id
+        ) {
+          const reply = msg.interactive.button_reply;
+          result.push({
+            waMessageId: msg.id,
+            fromWaId,
+            fromUserId,
+            profileName,
+            type: "interactive",
+            buttonId: reply.id,
+            buttonTitle: reply.title,
+            textBody: reply.title || reply.id,
           });
         } else {
           result.push({
@@ -937,6 +955,99 @@ async function storeIntakeAttachment(
 }
 
 /**
+ * Resolve an existing customer & shipment-linked conversation for this WhatsApp sender.
+ * Returns null if the sender has an active in-progress intake or no shipment conversation.
+ */
+async function findShipmentConversationForContact(
+  admin: SupabaseClient,
+  contact: WhatsAppContactRow,
+): Promise<{
+  conversation: WhatsAppConversationRow;
+  customerId: string | null;
+} | null> {
+  // Resolve customer_id from contact first, or match customer profile by phone
+  let customerId = contact.customer_id || null;
+  if (!customerId && (contact.wa_id || contact.phone_e164)) {
+    const candidates = Array.from(
+      new Set([contact.phone_e164, contact.wa_id].filter(Boolean) as string[]),
+    );
+    if (candidates.length > 0) {
+      const { data: matchedProfile } = await admin
+        .from("profiles")
+        .select("id, role")
+        .in("phone", candidates)
+        .limit(5);
+      const customerRow = (
+        (matchedProfile || []) as Array<{ id: string; role: string }>
+      ).find((p) => p.role === "customer");
+      if (customerRow) {
+        customerId = customerRow.id;
+        await admin
+          .from("whatsapp_contacts")
+          .update({ customer_id: customerId })
+          .eq("id", contact.id)
+          .is("customer_id", null);
+      }
+    }
+  }
+
+  // If the contact has an active intake conversation in progress, keep routing to intake
+  const { data: contactConvs } = await admin
+    .from("whatsapp_conversations")
+    .select("*")
+    .eq("contact_id", contact.id)
+    .order("updated_at", { ascending: false })
+    .limit(10);
+
+  const contactConvList = (contactConvs || []) as WhatsAppConversationRow[];
+  const activeIntake = contactConvList.find(
+    (c) =>
+      !c.shipment_id &&
+      (c.state === "greeting" ||
+        c.state === "asking" ||
+        c.state === "confirming"),
+  );
+  if (activeIntake) return null;
+
+  const shipmentByContact = contactConvList.find((c) => Boolean(c.shipment_id));
+  if (shipmentByContact) {
+    return { conversation: shipmentByContact, customerId };
+  }
+
+  if (customerId) {
+    const { data: custConvs } = await admin
+      .from("whatsapp_conversations")
+      .select("*")
+      .eq("customer_id", customerId)
+      .order("updated_at", { ascending: false })
+      .limit(10);
+    const shipmentByCustomer = (
+      (custConvs || []) as WhatsAppConversationRow[]
+    ).find((c) => Boolean(c.shipment_id));
+    if (shipmentByCustomer) {
+      return { conversation: shipmentByCustomer, customerId };
+    }
+  }
+
+  if (contact.wa_user_id) {
+    const { data: userIdConvs } = await admin
+      .from("whatsapp_conversations")
+      .select("*")
+      .eq("wa_user_id", contact.wa_user_id)
+      .order("updated_at", { ascending: false })
+      .limit(10);
+    const shipmentByUserId = (
+      (userIdConvs || []) as WhatsAppConversationRow[]
+    ).find((c) => Boolean(c.shipment_id));
+    if (shipmentByUserId) {
+      return { conversation: shipmentByUserId, customerId };
+    }
+  }
+
+  return null;
+}
+
+/**
  * Handle a single inbound WhatsApp message deterministically and idempotently.
  */
 export async function handleInboundMessage(
@@ -966,14 +1077,73 @@ export async function handleInboundMessage(
     msg.fromUserId,
     msg.profileName,
   );
+  const inboundWaId = msg.fromWaId
+    ? normalizePhone(msg.fromWaId).waId || null
+    : null;
+
+  // 1b. Route known customers with a shipment-linked conversation to shipment handling
+  //     instead of starting a brand-new intake from question 1.
+  const shipmentMatch = await findShipmentConversationForContact(admin, contact);
+  if (shipmentMatch) {
+    const { conversation: shipmentConv, customerId } = shipmentMatch;
+    const windowExpiresAt = new Date(Date.now() + WINDOW_DURATION_MS).toISOString();
+
+    await admin
+      .from("whatsapp_conversations")
+      .update({
+        window_expires_at: windowExpiresAt,
+        wa_user_id: shipmentConv.wa_user_id || contact.wa_user_id || null,
+        customer_id: shipmentConv.customer_id || customerId || null,
+      })
+      .eq("id", shipmentConv.id);
+
+    const { error: shipMsgErr } = await admin.from("whatsapp_messages").insert({
+      conversation_id: shipmentConv.id,
+      direction: "inbound",
+      wa_message_id: msg.waMessageId,
+      wa_id: inboundWaId,
+      from_wa_user_id: msg.fromUserId,
+      type: msg.type,
+      body:
+        msg.type === "interactive"
+          ? msg.buttonTitle
+            ? `${msg.buttonTitle} (${msg.buttonId})`
+            : msg.buttonId ?? null
+          : msg.textBody ?? msg.caption ?? null,
+      media_id: msg.mediaId ?? null,
+      mime_type: msg.mimeType ?? null,
+      file_name: msg.fileName ?? null,
+      status: "received",
+    });
+
+    if (shipMsgErr) {
+      if (shipMsgErr.code === "23505") {
+        return { duplicate: true };
+      }
+      throw new Error(
+        `Failed to persist inbound shipment message: ${shipMsgErr.message}`,
+      );
+    }
+
+    try {
+      await markAsRead(msg.waMessageId);
+    } catch {
+      // Ignore read-receipt failures
+    }
+
+    return {
+      duplicate: false,
+      conversationId: shipmentConv.id,
+      shipmentId: shipmentConv.shipment_id,
+    };
+  }
+
   const { conversation, isNew } = await getOrCreateConversation(
     admin,
     contact,
     msg.type,
     msg.textBody,
   );
-
-  const inboundWaId = msg.fromWaId ? normalizePhone(msg.fromWaId).waId || null : null;
 
   // 2. Atomically record the inbound message (unique wa_message_id guards races)
   const { error: msgInsertErr } = await admin.from("whatsapp_messages").insert({
@@ -983,7 +1153,10 @@ export async function handleInboundMessage(
     wa_id: inboundWaId,
     from_wa_user_id: msg.fromUserId,
     type: msg.type,
-    body: msg.textBody ?? msg.caption ?? null,
+    body:
+      msg.type === "interactive"
+        ? msg.buttonTitle || msg.buttonId || null
+        : msg.textBody ?? msg.caption ?? null,
     media_id: msg.mediaId ?? null,
     mime_type: msg.mimeType ?? null,
     file_name: msg.fileName ?? null,
@@ -1209,8 +1382,13 @@ export async function handleInboundMessage(
     };
   }
 
-  // 7. Text-answer steps (1..9)
-  if (msg.type !== "text" || !msg.textBody?.trim()) {
+  // 7. Text-answer (or interactive button-reply) steps (1..10)
+  const effectiveText =
+    msg.type === "interactive"
+      ? (msg.buttonTitle || msg.buttonId || "").trim()
+      : (msg.textBody || "").trim();
+
+  if ((msg.type !== "text" && msg.type !== "interactive") || !effectiveText) {
     await sendAndRecordReply(
       admin,
       conversation,
@@ -1225,7 +1403,7 @@ export async function handleInboundMessage(
     };
   }
 
-  const rawText = msg.textBody.trim();
+  const rawText = effectiveText;
 
   if (currentStep === "packages_count") {
     const parsedInt = parsePositiveInteger(rawText);

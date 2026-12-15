@@ -23,14 +23,18 @@ import {
   INTAKE_QUESTIONS,
   extractInboundMessages,
   handleInboundMessage,
+  isConversationWindowOpen,
   parseGoodsCategoryAnswer,
   processDeliveryStatuses,
 } from "../whatsapp/session";
 import {
+  buildInteractiveButtonsPayload,
   buildOutboundTextPayload,
+  buildTemplatePayload,
   type WhatsAppRecipient,
 } from "../whatsapp/client";
 import { convertIntakeDraftCore } from "../whatsapp/convert";
+import { sendShipmentWhatsAppMessageAction } from "../whatsapp/shipment-messaging";
 import { submitPriceEstimateAction } from "../shipments/pricing-actions";
 import { createOrSaveShipmentAction } from "../shipments/actions";
 
@@ -202,6 +206,14 @@ function createInMemorySupabase(seed: {
         filters.push((r) => (r[col] ?? null) === val);
         return builder;
       },
+      not(col: string, operator: string, val: unknown) {
+        if (operator === "is") {
+          filters.push((r) => (r[col] ?? null) !== val);
+        } else if (operator === "eq") {
+          filters.push((r) => r[col] !== val);
+        }
+        return builder;
+      },
       order(col: string, opts?: { ascending?: boolean }) {
         orderCol = col;
         orderAsc = opts?.ascending !== false;
@@ -329,15 +341,14 @@ describe("Phase 1 WhatsApp Intake — Security & Webhook Signature", () => {
     });
   });
 
-  it("confirms no template/marketing messages, no admin client in client components, and existing files untouched", () => {
-    const waClient = readFile("src/lib/whatsapp/client.ts");
-    assert.doesNotMatch(waClient, /type:\s*["']template["']/);
-
+  it("confirms no admin client in client components and migration 0025 RLS has no client policies", () => {
     // Ensure no client component imports src/lib/supabase/admin
     const intakeQueue = readFile("src/components/whatsapp/intake-queue-table.tsx");
     const intakeDetail = readFile("src/components/whatsapp/intake-detail-view.tsx");
+    const shipmentPanel = readFile("src/components/whatsapp/shipment-whatsapp-panel.tsx");
     assert.doesNotMatch(intakeQueue, /supabase\/admin/);
     assert.doesNotMatch(intakeDetail, /supabase\/admin/);
+    assert.doesNotMatch(shipmentPanel, /supabase\/admin/);
     assert.doesNotMatch(intakeDetail, /إنشاء عميل|createCustomer/i);
 
     // Ensure migration 0025 enables RLS on all 5 tables with no client policies
@@ -1244,5 +1255,299 @@ describe("WhatsApp Goods Category & Submit Hardening", () => {
     assert.match(res.error || "", /المسودة/);
     // Status remains untouched (NOT reset to awaiting_pricing)
     assert.equal(mock.tables.shipments[0].status, "price_agreed");
+  });
+});
+
+describe("Operator WhatsApp Messaging from Shipment Page (Part A & B)", () => {
+  it("migration 0027 adds nullable shipment_id & customer_id and allows interactive message type", () => {
+    const migration = readFile("supabase/migrations/0027_whatsapp_shipment_messaging.sql");
+    assert.match(migration, /ADD COLUMN IF NOT EXISTS shipment_id/i);
+    assert.match(migration, /ADD COLUMN IF NOT EXISTS customer_id/i);
+    assert.match(migration, /'interactive'/);
+  });
+
+  it("sendInteractiveButtons and sendTemplate payloads use 'to' when phone is known and 'recipient' when only BSUID is known", () => {
+    const interactivePhone = buildInteractiveButtonsPayload(
+      { toWaId: "201001112233", toUserId: "BSUID_1" },
+      "هل تؤكد السعر؟",
+      [
+        { id: "approve_price", title: "موافق" },
+        { id: "negotiate_price", title: "تفاوض" },
+      ],
+    );
+    assert.equal(interactivePhone.to, "201001112233");
+    assert.equal("recipient" in interactivePhone, false);
+    assert.equal(interactivePhone.type, "interactive");
+
+    const interactiveBsuid = buildInteractiveButtonsPayload(
+      { toWaId: null, toUserId: "EG.BSUID.777" },
+      "هل تؤكد السعر؟",
+      [{ id: "approve_price", title: "موافق" }],
+    );
+    assert.equal(interactiveBsuid.recipient, "EG.BSUID.777");
+    assert.equal("to" in interactiveBsuid, false);
+    assert.equal(interactiveBsuid.type, "interactive");
+
+    const templatePhone = buildTemplatePayload(
+      { toWaId: "201001112233", toUserId: "BSUID_1" },
+      "shipment_status_update",
+      "ar",
+    );
+    assert.equal(templatePhone.to, "201001112233");
+    assert.equal("recipient" in templatePhone, false);
+    assert.equal(templatePhone.type, "template");
+
+    const templateBsuid = buildTemplatePayload(
+      { toWaId: null, toUserId: "EG.BSUID.777" },
+      "shipment_status_update",
+      "ar",
+      [{ type: "body", parameters: [{ type: "text", text: "OUT-2026-0001" }] }],
+    );
+    assert.equal(templateBsuid.recipient, "EG.BSUID.777");
+    assert.equal("to" in templateBsuid, false);
+    assert.equal(templateBsuid.type, "template");
+  });
+
+  it("routes inbound messages from a known customer with a shipment conversation to that shipment instead of starting a new intake", async () => {
+    const customerId = crypto.randomUUID();
+    const shipmentId = crypto.randomUUID();
+    const contactId = crypto.randomUUID();
+    const convId = crypto.randomUUID();
+
+    const mock = createInMemorySupabase({
+      profiles: [
+        {
+          id: customerId,
+          full_name: "عميل شحنة قائمة",
+          email: "existing.ship@example.com",
+          phone: "+201005551234",
+          role: "customer",
+        },
+      ],
+    });
+    mock.tables.whatsapp_contacts.push({
+      id: contactId,
+      wa_id: "201005551234",
+      wa_user_id: "EG.BSUID.SHIP1",
+      phone_e164: "+201005551234",
+      profile_name: "عميل شحنة قائمة",
+      customer_id: customerId,
+      account_status: "created",
+    });
+    mock.tables.whatsapp_conversations.push({
+      id: convId,
+      contact_id: contactId,
+      wa_user_id: "EG.BSUID.SHIP1",
+      customer_id: customerId,
+      shipment_id: shipmentId,
+      state: "completed",
+      step_key: null,
+      answers: {},
+      window_expires_at: new Date(Date.now() - 3600_000).toISOString(),
+    });
+
+    const sentReplies: string[] = [];
+    const res = await handleInboundMessage(
+      {
+        waMessageId: "wamid.ship.followup.1",
+        fromWaId: "201005551234",
+        fromUserId: "EG.BSUID.SHIP1",
+        type: "text",
+        textBody: "ما آخر تحديث على شحنتي؟",
+      },
+      {
+        admin: mock.client,
+        markRead: async () => {},
+        sendText: async (_t, body) => {
+          sentReplies.push(body);
+          return { waMessageId: "wamid.unexpected" };
+        },
+      },
+    );
+
+    assert.equal(res.duplicate, false);
+    assert.equal(res.conversationId, convId);
+    assert.equal(res.shipmentId, shipmentId);
+    // Did NOT start a new intake conversation and did NOT send intake Q1 greeting
+    assert.equal(mock.tables.whatsapp_conversations.length, 1);
+    assert.equal(sentReplies.length, 0);
+    // Appended inbound message to the shipment conversation and reopened the 24h window
+    assert.equal(mock.tables.whatsapp_messages.length, 1);
+    assert.equal(mock.tables.whatsapp_messages[0].conversation_id, convId);
+    assert.equal(mock.tables.whatsapp_messages[0].direction, "inbound");
+    assert.equal(mock.tables.whatsapp_messages[0].body, "ما آخر تحديث على شحنتي؟");
+    assert.equal(
+      isConversationWindowOpen({
+        window_expires_at: String(mock.tables.whatsapp_conversations[0].window_expires_at),
+      }),
+      true,
+    );
+  });
+
+  it("normalizes interactive button_reply messages and never answers them with the unsupported-message prompt", async () => {
+    const parsed = extractInboundMessages({
+      entry: [
+        {
+          changes: [
+            {
+              value: {
+                contacts: [{ wa_id: "201009998877", user_id: "EG.BSUID.BTN", profile: { name: "سارة" } }],
+                messages: [
+                  {
+                    id: "wamid.btn.1",
+                    from: "201009998877",
+                    from_user_id: "EG.BSUID.BTN",
+                    type: "interactive",
+                    interactive: {
+                      type: "button_reply",
+                      button_reply: {
+                        id: "confirm_price_ok",
+                        title: "موافق على السعر",
+                      },
+                    },
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      ],
+    });
+
+    assert.equal(parsed.length, 1);
+    assert.equal(parsed[0].type, "interactive");
+    assert.equal(parsed[0].buttonId, "confirm_price_ok");
+    assert.equal(parsed[0].buttonTitle, "موافق على السعر");
+    assert.equal(parsed[0].textBody, "موافق على السعر");
+
+    // In a fresh intake conversation, an interactive reply is NOT treated as unsupported
+    const mock = createInMemorySupabase();
+    const sentReplies: string[] = [];
+    await handleInboundMessage(parsed[0], {
+      admin: mock.client,
+      markRead: async () => {},
+      sendText: async (_t, body) => {
+        sentReplies.push(body);
+        return { waMessageId: `wamid.btn.out.${sentReplies.length}` };
+      },
+    });
+
+    assert.equal(mock.tables.whatsapp_messages[0].type, "interactive");
+    assert.equal(
+      sentReplies.some((r) => r.includes("لا يدعم هذا النوع من الرسائل")),
+      false,
+    );
+  });
+
+  it("refuses sendShipmentWhatsAppMessageAction with the Arabic closed-window message BEFORE calling Meta when window_expires_at has elapsed", async () => {
+    const shipmentId = crypto.randomUUID();
+    const contactId = crypto.randomUUID();
+    const convId = crypto.randomUUID();
+
+    const mock = createInMemorySupabase();
+    mock.tables.whatsapp_contacts.push({
+      id: contactId,
+      wa_id: "201006667788",
+      wa_user_id: null,
+      phone_e164: "+201006667788",
+    });
+    mock.tables.whatsapp_conversations.push({
+      id: convId,
+      contact_id: contactId,
+      shipment_id: shipmentId,
+      state: "completed",
+      window_expires_at: new Date(Date.now() - 60_000).toISOString(),
+    });
+
+    let sendCalls = 0;
+    const res = await sendShipmentWhatsAppMessageAction(
+      shipmentId,
+      "مرحباً، تم تحديث حالة شحنتك.",
+      {
+        requireRole: async () => ({
+          id: "admin-1",
+          email: "admin@out.eg",
+          role: "admin",
+          fullName: "Admin",
+          phone: null,
+          avatarUrl: null,
+          isActive: true,
+        }),
+        admin: mock.client,
+        sendText: async () => {
+          sendCalls += 1;
+          return { waMessageId: "wamid.should.not.fire" };
+        },
+        revalidatePath: () => {},
+      },
+    );
+
+    assert.equal(res.success, false);
+    assert.equal(res.error, "مغلقة — لن يصل إلا قالب معتمد");
+    assert.equal(sendCalls, 0);
+    assert.equal(mock.tables.whatsapp_messages.length, 0);
+  });
+
+  it("writes the outbound whatsapp_messages row and calls sendText when the 24h window is open", async () => {
+    const shipmentId = crypto.randomUUID();
+    const contactId = crypto.randomUUID();
+    const convId = crypto.randomUUID();
+
+    const mock = createInMemorySupabase();
+    mock.tables.whatsapp_contacts.push({
+      id: contactId,
+      wa_id: "201004443322",
+      wa_user_id: "EG.BSUID.OPEN",
+      phone_e164: "+201004443322",
+    });
+    mock.tables.whatsapp_conversations.push({
+      id: convId,
+      contact_id: contactId,
+      shipment_id: shipmentId,
+      state: "completed",
+      window_expires_at: new Date(Date.now() + 2 * 3600_000).toISOString(),
+    });
+
+    const sentPayloads: Array<{ target: WhatsAppRecipient; body: string }> = [];
+    const res = await sendShipmentWhatsAppMessageAction(
+      shipmentId,
+      "تم اعتماد المستندات الأربعة وجارٍ استخراج رقم 46.",
+      {
+        requireRole: async () => ({
+          id: "admin-1",
+          email: "admin@out.eg",
+          role: "admin",
+          fullName: "Admin",
+          phone: null,
+          avatarUrl: null,
+          isActive: true,
+        }),
+        admin: mock.client,
+        sendText: async (target, body) => {
+          sentPayloads.push({ target, body });
+          return { waMessageId: "wamid.op.sent.42" };
+        },
+        revalidatePath: () => {},
+      },
+    );
+
+    assert.equal(res.success, true);
+    assert.equal(res.waMessageId, "wamid.op.sent.42");
+    assert.equal(sentPayloads.length, 1);
+    assert.deepEqual(sentPayloads[0], {
+      target: { toWaId: "201004443322" },
+      body: "تم اعتماد المستندات الأربعة وجارٍ استخراج رقم 46.",
+    });
+
+    assert.equal(mock.tables.whatsapp_messages.length, 1);
+    const row = mock.tables.whatsapp_messages[0];
+    assert.equal(row.conversation_id, convId);
+    assert.equal(row.direction, "outbound");
+    assert.equal(row.wa_message_id, "wamid.op.sent.42");
+    assert.equal(row.wa_id, "201004443322");
+    assert.equal(row.from_wa_user_id, null);
+    assert.equal(row.type, "text");
+    assert.equal(row.body, "تم اعتماد المستندات الأربعة وجارٍ استخراج رقم 46.");
+    assert.equal(row.status, "sent");
   });
 });

@@ -553,7 +553,7 @@ export async function convertIntakeDraftCore(
     }
   }
 
-  // 6. Mark draft as converted
+  // 6. Mark draft as converted and link the WhatsApp conversation to the shipment & customer
   const nowIso = new Date().toISOString();
   await admin
     .from("whatsapp_intake_drafts")
@@ -565,6 +565,16 @@ export async function convertIntakeDraftCore(
       reviewed_at: nowIso,
     })
     .eq("id", draft.id);
+
+  if (draft.conversation_id) {
+    await admin
+      .from("whatsapp_conversations")
+      .update({
+        shipment_id: shipmentId,
+        customer_id: customer.id,
+      })
+      .eq("id", draft.conversation_id);
+  }
 
   return {
     success: true,

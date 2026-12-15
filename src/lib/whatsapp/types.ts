@@ -100,6 +100,8 @@ export interface WhatsAppConversationRow {
   id: string;
   contact_id: string;
   wa_user_id: string | null;
+  shipment_id: string | null;
+  customer_id: string | null;
   state: WhatsAppConversationState;
   step_key: string | null;
   answers: Record<string, unknown>;
@@ -116,7 +118,7 @@ export interface WhatsAppMessageRow {
   wa_message_id: string | null;
   wa_id: string | null;
   from_wa_user_id: string | null;
-  type: "text" | "document" | "image" | "other" | null;
+  type: "text" | "document" | "image" | "interactive" | "other" | null;
   body: string | null;
   media_id: string | null;
   mime_type: string | null;
@@ -217,6 +219,13 @@ export interface WhatsAppWebhookPayload {
             sha256?: string;
             filename?: string;
             caption?: string;
+          };
+          interactive?: {
+            type?: string;
+            button_reply?: {
+              id?: string;
+              title?: string;
+            };
           };
         }>;
         statuses?: Array<{

@@ -8,8 +8,10 @@
 
 import { requireRole } from "@/lib/auth/guards";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { isConversationWindowOpen } from "./session";
 import type {
   WhatsAppContactRow,
+  WhatsAppConversationRow,
   WhatsAppDraftStatus,
   WhatsAppIntakeDocumentRow,
   WhatsAppIntakeDocumentWithPreview,
@@ -259,5 +261,83 @@ export async function getWhatsAppIntakeDetail(
     linkedCustomer,
     customers,
     currentUserRole: currentUser.role === "admin" ? "admin" : "manager",
+  };
+}
+
+export interface ShipmentWhatsAppThread {
+  conversation: Pick<
+    WhatsAppConversationRow,
+    "id" | "shipment_id" | "window_expires_at" | "state"
+  > | null;
+  contact: Pick<
+    WhatsAppContactRow,
+    "id" | "wa_id" | "wa_user_id" | "phone_e164" | "profile_name"
+  > | null;
+  messages: WhatsAppMessageRow[];
+  isWindowOpen: boolean;
+}
+
+/**
+ * Fetch the WhatsApp conversation transcript and 24h window state for a shipment.
+ * Admin only.
+ */
+export async function getShipmentWhatsAppThread(
+  shipmentId: string,
+): Promise<ShipmentWhatsAppThread> {
+  await requireRole(["admin"]);
+  const admin = createAdminClient();
+
+  const { data: convData } = await admin
+    .from("whatsapp_conversations")
+    .select("id, contact_id, shipment_id, window_expires_at, state")
+    .eq("shipment_id", shipmentId)
+    .order("updated_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  const conv = convData as
+    | (Pick<
+        WhatsAppConversationRow,
+        "id" | "contact_id" | "shipment_id" | "window_expires_at" | "state"
+      >)
+    | null;
+
+  if (!conv) {
+    return {
+      conversation: null,
+      contact: null,
+      messages: [],
+      isWindowOpen: false,
+    };
+  }
+
+  const [contactRes, msgsRes] = await Promise.all([
+    admin
+      .from("whatsapp_contacts")
+      .select("id, wa_id, wa_user_id, phone_e164, profile_name")
+      .eq("id", conv.contact_id)
+      .maybeSingle(),
+    admin
+      .from("whatsapp_messages")
+      .select("*")
+      .eq("conversation_id", conv.id)
+      .order("created_at", { ascending: true })
+      .limit(150),
+  ]);
+
+  return {
+    conversation: {
+      id: conv.id,
+      shipment_id: conv.shipment_id,
+      window_expires_at: conv.window_expires_at,
+      state: conv.state,
+    },
+    contact:
+      (contactRes.data as Pick<
+        WhatsAppContactRow,
+        "id" | "wa_id" | "wa_user_id" | "phone_e164" | "profile_name"
+      > | null) ?? null,
+    messages: (msgsRes.data || []) as WhatsAppMessageRow[],
+    isWindowOpen: isConversationWindowOpen(conv),
   };
 }
