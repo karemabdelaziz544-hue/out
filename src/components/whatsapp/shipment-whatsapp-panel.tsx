@@ -141,39 +141,108 @@ export function ShipmentWhatsAppPanel({
               className="ship-stack ship-stack--xs"
               style={{ maxHeight: "360px", overflowY: "auto" }}
             >
-              {messages.map((m) => (
-                <div
-                  key={m.id}
-                  className={`ship-box ${
-                    m.direction === "inbound"
-                      ? "ship-box--white"
-                      : "ship-box--accent"
-                  }`}
-                >
-                  <div className="ship-row ship-row--between">
-                    <strong>
-                      {m.direction === "inbound" ? "العميل" : "فريق OUT"}
-                    </strong>
-                    <span
-                      className="ship-muted"
-                      style={{ fontSize: "var(--font-size-xs)" }}
-                    >
-                      {formatMessageDate(m.created_at)}
-                    </span>
-                  </div>
-                  <p
-                    style={{
-                      margin: "var(--space-1) 0 0",
-                      whiteSpace: "pre-line",
-                    }}
+              {messages.map((m) => {
+                const isImage =
+                  m.type === "image" ||
+                  (m.mime_type || "").toLowerCase().startsWith("image/");
+                const hasSignedAttachment = Boolean(m.signed_url);
+
+                return (
+                  <div
+                    key={m.id}
+                    className={`ship-box ${
+                      m.direction === "inbound"
+                        ? "ship-box--white"
+                        : "ship-box--accent"
+                    }`}
                   >
-                    {m.body ||
-                      (m.type === "document" || m.type === "image"
-                        ? `[مرفق: ${m.file_name || m.mime_type || m.type}]`
-                        : `[${m.type || "رسالة"}]`)}
-                  </p>
-                </div>
-              ))}
+                    <div className="ship-row ship-row--between">
+                      <strong>
+                        {m.direction === "inbound" ? "العميل" : "فريق OUT"}
+                      </strong>
+                      <span
+                        className="ship-muted"
+                        style={{ fontSize: "var(--font-size-xs)" }}
+                      >
+                        {formatMessageDate(m.created_at)}
+                      </span>
+                    </div>
+
+                    {hasSignedAttachment && m.signed_url && isImage && (
+                      <div style={{ marginTop: "var(--space-2)" }}>
+                        <a
+                          href={m.signed_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{ display: "inline-block" }}
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={m.signed_url}
+                            alt={m.file_name || "مرفق العميل"}
+                            style={{
+                              maxWidth: "240px",
+                              maxHeight: "180px",
+                              objectFit: "cover",
+                              display: "block",
+                              borderRadius: "var(--radius-md)",
+                              border: "1px solid var(--color-border)",
+                            }}
+                          />
+                        </a>
+                      </div>
+                    )}
+
+                    {hasSignedAttachment && m.signed_url && !isImage && (
+                      <div
+                        className="ship-row ship-row--sm ship-row--wrap"
+                        style={{ marginTop: "var(--space-2)" }}
+                      >
+                        <a
+                          href={m.signed_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn btn--secondary btn--sm"
+                        >
+                          <DynamicIcon name="ExternalLink" size={14} />
+                          <span>فتح المرفق</span>
+                        </a>
+                        {m.file_name && (
+                          <span
+                            className="ship-muted ship-ltr"
+                            dir="ltr"
+                            style={{ fontSize: "var(--font-size-xs)" }}
+                          >
+                            {m.file_name}
+                          </span>
+                        )}
+                      </div>
+                    )}
+
+                    {m.body ? (
+                      <p
+                        style={{
+                          margin: "var(--space-1) 0 0",
+                          whiteSpace: "pre-line",
+                        }}
+                      >
+                        {m.body}
+                      </p>
+                    ) : !hasSignedAttachment ? (
+                      <p
+                        style={{
+                          margin: "var(--space-1) 0 0",
+                          whiteSpace: "pre-line",
+                        }}
+                      >
+                        {m.type === "document" || m.type === "image"
+                          ? `[مرفق: ${m.file_name || m.mime_type || m.type}]`
+                          : `[${m.type || "رسالة"}]`}
+                      </p>
+                    ) : null}
+                  </div>
+                );
+              })}
             </div>
           )}
 

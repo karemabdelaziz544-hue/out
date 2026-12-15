@@ -6,6 +6,7 @@
  * client-role policies).
  */
 
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireRole } from "@/lib/auth/guards";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isConversationWindowOpen } from "./session";
@@ -264,6 +265,10 @@ export async function getWhatsAppIntakeDetail(
   };
 }
 
+export interface ShipmentWhatsAppMessage extends WhatsAppMessageRow {
+  signed_url: string | null;
+}
+
 export interface ShipmentWhatsAppThread {
   conversation: Pick<
     WhatsAppConversationRow,
@@ -273,19 +278,26 @@ export interface ShipmentWhatsAppThread {
     WhatsAppContactRow,
     "id" | "wa_id" | "wa_user_id" | "phone_e164" | "profile_name"
   > | null;
-  messages: WhatsAppMessageRow[];
+  messages: ShipmentWhatsAppMessage[];
   isWindowOpen: boolean;
+}
+
+export interface ShipmentWhatsAppThreadDeps {
+  requireRole?: typeof requireRole;
+  admin?: SupabaseClient;
 }
 
 /**
  * Fetch the WhatsApp conversation transcript and 24h window state for a shipment.
+ * Generates 3600s signed URLs for messages that carry a stored attachment path.
  * Admin only.
  */
 export async function getShipmentWhatsAppThread(
   shipmentId: string,
+  deps?: ShipmentWhatsAppThreadDeps,
 ): Promise<ShipmentWhatsAppThread> {
-  await requireRole(["admin"]);
-  const admin = createAdminClient();
+  await (deps?.requireRole ?? requireRole)(["admin"]);
+  const admin = deps?.admin ?? createAdminClient();
 
   const { data: convData } = await admin
     .from("whatsapp_conversations")
@@ -325,6 +337,22 @@ export async function getShipmentWhatsAppThread(
       .limit(150),
   ]);
 
+  const rawMessages = (msgsRes.data || []) as WhatsAppMessageRow[];
+  const messages: ShipmentWhatsAppMessage[] = await Promise.all(
+    rawMessages.map(async (msg) => {
+      if (!msg.storage_path) {
+        return { ...msg, signed_url: null };
+      }
+      const { data: signed } = await admin.storage
+        .from("documents")
+        .createSignedUrl(msg.storage_path, 3600);
+      return {
+        ...msg,
+        signed_url: signed?.signedUrl ?? null,
+      };
+    }),
+  );
+
   return {
     conversation: {
       id: conv.id,
@@ -337,7 +365,7 @@ export async function getShipmentWhatsAppThread(
         WhatsAppContactRow,
         "id" | "wa_id" | "wa_user_id" | "phone_e164" | "profile_name"
       > | null) ?? null,
-    messages: (msgsRes.data || []) as WhatsAppMessageRow[],
+    messages,
     isWindowOpen: isConversationWindowOpen(conv),
   };
 }

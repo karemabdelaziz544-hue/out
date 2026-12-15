@@ -35,11 +35,12 @@ import {
   normalizePhone,
   validateEmailAddress,
 } from "./phone";
-import type {
-  WhatsAppContactRow,
-  WhatsAppConversationRow,
-  WhatsAppIntakeDocumentType,
-  WhatsAppWebhookPayload,
+import {
+  mapIntakeDocTypeToShipmentDocument,
+  type WhatsAppContactRow,
+  type WhatsAppConversationRow,
+  type WhatsAppIntakeDocumentType,
+  type WhatsAppWebhookPayload,
 } from "./types";
 
 if (typeof window !== "undefined") {
@@ -125,6 +126,12 @@ const EXPECT_DOCUMENT_PROMPT =
 
 const ADDITIONAL_DOC_RECEIVED_PROMPT =
   "تم استلام المستند وإرفاقه بطلبك بنجاح.";
+
+export const SHIPMENT_MESSAGE_RECEIVED_ACK =
+  "تم استلام رسالتك بنجاح، وسيتابع فريق OUT معك قريباً.";
+
+export const SHIPMENT_ATTACHMENT_RECEIVED_ACK =
+  "تم استلام المرفق وإضافته إلى ملف شحنتك بنجاح، وسيقوم فريق OUT بمراجعته قريباً.";
 
 const EMAIL_CAPTURE_FAILED_REASON =
   "تعذر التحقق من البريد الإلكتروني للعميل بعد عدة محاولات.";
@@ -954,6 +961,91 @@ async function storeIntakeAttachment(
   }
 }
 
+export interface ShipmentAttachmentContext {
+  id: string;
+  customer_id: string;
+  company_id: string;
+}
+
+export interface StoredShipmentAttachment {
+  storagePath: string;
+  documentId: string;
+  mimeType: string;
+  fileSize: number;
+  fileName: string;
+}
+
+/**
+ * Download, validate, upload, and register an inbound WhatsApp media file
+ * directly on a converted shipment's `public.documents` table.
+ */
+export async function storeShipmentAttachment(
+  admin: SupabaseClient,
+  shipment: ShipmentAttachmentContext,
+  msg: InboundWhatsAppMessage,
+  downloader: (mediaId: string) => Promise<DownloadedMedia>,
+): Promise<StoredShipmentAttachment> {
+  if (!msg.mediaId) {
+    throw new WhatsAppMediaValidationError(EXPECT_DOCUMENT_PROMPT);
+  }
+
+  // Validate declared mime early before hitting Meta Graph API
+  if (msg.mimeType) {
+    validateWhatsAppMediaMeta(msg.mimeType);
+  }
+
+  const downloaded = await downloader(msg.mediaId);
+  validateWhatsAppMediaMeta(downloaded.mimeType, downloaded.fileSize);
+
+  const docId = crypto.randomUUID();
+  const safeName = sanitizeFileName(msg.fileName, downloaded.mimeType);
+  const storagePath = `whatsapp-shipments/${shipment.id}/${docId}/${safeName}`;
+  const mapped = mapIntakeDocTypeToShipmentDocument(
+    inferIntakeDocumentType(null, msg.caption, msg.fileName),
+  );
+  const originalFileName = msg.fileName?.trim() || safeName;
+
+  const { error: uploadErr } = await admin.storage
+    .from("documents")
+    .upload(storagePath, downloaded.buffer, {
+      contentType: downloaded.mimeType,
+      upsert: false,
+    });
+
+  if (uploadErr) {
+    throw new Error(`Storage upload failed: ${uploadErr.message}`);
+  }
+
+  const { error: dbErr } = await admin.from("documents").insert({
+    id: docId,
+    shipment_id: shipment.id,
+    customer_id: shipment.customer_id,
+    company_id: shipment.company_id,
+    title: mapped.title,
+    file_name: originalFileName,
+    file_path: storagePath,
+    file_size: downloaded.fileSize,
+    mime_type: downloaded.mimeType,
+    document_type: mapped.document_type,
+    status: "pending",
+    approved_at: null,
+    approved_by: null,
+  });
+
+  if (dbErr) {
+    await admin.storage.from("documents").remove([storagePath]);
+    throw new Error(`Document metadata insert failed: ${dbErr.message}`);
+  }
+
+  return {
+    storagePath,
+    documentId: docId,
+    mimeType: downloaded.mimeType,
+    fileSize: downloaded.fileSize,
+    fileName: originalFileName,
+  };
+}
+
 /**
  * Resolve an existing customer & shipment-linked conversation for this WhatsApp sender.
  * Returns null if the sender has an active in-progress intake or no shipment conversation.
@@ -1097,6 +1189,57 @@ export async function handleInboundMessage(
       })
       .eq("id", shipmentConv.id);
 
+    let storedAttachment: StoredShipmentAttachment | null = null;
+    let replyText = SHIPMENT_MESSAGE_RECEIVED_ACK;
+
+    if (msg.mediaId) {
+      try {
+        if (msg.mimeType) {
+          validateWhatsAppMediaMeta(msg.mimeType);
+        }
+
+        const { data: shipmentData } = await admin
+          .from("shipments")
+          .select("id, customer_id, company_id")
+          .eq("id", shipmentConv.shipment_id)
+          .maybeSingle();
+
+        const shipmentRow = shipmentData as ShipmentAttachmentContext | null;
+        if (
+          !shipmentRow?.id ||
+          !shipmentRow.customer_id ||
+          !shipmentRow.company_id
+        ) {
+          console.error("[whatsapp/session] shipment not found for inbound media", {
+            shipmentId: shipmentConv.shipment_id,
+            conversationId: shipmentConv.id,
+          });
+          replyText =
+            "تعذر ربط المرفق بملف الشحنة حالياً. يرجى المحاولة لاحقاً أو التواصل مع فريق OUT.";
+        } else {
+          storedAttachment = await storeShipmentAttachment(
+            admin,
+            shipmentRow,
+            msg,
+            downloader,
+          );
+          replyText = SHIPMENT_ATTACHMENT_RECEIVED_ACK;
+        }
+      } catch (error: unknown) {
+        if (error instanceof WhatsAppMediaValidationError) {
+          replyText = error.userMessage;
+        } else {
+          console.error("[whatsapp/session] shipment attachment failed", {
+            shipmentId: shipmentConv.shipment_id,
+            conversationId: shipmentConv.id,
+            error: error instanceof Error ? error.message : "unknown_error",
+          });
+          replyText =
+            "تعذر حفظ الملف حالياً. يرجى إعادة الإرسال بصيغة PDF أو صورة (JPG, PNG, WebP).";
+        }
+      }
+    }
+
     const { error: shipMsgErr } = await admin.from("whatsapp_messages").insert({
       conversation_id: shipmentConv.id,
       direction: "inbound",
@@ -1111,12 +1254,18 @@ export async function handleInboundMessage(
             : msg.buttonId ?? null
           : msg.textBody ?? msg.caption ?? null,
       media_id: msg.mediaId ?? null,
-      mime_type: msg.mimeType ?? null,
-      file_name: msg.fileName ?? null,
+      mime_type: storedAttachment?.mimeType ?? msg.mimeType ?? null,
+      file_name: storedAttachment?.fileName ?? msg.fileName ?? null,
+      storage_path: storedAttachment?.storagePath ?? null,
+      document_id: storedAttachment?.documentId ?? null,
       status: "received",
     });
 
     if (shipMsgErr) {
+      if (storedAttachment) {
+        await admin.from("documents").delete().eq("id", storedAttachment.documentId);
+        await admin.storage.from("documents").remove([storedAttachment.storagePath]);
+      }
       if (shipMsgErr.code === "23505") {
         return { duplicate: true };
       }
@@ -1131,10 +1280,13 @@ export async function handleInboundMessage(
       // Ignore read-receipt failures
     }
 
+    await sendAndRecordReply(admin, shipmentConv, contact, replyText, sender);
+
     return {
       duplicate: false,
       conversationId: shipmentConv.id,
       shipmentId: shipmentConv.shipment_id,
+      replySent: replyText,
     };
   }
 

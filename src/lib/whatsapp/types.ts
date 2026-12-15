@@ -55,6 +55,28 @@ export const WHATSAPP_INTAKE_DOCUMENT_LABELS: Record<
   certificate_of_origin: "شهادة المنشأ",
 };
 
+/**
+ * Map WhatsApp document types onto the exact `public.documents`
+ * taxonomy used by the existing shipment document review screens.
+ */
+export function mapIntakeDocTypeToShipmentDocument(
+  docType: WhatsAppIntakeDocumentType,
+): {
+  document_type: string;
+  title: string;
+} {
+  if (docType === "preliminary_invoice") {
+    return {
+      document_type: "فاتورة مبدئية",
+      title: "الفاتورة المبدئية",
+    };
+  }
+  return {
+    document_type: docType,
+    title: WHATSAPP_INTAKE_DOCUMENT_LABELS[docType],
+  };
+}
+
 export const WHATSAPP_DRAFT_STATUS_LABELS: Record<WhatsAppDraftStatus, string> = {
   collecting: "جاري الاستقبال",
   ready_for_review: "جاهز للمراجعة",
@@ -123,6 +145,8 @@ export interface WhatsAppMessageRow {
   media_id: string | null;
   mime_type: string | null;
   file_name: string | null;
+  storage_path: string | null;
+  document_id: string | null;
   status: "received" | "sent" | "delivered" | "read" | "failed" | null;
   error: string | null;
   created_at: string;

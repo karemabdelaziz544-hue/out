@@ -20,7 +20,7 @@ import {
 import { sendText } from "./client";
 import { validateEmailAddress } from "./phone";
 import {
-  WHATSAPP_INTAKE_DOCUMENT_LABELS,
+  mapIntakeDocTypeToShipmentDocument,
   WHATSAPP_INTAKE_DOCUMENT_TYPES,
   type WhatsAppIntakeDocumentRow,
   type WhatsAppIntakeDocumentType,
@@ -33,26 +33,6 @@ export interface IntakeActionResult {
   warning?: string;
   error?: string;
   shipmentId?: string;
-}
-
-/**
- * Map WhatsApp intake document types onto the exact `public.documents`
- * taxonomy used by the existing shipment document review screens.
- */
-function mapIntakeDocTypeToShipmentDocument(docType: WhatsAppIntakeDocumentType): {
-  document_type: string;
-  title: string;
-} {
-  if (docType === "preliminary_invoice") {
-    return {
-      document_type: "فاتورة مبدئية",
-      title: "الفاتورة المبدئية",
-    };
-  }
-  return {
-    document_type: docType,
-    title: WHATSAPP_INTAKE_DOCUMENT_LABELS[docType],
-  };
 }
 
 /**
