@@ -133,6 +133,9 @@ export const SHIPMENT_MESSAGE_RECEIVED_ACK =
 export const SHIPMENT_ATTACHMENT_RECEIVED_ACK =
   "تم استلام المرفق وإضافته إلى ملف شحنتك بنجاح، وسيقوم فريق OUT بمراجعته قريباً.";
 
+export const SHIPMENT_UNCLASSIFIED_ATTACHMENT_RECEIVED_ACK =
+  "تم استلام المرفق وإضافته إلى ملف شحنتك، وسيقوم فريق OUT بتصنيفه ومراجعته قريباً.";
+
 const EMAIL_CAPTURE_FAILED_REASON =
   "تعذر التحقق من البريد الإلكتروني للعميل بعد عدة محاولات.";
 
@@ -973,11 +976,18 @@ export interface StoredShipmentAttachment {
   mimeType: string;
   fileSize: number;
   fileName: string;
+  documentType: string | null;
+  unclassified: boolean;
 }
 
 /**
  * Download, validate, upload, and register an inbound WhatsApp media file
  * directly on a converted shipment's `public.documents` table.
+ *
+ * Avoids colliding with `documents_shipment_document_type_idx`: if a document
+ * with the inferred `document_type` already exists on this shipment, the new
+ * attachment is saved with `document_type = null` and an explicit unclassified
+ * title, leaving the existing document untouched.
  */
 export async function storeShipmentAttachment(
   admin: SupabaseClient,
@@ -1004,6 +1014,24 @@ export async function storeShipmentAttachment(
     inferIntakeDocumentType(null, msg.caption, msg.fileName),
   );
   const originalFileName = msg.fileName?.trim() || safeName;
+  const unclassifiedTitle = `مرفق واتساب — بانتظار التصنيف (${originalFileName})`;
+
+  // Check whether a document of this inferred type already exists on the shipment
+  const { data: existingOfType, error: lookupErr } = await admin
+    .from("documents")
+    .select("id")
+    .eq("shipment_id", shipment.id)
+    .eq("document_type", mapped.document_type)
+    .limit(1)
+    .maybeSingle();
+
+  if (lookupErr) {
+    throw new Error(`Document type lookup failed: ${lookupErr.message}`);
+  }
+
+  let unclassified = Boolean(existingOfType);
+  let resolvedDocType: string | null = unclassified ? null : mapped.document_type;
+  let resolvedTitle = unclassified ? unclassifiedTitle : mapped.title;
 
   const { error: uploadErr } = await admin.storage
     .from("documents")
@@ -1016,25 +1044,61 @@ export async function storeShipmentAttachment(
     throw new Error(`Storage upload failed: ${uploadErr.message}`);
   }
 
-  const { error: dbErr } = await admin.from("documents").insert({
-    id: docId,
-    shipment_id: shipment.id,
-    customer_id: shipment.customer_id,
-    company_id: shipment.company_id,
-    title: mapped.title,
-    file_name: originalFileName,
-    file_path: storagePath,
-    file_size: downloaded.fileSize,
-    mime_type: downloaded.mimeType,
-    document_type: mapped.document_type,
-    status: "pending",
-    approved_at: null,
-    approved_by: null,
-  });
+  const removeUploadedObject = async () => {
+    try {
+      await admin.storage.from("documents").remove([storagePath]);
+    } catch (cleanupErr) {
+      console.error("[whatsapp/session] failed to clean up orphaned storage object", {
+        shipmentId: shipment.id,
+        storagePath,
+        error: cleanupErr instanceof Error ? cleanupErr.message : "unknown_error",
+      });
+    }
+  };
 
-  if (dbErr) {
-    await admin.storage.from("documents").remove([storagePath]);
-    throw new Error(`Document metadata insert failed: ${dbErr.message}`);
+  try {
+    const buildDocumentRow = (docType: string | null, title: string) => ({
+      id: docId,
+      shipment_id: shipment.id,
+      customer_id: shipment.customer_id,
+      company_id: shipment.company_id,
+      title,
+      file_name: originalFileName,
+      file_path: storagePath,
+      file_size: downloaded.fileSize,
+      mime_type: downloaded.mimeType,
+      document_type: docType,
+      status: "pending",
+      approved_at: null,
+      approved_by: null,
+    });
+
+    let { error: dbErr } = await admin
+      .from("documents")
+      .insert(buildDocumentRow(resolvedDocType, resolvedTitle));
+
+    // Handle concurrent race on documents_shipment_document_type_idx by retrying unclassified
+    if (dbErr && dbErr.code === "23505" && resolvedDocType !== null) {
+      unclassified = true;
+      resolvedDocType = null;
+      resolvedTitle = unclassifiedTitle;
+      const retry = await admin
+        .from("documents")
+        .insert(buildDocumentRow(resolvedDocType, resolvedTitle));
+      dbErr = retry.error;
+    }
+
+    if (dbErr) {
+      await removeUploadedObject();
+      throw new Error(`Document metadata insert failed: ${dbErr.message}`);
+    }
+  } catch (err) {
+    if (
+      !(err instanceof Error && err.message.startsWith("Document metadata insert failed:"))
+    ) {
+      await removeUploadedObject();
+    }
+    throw err;
   }
 
   return {
@@ -1043,6 +1107,8 @@ export async function storeShipmentAttachment(
     mimeType: downloaded.mimeType,
     fileSize: downloaded.fileSize,
     fileName: originalFileName,
+    documentType: resolvedDocType,
+    unclassified,
   };
 }
 
@@ -1223,7 +1289,9 @@ export async function handleInboundMessage(
             msg,
             downloader,
           );
-          replyText = SHIPMENT_ATTACHMENT_RECEIVED_ACK;
+          replyText = storedAttachment.unclassified
+            ? SHIPMENT_UNCLASSIFIED_ATTACHMENT_RECEIVED_ACK
+            : SHIPMENT_ATTACHMENT_RECEIVED_ACK;
         }
       } catch (error: unknown) {
         if (error instanceof WhatsAppMediaValidationError) {

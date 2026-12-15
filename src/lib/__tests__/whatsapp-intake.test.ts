@@ -23,11 +23,13 @@ import {
   INTAKE_QUESTIONS,
   SHIPMENT_ATTACHMENT_RECEIVED_ACK,
   SHIPMENT_MESSAGE_RECEIVED_ACK,
+  SHIPMENT_UNCLASSIFIED_ATTACHMENT_RECEIVED_ACK,
   extractInboundMessages,
   handleInboundMessage,
   isConversationWindowOpen,
   parseGoodsCategoryAnswer,
   processDeliveryStatuses,
+  storeShipmentAttachment,
 } from "../whatsapp/session";
 import {
   buildInteractiveButtonsPayload,
@@ -97,6 +99,27 @@ function createInMemorySupabase(seed: {
             const dup = rows.find((r) => r.wa_message_id === raw.wa_message_id);
             if (dup) {
               return { data: null, error: { code: "23505", message: "duplicate key" } };
+            }
+          }
+          if (
+            tableName === "documents" &&
+            raw.shipment_id != null &&
+            raw.document_type != null
+          ) {
+            const dup = rows.find(
+              (r) =>
+                r.shipment_id === raw.shipment_id &&
+                r.document_type === raw.document_type,
+            );
+            if (dup) {
+              return {
+                data: null,
+                error: {
+                  code: "23505",
+                  message:
+                    'duplicate key value violates unique constraint "documents_shipment_document_type_idx"',
+                },
+              };
             }
           }
           const copy: Row = {
@@ -1839,5 +1862,214 @@ describe("Inbound WhatsApp Shipment Media & Signed URLs (Migration 0028)", () =>
     assert.ok(thread.messages[1].signed_url);
     assert.match(thread.messages[1].signed_url, /expires=3600/);
     assert.deepEqual(mock.signedUrlCalls, [{ path: storagePath, expiresIn: 3600 }]);
+  });
+
+  it("migration 0029 allows NULL document_type on public.documents", () => {
+    const migration = readFile("supabase/migrations/0029_documents_nullable_type.sql");
+    assert.match(
+      migration,
+      /ALTER TABLE public\.documents[\s\S]*ALTER COLUMN document_type DROP NOT NULL/i,
+    );
+  });
+
+  it("stores an inbound image whose inferred document_type already exists with document_type=null, leaves the existing document untouched, and replies accurately", async () => {
+    const customerId = crypto.randomUUID();
+    const companyId = crypto.randomUUID();
+    const shipmentId = crypto.randomUUID();
+    const contactId = crypto.randomUUID();
+    const convId = crypto.randomUUID();
+    const existingDocId = crypto.randomUUID();
+
+    const mock = createInMemorySupabase({
+      shipments: [
+        {
+          id: shipmentId,
+          customer_id: customerId,
+          company_id: companyId,
+          status: "awaiting_pricing",
+        },
+      ],
+      documents: [
+        {
+          id: existingDocId,
+          shipment_id: shipmentId,
+          customer_id: customerId,
+          company_id: companyId,
+          title: "الفاتورة المبدئية",
+          file_name: "proforma_original.pdf",
+          file_path: `${customerId}/${existingDocId}/proforma_original.pdf`,
+          file_size: 1024,
+          mime_type: "application/pdf",
+          document_type: "فاتورة مبدئية",
+          status: "approved",
+        },
+      ],
+    });
+    mock.tables.whatsapp_contacts.push({
+      id: contactId,
+      wa_id: "201009871111",
+      wa_user_id: null,
+      phone_e164: "+201009871111",
+      customer_id: customerId,
+      account_status: "created",
+    });
+    mock.tables.whatsapp_conversations.push({
+      id: convId,
+      contact_id: contactId,
+      customer_id: customerId,
+      shipment_id: shipmentId,
+      state: "completed",
+      window_expires_at: new Date(Date.now() + 3600_000).toISOString(),
+    });
+
+    const sentReplies: string[] = [];
+    const sampleJpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x01, 0x02]);
+
+    const deps = {
+      admin: mock.client,
+      markRead: async () => {},
+      downloadMedia: async () => ({
+        buffer: sampleJpeg,
+        mimeType: "image/jpeg",
+        fileSize: sampleJpeg.byteLength,
+      }),
+      sendText: async (_t: WhatsAppRecipient, body: string) => {
+        sentReplies.push(body);
+        return { waMessageId: `wamid.dup.ack.${sentReplies.length}` };
+      },
+    };
+
+    // First inbound image with no caption (infers preliminary_invoice -> "فاتورة مبدئية", which already exists)
+    const r1 = await handleInboundMessage(
+      {
+        waMessageId: "wamid.dup.img.1",
+        fromWaId: "201009871111",
+        fromUserId: null,
+        type: "image",
+        mediaId: "media-dup-1",
+        mimeType: "image/jpeg",
+      },
+      deps,
+    );
+
+    // Second inbound image with no caption — multiple unclassified rows on the same shipment must also succeed
+    const r2 = await handleInboundMessage(
+      {
+        waMessageId: "wamid.dup.img.2",
+        fromWaId: "201009871111",
+        fromUserId: null,
+        type: "image",
+        mediaId: "media-dup-2",
+        mimeType: "image/jpeg",
+      },
+      deps,
+    );
+
+    assert.equal(r1.duplicate, false);
+    assert.equal(r2.duplicate, false);
+    assert.equal(mock.tables.documents.length, 3);
+
+    // Existing document row is completely untouched
+    const originalDoc = mock.tables.documents.find((d) => d.id === existingDocId);
+    assert.ok(originalDoc);
+    assert.equal(originalDoc.document_type, "فاتورة مبدئية");
+    assert.equal(originalDoc.title, "الفاتورة المبدئية");
+    assert.equal(originalDoc.status, "approved");
+    assert.equal(
+      originalDoc.file_path,
+      `${customerId}/${existingDocId}/proforma_original.pdf`,
+    );
+
+    // Both new attachments stored with document_type = null and explicit unclassified title
+    const addedDocs = mock.tables.documents.filter((d) => d.id !== existingDocId);
+    assert.equal(addedDocs.length, 2);
+    for (const doc of addedDocs) {
+      assert.equal(doc.document_type, null);
+      assert.equal(doc.title, "مرفق واتساب — بانتظار التصنيف (document.jpg)");
+      assert.equal(doc.status, "pending");
+      assert.ok(mock.uploadedFiles.has(String(doc.file_path)));
+    }
+
+    // Customer received accurate acknowledgements that do NOT claim a specific document type
+    assert.equal(sentReplies.length, 2);
+    for (const reply of sentReplies) {
+      assert.equal(reply, SHIPMENT_UNCLASSIFIED_ATTACHMENT_RECEIVED_ACK);
+      assert.doesNotMatch(
+        reply,
+        /فاتورة مبدئية|فاتورة تجارية|بوليصة|قائمة التعبئة|شهادة المنشأ/,
+      );
+    }
+  });
+
+  it("removes the uploaded storage object when document metadata insert fails in storeShipmentAttachment", async () => {
+    const customerId = crypto.randomUUID();
+    const companyId = crypto.randomUUID();
+    const shipmentId = crypto.randomUUID();
+    const mock = createInMemorySupabase();
+    const removedPaths: string[] = [];
+
+    const failingAdmin = {
+      from(table: string) {
+        if (table === "documents") {
+          const base = mock.client.from("documents");
+          return {
+            ...base,
+            insert() {
+              return Promise.resolve({
+                data: null,
+                error: { code: "50000", message: "simulated metadata insert failure" },
+              });
+            },
+          };
+        }
+        return mock.client.from(table);
+      },
+      storage: {
+        from(bucket: string) {
+          const base = mock.client.storage.from(bucket);
+          return {
+            ...base,
+            async remove(paths: string[]) {
+              removedPaths.push(...paths);
+              return base.remove(paths);
+            },
+          };
+        },
+      },
+    };
+
+    const sampleJpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0]);
+
+    await assert.rejects(
+      () =>
+        storeShipmentAttachment(
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          failingAdmin as any,
+          { id: shipmentId, customer_id: customerId, company_id: companyId },
+          {
+            waMessageId: "wamid.fail.meta.1",
+            fromWaId: "201001112222",
+            fromUserId: null,
+            type: "image",
+            mediaId: "media-fail-meta",
+            mimeType: "image/jpeg",
+          },
+          async () => ({
+            buffer: sampleJpeg,
+            mimeType: "image/jpeg",
+            fileSize: sampleJpeg.byteLength,
+          }),
+        ),
+      /Document metadata insert failed: simulated metadata insert failure/,
+    );
+
+    // Uploaded object was removed and no orphaned files remain
+    assert.equal(removedPaths.length, 1);
+    assert.match(
+      removedPaths[0],
+      new RegExp(`^whatsapp-shipments/${shipmentId}/[0-9a-f-]+/document\\.jpg$`),
+    );
+    assert.equal(mock.uploadedFiles.size, 0);
+    assert.equal(mock.tables.documents.length, 0);
   });
 });
