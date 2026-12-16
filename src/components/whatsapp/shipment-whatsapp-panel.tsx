@@ -2,10 +2,18 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui";
+import { Button, Modal } from "@/components/ui";
 import { DynamicIcon } from "@/components/ui/icon";
-import { sendWhatsAppMessageToConversationAction } from "@/lib/whatsapp/shipment-messaging";
+import {
+  sendWhatsAppMessageToConversationAction,
+  sendWhatsAppTemplateToConversationAction,
+} from "@/lib/whatsapp/shipment-messaging";
 import type { ContactWhatsAppThread } from "@/lib/whatsapp/queries";
+import {
+  renderWhatsAppTemplateBody,
+  WHATSAPP_TEMPLATES,
+  type WhatsAppTemplateKey,
+} from "@/config/whatsapp-templates";
 
 interface ShipmentWhatsAppPanelProps {
   shipmentId: string;
@@ -50,6 +58,12 @@ export function ShipmentWhatsAppPanel({
     type: "success" | "error";
     text: string;
   } | null>(null);
+  const [isTemplateOpen, setIsTemplateOpen] = useState(false);
+  const [selectedTemplateKey, setSelectedTemplateKey] =
+    useState<WhatsAppTemplateKey>(WHATSAPP_TEMPLATES[0].key);
+  const [selectedConversationId, setSelectedConversationId] =
+    useState<string>("");
+  const [templateError, setTemplateError] = useState<string | null>(null);
 
   const {
     conversations,
@@ -72,6 +86,68 @@ export function ShipmentWhatsAppPanel({
     isWindowOpen && replyConversation?.window_expires_at
       ? `مفتوحة حتى ${formatWindowExpiryHHMM(replyConversation.window_expires_at)}`
       : "النافذة مغلقة — لن يصل إلا قالب معتمد";
+
+  const defaultTemplateConversation =
+    conversations.find((c) => c.shipment_id === shipmentId) ??
+    conversations[0] ??
+    null;
+
+  const activeTemplateConversation =
+    conversations.find((c) => c.id === selectedConversationId) ??
+    defaultTemplateConversation;
+
+  const hasValidTemplateTarget = Boolean(
+    activeTemplateConversation &&
+      activeTemplateConversation.shipment_id &&
+      activeTemplateConversation.shipment_reference?.trim(),
+  );
+
+  function openTemplateModal() {
+    setFeedback(null);
+    setTemplateError(null);
+    setSelectedConversationId(defaultTemplateConversation?.id ?? "");
+    setSelectedTemplateKey(WHATSAPP_TEMPLATES[0].key);
+    setIsTemplateOpen(true);
+  }
+
+  function closeTemplateModal() {
+    if (isPending) return;
+    setIsTemplateOpen(false);
+  }
+
+  function handleSendTemplate() {
+    setTemplateError(null);
+    if (!activeTemplateConversation || !activeTemplateConversation.shipment_id) {
+      setTemplateError(
+        "لا يمكن إرسال قالب تحديث شحنة لأن المحادثة المحددة غير مرتبطة بشحنة.",
+      );
+      return;
+    }
+    if (!activeTemplateConversation.shipment_reference?.trim()) {
+      setTemplateError(
+        "لا يمكن إرسال قالب تحديث شحنة بدون رقم مرجعي صالح للشحنة.",
+      );
+      return;
+    }
+
+    const targetId = activeTemplateConversation.id;
+    startTransition(async () => {
+      const res = await sendWhatsAppTemplateToConversationAction(
+        targetId,
+        selectedTemplateKey,
+      );
+      if (res.success) {
+        setIsTemplateOpen(false);
+        setFeedback({
+          type: "success",
+          text: res.message || "تم إرسال القالب المعتمد عبر واتساب بنجاح.",
+        });
+        router.refresh();
+      } else {
+        setTemplateError(res.error || "تعذر إرسال القالب عبر واتساب.");
+      }
+    });
+  }
 
   function handleSend(e: React.FormEvent) {
     e.preventDefault();
@@ -331,7 +407,7 @@ export function ShipmentWhatsAppPanel({
                 }
                 value={messageText}
                 onChange={(e) => setMessageText(e.target.value)}
-                disabled={isPending}
+                disabled={isPending || !reply_conversation_id}
               />
             </div>
 
@@ -340,17 +416,222 @@ export function ShipmentWhatsAppPanel({
                 حالة النافذة (24 ساعة): <strong>{windowStatusLabel}</strong>
               </span>
 
-              <Button
-                type="submit"
-                variant="primary"
-                size="md"
-                disabled={isPending || !reply_conversation_id}
-              >
-                <DynamicIcon name="Phone" size={15} />
-                <span>{isPending ? "جارٍ الإرسال..." : "إرسال عبر واتساب"}</span>
-              </Button>
+              <div className="ship-row ship-row--sm ship-row--wrap">
+                <Button
+                  type="button"
+                  variant={isWindowOpen ? "secondary" : "primary"}
+                  size="md"
+                  disabled={isPending}
+                  onClick={openTemplateModal}
+                >
+                  <DynamicIcon name="FileText" size={15} />
+                  <span>إرسال قالب</span>
+                </Button>
+
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="md"
+                  disabled={isPending || !reply_conversation_id}
+                >
+                  <DynamicIcon name="Phone" size={15} />
+                  <span>{isPending ? "جارٍ الإرسال..." : "إرسال عبر واتساب"}</span>
+                </Button>
+              </div>
             </div>
           </form>
+
+          {/* Approved Template Selection & Confirmation Dialog */}
+          <Modal
+            isOpen={isTemplateOpen}
+            onClose={closeTemplateModal}
+            title="إرسال قالب واتساب معتمد"
+            subtitle="اختر المحادثة المستهدفة والقالب المعتمد لإعادة فتح التواصل مع العميل."
+            size="md"
+            preventClose={isPending}
+            feedback={
+              templateError ? { type: "error", text: templateError } : null
+            }
+            footer={
+              <div className="ship-row ship-row--end ship-row--sm">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="md"
+                  disabled={isPending}
+                  onClick={closeTemplateModal}
+                >
+                  إلغاء
+                </Button>
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="md"
+                  isLoading={isPending}
+                  disabled={isPending || !hasValidTemplateTarget}
+                  onClick={handleSendTemplate}
+                >
+                  تأكيد وإرسال القالب
+                </Button>
+              </div>
+            }
+          >
+            <div className="ship-stack ship-stack--md">
+              {/* Target Conversation Selection / Display */}
+              <div className="ship-box">
+                <div className="ship-row ship-row--between ship-row--wrap">
+                  <strong style={{ fontSize: "var(--font-size-xs)" }}>
+                    المحادثة المستهدفة
+                  </strong>
+                  {activeTemplateConversation && (
+                    <span
+                      className={`ship-badge ${
+                        activeTemplateConversation.is_window_open
+                          ? "ship-badge--dark"
+                          : "ship-badge--accent"
+                      }`}
+                    >
+                      {activeTemplateConversation.is_window_open
+                        ? "نافذة مفتوحة"
+                        : "نافذة مغلقة"}
+                    </span>
+                  )}
+                </div>
+
+                {conversations.length > 1 ? (
+                  <div className="ship-field">
+                    <label
+                      htmlFor="whatsapp-template-conversation"
+                      className="ship-label"
+                    >
+                      اختر المحادثة التي سيُرسَل إليها القالب
+                    </label>
+                    <select
+                      id="whatsapp-template-conversation"
+                      className="ship-select"
+                      value={activeTemplateConversation?.id ?? ""}
+                      onChange={(e) => {
+                        setTemplateError(null);
+                        setSelectedConversationId(e.target.value);
+                      }}
+                      disabled={isPending}
+                    >
+                      {conversations.map((conv) => (
+                        <option key={conv.id} value={conv.id}>
+                          {conv.shipment_reference
+                            ? `شحنة ${conv.shipment_reference}`
+                            : "محادثة بدون شحنة"}{" "}
+                          — {conv.is_window_open ? "مفتوحة" : "مغلقة"}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ) : activeTemplateConversation ? (
+                  <p style={{ margin: 0, fontSize: "var(--font-size-sm)" }}>
+                    سيتم الإرسال في محادثة:{" "}
+                    {activeTemplateConversation.shipment_reference ? (
+                      <strong className="ship-ltr" dir="ltr">
+                        {activeTemplateConversation.shipment_reference}
+                      </strong>
+                    ) : (
+                      <strong>بدون شحنة</strong>
+                    )}
+                  </p>
+                ) : null}
+
+                {!hasValidTemplateTarget && (
+                  <div className="ship-alert ship-alert--accent" role="alert">
+                    <DynamicIcon name="AlertTriangle" size={16} />
+                    <span>
+                      لا يمكن إرسال قالب تحديث شحنة لأن المحادثة المحددة غير
+                      مرتبطة بشحنة. اختر محادثة مرتبطة بشحنة لإتمام الإرسال.
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {/* Approved Templates List with Rendered Preview */}
+              <div className="ship-stack ship-stack--sm">
+                <strong style={{ fontSize: "var(--font-size-xs)" }}>
+                  القوالب المعتمدة المتاحة
+                </strong>
+                {WHATSAPP_TEMPLATES.map((tpl) => {
+                  const isSelected = tpl.key === selectedTemplateKey;
+                  const previewText = hasValidTemplateTarget
+                    ? renderWhatsAppTemplateBody(tpl, {
+                        reference_number:
+                          activeTemplateConversation?.shipment_reference,
+                      })
+                    : tpl.bodyTemplate;
+
+                  return (
+                    <button
+                      key={tpl.key}
+                      type="button"
+                      onClick={() => setSelectedTemplateKey(tpl.key)}
+                      disabled={isPending}
+                      className={`ship-box ${
+                        isSelected ? "ship-box--accent" : "ship-box--white"
+                      }`}
+                      style={{ textAlign: "start", cursor: "pointer" }}
+                    >
+                      <div className="ship-row ship-row--between ship-row--wrap">
+                        <strong>{tpl.labelAr}</strong>
+                        <span
+                          className="ship-muted ship-ltr"
+                          dir="ltr"
+                          style={{ fontSize: "var(--font-size-xs)" }}
+                        >
+                          {tpl.metaName} • {tpl.languageCode}
+                        </span>
+                      </div>
+                      <p
+                        className="ship-muted"
+                        style={{ margin: 0, fontSize: "var(--font-size-xs)" }}
+                      >
+                        {tpl.descriptionAr}
+                      </p>
+                      <div
+                        className="ship-box ship-box--white"
+                        style={{ width: "100%" }}
+                      >
+                        <span
+                          className="ship-muted"
+                          style={{ fontSize: "var(--font-size-xs)" }}
+                        >
+                          نص الرسالة للعميل:
+                        </span>
+                        <p
+                          style={{
+                            margin: 0,
+                            whiteSpace: "pre-line",
+                            fontSize: "var(--font-size-sm)",
+                          }}
+                        >
+                          {previewText}
+                        </p>
+                        {tpl.quickReplyButtons.length > 0 && (
+                          <div className="ship-row ship-row--tight ship-row--wrap">
+                            <span
+                              className="ship-muted"
+                              style={{ fontSize: "var(--font-size-xs)" }}
+                            >
+                              زر الرد السريع:
+                            </span>
+                            {tpl.quickReplyButtons.map((btnLabel) => (
+                              <span key={btnLabel} className="badge badge--default">
+                                {btnLabel}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </Modal>
         </>
       )}
     </section>
