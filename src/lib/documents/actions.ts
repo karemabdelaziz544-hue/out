@@ -30,19 +30,36 @@ const ALLOWED_MIME_TYPES = [
   "image/webp",
 ];
 
+export interface UploadCustomerDocumentDeps {
+  requireAuth?: typeof requireAuth;
+  createClient?: typeof createClient;
+  revalidatePath?: typeof revalidatePath;
+}
+
 /**
- * Upload a document on behalf of the authenticated customer.
- * Starts in 'pending' status.
+ * Upload a document on behalf of the authenticated customer,
+ * or (when called by an admin with `customer_id`) on behalf of that target customer.
+ * Rejects non-admins who pass `customer_id`. Starts in 'pending' status.
  */
 export async function uploadCustomerDocumentAction(
   formData: FormData,
+  deps?: UploadCustomerDocumentDeps,
 ): Promise<DocumentActionResult> {
   try {
-    const currentUser = await requireAuth();
+    const currentUser = await (deps?.requireAuth ?? requireAuth)();
 
     const file = formData.get("file") as File | null;
     const titleInput = formData.get("title") as string | null;
     const documentTypeInput = formData.get("document_type") as string | null;
+    const requestedCustomerId =
+      (formData.get("customer_id") as string | null)?.trim() || "";
+
+    if (requestedCustomerId && currentUser.role !== "admin") {
+      return {
+        success: false,
+        error: "غير مصرح لك برفع مستندات نيابة عن عميل آخر.",
+      };
+    }
 
     if (!file || !(file instanceof File) || file.size === 0) {
       return { success: false, error: "يرجى اختيار ملف صالح للرفع." };
@@ -62,6 +79,29 @@ export async function uploadCustomerDocumentAction(
       };
     }
 
+    const supabase = await (deps?.createClient ?? createClient)();
+
+    let targetCustomerId = currentUser.id;
+    let targetCompanyId: string | null | undefined = undefined;
+
+    if (requestedCustomerId) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data: targetProfile, error: profileErr } = await (supabase.from("profiles") as any)
+        .select("id, company_id, role")
+        .eq("id", requestedCustomerId)
+        .maybeSingle();
+
+      if (profileErr || !targetProfile || targetProfile.role !== "customer") {
+        return {
+          success: false,
+          error: "تعذر العثور على حساب العميل المحدد.",
+        };
+      }
+
+      targetCustomerId = targetProfile.id;
+      targetCompanyId = targetProfile.company_id ?? null;
+    }
+
     const documentType =
       documentTypeInput && documentTypeInput.trim()
         ? documentTypeInput.trim()
@@ -77,9 +117,7 @@ export async function uploadCustomerDocumentAction(
       .toLowerCase();
 
     const documentId = crypto.randomUUID();
-    const storagePath = `${currentUser.id}/${documentId}/${sanitizedFileName}`;
-
-    const supabase = await createClient();
+    const storagePath = `${targetCustomerId}/${documentId}/${sanitizedFileName}`;
 
     const fileBytes = await file.arrayBuffer();
     const fileBuffer = Buffer.from(fileBytes);
@@ -102,10 +140,9 @@ export async function uploadCustomerDocumentAction(
     }
 
     // Insert with status = 'pending'
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { error: dbError } = await (supabase.from("documents") as any).insert({
+    const insertPayload: Record<string, unknown> = {
       id: documentId,
-      customer_id: currentUser.id,
+      customer_id: targetCustomerId,
       shipment_id: null,
       title,
       file_name: file.name,
@@ -116,7 +153,13 @@ export async function uploadCustomerDocumentAction(
       status: "pending",
       approved_at: null,
       approved_by: null,
-    });
+    };
+    if (targetCompanyId !== undefined) {
+      insertPayload.company_id = targetCompanyId;
+    }
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { error: dbError } = await (supabase.from("documents") as any).insert(insertPayload);
 
     if (dbError) {
       if (process.env.NODE_ENV === "development") {
@@ -130,13 +173,16 @@ export async function uploadCustomerDocumentAction(
       };
     }
 
-    revalidatePath("/my-documents");
-    revalidatePath("/documents");
-    revalidatePath(`/customers/${currentUser.id}`);
+    const revalidate = deps?.revalidatePath ?? revalidatePath;
+    revalidate("/my-documents");
+    revalidate("/documents");
+    revalidate(`/customers/${targetCustomerId}`);
 
     return {
       success: true,
-      message: "تم رفع المستند بنجاح.",
+      message: requestedCustomerId
+        ? "تم رفع المستند نيابة عن العميل بنجاح."
+        : "تم رفع المستند بنجاح.",
       documentId,
     };
   } catch (err) {

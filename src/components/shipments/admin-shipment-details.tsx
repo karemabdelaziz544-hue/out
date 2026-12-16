@@ -1269,6 +1269,7 @@ export function AdminShipmentDetails({
           pricingHistory={pricingHistory}
           acid={acidRecord}
           invoiceReviews={invoiceReviews}
+          documentReviews={documentReviews}
           journey={journey}
           financialSummary={financialSummary}
           customsObligations={customsObligations}

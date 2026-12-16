@@ -26,6 +26,8 @@ import type {
   ShipmentAcid,
   ShipmentInvoiceReview,
   ShipmentCustomsJourney,
+  ShipmentDocumentReviewItem,
+  FinalShipmentDocumentType,
 } from "@/types";
 import type {
   ShipmentCustomsObligation,
@@ -51,6 +53,7 @@ import {
 import {
   adminApproveShipmentDocumentAction,
   adminRequestShipmentDocumentRevisionAction,
+  adminUploadShipmentDocumentAction,
 } from "@/lib/shipments/document-actions";
 import {
   submitPriceEstimateAction,
@@ -69,6 +72,7 @@ interface AdminStageDetailModalProps {
   pricingHistory?: ShipmentPricingHistoryItem[];
   acid?: ShipmentAcid | null;
   invoiceReviews?: ShipmentInvoiceReview[];
+  documentReviews?: ShipmentDocumentReviewItem[];
   journey?: ShipmentCustomsJourney | null;
   financialSummary?: ShipmentFinancialSummary | null;
   customsObligations?: ShipmentCustomsObligation[];
@@ -121,6 +125,7 @@ function AdminStageDetailModalContent({
   pricing = null,
   pricingHistory = [],
   acid = null,
+  documentReviews = [],
   journey = null,
   financialSummary = null,
   customsObligations = [],
@@ -156,9 +161,26 @@ function AdminStageDetailModalContent({
   const [invoiceRevisionNote, setInvoiceRevisionNote] = useState("");
   const [showInvoiceRevisionForm, setShowInvoiceRevisionForm] = useState(false);
 
-  // Stage 04: Document revision prompt state
+  // Stage 04: Document revision prompt & on-behalf upload state
   const [revisionDocId, setRevisionDocId] = useState<string | null>(null);
   const [docRevisionReason, setDocRevisionReason] = useState("");
+  const [uploadSlotType, setUploadSlotType] =
+    useState<FinalShipmentDocumentType | null>(null);
+  const [uploadSlotFile, setUploadSlotFile] = useState<File | null>(null);
+
+  const latestUploadReviewByDocId = new Map<string, ShipmentDocumentReviewItem>();
+  for (const rev of documentReviews) {
+    if (rev.action === "uploaded" || rev.action === "resubmitted") {
+      const prev = latestUploadReviewByDocId.get(rev.document_id);
+      if (
+        !prev ||
+        new Date(rev.performed_at).getTime() >=
+          new Date(prev.performed_at).getTime()
+      ) {
+        latestUploadReviewByDocId.set(rev.document_id, rev);
+      }
+    }
+  }
 
   // Stage 04: Form 46 Gate state (Admin Only)
   const form46DbRecord = journey?.stages?.find((s) => s.stage_key === "stage_4_form_46");
@@ -560,6 +582,33 @@ function AdminStageDetailModalContent({
         router.refresh();
       } else {
         setFeedback({ type: "error", text: res.error || "فشل إرسال طلب التعديل." });
+      }
+    });
+  };
+
+  const handleAdminUploadDocument = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!uploadSlotType || !uploadSlotFile) return;
+    setFeedback(null);
+    const fd = new FormData();
+    fd.append("shipment_id", shipment.id);
+    fd.append("document_type", uploadSlotType);
+    fd.append("file", uploadSlotFile);
+    startTransition(async () => {
+      const res = await adminUploadShipmentDocumentAction(fd);
+      if (res.success) {
+        setFeedback({
+          type: "success",
+          text: res.message || "تم رفع المستند نيابة عن العميل بنجاح.",
+        });
+        setUploadSlotType(null);
+        setUploadSlotFile(null);
+        router.refresh();
+      } else {
+        setFeedback({
+          type: "error",
+          text: res.error || "تعذر رفع المستند.",
+        });
       }
     });
   };
@@ -1437,15 +1486,24 @@ function AdminStageDetailModalContent({
                 </div>
 
                 <div className="flex flex-col gap-2.5">
-                  {[
-                    { type: "commercial_invoice", label: "الفاتورة التجارية النهائية (Commercial Invoice)" },
-                    { type: "packing_list", label: "بيان العبوة النهائي (Packing List)" },
-                    { type: "bill_of_lading", label: "بوليصة الشحن (Bill of Lading)" },
-                    { type: "certificate_of_origin", label: "شهادة المنشأ الرسمية (Certificate of Origin)" },
-                  ].map((item) => {
+                  {(
+                    [
+                      { type: "commercial_invoice", label: "الفاتورة التجارية النهائية (Commercial Invoice)" },
+                      { type: "packing_list", label: "بيان العبوة النهائي (Packing List)" },
+                      { type: "bill_of_lading", label: "بوليصة الشحن (Bill of Lading)" },
+                      { type: "certificate_of_origin", label: "شهادة المنشأ الرسمية (Certificate of Origin)" },
+                    ] as const
+                  ).map((item) => {
                     const doc = documents.find((d) => matchFinalDocumentType(d.document_type) === item.type);
                     const isApproved = doc?.status === "approved";
                     const isRevision = doc?.status === "revision_required";
+                    const uploadRev = doc ? latestUploadReviewByDocId.get(doc.id) : undefined;
+                    const isUploadedByAdmin = Boolean(
+                      uploadRev &&
+                        ((uploadRev.performed_by &&
+                          uploadRev.performed_by !== shipment.customer_id) ||
+                          uploadRev.note?.includes("نيابة عن العميل")),
+                    );
 
                     return (
                       <div
@@ -1463,9 +1521,14 @@ function AdminStageDetailModalContent({
                               "لم يتم رفع المستند بعد من العميل"
                             )}
                           </div>
+                          {isUploadedByAdmin && (
+                            <div className="text-[11px] text-blue-700 font-semibold mt-0.5">
+                              رفعها فريق OUT نيابة عن العميل
+                            </div>
+                          )}
                         </div>
 
-                        <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                        <div className="flex items-center gap-2 flex-wrap shrink-0 self-end sm:self-center">
                           <span
                             className={`text-[10px] px-2 py-0.5 rounded-md border font-bold shrink-0 ${
                               isApproved
@@ -1485,6 +1548,22 @@ function AdminStageDetailModalContent({
                               ? "بانتظار المراجعة"
                               : "مفقود"}
                           </span>
+
+                          {!isApproved && (
+                            <Button
+                              type="button"
+                              variant={doc ? "secondary" : "primary"}
+                              size="sm"
+                              disabled={isPending}
+                              onClick={() => {
+                                setUploadSlotType(item.type);
+                                setUploadSlotFile(null);
+                              }}
+                            >
+                              <DynamicIcon name={doc ? "RefreshCw" : "Upload"} size={13} />
+                              <span>{doc ? "استبدال" : "رفع المستند"}</span>
+                            </Button>
+                          )}
 
                           {doc && onPreviewDocument && (
                             <Button
@@ -1528,6 +1607,55 @@ function AdminStageDetailModalContent({
                     );
                   })}
                 </div>
+
+                {uploadSlotType && (
+                  <form
+                    noValidate
+                    onSubmit={handleAdminUploadDocument}
+                    className="p-3.5 bg-neutral-50 rounded-xl border border-neutral-300 flex flex-col gap-2.5"
+                  >
+                    <label
+                      htmlFor="admin-stage4-upload-file"
+                      className="text-xs font-bold text-neutral-900"
+                    >
+                      {documents.some((d) => matchFinalDocumentType(d.document_type) === uploadSlotType)
+                        ? "استبدال المستند نيابة عن العميل (PDF أو صورة بحد أقصى 20 ميجابايت):"
+                        : "رفع المستند نيابة عن العميل (PDF أو صورة بحد أقصى 20 ميجابايت):"}
+                    </label>
+                    <input
+                      id="admin-stage4-upload-file"
+                      type="file"
+                      accept=".pdf,image/jpeg,image/png,image/webp"
+                      disabled={isPending}
+                      onChange={(e) => setUploadSlotFile(e.target.files?.[0] ?? null)}
+                      className="ship-input"
+                    />
+                    <div className="ship-row ship-row--end ship-row--sm">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        disabled={isPending}
+                        onClick={() => {
+                          setUploadSlotType(null);
+                          setUploadSlotFile(null);
+                        }}
+                      >
+                        إلغاء
+                      </Button>
+                      <Button
+                        type="submit"
+                        variant="primary"
+                        size="sm"
+                        disabled={!uploadSlotFile}
+                        isLoading={isPending}
+                      >
+                        <DynamicIcon name="Upload" size={14} />
+                        <span>{isPending ? "جاري الرفع..." : "تأكيد الرفع"}</span>
+                      </Button>
+                    </div>
+                  </form>
+                )}
 
                 {revisionDocId && (
                   <form noValidate onSubmit={handleRequestDocRevision} className="p-3.5 bg-neutral-50 rounded-xl border border-neutral-300 flex flex-col gap-2.5">

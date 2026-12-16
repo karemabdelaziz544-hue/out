@@ -9,7 +9,11 @@ import { connection } from "next/server";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { requireRole } from "@/lib/auth/guards";
-import { getDocuments, getDocumentStats } from "@/lib/documents/queries";
+import {
+  getAdminCustomerOptions,
+  getDocuments,
+  getDocumentStats,
+} from "@/lib/documents/queries";
 import type { DocumentStatus } from "@/types";
 import {
   DocumentsHeader,
@@ -52,10 +56,11 @@ export default async function DocumentsPage({
 
   let statsData;
   let documentsData;
+  let customerOptions: Awaited<ReturnType<typeof getAdminCustomerOptions>> = [];
   let hasError = false;
 
   try {
-    [statsData, documentsData] = await Promise.all([
+    [statsData, documentsData, customerOptions] = await Promise.all([
       getDocumentStats(),
       getDocuments({
         query,
@@ -64,6 +69,7 @@ export default async function DocumentsPage({
         page,
         pageSize,
       }),
+      getAdminCustomerOptions(),
     ]);
   } catch (err) {
     if (process.env.NODE_ENV === "development") {
@@ -115,8 +121,8 @@ export default async function DocumentsPage({
 
   return (
     <div className="customers-container">
-      {/* 1. Header with title & refresh button */}
-      <DocumentsHeader />
+      {/* 1. Header with title, upload-for-customer & refresh button */}
+      <DocumentsHeader customers={customerOptions} />
 
       {/* 2. Documents Summary Cards */}
       <DocumentsStats stats={statsData} />

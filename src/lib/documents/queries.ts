@@ -470,3 +470,32 @@ export async function getCustomerDocuments(
     };
   }
 }
+
+export interface AdminCustomerOption {
+  id: string;
+  full_name: string | null;
+  email: string;
+}
+
+/**
+ * Fetch active customer options for the Admin Documents upload selector.
+ */
+export async function getAdminCustomerOptions(): Promise<AdminCustomerOption[]> {
+  try {
+    const supabase = await createClient();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data, error } = await (supabase.from("profiles") as any)
+      .select("id, full_name, email")
+      .eq("role", "customer")
+      .order("created_at", { ascending: false })
+      .limit(250);
+
+    if (error || !data) {
+      return [];
+    }
+
+    return data as AdminCustomerOption[];
+  } catch {
+    return [];
+  }
+}

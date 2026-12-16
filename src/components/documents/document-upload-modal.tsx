@@ -10,12 +10,14 @@
 import { useState, useRef, useTransition } from "react";
 import { DynamicIcon } from "@/components/ui/icon";
 import { uploadCustomerDocumentAction } from "@/lib/documents/actions";
+import type { AdminCustomerOption } from "@/lib/documents/queries";
 import { DEFAULT_DOCUMENT_TYPES } from "@/types";
 
 interface DocumentUploadModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess?: (message: string) => void;
+  customers?: AdminCustomerOption[];
 }
 
 const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20 MB
@@ -25,7 +27,10 @@ export function DocumentUploadModal({
   isOpen,
   onClose,
   onSuccess,
+  customers,
 }: DocumentUploadModalProps) {
+  const isAdminCustomerSelect = Boolean(customers);
+  const [selectedCustomerId, setSelectedCustomerId] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [title, setTitle] = useState("");
   const [documentType, setDocumentType] = useState<string>(DEFAULT_DOCUMENT_TYPES[0]);
@@ -88,6 +93,10 @@ export function DocumentUploadModal({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isAdminCustomerSelect && !selectedCustomerId) {
+      setErrorMsg("يرجى اختيار العميل المراد رفع المستند له.");
+      return;
+    }
     if (!file) {
       setErrorMsg("يرجى اختيار ملف لرفعه.");
       return;
@@ -100,6 +109,9 @@ export function DocumentUploadModal({
     formData.append("file", file);
     formData.append("title", title.trim() || file.name);
     formData.append("document_type", documentType);
+    if (isAdminCustomerSelect && selectedCustomerId) {
+      formData.append("customer_id", selectedCustomerId);
+    }
 
     startTransition(async () => {
       setUploadProgress(60);
@@ -118,6 +130,7 @@ export function DocumentUploadModal({
 
   const handleClose = () => {
     if (isPending) return;
+    setSelectedCustomerId("");
     setFile(null);
     setTitle("");
     setDocumentType(DEFAULT_DOCUMENT_TYPES[0]);
@@ -222,6 +235,30 @@ export function DocumentUploadModal({
                 </div>
               )}
             </div>
+
+            {/* Admin-only Customer Selector */}
+            {isAdminCustomerSelect && customers && (
+              <div className="input-group">
+                <label htmlFor="admin-doc-customer-select" className="input-group__label">
+                  العميل *
+                </label>
+                <select
+                  id="admin-doc-customer-select"
+                  value={selectedCustomerId}
+                  onChange={(e) => setSelectedCustomerId(e.target.value)}
+                  className="input-group__input"
+                  disabled={isPending}
+                  style={{ cursor: "pointer" }}
+                >
+                  <option value="">— اختر العميل —</option>
+                  {customers.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {(c.full_name || "عميل OUT") + " — " + c.email}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
 
             {/* Title Field */}
             <div className="input-group">

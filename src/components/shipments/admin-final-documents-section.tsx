@@ -17,7 +17,7 @@
  *  - Full audit trail review history timeline
  */
 
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Modal, StageSectionSkeleton } from "@/components/ui";
 import { DynamicIcon } from "@/components/ui/icon";
@@ -26,6 +26,7 @@ import { DocumentPreviewModal } from "@/components/documents/document-preview-mo
 import {
   adminApproveShipmentDocumentAction,
   adminRequestShipmentDocumentRevisionAction,
+  adminUploadShipmentDocumentAction,
 } from "@/lib/shipments/document-actions";
 import {
   FINAL_SHIPMENT_DOCUMENT_TYPES,
@@ -64,9 +65,34 @@ export function AdminFinalDocumentsSection({
   // Approve Loading State
   const [approvingDocId, setApprovingDocId] = useState<string | null>(null);
 
+  // Admin Upload / Replace On Behalf Modal State
+  const [activeUploadType, setActiveUploadType] =
+    useState<FinalShipmentDocumentType | null>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [uploadSuccess, setUploadSuccess] = useState<string | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   // Feedback State
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
+
+  // Map latest upload/resubmit review per document to detect staff on-behalf uploads
+  const latestUploadReviewByDocId = new Map<string, ShipmentDocumentReviewItem>();
+  for (const item of documentReviews) {
+    if (item.action === "uploaded" || item.action === "resubmitted") {
+      const prev = latestUploadReviewByDocId.get(item.document_id);
+      if (
+        !prev ||
+        new Date(item.performed_at).getTime() >=
+          new Date(prev.performed_at).getTime()
+      ) {
+        latestUploadReviewByDocId.set(item.document_id, item);
+      }
+    }
+  }
 
   // Map documents by normalized type
   const docMap = new Map<FinalShipmentDocumentType, DocumentItem>();
@@ -99,6 +125,74 @@ export function AdminFinalDocumentsSection({
     if (bytes < 1024) return `${bytes} B`;
     if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  };
+
+  const handleValidateUploadFile = (file: File): boolean => {
+    setUploadError(null);
+    if (file.size > 20 * 1024 * 1024) {
+      setUploadError("حجم الملف يتجاوز الحد الأقصى المسموح به (20 ميجابايت).");
+      return false;
+    }
+
+    const lower = file.name.toLowerCase();
+    const hasValidExt = [".pdf", ".jpg", ".jpeg", ".png", ".webp"].some((ext) =>
+      lower.endsWith(ext),
+    );
+    if (!hasValidExt) {
+      setUploadError(
+        "صيغة الملف غير مدعومة. الصيغ المقبولة: PDF أو صور (JPG, PNG, WebP).",
+      );
+      return false;
+    }
+
+    return true;
+  };
+
+  const openUploadModal = (type: FinalShipmentDocumentType) => {
+    setActiveUploadType(type);
+    setSelectedFile(null);
+    setUploadError(null);
+    setUploadSuccess(null);
+  };
+
+  const closeUploadModal = () => {
+    setActiveUploadType(null);
+    setSelectedFile(null);
+    setUploadError(null);
+    setUploadSuccess(null);
+  };
+
+  const handleUploadSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedFile || !activeUploadType) return;
+
+    setIsUploading(true);
+    setUploadError(null);
+    setUploadSuccess(null);
+
+    const formData = new FormData();
+    formData.append("shipment_id", shipment.id);
+    formData.append("document_type", activeUploadType);
+    formData.append("file", selectedFile);
+
+    try {
+      const res = await adminUploadShipmentDocumentAction(formData);
+      if (!res.success) {
+        setUploadError(res.error || "تعذر رفع المستند.");
+      } else {
+        setUploadSuccess(
+          res.message || "تم رفع المستند نيابة عن العميل بنجاح.",
+        );
+        setTimeout(() => {
+          closeUploadModal();
+          router.refresh();
+        }, 1200);
+      }
+    } catch {
+      setUploadError("حدث خطأ غير متوقع أثناء معالجة الملف.");
+    } finally {
+      setIsUploading(false);
+    }
   };
 
   // Handle Approve
@@ -425,6 +519,13 @@ export function AdminFinalDocumentsSection({
           const isDocRevisionRequired = doc?.status === "revision_required";
           const isDocPending = doc?.status === "pending";
           const isMissing = !doc;
+          const uploadReview = doc ? latestUploadReviewByDocId.get(doc.id) : undefined;
+          const isUploadedByAdminOnBehalf = Boolean(
+            uploadReview &&
+              ((uploadReview.performed_by &&
+                uploadReview.performed_by !== shipment.customer_id) ||
+                uploadReview.note?.includes("نيابة عن العميل")),
+          );
 
           return (
             <div
@@ -569,6 +670,12 @@ export function AdminFinalDocumentsSection({
                       <span>تاريخ الرفع: {formatDateAr(doc.created_at)}</span>
                     </div>
 
+                    {isUploadedByAdminOnBehalf && (
+                      <div style={{ color: "#1d4ed8", fontSize: "11px", fontWeight: 600 }}>
+                        رفعها فريق OUT نيابة عن العميل
+                      </div>
+                    )}
+
                     {isDocApproved && doc.approved_at && (
                       <div style={{ color: "#065f46", fontSize: "11px", marginTop: "0.25rem" }}>
                         <span>تم الاعتماد في: {formatDateAr(doc.approved_at)}</span>
@@ -618,6 +725,32 @@ export function AdminFinalDocumentsSection({
                   >
                     <DynamicIcon name="Eye" size={14} />
                     <span>معاينة</span>
+                  </Button>
+                )}
+
+                {/* Upload Button if missing (on behalf of customer) */}
+                {isMissing && (
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    onClick={() => openUploadModal(type)}
+                  >
+                    <DynamicIcon name="Upload" size={14} />
+                    <span>رفع المستند</span>
+                  </Button>
+                )}
+
+                {/* Replace Button if not approved (on behalf of customer) */}
+                {doc && !isDocApproved && (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => openUploadModal(type)}
+                  >
+                    <DynamicIcon name="RefreshCw" size={14} />
+                    <span>استبدال</span>
                   </Button>
                 )}
 
@@ -799,6 +932,122 @@ export function AdminFinalDocumentsSection({
           </div>
         </div>
       )}
+
+      {/* Admin Upload / Replace Modal (On Customer Behalf) */}
+      <Modal
+        isOpen={Boolean(activeUploadType)}
+        onClose={closeUploadModal}
+        size="md"
+        headerVariant="light"
+        preventClose={isUploading}
+        badge={<DynamicIcon name="Upload" size={18} />}
+        title={
+          activeUploadType
+            ? `${docMap.get(activeUploadType) ? "استبدال" : "رفع"} ${FINAL_DOCUMENT_TYPE_LABELS[activeUploadType]} نيابة عن العميل`
+            : "رفع المستند نيابة عن العميل"
+        }
+        feedback={
+          uploadError
+            ? { type: "error", text: uploadError }
+            : uploadSuccess
+            ? { type: "success", text: uploadSuccess }
+            : null
+        }
+      >
+        <form noValidate onSubmit={handleUploadSubmit} className="ship-stack ship-stack--md">
+          <p className="ship-section-subtitle">
+            سيتم تسجيل المستند باسم العميل وفي مجلد العميل بحالة «قيد المراجعة» مع توثيق قيام فريق OUT بالرفع نيابة عنه.
+          </p>
+
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setIsDragging(true);
+            }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setIsDragging(false);
+              const file = e.dataTransfer.files?.[0];
+              if (file && handleValidateUploadFile(file)) {
+                setSelectedFile(file);
+              }
+            }}
+            onClick={() => fileInputRef.current?.click()}
+            className={
+              isDragging || selectedFile
+                ? "ship-card ship-card--accent items-center text-center cursor-pointer"
+                : "ship-card ship-card--subtle items-center text-center cursor-pointer"
+            }
+          >
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".pdf,image/jpeg,image/png,image/webp"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file && handleValidateUploadFile(file)) {
+                  setSelectedFile(file);
+                }
+              }}
+              className="hidden"
+            />
+
+            <div
+              className={
+                selectedFile
+                  ? "ship-icon-box ship-icon-box--lg ship-icon-box--dark"
+                  : "ship-icon-box ship-icon-box--lg ship-icon-box--accent"
+              }
+            >
+              <DynamicIcon name={selectedFile ? "Check" : "UploadCloud"} size={22} />
+            </div>
+
+            {selectedFile ? (
+              <div className="ship-stack ship-stack--xs">
+                <strong dir="ltr" className="ship-ltr">
+                  {selectedFile.name}
+                </strong>
+                <span className="ship-muted">
+                  <span dir="ltr" className="ship-ltr">
+                    {formatFileSize(selectedFile.size)}
+                  </span>{" "}
+                  • انقر لاختيار ملف آخر
+                </span>
+              </div>
+            ) : (
+              <div className="ship-stack ship-stack--xs">
+                <strong>اسحب الملف هنا أو انقر للتصفح</strong>
+                <span className="ship-muted">
+                  الصيغ المقبولة: PDF أو صور (JPG, PNG, WebP) بحجم أقصى 20 ميجابايت
+                </span>
+              </div>
+            )}
+          </div>
+
+          <div className="ship-row ship-row--end ship-row--sm">
+            <Button
+              type="button"
+              variant="ghost"
+              size="md"
+              onClick={closeUploadModal}
+              disabled={isUploading}
+            >
+              إلغاء
+            </Button>
+            <Button
+              type="submit"
+              variant="primary"
+              size="md"
+              disabled={!selectedFile}
+              isLoading={isUploading}
+            >
+              <DynamicIcon name="Upload" size={16} />
+              <span>{isUploading ? "جاري الرفع..." : "تأكيد الرفع"}</span>
+            </Button>
+          </div>
+        </form>
+      </Modal>
 
       {/* Document Preview Modal */}
       {previewDoc && (

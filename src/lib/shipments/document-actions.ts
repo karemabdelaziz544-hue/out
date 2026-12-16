@@ -657,3 +657,246 @@ export async function adminRequestShipmentDocumentRevisionAction(
     return { success: false, error: "حدث خطأ أثناء طلب تعديل المستند." };
   }
 }
+
+export interface AdminUploadShipmentDocumentDeps {
+  requireRole?: typeof requireRole;
+  createClient?: typeof createClient;
+  revalidatePath?: typeof revalidatePath;
+}
+
+/**
+ * 4. Admin Uploads or Replaces a Final Shipment Document on the Customer's Behalf.
+ * Enforces:
+ *  - Role: Admin only (`requireRole(["admin"])`)
+ *  - Same file & type validations as customerUploadShipmentDocumentAction
+ *  - Approved document locking (cannot replace/edit if already approved)
+ *  - Stores file under `<shipment.customer_id>/<documentId>/<sanitizedFileName>`
+ *  - Writes document row with `customer_id = shipment.customer_id` and `company_id = shipment.company_id`
+ *  - Logs audit event in shipment_document_reviews with `performed_by = adminUser.id`
+ */
+export async function adminUploadShipmentDocumentAction(
+  formData: FormData,
+  deps?: AdminUploadShipmentDocumentDeps,
+): Promise<ShipmentDocumentActionResult> {
+  try {
+    const adminUser = await (deps?.requireRole ?? requireRole)(["admin"]);
+    if (!adminUser || adminUser.role !== "admin") {
+      return {
+        success: false,
+        error: "غير مصرح لك برفع مستندات نيابة عن العميل.",
+      };
+    }
+
+    const shipmentId = formData.get("shipment_id") as string | null;
+    const documentTypeRaw = formData.get("document_type") as string | null;
+    const file = formData.get("file") as File | null;
+
+    if (!shipmentId) {
+      return { success: false, error: "معرّف الشحنة غير محدد." };
+    }
+
+    if (!documentTypeRaw) {
+      return { success: false, error: "نوع المستند غير محدد." };
+    }
+
+    const documentType = matchFinalDocumentType(documentTypeRaw);
+    if (!documentType) {
+      return {
+        success: false,
+        error:
+          "نوع المستند غير صالح. يجب أن يكون أحد المستندات النهائية المعتمدة.",
+      };
+    }
+
+    if (!file || !(file instanceof File) || file.size === 0) {
+      return { success: false, error: "يرجى اختيار ملف صالح للرفع." };
+    }
+
+    if (file.size > MAX_FILE_SIZE) {
+      return {
+        success: false,
+        error: "حجم الملف يتجاوز الحد الأقصى المسموح به (20 ميجابايت).",
+      };
+    }
+
+    if (!ALLOWED_MIME_TYPES.includes(file.type)) {
+      return {
+        success: false,
+        error:
+          "نوع الملف غير مدعوم. الصيغ المقبولة هي PDF أو الصور (JPG, PNG, WebP).",
+      };
+    }
+
+    const supabase = await (deps?.createClient ?? createClient)();
+
+    // 1. Fetch shipment — tenant is the shipment's customer_id & company_id (no getCustomerCompany)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: shipment, error: shipErr } = await (supabase.from("shipments") as any)
+      .select("id, company_id, customer_id, status, reference_number")
+      .eq("id", shipmentId)
+      .maybeSingle();
+
+    if (shipErr || !shipment) {
+      return { success: false, error: "الشحنة غير موجودة." };
+    }
+
+    if (!shipment.customer_id || !shipment.company_id) {
+      return {
+        success: false,
+        error: "بيانات العميل أو الشركة للشحنة غير مكتملة.",
+      };
+    }
+
+    // 2. Check if a document already exists for this (shipment_id, documentType)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: allShipDocs, error: docsFetchErr } = await (supabase.from("documents") as any)
+      .select("id, status, file_path, document_type")
+      .eq("shipment_id", shipmentId);
+
+    if (docsFetchErr) {
+      return { success: false, error: "تعذر التحقق من مستندات الشحنة." };
+    }
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const existingDoc = (allShipDocs || []).find((d: any) =>
+      matchFinalDocumentType(d.document_type) === documentType,
+    );
+
+    // 3. Lock check: If document is already approved, reject modification
+    if (existingDoc && existingDoc.status === "approved") {
+      return {
+        success: false,
+        error: "تم اعتماد هذا المستند بالفعل ولا يمكن استبداله أو تعديله.",
+      };
+    }
+
+    const nowIso = new Date().toISOString();
+    const docTitle = FINAL_DOCUMENT_TYPE_LABELS[documentType] || documentType;
+    const sanitizedFileName = file.name
+      .replace(/[^a-zA-Z0-9._\-\u0600-\u06FF]/g, "_")
+      .toLowerCase();
+
+    const documentId = existingDoc?.id || crypto.randomUUID();
+    const storagePath = `${shipment.customer_id}/${documentId}/${sanitizedFileName}`;
+
+    const fileBytes = await file.arrayBuffer();
+    const fileBuffer = Buffer.from(fileBytes);
+
+    // 4. Upload file to storage under the customer's folder
+    const { error: storageError } = await supabase.storage
+      .from("documents")
+      .upload(storagePath, fileBuffer, {
+        contentType: file.type,
+        upsert: true,
+      });
+
+    if (storageError) {
+      if (process.env.NODE_ENV === "development") {
+        console.error("[adminUploadShipmentDocumentAction] Storage error:", storageError);
+      }
+      return {
+        success: false,
+        error: "تعذر حفظ الملف في التخزين السحابي. يرجى المحاولة مرة أخرى.",
+      };
+    }
+
+    // 5. Insert or Update document record in database
+    if (existingDoc) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { error: updateErr } = await (supabase.from("documents") as any)
+        .update({
+          file_name: file.name,
+          file_path: storagePath,
+          file_size: file.size,
+          mime_type: file.type,
+          status: "pending",
+          review_note: null,
+          reviewed_at: null,
+          reviewed_by: null,
+          approved_at: null,
+          approved_by: null,
+          updated_at: nowIso,
+        })
+        .eq("id", existingDoc.id);
+
+      if (updateErr) {
+        return {
+          success: false,
+          error: "تعذر تحديث بيانات المستند في قاعدة البيانات.",
+        };
+      }
+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      await (supabase.from("shipment_document_reviews") as any).insert({
+        document_id: existingDoc.id,
+        shipment_id: shipmentId,
+        document_type: documentType,
+        action: "resubmitted",
+        note: "تم استبدال ورفع نسخة جديدة من المستند بواسطة فريق OUT نيابة عن العميل",
+        performed_by: adminUser.id,
+        performed_at: nowIso,
+      });
+    } else {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { error: insertErr } = await (supabase.from("documents") as any).insert({
+        id: documentId,
+        customer_id: shipment.customer_id,
+        company_id: shipment.company_id,
+        shipment_id: shipmentId,
+        title: docTitle,
+        file_name: file.name,
+        file_path: storagePath,
+        file_size: file.size,
+        mime_type: file.type,
+        document_type: documentType,
+        status: "pending",
+        approved_at: null,
+        approved_by: null,
+        review_note: null,
+        reviewed_at: null,
+        reviewed_by: null,
+        created_at: nowIso,
+        updated_at: nowIso,
+      });
+
+      if (insertErr) {
+        await supabase.storage.from("documents").remove([storagePath]);
+        return {
+          success: false,
+          error: "تعذر حفظ سجل المستند في قاعدة البيانات.",
+        };
+      }
+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      await (supabase.from("shipment_document_reviews") as any).insert({
+        document_id: documentId,
+        shipment_id: shipmentId,
+        document_type: documentType,
+        action: "uploaded",
+        note: "رفعها فريق OUT نيابة عن العميل",
+        performed_by: adminUser.id,
+        performed_at: nowIso,
+      });
+    }
+
+    const revalidate = deps?.revalidatePath ?? revalidatePath;
+    revalidate(`/shipments/${shipmentId}`);
+    revalidate(`/my-shipments/${shipmentId}`);
+    revalidate("/shipments");
+    revalidate("/my-shipments");
+    revalidate("/documents");
+    revalidate("/my-documents");
+    revalidate(`/customers/${shipment.customer_id}`);
+
+    return {
+      success: true,
+      message: `تم رفع ${docTitle} نيابة عن العميل بنجاح وهو الآن قيد المراجعة.`,
+      documentId,
+    };
+  } catch (err) {
+    if (process.env.NODE_ENV === "development") {
+      console.error("[adminUploadShipmentDocumentAction] Exception:", err);
+    }
+    return { success: false, error: "حدث خطأ أثناء رفع المستند." };
+  }
+}

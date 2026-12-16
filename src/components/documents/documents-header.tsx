@@ -7,12 +7,19 @@
  */
 
 import { useRouter } from "next/navigation";
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { DynamicIcon } from "@/components/ui/icon";
+import type { AdminCustomerOption } from "@/lib/documents/queries";
+import { DocumentUploadModal } from "./document-upload-modal";
 
-export function DocumentsHeader() {
+interface DocumentsHeaderProps {
+  customers?: AdminCustomerOption[];
+}
+
+export function DocumentsHeader({ customers }: DocumentsHeaderProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const [isUploadOpen, setIsUploadOpen] = useState(false);
 
   const handleRefresh = () => {
     startTransition(() => {
@@ -30,6 +37,17 @@ export function DocumentsHeader() {
       </div>
 
       <div className="customers-header-actions">
+        {customers && (
+          <button
+            type="button"
+            onClick={() => setIsUploadOpen(true)}
+            className="customers-btn customers-btn--primary"
+          >
+            <DynamicIcon name="Upload" size={16} />
+            <span>رفع مستند لعميل</span>
+          </button>
+        )}
+
         <button
           type="button"
           onClick={handleRefresh}
@@ -49,6 +67,15 @@ export function DocumentsHeader() {
           <span>تحديث</span>
         </button>
       </div>
+
+      {customers && (
+        <DocumentUploadModal
+          isOpen={isUploadOpen}
+          onClose={() => setIsUploadOpen(false)}
+          customers={customers}
+          onSuccess={() => router.refresh()}
+        />
+      )}
     </div>
   );
 }
