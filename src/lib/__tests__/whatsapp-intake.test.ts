@@ -38,8 +38,14 @@ import {
   type WhatsAppRecipient,
 } from "../whatsapp/client";
 import { convertIntakeDraftCore } from "../whatsapp/convert";
-import { getShipmentWhatsAppThread } from "../whatsapp/queries";
-import { sendShipmentWhatsAppMessageAction } from "../whatsapp/shipment-messaging";
+import {
+  getContactWhatsAppThread,
+  getShipmentWhatsAppThread,
+} from "../whatsapp/queries";
+import {
+  sendShipmentWhatsAppMessageAction,
+  sendWhatsAppMessageToConversationAction,
+} from "../whatsapp/shipment-messaging";
 import { submitPriceEstimateAction } from "../shipments/pricing-actions";
 import { createOrSaveShipmentAction } from "../shipments/actions";
 
@@ -2071,5 +2077,286 @@ describe("Inbound WhatsApp Shipment Media & Signed URLs (Migration 0028)", () =>
     );
     assert.equal(mock.uploadedFiles.size, 0);
     assert.equal(mock.tables.documents.length, 0);
+  });
+});
+
+describe("Unified Contact WhatsApp Thread & Conversation Send (Part 1 & 2)", () => {
+  it("getContactWhatsAppThread merges all conversations of the contact, orders oldest-first, picks newest open reply_conversation_id, attaches shipment_reference, and logs createSignedUrl failures", async () => {
+    const contactId = crypto.randomUUID();
+    const ship1Id = crypto.randomUUID();
+    const ship2Id = crypto.randomUUID();
+    const convShip1Id = crypto.randomUUID();
+    const convShip2Id = crypto.randomUUID();
+    const convUnlinkedId = crypto.randomUUID();
+
+    const mock = createInMemorySupabase({
+      shipments: [
+        { id: ship1Id, reference_number: "OUT-2026-000059" },
+        { id: ship2Id, reference_number: "OUT-2026-000061" },
+      ],
+    });
+    mock.tables.whatsapp_contacts.push({
+      id: contactId,
+      wa_id: "201001234567",
+      wa_user_id: null,
+      phone_e164: "+201001234567",
+      profile_name: "أحمد",
+    });
+
+    const now = Date.now();
+    // convShip1 is closed; convUnlinked is open until +1h; convShip2 is open until +5h (newest)
+    mock.tables.whatsapp_conversations.push(
+      {
+        id: convShip1Id,
+        contact_id: contactId,
+        shipment_id: ship1Id,
+        state: "completed",
+        window_expires_at: new Date(now - 3600_000).toISOString(),
+        updated_at: "2026-12-15T10:00:00.000Z",
+      },
+      {
+        id: convUnlinkedId,
+        contact_id: contactId,
+        shipment_id: null,
+        state: "completed",
+        window_expires_at: new Date(now + 3600_000).toISOString(),
+        updated_at: "2026-12-15T11:00:00.000Z",
+      },
+      {
+        id: convShip2Id,
+        contact_id: contactId,
+        shipment_id: ship2Id,
+        state: "completed",
+        window_expires_at: new Date(now + 5 * 3600_000).toISOString(),
+        updated_at: "2026-12-15T12:00:00.000Z",
+      },
+    );
+
+    mock.tables.whatsapp_messages.push(
+      {
+        id: crypto.randomUUID(),
+        conversation_id: convShip2Id,
+        direction: "inbound",
+        wa_message_id: "wamid.u.3",
+        type: "image",
+        body: null,
+        mime_type: "image/jpeg",
+        file_name: "photo.jpg",
+        storage_path: "whatsapp-shipments/missing/doc.jpg",
+        created_at: "2026-12-15T12:00:00.000Z",
+      },
+      {
+        id: crypto.randomUUID(),
+        conversation_id: convUnlinkedId,
+        direction: "inbound",
+        wa_message_id: "wamid.u.1",
+        type: "text",
+        body: "رسالة أولى",
+        storage_path: null,
+        created_at: "2026-12-15T09:00:00.000Z",
+      },
+      {
+        id: crypto.randomUUID(),
+        conversation_id: convShip1Id,
+        direction: "inbound",
+        wa_message_id: "wamid.u.2",
+        type: "image",
+        body: null,
+        mime_type: "image/jpeg",
+        file_name: "ok.jpg",
+        storage_path: "whatsapp-shipments/ok/doc.jpg",
+        created_at: "2026-12-15T10:30:00.000Z",
+      },
+    );
+
+    const consoleErrors: unknown[][] = [];
+    const origConsoleError = console.error;
+    console.error = (...args: unknown[]) => {
+      consoleErrors.push(args);
+    };
+
+    try {
+      const storageStub = mock.client.storage;
+      const customAdmin = {
+        from: (t: string) => mock.client.from(t),
+        storage: {
+          from(bucket: string) {
+            const base = storageStub.from(bucket);
+            return {
+              ...base,
+              async createSignedUrl(storagePath: string, expiresIn: number) {
+                if (storagePath.includes("missing")) {
+                  return {
+                    data: null,
+                    error: { message: "Object not found" },
+                  };
+                }
+                return base.createSignedUrl(storagePath, expiresIn);
+              },
+            };
+          },
+        },
+      };
+
+      const thread = await getContactWhatsAppThread(ship1Id, {
+        requireRole: async () => ({
+          id: "admin-1",
+          email: "admin@out.eg",
+          role: "admin",
+          fullName: "Admin",
+          phone: null,
+          avatarUrl: null,
+          isActive: true,
+        }),
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        admin: customAdmin as any,
+      });
+
+      assert.equal(thread.conversations.length, 3);
+      assert.equal(thread.reply_conversation_id, convShip2Id);
+      assert.equal(thread.is_window_open, true);
+      assert.equal(thread.contact?.id, contactId);
+
+      // Merged oldest-first across all 3 conversations
+      assert.equal(thread.messages.length, 3);
+      assert.equal(thread.messages[0].wa_message_id, "wamid.u.1");
+      assert.equal(thread.messages[0].shipment_reference, null);
+      assert.equal(thread.messages[1].wa_message_id, "wamid.u.2");
+      assert.equal(thread.messages[1].shipment_reference, "OUT-2026-000059");
+      assert.ok(thread.messages[1].signed_url);
+      assert.equal(thread.messages[2].wa_message_id, "wamid.u.3");
+      assert.equal(thread.messages[2].shipment_reference, "OUT-2026-000061");
+      assert.equal(thread.messages[2].signed_url, null);
+
+      // Logged createSignedUrl failure with storage_path
+      assert.ok(
+        consoleErrors.some((args) =>
+          JSON.stringify(args).includes("whatsapp-shipments/missing/doc.jpg"),
+        ),
+      );
+    } finally {
+      console.error = origConsoleError;
+    }
+
+    // Empty shipment returns empty ContactWhatsAppThread
+    const emptyThread = await getContactWhatsAppThread(crypto.randomUUID(), {
+      requireRole: async () => ({
+        id: "admin-1",
+        email: "admin@out.eg",
+        role: "admin",
+        fullName: "Admin",
+        phone: null,
+        avatarUrl: null,
+        isActive: true,
+      }),
+      admin: mock.client,
+    });
+    assert.deepEqual(emptyThread, {
+      conversations: [],
+      messages: [],
+      reply_conversation_id: null,
+      is_window_open: false,
+      contact: null,
+    });
+  });
+
+  it("sendWhatsAppMessageToConversationAction enforces 24h window, sends on target conversation, and revalidates shipment page", async () => {
+    const contactId = crypto.randomUUID();
+    const shipmentId = crypto.randomUUID();
+    const openConvId = crypto.randomUUID();
+    const closedConvId = crypto.randomUUID();
+
+    const mock = createInMemorySupabase();
+    mock.tables.whatsapp_contacts.push({
+      id: contactId,
+      wa_id: "201003334455",
+      wa_user_id: null,
+      phone_e164: "+201003334455",
+    });
+    mock.tables.whatsapp_conversations.push(
+      {
+        id: closedConvId,
+        contact_id: contactId,
+        shipment_id: shipmentId,
+        state: "completed",
+        window_expires_at: new Date(Date.now() - 60_000).toISOString(),
+      },
+      {
+        id: openConvId,
+        contact_id: contactId,
+        shipment_id: shipmentId,
+        state: "completed",
+        window_expires_at: new Date(Date.now() + 3600_000).toISOString(),
+      },
+    );
+
+    const adminAuth = async () => ({
+      id: "admin-1",
+      email: "admin@out.eg",
+      role: "admin" as const,
+      fullName: "Admin",
+      phone: null,
+      avatarUrl: null,
+      isActive: true,
+    });
+
+    let sendCalls = 0;
+    const closedRes = await sendWhatsAppMessageToConversationAction(
+      closedConvId,
+      "تجربة إغلاق",
+      {
+        requireRole: adminAuth,
+        admin: mock.client,
+        sendText: async () => {
+          sendCalls += 1;
+          return { waMessageId: "wamid.nope" };
+        },
+        revalidatePath: () => {},
+      },
+    );
+    assert.equal(closedRes.success, false);
+    assert.equal(closedRes.error, "مغلقة — لن يصل إلا قالب معتمد");
+    assert.equal(sendCalls, 0);
+
+    const revalidatedPaths: string[] = [];
+    const openRes = await sendWhatsAppMessageToConversationAction(
+      openConvId,
+      "تم استلام المستند وجارٍ المراجعة.",
+      {
+        requireRole: adminAuth,
+        admin: mock.client,
+        sendText: async (target, text) => {
+          sendCalls += 1;
+          assert.deepEqual(target, { toWaId: "201003334455" });
+          assert.equal(text, "تم استلام المستند وجارٍ المراجعة.");
+          return { waMessageId: "wamid.conv.sent.1" };
+        },
+        revalidatePath: (p: string) => {
+          revalidatedPaths.push(p);
+        },
+      },
+    );
+
+    assert.equal(openRes.success, true);
+    assert.equal(openRes.waMessageId, "wamid.conv.sent.1");
+    assert.equal(sendCalls, 1);
+    assert.deepEqual(revalidatedPaths, [`/shipments/${shipmentId}`]);
+    assert.equal(mock.tables.whatsapp_messages.length, 1);
+    assert.equal(mock.tables.whatsapp_messages[0].conversation_id, openConvId);
+    assert.equal(mock.tables.whatsapp_messages[0].direction, "outbound");
+  });
+
+  it("ShipmentWhatsAppPanel renders unified thread props, shipment reference / بدون شحنة tags, signed media, and sends via sendWhatsAppMessageToConversationAction", () => {
+    const panel = readFile("src/components/whatsapp/shipment-whatsapp-panel.tsx");
+    assert.match(panel, /ContactWhatsAppThread/);
+    assert.match(panel, /sendWhatsAppMessageToConversationAction/);
+    assert.match(panel, /reply_conversation_id/);
+    assert.match(panel, /بدون شحنة/);
+    assert.match(panel, /<img\b/);
+    assert.match(panel, /فتح المرفق/);
+    assert.match(panel, /النافذة مغلقة — لن يصل إلا قالب معتمد/);
+
+    const shipPage = readFile("src/app/(dashboard)/shipments/[id]/page.tsx");
+    assert.match(shipPage, /getContactWhatsAppThread\(id\)/);
   });
 });

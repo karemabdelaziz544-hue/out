@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/auth/guards";
 import { getAdminShipmentDetails } from "@/lib/shipments/queries";
-import { getShipmentWhatsAppThread } from "@/lib/whatsapp/queries";
+import { getContactWhatsAppThread } from "@/lib/whatsapp/queries";
 import { AdminShipmentDetails } from "@/components/shipments";
 import { ShipmentWhatsAppPanel } from "@/components/whatsapp/shipment-whatsapp-panel";
 import { ShipmentDetailsSkeleton } from "@/components/ui";
@@ -37,7 +37,7 @@ export default async function AdminShipmentDetailsPage({
   const [details, whatsappThread] = await Promise.all([
     getAdminShipmentDetails(id),
     currentUser.role === "admin"
-      ? getShipmentWhatsAppThread(id)
+      ? getContactWhatsAppThread(id)
       : Promise.resolve(null),
   ]);
 

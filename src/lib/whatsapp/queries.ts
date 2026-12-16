@@ -369,3 +369,185 @@ export async function getShipmentWhatsAppThread(
     isWindowOpen: isConversationWindowOpen(conv),
   };
 }
+
+export interface ContactWhatsAppMessage extends WhatsAppMessageRow {
+  signed_url: string | null;
+  shipment_reference: string | null;
+}
+
+export interface ContactWhatsAppConversation {
+  id: string;
+  shipment_id: string | null;
+  shipment_reference: string | null;
+  window_expires_at: string | null;
+  is_window_open: boolean;
+}
+
+export interface ContactWhatsAppThread {
+  conversations: ContactWhatsAppConversation[];
+  messages: ContactWhatsAppMessage[];
+  reply_conversation_id: string | null;
+  is_window_open: boolean;
+  contact: Pick<
+    WhatsAppContactRow,
+    "id" | "wa_id" | "wa_user_id" | "phone_e164" | "profile_name"
+  > | null;
+}
+
+/**
+ * Fetch all WhatsApp conversations and messages belonging to the contact
+ * linked to a shipment, without merging conversations in the database.
+ * Admin only.
+ */
+export async function getContactWhatsAppThread(
+  shipmentId: string,
+  deps?: ShipmentWhatsAppThreadDeps,
+): Promise<ContactWhatsAppThread> {
+  await (deps?.requireRole ?? requireRole)(["admin"]);
+  const admin = deps?.admin ?? createAdminClient();
+
+  const { data: seedConvData } = await admin
+    .from("whatsapp_conversations")
+    .select("id, contact_id, shipment_id, window_expires_at, state")
+    .eq("shipment_id", shipmentId)
+    .order("updated_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  const seedConv = seedConvData as Pick<
+    WhatsAppConversationRow,
+    "id" | "contact_id" | "shipment_id" | "window_expires_at" | "state"
+  > | null;
+
+  if (!seedConv || !seedConv.contact_id) {
+    return {
+      conversations: [],
+      messages: [],
+      reply_conversation_id: null,
+      is_window_open: false,
+      contact: null,
+    };
+  }
+
+  const [contactRes, convsRes] = await Promise.all([
+    admin
+      .from("whatsapp_contacts")
+      .select("id, wa_id, wa_user_id, phone_e164, profile_name")
+      .eq("id", seedConv.contact_id)
+      .maybeSingle(),
+    admin
+      .from("whatsapp_conversations")
+      .select("id, shipment_id, window_expires_at")
+      .eq("contact_id", seedConv.contact_id)
+      .order("updated_at", { ascending: false }),
+  ]);
+
+  const rawConvs = (convsRes.data || []) as Array<
+    Pick<WhatsAppConversationRow, "id" | "shipment_id" | "window_expires_at">
+  >;
+  const convIds = rawConvs.map((c) => c.id);
+  const shipmentIds = Array.from(
+    new Set(
+      rawConvs
+        .map((c) => c.shipment_id)
+        .filter((sid): sid is string => Boolean(sid)),
+    ),
+  );
+
+  const [shipmentsRes, msgsRes] = await Promise.all([
+    shipmentIds.length > 0
+      ? admin
+          .from("shipments")
+          .select("id, reference_number")
+          .in("id", shipmentIds)
+      : Promise.resolve({
+          data: [] as Array<{ id: string; reference_number: string | null }>,
+        }),
+    convIds.length > 0
+      ? admin
+          .from("whatsapp_messages")
+          .select("*")
+          .in("conversation_id", convIds)
+          .order("created_at", { ascending: true })
+          .limit(300)
+      : Promise.resolve({ data: [] as WhatsAppMessageRow[] }),
+  ]);
+
+  const shipmentRefById = new Map<string, string | null>();
+  for (const row of (shipmentsRes.data || []) as Array<{
+    id: string;
+    reference_number: string | null;
+  }>) {
+    shipmentRefById.set(row.id, row.reference_number ?? null);
+  }
+
+  const nowMs = Date.now();
+  const convRefById = new Map<string, string | null>();
+  let replyConversationId: string | null = null;
+  let newestOpenExpiryMs = -Infinity;
+
+  const conversations: ContactWhatsAppConversation[] = rawConvs.map((c) => {
+    const shipmentRef = c.shipment_id
+      ? (shipmentRefById.get(c.shipment_id) ?? null)
+      : null;
+    convRefById.set(c.id, shipmentRef);
+
+    const isOpen = isConversationWindowOpen(c, nowMs);
+    if (isOpen && c.window_expires_at) {
+      const expiresMs = new Date(c.window_expires_at).getTime();
+      if (!Number.isNaN(expiresMs) && expiresMs > newestOpenExpiryMs) {
+        newestOpenExpiryMs = expiresMs;
+        replyConversationId = c.id;
+      }
+    }
+
+    return {
+      id: c.id,
+      shipment_id: c.shipment_id ?? null,
+      shipment_reference: shipmentRef,
+      window_expires_at: c.window_expires_at ?? null,
+      is_window_open: isOpen,
+    };
+  });
+
+  const rawMessages = (msgsRes.data || []) as WhatsAppMessageRow[];
+  const messages: ContactWhatsAppMessage[] = await Promise.all(
+    rawMessages.map(async (msg) => {
+      const shipmentRef = convRefById.get(msg.conversation_id) ?? null;
+      if (!msg.storage_path) {
+        return {
+          ...msg,
+          signed_url: null,
+          shipment_reference: shipmentRef,
+        };
+      }
+      const { data: signed, error: signError } = await admin.storage
+        .from("documents")
+        .createSignedUrl(msg.storage_path, 3600);
+      if (!signed?.signedUrl) {
+        console.error("[whatsapp/queries] createSignedUrl returned no data", {
+          storage_path: msg.storage_path,
+          message_id: msg.id,
+          error: signError?.message ?? "no_signed_url",
+        });
+      }
+      return {
+        ...msg,
+        signed_url: signed?.signedUrl ?? null,
+        shipment_reference: shipmentRef,
+      };
+    }),
+  );
+
+  return {
+    conversations,
+    messages,
+    reply_conversation_id: replyConversationId,
+    is_window_open: replyConversationId !== null,
+    contact:
+      (contactRes.data as Pick<
+        WhatsAppContactRow,
+        "id" | "wa_id" | "wa_user_id" | "phone_e164" | "profile_name"
+      > | null) ?? null,
+  };
+}

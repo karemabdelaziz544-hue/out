@@ -4,12 +4,12 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui";
 import { DynamicIcon } from "@/components/ui/icon";
-import { sendShipmentWhatsAppMessageAction } from "@/lib/whatsapp/shipment-messaging";
-import type { ShipmentWhatsAppThread } from "@/lib/whatsapp/queries";
+import { sendWhatsAppMessageToConversationAction } from "@/lib/whatsapp/shipment-messaging";
+import type { ContactWhatsAppThread } from "@/lib/whatsapp/queries";
 
 interface ShipmentWhatsAppPanelProps {
   shipmentId: string;
-  thread: ShipmentWhatsAppThread;
+  thread: ContactWhatsAppThread;
 }
 
 function formatMessageDate(iso: string): string {
@@ -51,28 +51,49 @@ export function ShipmentWhatsAppPanel({
     text: string;
   } | null>(null);
 
-  const { conversation, contact, messages, isWindowOpen } = thread;
+  const {
+    conversations,
+    messages,
+    reply_conversation_id,
+    is_window_open,
+    contact,
+  } = thread;
+  const hasConversations = conversations.length > 0;
+  const replyConversation = reply_conversation_id
+    ? (conversations.find((c) => c.id === reply_conversation_id) ?? null)
+    : null;
+  const isWindowOpen = Boolean(reply_conversation_id && is_window_open);
+
   const contactDisplay =
     contact?.phone_e164 ||
     (contact?.wa_id ? `+${contact.wa_id}` : contact?.wa_user_id || null);
 
   const windowStatusLabel =
-    isWindowOpen && conversation?.window_expires_at
-      ? `مفتوحة حتى ${formatWindowExpiryHHMM(conversation.window_expires_at)}`
-      : "مغلقة — لن يصل إلا قالب معتمد";
+    isWindowOpen && replyConversation?.window_expires_at
+      ? `مفتوحة حتى ${formatWindowExpiryHHMM(replyConversation.window_expires_at)}`
+      : "النافذة مغلقة — لن يصل إلا قالب معتمد";
 
   function handleSend(e: React.FormEvent) {
     e.preventDefault();
     setFeedback(null);
+
+    if (!reply_conversation_id) {
+      setFeedback({
+        type: "error",
+        text: "النافذة مغلقة — لن يصل إلا قالب معتمد",
+      });
+      return;
+    }
 
     if (!messageText.trim()) {
       setFeedback({ type: "error", text: "يرجى كتابة نص الرسالة قبل الإرسال." });
       return;
     }
 
+    const targetConversationId = reply_conversation_id;
     startTransition(async () => {
-      const res = await sendShipmentWhatsAppMessageAction(
-        shipmentId,
+      const res = await sendWhatsAppMessageToConversationAction(
+        targetConversationId,
         messageText,
       );
       if (res.success) {
@@ -96,6 +117,7 @@ export function ShipmentWhatsAppPanel({
       className="ship-card ship-stack ship-stack--md max-w-5xl mx-auto"
       dir="rtl"
       aria-label="مراسلة واتساب"
+      data-shipment-id={shipmentId}
     >
       {/* Header & Honest 24h Window Status */}
       <div className="ship-row ship-row--between ship-row--wrap">
@@ -104,7 +126,11 @@ export function ShipmentWhatsAppPanel({
             <DynamicIcon name="Phone" size={18} />
             <h2 className="ship-section-title">مراسلة واتساب</h2>
           </div>
-          {contactDisplay ? (
+          {!hasConversations ? (
+            <p className="ship-muted">
+              لا توجد محادثة واتساب مرتبطة بهذه الشحنة بعد.
+            </p>
+          ) : contactDisplay ? (
             <p className="ship-muted">
               العميل:{" "}
               <strong className="ship-ltr" dir="ltr">
@@ -113,13 +139,11 @@ export function ShipmentWhatsAppPanel({
               {contact?.profile_name ? ` — ${contact.profile_name}` : ""}
             </p>
           ) : (
-            <p className="ship-muted">
-              لا توجد محادثة واتساب مرتبطة بهذه الشحنة بعد.
-            </p>
+            <p className="ship-muted">سجل محادثات العميل عبر واتساب</p>
           )}
         </div>
 
-        {conversation && (
+        {hasConversations && (
           <span
             className={`ship-badge ${
               isWindowOpen ? "ship-badge--dark" : "ship-badge--accent"
@@ -132,7 +156,7 @@ export function ShipmentWhatsAppPanel({
       </div>
 
       {/* Transcript */}
-      {conversation && (
+      {hasConversations && (
         <>
           {messages.length === 0 ? (
             <p className="ship-muted">لا توجد رسائل مسجلة في هذه المحادثة بعد.</p>
@@ -156,10 +180,28 @@ export function ShipmentWhatsAppPanel({
                         : "ship-box--accent"
                     }`}
                   >
-                    <div className="ship-row ship-row--between">
-                      <strong>
-                        {m.direction === "inbound" ? "العميل" : "فريق OUT"}
-                      </strong>
+                    <div className="ship-row ship-row--between ship-row--wrap">
+                      <div className="ship-row ship-row--sm">
+                        <strong>
+                          {m.direction === "inbound" ? "العميل" : "فريق OUT"}
+                        </strong>
+                        {m.shipment_reference ? (
+                          <span
+                            className="ship-muted ship-ltr"
+                            dir="ltr"
+                            style={{ fontSize: "var(--font-size-xs)" }}
+                          >
+                            {m.shipment_reference}
+                          </span>
+                        ) : (
+                          <span
+                            className="ship-muted"
+                            style={{ fontSize: "var(--font-size-xs)" }}
+                          >
+                            بدون شحنة
+                          </span>
+                        )}
+                      </div>
                       <span
                         className="ship-muted"
                         style={{ fontSize: "var(--font-size-xs)" }}
@@ -302,7 +344,7 @@ export function ShipmentWhatsAppPanel({
                 type="submit"
                 variant="primary"
                 size="md"
-                disabled={isPending || !isWindowOpen}
+                disabled={isPending || !reply_conversation_id}
               >
                 <DynamicIcon name="Phone" size={15} />
                 <span>{isPending ? "جارٍ الإرسال..." : "إرسال عبر واتساب"}</span>
