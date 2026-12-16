@@ -27,14 +27,7 @@ export default function UnauthorizedPage() {
                 <DynamicIcon name="Shield" size={28} />
               </div>
 
-              <span
-                style={{
-                  fontSize: "var(--font-size-xs)",
-                  fontWeight: "bold",
-                  color: "#ef4444",
-                  letterSpacing: "0.05em",
-                }}
-              >
+              <span className="auth-status-card__error-code">
                 رمز الخطأ: 403
               </span>
 

@@ -499,11 +499,11 @@ describe("Defects #12 & #13 — Tracking search bar chip layout and empty submit
   });
 });
 
-describe("Defect #14 — Dark auth password inputs & unclipped label", () => {
-  it("styles .login-form .input-group__input dark with light label", () => {
+describe("Defect #14 — Theme-aware auth password inputs & unclipped label", () => {
+  it("styles .login-form .input-group__input and label with semantic theme tokens", () => {
     const css = readRepoFile("src/styles/globals.css");
-    assert.match(css, /\.login-form \.input-group__input\s*\{[\s\S]*?background-color:\s*#1f1f1f;/);
-    assert.match(css, /\.login-form \.input-group__label\s*\{[\s\S]*?color:\s*var\(--color-gray-300\);/);
+    assert.match(css, /\.login-form \.input-group__input\s*\{[\s\S]*?background-color:\s*var\(--color-surface\);/);
+    assert.match(css, /\.login-form \.input-group__label\s*\{[\s\S]*?color:\s*var\(--color-text-primary\);/);
   });
 });
 

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Avatar } from "@/components/ui/avatar";
 import { DynamicIcon } from "@/components/ui/icon";
 import { RoleBadge } from "@/components/ui/badge";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 import type { UserRole, Profile, CurrentUser } from "@/types";
 
 interface HeaderProps {
@@ -67,8 +68,11 @@ export function Header({
         </div>
       </div>
 
-      {/* ─── Left: Notifications & User Summary ─────────────────────────────── */}
+      {/* ─── Left: Theme Toggle, Notifications & User Summary ──────────────── */}
       <div className="app-header__left">
+        {/* Theme Toggle */}
+        <ThemeToggle variant="icon" />
+
         {/* Notification Bell */}
         <Link
           href="/notifications"

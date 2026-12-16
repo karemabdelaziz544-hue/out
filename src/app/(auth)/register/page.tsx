@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { RegisterForm } from "./register-form";
+import { AuthShell } from "@/components/auth/auth-shell";
 import { redirectIfAuthenticated } from "@/lib/auth/guards";
 
 export const instant = false;
@@ -14,23 +15,13 @@ export default async function RegisterPage() {
   await redirectIfAuthenticated();
 
   return (
-    <main className="login-page">
-      <div className="login-container">
-        {/* Brand */}
-        <div className="login-brand">
-          <h1 className="login-brand__name">OUT</h1>
-          <p className="login-brand__tagline">منصة التخليص الجمركي والخدمات اللوجستية</p>
-        </div>
-
-        {/* Register Card */}
-        <div className="login-card">
-          <h2 className="login-card__title">إنشاء حساب جديد</h2>
-          <p className="login-card__subtitle">سجّل بياناتك للبدء في استخدام المنصة</p>
-          <Suspense fallback={<div className="skeleton" style={{ height: "350px" }} />}>
-            <RegisterForm />
-          </Suspense>
-        </div>
-      </div>
-    </main>
+    <AuthShell
+      title="إنشاء حساب جديد"
+      subtitle="سجّل بياناتك للبدء في استخدام المنصة"
+    >
+      <Suspense fallback={<div className="skeleton" style={{ height: "350px" }} />}>
+        <RegisterForm />
+      </Suspense>
+    </AuthShell>
   );
 }

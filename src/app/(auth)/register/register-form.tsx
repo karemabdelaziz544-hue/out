@@ -49,7 +49,7 @@ export function RegisterForm() {
           تم إنشاء حسابك بنجاح! لقد أرسلنا رابط تفعيل إلى بريدك الإلكتروني. يرجى الضغط على الرابط لتأكيد حسابك والبدء في استخدامه.
         </p>
 
-        <p className="auth-status-card__text" style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-500)" }}>
+        <p className="auth-status-card__text auth-status-card__hint">
           إذا لم تجد الرسالة في صندوق الوارد، يرجى التحقق من مجلد الرسائل غير المرغوب فيها (Spam).
         </p>
 

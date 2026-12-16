@@ -65,6 +65,8 @@ import {
   Unlock,
   FileClock,
   CheckCheck,
+  Sun,
+  Moon,
   type LucideProps,
 } from "lucide-react";
 
@@ -127,6 +129,8 @@ export type IconName =
   | "Unlock"
   | "FileClock"
   | "CheckCheck"
+  | "Sun"
+  | "Moon"
   | string;
 
 const iconMap: Record<string, React.ComponentType<LucideProps>> = {
@@ -188,6 +192,8 @@ const iconMap: Record<string, React.ComponentType<LucideProps>> = {
   Unlock,
   FileClock,
   CheckCheck,
+  Sun,
+  Moon,
 };
 
 export interface DynamicIconProps extends LucideProps {

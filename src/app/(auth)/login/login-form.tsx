@@ -75,18 +75,17 @@ export function LoginForm() {
         <div className="login-form__error" role="alert">
           <div>{state.error || urlError}</div>
           {isUnconfirmedError && email && (
-            <div style={{ marginTop: "8px", paddingTop: "8px", borderTop: "1px solid rgba(255,255,255,0.1)" }}>
+            <div className="login-form__error-divider">
               <button
                 type="button"
                 onClick={handleResendConfirmation}
                 disabled={isResending}
-                className="login-form__link login-form__link--highlight"
-                style={{ background: "none", border: "none", padding: 0, cursor: "pointer", fontSize: "0.8125rem" }}
+                className="login-form__link login-form__link--highlight login-form__resend-btn"
               >
                 {isResending ? "جارٍ إرسال الرابط..." : "إعادة إرسال رابط التأكيد إلى بريدك"}
               </button>
               {resendFeedback && (
-                <div style={{ marginTop: "4px", fontSize: "0.75rem", color: "#F5C500" }}>
+                <div className="login-form__resend-feedback">
                   {resendFeedback}
                 </div>
               )}

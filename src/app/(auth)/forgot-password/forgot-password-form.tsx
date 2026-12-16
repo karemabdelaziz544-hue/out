@@ -34,7 +34,7 @@ export function ForgotPasswordForm() {
           {state.message}
         </p>
 
-        <p className="auth-status-card__text" style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-500)" }}>
+        <p className="auth-status-card__text auth-status-card__hint">
           يرجى التحقق من صندوق الوارد ومجلد الرسائل غير المرغوب فيها (Spam). رابط الاستعادة صالح للاستخدام مرة واحدة فقط.
         </p>
 
