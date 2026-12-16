@@ -46,8 +46,8 @@ export default async function CustomerDetailsPage({
 }: CustomerDetailsPageProps) {
   await connection();
 
-  // 1. Enforce admin role server-side
-  await requireRole(["admin"]);
+  // 1. Enforce admin, manager, or data_entry role server-side
+  await requireRole(["admin", "manager", "data_entry"]);
 
   // 2. Fetch customer
   const { id } = await params;

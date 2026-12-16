@@ -43,6 +43,12 @@ import {
   submitPriceEstimateAction,
   adminSetFinalPriceAction,
 } from "@/lib/shipments/pricing-actions";
+import {
+  assignShipmentStaffAction,
+  type ShipmentAssignmentSlot,
+} from "@/lib/shipments/assignment-actions";
+import type { AssignableStaffMember } from "@/lib/team/types";
+import type { UserRole } from "@/types";
 import type { AuthoritativeJourneyStage } from "@/types/journey";
 import type {
   ShipmentCustomsObligation,
@@ -82,6 +88,8 @@ interface AdminShipmentDetailsProps {
   financialSummary?: ShipmentFinancialSummary | null;
   customsObligations?: ShipmentCustomsObligation[];
   financialTransactions?: ShipmentFinancialTransaction[];
+  currentUserRole?: UserRole;
+  assignableStaff?: AssignableStaffMember[];
 }
 
 export function AdminShipmentDetails({
@@ -100,9 +108,15 @@ export function AdminShipmentDetails({
   financialSummary = null,
   customsObligations = [],
   financialTransactions = [],
+  currentUserRole = "admin",
+  assignableStaff = [],
 }: AdminShipmentDetailsProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const [assignmentFeedback, setAssignmentFeedback] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
   const [pricingFeedback, setPricingFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [minPrice, setMinPrice] = useState<string>(
     pricing?.estimated_min_price != null ? String(pricing.estimated_min_price) : "",
@@ -424,6 +438,141 @@ export function AdminShipmentDetails({
                 </>
               )}
             </div>
+
+            {/* Staff Assignment Summary & Admin Controls */}
+            {(() => {
+              const scoutStage = journey?.stages?.find((s) => s.stage_key === "stage_5_scouting");
+              const inspectorStage = journey?.stages?.find((s) => s.stage_key === "stage_6_inspection");
+              const foodStage = journey?.stages?.find((s) => s.stage_key === "stage_4_type_procedures");
+              const isFoodShipment = shipment.goods_category === "food";
+              const isAdminUser = currentUserRole === "admin";
+              const scouts = assignableStaff.filter((m) => m.role === "scout");
+              const inspectors = assignableStaff.filter((m) => m.role === "inspector");
+
+              const handleAssign = (slot: ShipmentAssignmentSlot, memberId: string) => {
+                setAssignmentFeedback(null);
+                startTransition(async () => {
+                  const res = await assignShipmentStaffAction({
+                    shipmentId: shipment.id,
+                    roleSlot: slot,
+                    memberId: memberId || null,
+                  });
+                  if (res.success) {
+                    setAssignmentFeedback({
+                      type: "success",
+                      text: res.message || "تم تحديث تعيين الشحنة.",
+                    });
+                    router.refresh();
+                  } else {
+                    setAssignmentFeedback({
+                      type: "error",
+                      text: res.error || "تعذر تحديث التعيين.",
+                    });
+                  }
+                });
+              };
+
+              return (
+                <div className="pt-2 border-t border-neutral-100 ship-stack ship-stack--xs">
+                  <div className="ship-row ship-row--sm ship-row--wrap" style={{ fontSize: "var(--font-size-xs)" }}>
+                    <span className="text-neutral-500 font-semibold">فريق التنفيذ الميداني:</span>
+
+                    {isAdminUser ? (
+                      <>
+                        <label className="ship-row ship-row--sm">
+                          <span className="text-neutral-500">الكشاف:</span>
+                          <span className="min-w-[160px]">
+                            <select
+                              aria-label="تعيين الكشاف"
+                              className="ship-select"
+                              value={scoutStage?.assigned_to || ""}
+                              disabled={isPending}
+                              onChange={(e) => handleAssign("scout", e.target.value)}
+                            >
+                              <option value="">— غير معيّن —</option>
+                              {scouts.map((s) => (
+                                <option key={s.id} value={s.id}>
+                                  {s.full_name || s.email}
+                                </option>
+                              ))}
+                            </select>
+                          </span>
+                        </label>
+
+                        <label className="ship-row ship-row--sm">
+                          <span className="text-neutral-500">المعاين:</span>
+                          <span className="min-w-[160px]">
+                            <select
+                              aria-label="تعيين المعاين"
+                              className="ship-select"
+                              value={inspectorStage?.assigned_to || ""}
+                              disabled={isPending}
+                              onChange={(e) => handleAssign("inspector", e.target.value)}
+                            >
+                              <option value="">— غير معيّن —</option>
+                              {inspectors.map((ins) => (
+                                <option key={ins.id} value={ins.id}>
+                                  {ins.full_name || ins.email}
+                                </option>
+                              ))}
+                            </select>
+                          </span>
+                        </label>
+
+                        {isFoodShipment && (
+                          <label className="ship-row ship-row--sm">
+                            <span className="text-neutral-500">معاين الغذاء:</span>
+                            <span className="min-w-[160px]">
+                              <select
+                                aria-label="تعيين معاين سلامة الغذاء"
+                                className="ship-select"
+                                value={foodStage?.assigned_to || ""}
+                                disabled={isPending}
+                                onChange={(e) => handleAssign("food_inspector", e.target.value)}
+                              >
+                                <option value="">— غير معيّن —</option>
+                                {inspectors.map((ins) => (
+                                  <option key={ins.id} value={ins.id}>
+                                    {ins.full_name || ins.email}
+                                  </option>
+                                ))}
+                              </select>
+                            </span>
+                          </label>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        <span className="ship-badge ship-badge--outline">
+                          الكشاف: {scoutStage?.assigned_to_name || "غير معيّن"}
+                        </span>
+                        <span className="ship-badge ship-badge--outline">
+                          المعاين: {inspectorStage?.assigned_to_name || "غير معيّن"}
+                        </span>
+                        {isFoodShipment && (
+                          <span className="ship-badge ship-badge--outline">
+                            معاين الغذاء: {foodStage?.assigned_to_name || "غير معيّن"}
+                          </span>
+                        )}
+                      </>
+                    )}
+                  </div>
+
+                  {assignmentFeedback && (
+                    <div
+                      role="alert"
+                      className={`text-xs font-semibold ${
+                        assignmentFeedback.type === "error"
+                          ? "text-rose-600"
+                          : "text-emerald-700"
+                      }`}
+                    >
+                      {assignmentFeedback.text}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           </div>
 
           {/* Quick Primary Action & Current Stage Callout */}
@@ -1274,6 +1423,8 @@ export function AdminShipmentDetails({
           financialSummary={financialSummary}
           customsObligations={customsObligations}
           financialTransactions={financialTransactions}
+          currentUserRole={currentUserRole}
+          assignableStaff={assignableStaff}
           onPreviewDocument={(doc) => setPreviewDoc(doc)}
           onSelectTab={(tab) => {
             setSelectedStage(null);

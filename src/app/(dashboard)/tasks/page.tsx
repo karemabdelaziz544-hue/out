@@ -20,8 +20,8 @@ interface TasksPageProps {
 
 export default async function TasksPage({ searchParams }: TasksPageProps) {
   await connection();
-  // Only authorized operational roles can access the tasks management center; denied users land on /unauthorized
-  await requireRole(["admin", "manager", "data_entry", "scout", "inspector"]);
+  // Standalone /tasks is reserved for admin and manager; operational staff see tasks inside their assigned shipments
+  await requireRole(["admin", "manager"]);
 
   const { q, status, role, page } = await searchParams;
   const currentPage = Math.max(1, Number(page) || 1);

@@ -183,13 +183,19 @@ export const ROLE_NAVIGATION: RoleNavigation = {
     },
   ],
 
-  // Data Entry navigation (future ready)
+  // Data Entry navigation
   data_entry: [
     {
       id: "dashboard",
       label: "الرئيسية",
       href: routes.dashboard,
       icon: "LayoutDashboard",
+    },
+    {
+      id: "customers",
+      label: "العملاء",
+      href: routes.customers,
+      icon: "Users",
     },
     {
       id: "shipments",
@@ -204,12 +210,6 @@ export const ROLE_NAVIGATION: RoleNavigation = {
       icon: "FileText",
     },
     {
-      id: "tasks",
-      label: "المهام",
-      href: routes.tasks,
-      icon: "CheckSquare",
-    },
-    {
       id: "notifications",
       label: "الإشعارات",
       href: routes.notifications,
@@ -217,7 +217,7 @@ export const ROLE_NAVIGATION: RoleNavigation = {
     },
   ],
 
-  // Scout navigation (future ready)
+  // Scout navigation
   scout: [
     {
       id: "dashboard",
@@ -232,12 +232,6 @@ export const ROLE_NAVIGATION: RoleNavigation = {
       icon: "Package",
     },
     {
-      id: "tasks",
-      label: "المهام الميدانية",
-      href: routes.tasks,
-      icon: "CheckSquare",
-    },
-    {
       id: "notifications",
       label: "الإشعارات",
       href: routes.notifications,
@@ -245,7 +239,7 @@ export const ROLE_NAVIGATION: RoleNavigation = {
     },
   ],
 
-  // Inspector navigation (future ready)
+  // Inspector navigation
   inspector: [
     {
       id: "dashboard",
@@ -258,12 +252,6 @@ export const ROLE_NAVIGATION: RoleNavigation = {
       label: "الشحنات",
       href: routes.shipments,
       icon: "Package",
-    },
-    {
-      id: "tasks",
-      label: "معاينات الكشف",
-      href: routes.tasks,
-      icon: "CheckSquare",
     },
     {
       id: "documents",

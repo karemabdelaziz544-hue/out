@@ -252,6 +252,33 @@ export async function getAdminShipments({
   const from = (safePage - 1) * safePageSize;
   const to = from + safePageSize - 1;
 
+  // Scouts and inspectors see ONLY shipments where they are explicitly assigned
+  let assignedShipmentIds: string[] | null = null;
+  if (currentUser.role === "scout" || currentUser.role === "inspector") {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: stageRows } = await (supabase.from("shipment_customs_stages") as any)
+      .select("shipment_id")
+      .eq("assigned_to", currentUser.id);
+
+    assignedShipmentIds = Array.from(
+      new Set(
+        ((stageRows || []) as Array<{ shipment_id?: string | null }>)
+          .map((r) => r.shipment_id)
+          .filter((sid): sid is string => typeof sid === "string" && sid.length > 0),
+      ),
+    );
+
+    if (assignedShipmentIds.length === 0) {
+      return {
+        shipments: [],
+        totalCount: 0,
+        page: safePage,
+        pageSize: safePageSize,
+        totalPages: 1,
+      };
+    }
+  }
+
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let dbQuery = (supabase.from("shipments") as any)
     .select(
@@ -264,6 +291,10 @@ export async function getAdminShipments({
     `,
       { count: "exact" },
     );
+
+  if (assignedShipmentIds) {
+    dbQuery = dbQuery.in("id", assignedShipmentIds);
+  }
 
   if (status && status !== "all") {
     dbQuery = dbQuery.eq("status", status);

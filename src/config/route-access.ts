@@ -36,22 +36,28 @@ export interface RouteAccessRule {
  * First matching rule governs access.
  */
 export const ROUTE_ACCESS_RULES: RouteAccessRule[] = [
-  // Shared shipment creation flow (customers & admins)
-  { prefix: "/shipments/new", allowedRoles: ["customer", "admin"], exact: true },
+  // Shared shipment creation flow (customers, admins & data_entry)
+  {
+    prefix: "/shipments/new",
+    allowedRoles: ["customer", "admin", "data_entry"],
+    exact: true,
+  },
 
   // Admin-only routes
-  { prefix: "/customers", allowedRoles: ["admin"] },
+  { prefix: "/team", allowedRoles: ["admin"] },
   { prefix: "/documents", allowedRoles: ["admin"] },
   { prefix: "/company-documents", allowedRoles: ["admin"] },
+
+  // Admin, Manager & Data Entry routes
+  { prefix: "/customers", allowedRoles: ["admin", "manager", "data_entry"] },
 
   // Admin & Manager routes
   { prefix: "/intake", allowedRoles: ["admin", "manager"] },
   { prefix: "/settings", allowedRoles: ["admin", "manager"] },
-  { prefix: "/team", allowedRoles: ["admin", "manager"] },
   { prefix: "/reports", allowedRoles: ["admin", "manager"] },
+  { prefix: "/tasks", allowedRoles: ["admin", "manager"] },
 
   // Staff operational routes (never customers)
-  { prefix: "/tasks", allowedRoles: STAFF_OPERATIONAL_ROLES },
   { prefix: "/shipments", allowedRoles: STAFF_OPERATIONAL_ROLES },
 
   // Customer portal routes

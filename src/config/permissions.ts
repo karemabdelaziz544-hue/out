@@ -37,12 +37,12 @@ export const ROLE_PERMISSIONS: RolePermissions = {
   ],
   data_entry: [
     "view:dashboard",
+    "view:customers",
     "view:shipments",
     "view:documents",
-    "view:tasks",
   ],
-  scout: ["view:dashboard", "view:shipments", "view:tasks"],
-  inspector: ["view:dashboard", "view:shipments", "view:tasks", "view:documents"],
+  scout: ["view:dashboard", "view:shipments"],
+  inspector: ["view:dashboard", "view:shipments", "view:documents"],
   customer: ["view:dashboard", "view:shipments", "view:documents"],
 };
 

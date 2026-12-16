@@ -59,6 +59,12 @@ import {
   submitPriceEstimateAction,
   adminSetFinalPriceAction,
 } from "@/lib/shipments/pricing-actions";
+import {
+  assignShipmentStaffAction,
+  type ShipmentAssignmentSlot,
+} from "@/lib/shipments/assignment-actions";
+import type { AssignableStaffMember } from "@/lib/team/types";
+import type { UserRole } from "@/types";
 
 interface AdminStageDetailModalProps {
   isOpen: boolean;
@@ -77,6 +83,8 @@ interface AdminStageDetailModalProps {
   financialSummary?: ShipmentFinancialSummary | null;
   customsObligations?: ShipmentCustomsObligation[];
   financialTransactions?: ShipmentFinancialTransaction[];
+  currentUserRole?: UserRole;
+  assignableStaff?: AssignableStaffMember[];
   isLoading?: boolean;
   onPreviewDocument?: (doc: DocumentItem) => void;
   onSelectTab?: (tab: "documents" | "pricing" | "specs" | "activity") => void;
@@ -130,6 +138,8 @@ function AdminStageDetailModalContent({
   financialSummary = null,
   customsObligations = [],
   financialTransactions = [],
+  currentUserRole = "admin",
+  assignableStaff = [],
   isLoading = false,
   onPreviewDocument,
   onSelectTab,
@@ -608,6 +618,32 @@ function AdminStageDetailModalContent({
         setFeedback({
           type: "error",
           text: res.error || "تعذر رفع المستند.",
+        });
+      }
+    });
+  };
+
+  const handleStageAssignmentChange = (
+    slot: ShipmentAssignmentSlot,
+    memberId: string,
+  ) => {
+    setFeedback(null);
+    startTransition(async () => {
+      const res = await assignShipmentStaffAction({
+        shipmentId: shipment.id,
+        roleSlot: slot,
+        memberId: memberId || null,
+      });
+      if (res.success) {
+        setFeedback({
+          type: "success",
+          text: res.message || "تم تحديث تعيين المرحلة بنجاح.",
+        });
+        router.refresh();
+      } else {
+        setFeedback({
+          type: "error",
+          text: res.error || "تعذر تحديث تعيين المرحلة.",
         });
       }
     });
@@ -1948,6 +1984,37 @@ function AdminStageDetailModalContent({
                 <p className="text-neutral-500 text-[11px] leading-relaxed">
                   التحقق الميداني من وصول الحاوية في الساحة، مطابقة رقم الحاوية، فحص إذن التسليم، وتوثيق سلامة الأختام الجمركية.
                 </p>
+
+                {(() => {
+                  const scoutRow = journey?.stages?.find((s) => s.stage_key === "stage_5_scouting");
+                  const scouts = assignableStaff.filter((m) => m.role === "scout");
+                  return (
+                    <div className="pt-2 border-t border-neutral-200 flex items-center justify-between gap-2 flex-wrap">
+                      <span className="text-neutral-700 font-semibold">
+                        الكشاف المعيّن:{" "}
+                        <strong>{scoutRow?.assigned_to_name || "غير معيّن"}</strong>
+                      </span>
+                      {currentUserRole === "admin" && (
+                        <div className="min-w-[180px]">
+                          <select
+                            aria-label="تعيين الكشاف لهذه المرحلة"
+                            className="ship-select"
+                            value={scoutRow?.assigned_to || ""}
+                            disabled={isPending}
+                            onChange={(e) => handleStageAssignmentChange("scout", e.target.value)}
+                          >
+                            <option value="">— مسح التعيين —</option>
+                            {scouts.map((s) => (
+                              <option key={s.id} value={s.id}>
+                                {s.full_name || s.email}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
 
               <div>
@@ -2050,6 +2117,67 @@ function AdminStageDetailModalContent({
                 <p className="text-neutral-500 text-[11px] leading-relaxed">
                   فتح الطرود، مطابقة الأصناف والأوزان والكميات مع الفواتير والبيانات، وتحرير وتوثيق محضر المعاينة الجمركية الرسمي.
                 </p>
+
+                {(() => {
+                  const inspectorRow = journey?.stages?.find((s) => s.stage_key === "stage_6_inspection");
+                  const foodRow = journey?.stages?.find((s) => s.stage_key === "stage_4_type_procedures");
+                  const inspectors = assignableStaff.filter((m) => m.role === "inspector");
+                  return (
+                    <div className="pt-2 border-t border-neutral-200 flex flex-col gap-2">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <span className="text-neutral-700 font-semibold">
+                          المعاين الجمركي المعيّن:{" "}
+                          <strong>{inspectorRow?.assigned_to_name || "غير معيّن"}</strong>
+                        </span>
+                        {currentUserRole === "admin" && (
+                          <div className="min-w-[180px]">
+                            <select
+                              aria-label="تعيين المعاين لهذه المرحلة"
+                              className="ship-select"
+                              value={inspectorRow?.assigned_to || ""}
+                              disabled={isPending}
+                              onChange={(e) => handleStageAssignmentChange("inspector", e.target.value)}
+                            >
+                              <option value="">— مسح التعيين —</option>
+                              {inspectors.map((ins) => (
+                                <option key={ins.id} value={ins.id}>
+                                  {ins.full_name || ins.email}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        )}
+                      </div>
+
+                      {shipment.goods_category === "food" && (
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <span className="text-neutral-700 font-semibold">
+                            معاين سلامة الغذاء المعيّن:{" "}
+                            <strong>{foodRow?.assigned_to_name || "غير معيّن"}</strong>
+                          </span>
+                          {currentUserRole === "admin" && (
+                            <div className="min-w-[180px]">
+                              <select
+                                aria-label="تعيين معاين سلامة الغذاء"
+                                className="ship-select"
+                                value={foodRow?.assigned_to || ""}
+                                disabled={isPending}
+                                onChange={(e) => handleStageAssignmentChange("food_inspector", e.target.value)}
+                              >
+                                <option value="">— مسح التعيين —</option>
+                                {inspectors.map((ins) => (
+                                  <option key={ins.id} value={ins.id}>
+                                    {ins.full_name || ins.email}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
 
               <div>

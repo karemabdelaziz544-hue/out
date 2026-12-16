@@ -1,23 +1,25 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { requireRole } from "@/lib/auth/guards";
+import { getTeamMembers } from "@/lib/team/queries";
+import { TeamManagementView } from "@/components/team/team-management-view";
 
 export const metadata: Metadata = {
   title: "فريق العمل | OUT",
+  description: "إدارة أعضاء فريق OUT وتعيين الأدوار الوظيفية وحالة الحسابات.",
 };
 
 export default async function TeamPage() {
-  // Enforce server-side role check: only admin and manager can access
-  await requireRole(["admin", "manager"]);
+  await connection();
+  await requireRole(["admin"]);
+
+  const { members, activityLogs, currentAdminId } = await getTeamMembers();
 
   return (
-    <div className="placeholder-page">
-      <div className="placeholder-card">
-        <div className="placeholder-badge">إدارة النظام</div>
-        <h1 className="placeholder-title">فريق العمل</h1>
-        <p className="placeholder-desc">
-          إدارة أعضاء الفريق، الموظفين، المناديب، والمفتشين. هذه الصفحة قيد التطوير.
-        </p>
-      </div>
-    </div>
+    <TeamManagementView
+      members={members}
+      activityLogs={activityLogs}
+      currentAdminId={currentAdminId}
+    />
   );
 }
