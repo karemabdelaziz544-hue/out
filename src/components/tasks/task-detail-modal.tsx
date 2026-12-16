@@ -97,7 +97,8 @@ function TaskDetailModalContent({
         position: "fixed",
         inset: 0,
         zIndex: "var(--z-modal)",
-        backgroundColor: "rgba(0, 0, 0, 0.65)",
+        backgroundColor: "var(--color-backdrop)",
+        WebkitBackdropFilter: "blur(3px)",
         backdropFilter: "blur(3px)",
         display: "flex",
         alignItems: "center",
@@ -115,9 +116,9 @@ function TaskDetailModalContent({
           maxWidth: "640px",
           maxHeight: "min(88vh, 660px)",
           overflow: "hidden",
-          backgroundColor: "#ffffff",
+          backgroundColor: "var(--color-surface)",
           borderRadius: "var(--radius-xl)",
-          boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.25)",
+          boxShadow: "var(--shadow-xl)",
           display: "flex",
           flexDirection: "column",
           direction: "rtl",
@@ -127,11 +128,11 @@ function TaskDetailModalContent({
         <div
           style={{
             padding: "0.95rem 1.25rem",
-            borderBottom: "1px solid var(--color-gray-200)",
+            borderBottom: "1px solid var(--color-border)",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            backgroundColor: "#fafafa",
+            backgroundColor: "var(--color-surface-raised)",
             flexShrink: 0,
           }}
         >
@@ -140,8 +141,8 @@ function TaskDetailModalContent({
               style={{
                 fontSize: "var(--font-size-xs)",
                 fontWeight: "bold",
-                color: "var(--color-black)",
-                backgroundColor: "var(--color-yellow)",
+                color: "var(--color-accent-ink)",
+                backgroundColor: "var(--color-accent)",
                 padding: "3px 8px",
                 borderRadius: "var(--radius-xs)",
               }}
@@ -159,7 +160,7 @@ function TaskDetailModalContent({
             style={{
               background: "transparent",
               border: "none",
-              color: "var(--color-gray-400)",
+              color: "var(--color-text-muted)",
               cursor: "pointer",
               padding: "4px",
               display: "flex",
@@ -192,9 +193,9 @@ function TaskDetailModalContent({
                 padding: "0.75rem 1rem",
                 borderRadius: "var(--radius-md)",
                 fontSize: "var(--font-size-sm)",
-                backgroundColor: feedback.type === "success" ? "#ecfdf5" : "#fef2f2",
-                color: feedback.type === "success" ? "#047857" : "#b91c1c",
-                border: `1px solid ${feedback.type === "success" ? "#a7f3d0" : "#fecaca"}`,
+                backgroundColor: feedback.type === "success" ? "var(--color-success-bg)" : "var(--color-danger-bg)",
+                color: feedback.type === "success" ? "var(--color-success)" : "var(--color-danger)",
+                border: `1px solid ${feedback.type === "success" ? "var(--color-success-border)" : "var(--color-danger-border)"}`,
               }}
               role="status"
             >
@@ -205,8 +206,8 @@ function TaskDetailModalContent({
           {/* Shipment & Context Info Card */}
           <div
             style={{
-              backgroundColor: "#f8fafc",
-              border: "1px solid var(--color-gray-200)",
+              backgroundColor: "var(--color-surface-raised)",
+              border: "1px solid var(--color-border)",
               borderRadius: "var(--radius-lg)",
               padding: "1rem",
               display: "grid",
@@ -216,12 +217,12 @@ function TaskDetailModalContent({
             }}
           >
             <div>
-              <span style={{ color: "var(--color-gray-500)", display: "block" }}>الشحنة المرتبطة:</span>
+              <span style={{ color: "var(--color-text-muted)", display: "block" }}>الشحنة المرتبطة:</span>
               <Link
                 href={`/shipments/${task.shipmentId}`}
                 style={{
                   fontWeight: "bold",
-                  color: "var(--color-black)",
+                  color: "var(--color-text-primary)",
                   fontSize: "var(--font-size-sm)",
                   fontFamily: "monospace",
                   direction: "ltr",
@@ -234,22 +235,22 @@ function TaskDetailModalContent({
             </div>
 
             <div>
-              <span style={{ color: "var(--color-gray-500)", display: "block" }}>العميل / الشركة:</span>
-              <strong style={{ display: "block", color: "var(--color-black)", marginTop: "2px" }}>
+              <span style={{ color: "var(--color-text-muted)", display: "block" }}>العميل / الشركة:</span>
+              <strong style={{ display: "block", color: "var(--color-text-primary)", marginTop: "2px" }}>
                 {task.companyName || task.customerName || "غير محدد"}
               </strong>
             </div>
 
             <div>
-              <span style={{ color: "var(--color-gray-500)", display: "block" }}>الدور المسؤول:</span>
-              <span style={{ fontWeight: "var(--font-weight-semibold)", color: "var(--color-black)", marginTop: "2px", display: "inline-block" }}>
+              <span style={{ color: "var(--color-text-muted)", display: "block" }}>الدور المسؤول:</span>
+              <span style={{ fontWeight: "var(--font-weight-semibold)", color: "var(--color-text-primary)", marginTop: "2px", display: "inline-block" }}>
                 {task.roleLabel}
               </span>
             </div>
 
             <div>
-              <span style={{ color: "var(--color-gray-500)", display: "block" }}>المدة المستهدفة (SLA):</span>
-              <span style={{ color: "var(--color-black)", marginTop: "2px", display: "inline-block" }}>
+              <span style={{ color: "var(--color-text-muted)", display: "block" }}>المدة المستهدفة (SLA):</span>
+              <span style={{ color: "var(--color-text-primary)", marginTop: "2px", display: "inline-block" }}>
                 {task.targetDurationHours} ساعة
                 {task.targetCompletionAt && ` (الموعد: ${formatDateAr(task.targetCompletionAt)})`}
               </span>
@@ -258,7 +259,7 @@ function TaskDetailModalContent({
 
           {/* Description */}
           {task.shortDescription && (
-            <p style={{ fontSize: "var(--font-size-sm)", color: "var(--color-gray-600)", margin: 0, lineHeight: 1.6 }}>
+            <p style={{ fontSize: "var(--font-size-sm)", color: "var(--color-text-secondary)", margin: 0, lineHeight: 1.6 }}>
               {task.shortDescription}
             </p>
           )}
@@ -270,13 +271,13 @@ function TaskDetailModalContent({
             onSubmit={handleSubmit}
             style={{ display: "flex", flexDirection: "column", gap: "0.85rem" }}
           >
-            <h3 style={{ fontSize: "var(--font-size-sm)", fontWeight: "bold", color: "var(--color-black)", margin: 0 }}>
+            <h3 style={{ fontSize: "var(--font-size-sm)", fontWeight: "bold", color: "var(--color-text-primary)", margin: 0 }}>
               تحديث الحالة التشغيلية للمهمة
             </h3>
 
             {/* Status Select */}
             <div>
-              <label htmlFor="task-status-select" style={{ display: "block", fontSize: "var(--font-size-xs)", fontWeight: "medium", color: "var(--color-gray-700)", marginBottom: "4px" }}>
+              <label htmlFor="task-status-select" style={{ display: "block", fontSize: "var(--font-size-xs)", fontWeight: "medium", color: "var(--color-text-secondary)", marginBottom: "4px" }}>
                 حالة المهمة:
               </label>
               <select
@@ -288,9 +289,10 @@ function TaskDetailModalContent({
                   height: "42px",
                   padding: "0 0.75rem",
                   borderRadius: "var(--radius-md)",
-                  border: "1px solid var(--color-gray-300)",
+                  border: "1px solid var(--color-border-strong)",
                   fontSize: "var(--font-size-sm)",
-                  backgroundColor: "#ffffff",
+                  backgroundColor: "var(--color-surface)",
+                  color: "var(--color-text-primary)",
                 }}
               >
                 <option value="pending">بانتظار البدء (Pending)</option>
@@ -304,7 +306,7 @@ function TaskDetailModalContent({
 
             {/* Reference Number */}
             <div>
-              <label htmlFor="task-ref-input" style={{ display: "block", fontSize: "var(--font-size-xs)", fontWeight: "medium", color: "var(--color-gray-700)", marginBottom: "4px" }}>
+              <label htmlFor="task-ref-input" style={{ display: "block", fontSize: "var(--font-size-xs)", fontWeight: "medium", color: "var(--color-text-secondary)", marginBottom: "4px" }}>
                 الرقم المرجعي / رقم المعاملة (إن وجد):
               </label>
               <input
@@ -318,8 +320,10 @@ function TaskDetailModalContent({
                   height: "42px",
                   padding: "0 0.75rem",
                   borderRadius: "var(--radius-md)",
-                  border: "1px solid var(--color-gray-300)",
+                  border: "1px solid var(--color-border-strong)",
                   fontSize: "var(--font-size-sm)",
+                  backgroundColor: "var(--color-surface)",
+                  color: "var(--color-text-primary)",
                 }}
               />
             </div>
@@ -327,7 +331,7 @@ function TaskDetailModalContent({
             {/* Blocker or Delay Reason (shown when blocked or needs correction) */}
             {(status === "blocked" || status === "needs_correction") && (
               <div>
-                <label htmlFor="task-delay-reason" style={{ display: "block", fontSize: "var(--font-size-xs)", fontWeight: "medium", color: "#b91c1c", marginBottom: "4px" }}>
+                <label htmlFor="task-delay-reason" style={{ display: "block", fontSize: "var(--font-size-xs)", fontWeight: "medium", color: "var(--color-danger)", marginBottom: "4px" }}>
                   سبب التوقف أو الملاحظات المطلوبة *:
                 </label>
                 <input
@@ -342,9 +346,10 @@ function TaskDetailModalContent({
                     height: "42px",
                     padding: "0 0.75rem",
                     borderRadius: "var(--radius-md)",
-                    border: "1px solid #f87171",
+                    border: "1px solid var(--color-danger-border)",
                     fontSize: "var(--font-size-sm)",
-                    backgroundColor: "#fffafb",
+                    backgroundColor: "var(--color-danger-bg)",
+                    color: "var(--color-text-primary)",
                   }}
                 />
               </div>
@@ -352,7 +357,7 @@ function TaskDetailModalContent({
 
             {/* Operational Notes */}
             <div>
-              <label htmlFor="task-notes-textarea" style={{ display: "block", fontSize: "var(--font-size-xs)", fontWeight: "medium", color: "var(--color-gray-700)", marginBottom: "4px" }}>
+              <label htmlFor="task-notes-textarea" style={{ display: "block", fontSize: "var(--font-size-xs)", fontWeight: "medium", color: "var(--color-text-secondary)", marginBottom: "4px" }}>
                 ملاحظات المتابعة والتوثيق التشغيلي:
               </label>
               <textarea
@@ -365,8 +370,10 @@ function TaskDetailModalContent({
                   width: "100%",
                   padding: "0.75rem",
                   borderRadius: "var(--radius-md)",
-                  border: "1px solid var(--color-gray-300)",
+                  border: "1px solid var(--color-border-strong)",
                   fontSize: "var(--font-size-sm)",
+                  backgroundColor: "var(--color-surface)",
+                  color: "var(--color-text-primary)",
                   resize: "vertical",
                   fontFamily: "inherit",
                 }}
@@ -385,8 +392,8 @@ function TaskDetailModalContent({
             flexWrap: "wrap",
             gap: "0.75rem",
             padding: "0.85rem 1.25rem",
-            borderTop: "1px solid var(--color-gray-200)",
-            backgroundColor: "#fafafa",
+            borderTop: "1px solid var(--color-border)",
+            backgroundColor: "var(--color-surface-raised)",
             flexShrink: 0,
           }}
         >
@@ -396,8 +403,8 @@ function TaskDetailModalContent({
               height: "40px",
               padding: "0 1rem",
               backgroundColor: "transparent",
-              color: "var(--color-black)",
-              border: "1px solid var(--color-gray-300)",
+              color: "var(--color-text-primary)",
+              border: "1px solid var(--color-border-strong)",
               borderRadius: "var(--radius-md)",
               fontSize: "var(--font-size-sm)",
               fontWeight: "var(--font-weight-medium)",
@@ -418,8 +425,8 @@ function TaskDetailModalContent({
               style={{
                 height: "40px",
                 padding: "0 1.1rem",
-                backgroundColor: "#f1f5f9",
-                color: "var(--color-gray-700)",
+                backgroundColor: "var(--color-surface-subtle)",
+                color: "var(--color-text-secondary)",
                 border: "none",
                 borderRadius: "var(--radius-md)",
                 fontSize: "var(--font-size-sm)",
@@ -436,8 +443,8 @@ function TaskDetailModalContent({
               style={{
                 height: "40px",
                 padding: "0 1.35rem",
-                backgroundColor: "var(--color-yellow)",
-                color: "var(--color-black)",
+                backgroundColor: "var(--color-accent)",
+                color: "var(--color-accent-ink)",
                 border: "none",
                 borderRadius: "var(--radius-md)",
                 fontSize: "var(--font-size-sm)",

@@ -39,7 +39,7 @@ export function CustomerCompanyCard({ company }: CustomerCompanyCardProps) {
             textAlign: "center",
             color: "var(--color-text-muted)",
             fontSize: "var(--font-size-sm)",
-            backgroundColor: "var(--color-gray-50)",
+            backgroundColor: "var(--color-surface-raised)",
             borderRadius: "var(--radius-lg)",
             border: "1px dashed var(--color-border)",
           }}
@@ -66,8 +66,8 @@ export function CustomerCompanyCard({ company }: CustomerCompanyCardProps) {
               width: "36px",
               height: "36px",
               borderRadius: "var(--radius-md)",
-              backgroundColor: "var(--color-yellow-light, #fef9c3)",
-              color: "#b45309",
+              backgroundColor: "var(--color-accent-subtle)",
+              color: "var(--color-warning)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -107,9 +107,9 @@ export function CustomerCompanyCard({ company }: CustomerCompanyCardProps) {
             borderRadius: "var(--radius-full)",
             fontSize: "var(--font-size-xs)",
             fontWeight: 600,
-            backgroundColor: "#ecfdf5",
-            color: "#065f46",
-            border: "1px solid #a7f3d0",
+            backgroundColor: "var(--color-success-bg)",
+            color: "var(--color-success)",
+            border: "1px solid var(--color-success-border)",
           }}
         >
           <DynamicIcon name="CheckCircle2" size={13} />

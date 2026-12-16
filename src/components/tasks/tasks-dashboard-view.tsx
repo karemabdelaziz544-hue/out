@@ -104,10 +104,10 @@ export function TasksDashboardView({
 
         <div className="dashboard-welcome-banner__role-card">
           <span className="dashboard-welcome-banner__role-label">إجمالي المهام النشطة</span>
-          <span className="dashboard-welcome-banner__role-val" style={{ color: "var(--color-yellow)" }}>
+          <span className="dashboard-welcome-banner__role-val" style={{ color: "var(--color-accent)" }}>
             {computeActiveTasksCount(stats)} مهمة
           </span>
-          <span style={{ fontSize: "11px", color: "var(--color-gray-400)" }}>
+          <span style={{ fontSize: "11px", color: "var(--color-sidebar-text-muted)" }}>
             من إجمالي {stats.totalTasks} (مكتملة: {stats.completedTasks})
           </span>
         </div>
@@ -154,13 +154,13 @@ export function TasksDashboardView({
             alignItems: "center",
             justifyContent: "space-between",
             padding: "0.75rem 1rem",
-            backgroundColor: "#ffffff",
+            backgroundColor: "var(--color-surface)",
             borderRadius: "var(--radius-lg)",
-            border: "1px solid var(--color-gray-200)",
+            border: "1px solid var(--color-border)",
             fontSize: "var(--font-size-sm)",
           }}
         >
-          <div style={{ color: "var(--color-gray-500)" }}>
+          <div style={{ color: "var(--color-text-muted)" }}>
             عرض صفحة {currentPage} من {totalPages} (إجمالي {totalCount} مهمة)
           </div>
 
@@ -173,9 +173,9 @@ export function TasksDashboardView({
                 height: "36px",
                 padding: "0 0.85rem",
                 borderRadius: "var(--radius-md)",
-                border: "1px solid var(--color-gray-300)",
-                backgroundColor: currentPage <= 1 ? "#f3f4f6" : "#ffffff",
-                color: currentPage <= 1 ? "#9ca3af" : "#1f2937",
+                border: "1px solid var(--color-border-strong)",
+                backgroundColor: currentPage <= 1 ? "var(--color-disabled-bg)" : "var(--color-surface)",
+                color: currentPage <= 1 ? "var(--color-disabled-text)" : "var(--color-text-primary)",
                 cursor: currentPage <= 1 ? "not-allowed" : "pointer",
                 display: "inline-flex",
                 alignItems: "center",
@@ -195,9 +195,9 @@ export function TasksDashboardView({
                 height: "36px",
                 padding: "0 0.85rem",
                 borderRadius: "var(--radius-md)",
-                border: "1px solid var(--color-gray-300)",
-                backgroundColor: currentPage >= totalPages ? "#f3f4f6" : "#ffffff",
-                color: currentPage >= totalPages ? "#9ca3af" : "#1f2937",
+                border: "1px solid var(--color-border-strong)",
+                backgroundColor: currentPage >= totalPages ? "var(--color-disabled-bg)" : "var(--color-surface)",
+                color: currentPage >= totalPages ? "var(--color-disabled-text)" : "var(--color-text-primary)",
                 cursor: currentPage >= totalPages ? "not-allowed" : "pointer",
                 display: "inline-flex",
                 alignItems: "center",

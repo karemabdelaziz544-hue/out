@@ -163,9 +163,9 @@ export function CustomerDocumentModal({
               className="modal-icon-badge"
               style={{
                 backgroundColor: isApproved
-                  ? "var(--color-yellow-light)"
-                  : "var(--color-gray-100)",
-                color: isApproved ? "var(--color-yellow-dark)" : "var(--color-gray-700)",
+                  ? "var(--color-accent-subtle)"
+                  : "var(--color-surface-subtle)",
+                color: isApproved ? "var(--color-warning)" : "var(--color-text-secondary)",
               }}
             >
               <DynamicIcon name={isApproved ? "Check" : "FileText"} size={20} />
@@ -181,16 +181,16 @@ export function CustomerDocumentModal({
                   className="status-badge"
                   style={{
                     backgroundColor: isApproved
-                      ? "var(--color-yellow-light)"
-                      : "var(--color-gray-100)",
-                    color: isApproved ? "#78350f" : "var(--color-gray-700)",
-                    border: `1px solid ${isApproved ? "#fde68a" : "var(--color-gray-300)"}`,
+                      ? "var(--color-accent-subtle)"
+                      : "var(--color-surface-subtle)",
+                    color: isApproved ? "var(--color-warning)" : "var(--color-text-secondary)",
+                    border: `1px solid ${isApproved ? "var(--color-accent-border)" : "var(--color-border-strong)"}`,
                   }}
                 >
                   <span
                     className="status-badge__dot"
                     style={{
-                      backgroundColor: isApproved ? "#d97706" : "var(--color-gray-400)",
+                      backgroundColor: isApproved ? "var(--color-warning)" : "var(--color-text-muted)",
                     }}
                   />
                   {isApproved ? "معتمد ✓" : "قيد المراجعة"}
@@ -225,9 +225,9 @@ export function CustomerDocumentModal({
           <div
             style={{
               padding: "0.625rem 1.25rem",
-              backgroundColor: "var(--color-yellow-light)",
-              borderBottom: "1px solid #fde68a",
-              color: "#78350f",
+              backgroundColor: "var(--color-accent-subtle)",
+              borderBottom: "1px solid var(--color-accent-border)",
+              color: "var(--color-warning)",
               fontSize: "var(--font-size-xs)",
               fontWeight: 600,
               display: "flex",
@@ -256,10 +256,10 @@ export function CustomerDocumentModal({
             <div
               style={{
                 padding: "0.625rem 0.875rem",
-                backgroundColor: "#fef2f2",
-                border: "1px solid #fee2e2",
+                backgroundColor: "var(--color-danger-bg)",
+                border: "1px solid var(--color-danger-border)",
                 borderRadius: "var(--radius-md)",
-                color: "#991b1b",
+                color: "var(--color-danger)",
                 fontSize: "var(--font-size-xs)",
               }}
             >
@@ -273,7 +273,7 @@ export function CustomerDocumentModal({
               {/* Preview Area */}
               <div
                 style={{
-                  backgroundColor: "var(--color-gray-100)",
+                  backgroundColor: "var(--color-surface-subtle)",
                   border: "1px solid var(--color-border)",
                   borderRadius: "var(--radius-lg)",
                   minHeight: "360px",
@@ -327,7 +327,7 @@ export function CustomerDocumentModal({
                   gridTemplateColumns: "repeat(3, 1fr)",
                   gap: "0.75rem",
                   padding: "0.75rem",
-                  backgroundColor: "var(--color-gray-50)",
+                  backgroundColor: "var(--color-surface-raised)",
                   border: "1px solid var(--color-border)",
                   borderRadius: "var(--radius-md)",
                   fontSize: "var(--font-size-xs)",
@@ -417,7 +417,7 @@ export function CustomerDocumentModal({
                   borderRadius: "var(--radius-lg)",
                   padding: "1.5rem",
                   textAlign: "center",
-                  backgroundColor: replaceFile ? "var(--color-yellow-light)" : "var(--color-gray-50)",
+                  backgroundColor: replaceFile ? "var(--color-accent-subtle)" : "var(--color-surface-raised)",
                   cursor: "pointer",
                 }}
                 onClick={() => {
@@ -474,8 +474,8 @@ export function CustomerDocumentModal({
                   width: "48px",
                   height: "48px",
                   borderRadius: "50%",
-                  backgroundColor: "#fee2e2",
-                  color: "#dc2626",
+                  backgroundColor: "var(--color-danger-bg)",
+                  color: "var(--color-danger)",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -507,9 +507,9 @@ export function CustomerDocumentModal({
                   disabled={isPending}
                   className="customer-action-btn customer-action-btn--toggle-danger"
                   style={{
-                    backgroundColor: "#dc2626",
-                    color: "#ffffff",
-                    borderColor: "#dc2626",
+                    backgroundColor: "var(--color-danger)",
+                    color: "var(--color-text-inverse)",
+                    borderColor: "var(--color-danger)",
                     fontWeight: 600,
                   }}
                 >

@@ -90,7 +90,7 @@ export function StatusToggleModal({
             style={{
               marginTop: "0.75rem",
               padding: "0.75rem",
-              backgroundColor: "var(--color-gray-100)",
+              backgroundColor: "var(--color-surface-subtle)",
               borderRadius: "var(--radius-md)",
               fontSize: "var(--font-size-xs)",
               color: "var(--color-text-primary)",
@@ -104,7 +104,7 @@ export function StatusToggleModal({
             <p
               style={{
                 marginTop: "0.75rem",
-                color: "#b91c1c",
+                color: "var(--color-danger)",
                 fontSize: "var(--font-size-xs)",
               }}
             >

@@ -48,12 +48,12 @@ export default async function TrackPage() {
             style={{
               maxWidth: "480px",
               width: "100%",
-              backgroundColor: "#ffffff",
+              backgroundColor: "var(--color-surface)",
               border: "1px solid var(--color-border)",
               borderRadius: "1rem",
               padding: "2.25rem 1.75rem",
               textAlign: "center",
-              boxShadow: "0 4px 16px rgba(0,0,0,0.04)",
+              boxShadow: "var(--shadow-sm)",
               display: "flex",
               flexDirection: "column",
               alignItems: "center",
@@ -65,8 +65,8 @@ export default async function TrackPage() {
                 width: "52px",
                 height: "52px",
                 borderRadius: "9999px",
-                backgroundColor: "var(--color-yellow-light)",
-                color: "var(--color-black)",
+                backgroundColor: "var(--color-accent-subtle)",
+                color: "var(--color-warning)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -81,7 +81,7 @@ export default async function TrackPage() {
                 margin: 0,
                 fontSize: "1.35rem",
                 fontWeight: 800,
-                color: "var(--color-black)",
+                color: "var(--color-text-primary)",
               }}
             >
               الخدمة غير متاحة حالياً
@@ -91,7 +91,7 @@ export default async function TrackPage() {
               style={{
                 margin: 0,
                 fontSize: "0.925rem",
-                color: "var(--color-gray-600)",
+                color: "var(--color-text-secondary)",
                 lineHeight: 1.7,
               }}
             >

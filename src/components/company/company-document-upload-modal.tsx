@@ -152,7 +152,7 @@ export function CompanyDocumentUploadModal({
           className="modal-header"
           style={{
             padding: "1.125rem 1.25rem",
-            borderBottom: "1px solid var(--border)",
+            borderBottom: "1px solid var(--color-border)",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
@@ -164,8 +164,8 @@ export function CompanyDocumentUploadModal({
                 width: "36px",
                 height: "36px",
                 borderRadius: "var(--radius-md)",
-                backgroundColor: "#fef3c7",
-                color: "#b45309",
+                backgroundColor: "var(--color-warning-bg)",
+                color: "var(--color-warning)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -179,7 +179,7 @@ export function CompanyDocumentUploadModal({
                   fontSize: "var(--font-size-base)",
                   fontWeight: 700,
                   margin: 0,
-                  color: "var(--foreground)",
+                  color: "var(--color-text-primary)",
                 }}
               >
                 {isReplace ? `استبدال ${docTitle}` : `رفع ${docTitle}`}
@@ -187,7 +187,7 @@ export function CompanyDocumentUploadModal({
               <p
                 style={{
                   fontSize: "var(--font-size-xs)",
-                  color: "var(--muted-foreground)",
+                  color: "var(--color-text-secondary)",
                   marginTop: "0.15rem",
                   margin: 0,
                 }}
@@ -208,7 +208,7 @@ export function CompanyDocumentUploadModal({
               cursor: isSubmitting ? "not-allowed" : "pointer",
               padding: "0.35rem",
               borderRadius: "var(--radius-md)",
-              color: "var(--muted-foreground)",
+              color: "var(--color-text-muted)",
             }}
           >
             <DynamicIcon name="X" size={18} />
@@ -223,9 +223,9 @@ export function CompanyDocumentUploadModal({
               style={{
                 padding: "0.75rem 1rem",
                 borderRadius: "var(--radius-md)",
-                backgroundColor: "#fef2f2",
-                border: "1px solid #fecaca",
-                color: "#991b1b",
+                backgroundColor: "var(--color-danger-bg)",
+                border: "1px solid var(--color-danger-border)",
+                color: "var(--color-danger)",
                 fontSize: "var(--font-size-xs)",
                 display: "flex",
                 alignItems: "center",
@@ -243,9 +243,9 @@ export function CompanyDocumentUploadModal({
               style={{
                 padding: "0.75rem 1rem",
                 borderRadius: "var(--radius-md)",
-                backgroundColor: "#ecfdf5",
-                border: "1px solid #a7f3d0",
-                color: "#065f46",
+                backgroundColor: "var(--color-success-bg)",
+                border: "1px solid var(--color-success-border)",
+                color: "var(--color-success)",
                 fontSize: "var(--font-size-xs)",
                 display: "flex",
                 alignItems: "center",
@@ -269,17 +269,17 @@ export function CompanyDocumentUploadModal({
             onClick={() => fileInputRef.current?.click()}
             style={{
               border: `2px dashed ${
-                isDragging ? "var(--primary)" : selectedFile ? "#10b981" : "var(--border)"
+                isDragging ? "var(--color-accent)" : selectedFile ? "var(--color-success)" : "var(--color-border)"
               }`,
               borderRadius: "var(--radius-lg)",
               padding: "2rem 1.5rem",
               textAlign: "center",
               cursor: "pointer",
               backgroundColor: isDragging
-                ? "rgba(234, 179, 8, 0.05)"
+                ? "var(--color-accent-tint)"
                 : selectedFile
-                ? "rgba(16, 185, 129, 0.04)"
-                : "var(--muted-bg, #fbfbfb)",
+                ? "var(--color-success-bg)"
+                : "var(--color-surface-raised)",
               transition: "all 0.2s ease",
             }}
           >
@@ -296,8 +296,8 @@ export function CompanyDocumentUploadModal({
                 width: "48px",
                 height: "48px",
                 borderRadius: "50%",
-                backgroundColor: selectedFile ? "#d1fae5" : "#fef3c7",
-                color: selectedFile ? "#059669" : "#d97706",
+                backgroundColor: selectedFile ? "var(--color-success-bg)" : "var(--color-warning-bg)",
+                color: selectedFile ? "var(--color-success)" : "var(--color-warning)",
                 display: "inline-flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -316,7 +316,7 @@ export function CompanyDocumentUploadModal({
                   style={{
                     fontWeight: 700,
                     fontSize: "var(--font-size-sm)",
-                    color: "var(--foreground)",
+                    color: "var(--color-text-primary)",
                     marginBottom: "0.25rem",
                     wordBreak: "break-all",
                   }}
@@ -326,7 +326,7 @@ export function CompanyDocumentUploadModal({
                 <p
                   style={{
                     fontSize: "var(--font-size-xs)",
-                    color: "var(--muted-foreground)",
+                    color: "var(--color-text-muted)",
                     margin: 0,
                   }}
                 >
@@ -339,7 +339,7 @@ export function CompanyDocumentUploadModal({
                   style={{
                     fontWeight: 600,
                     fontSize: "var(--font-size-sm)",
-                    color: "var(--foreground)",
+                    color: "var(--color-text-primary)",
                     marginBottom: "0.25rem",
                   }}
                 >
@@ -348,7 +348,7 @@ export function CompanyDocumentUploadModal({
                 <p
                   style={{
                     fontSize: "var(--font-size-xs)",
-                    color: "var(--muted-foreground)",
+                    color: "var(--color-text-muted)",
                     margin: 0,
                   }}
                 >

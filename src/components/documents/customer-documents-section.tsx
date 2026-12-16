@@ -127,13 +127,13 @@ export function CustomerDocumentsSection({
                             height: "28px",
                             borderRadius: "var(--radius-md)",
                             backgroundColor: isApproved
-                              ? "var(--color-yellow-light)"
-                              : "var(--color-gray-100)",
+                              ? "var(--color-accent-subtle)"
+                              : "var(--color-surface-subtle)",
                             display: "flex",
                             alignItems: "center",
                             justifyContent: "center",
                             color: isApproved
-                              ? "var(--color-yellow-dark)"
+                              ? "var(--color-warning)"
                               : "var(--color-text-secondary)",
                             flexShrink: 0,
                           }}
@@ -167,9 +167,9 @@ export function CustomerDocumentsSection({
                       <span
                         className="status-badge"
                         style={{
-                          backgroundColor: "var(--color-gray-100)",
-                          color: "var(--color-gray-800)",
-                          border: "1px solid var(--color-gray-200)",
+                          backgroundColor: "var(--color-surface-subtle)",
+                          color: "var(--color-text-primary)",
+                          border: "1px solid var(--color-border)",
                         }}
                       >
                         {doc.document_type || "عام"}
@@ -188,16 +188,16 @@ export function CustomerDocumentsSection({
                         className="status-badge"
                         style={{
                           backgroundColor: isApproved
-                            ? "var(--color-yellow-light)"
-                            : "var(--color-gray-100)",
-                          color: isApproved ? "#78350f" : "var(--color-gray-800)",
-                          border: `1px solid ${isApproved ? "#fde68a" : "var(--color-gray-200)"}`,
+                            ? "var(--color-accent-subtle)"
+                            : "var(--color-surface-subtle)",
+                          color: isApproved ? "var(--color-warning)" : "var(--color-text-primary)",
+                          border: `1px solid ${isApproved ? "var(--color-accent-border)" : "var(--color-border)"}`,
                         }}
                       >
                         <span
                           className="status-badge__dot"
                           style={{
-                            backgroundColor: isApproved ? "#d97706" : "var(--color-gray-400)",
+                            backgroundColor: isApproved ? "var(--color-warning)" : "var(--color-text-muted)",
                           }}
                         />
                         {isApproved ? "معتمد ✓" : "قيد المراجعة"}

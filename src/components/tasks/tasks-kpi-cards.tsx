@@ -21,36 +21,36 @@ export function TasksKpiCards({
       label: "إجمالي المهام التشغيلية",
       count: stats.totalTasks,
       icon: "CheckSquare",
-      color: "var(--color-black)",
-      accent: "var(--color-yellow)",
-      bg: "#ffffff",
+      color: "var(--color-text-primary)",
+      accent: "var(--color-accent)",
+      bg: "var(--color-surface)",
     },
     {
       id: "pending",
       label: "بانتظار البدء",
       count: stats.pendingTasks,
       icon: "Clock",
-      color: "#475569",
-      accent: "#94a3b8",
-      bg: "#f8fafc",
+      color: "var(--color-text-secondary)",
+      accent: "var(--color-text-muted)",
+      bg: "var(--color-surface-raised)",
     },
     {
       id: "in_progress",
       label: "قيد التنفيذ والمتابعة",
       count: stats.inProgressTasks,
       icon: "Loader",
-      color: "#1d4ed8",
-      accent: "#3b82f6",
-      bg: "#eff6ff",
+      color: "var(--color-info)",
+      accent: "var(--color-info)",
+      bg: "var(--color-info-bg)",
     },
     {
       id: "overdue",
       label: "مهام متأخرة (تجاوزت الـ SLA)",
       count: stats.overdueTasks,
       icon: "AlertTriangle",
-      color: "#b91c1c",
-      accent: "#ef4444",
-      bg: stats.overdueTasks > 0 ? "#fef2f2" : "#ffffff",
+      color: "var(--color-danger)",
+      accent: "var(--color-danger)",
+      bg: stats.overdueTasks > 0 ? "var(--color-danger-bg)" : "var(--color-surface)",
       highlightBorder: stats.overdueTasks > 0,
     },
     {
@@ -58,9 +58,9 @@ export function TasksKpiCards({
       label: "مهام مكتملة وموثقة",
       count: stats.completedTasks,
       icon: "CheckCircle",
-      color: "#047857",
-      accent: "#10b981",
-      bg: "#ecfdf5",
+      color: "var(--color-success)",
+      accent: "var(--color-success)",
+      bg: "var(--color-success-bg)",
     },
   ];
 
@@ -88,11 +88,11 @@ export function TasksKpiCards({
               borderRadius: "var(--radius-lg)",
               backgroundColor: c.bg,
               border: isActive
-                ? "2px solid var(--color-yellow)"
+                ? "2px solid var(--color-accent)"
                 : c.highlightBorder
-                ? "1px solid rgba(239, 68, 68, 0.4)"
-                : "1px solid var(--color-gray-200)",
-              boxShadow: isActive ? "0 4px 12px rgba(245, 197, 0, 0.2)" : "var(--shadow-sm)",
+                ? "1px solid var(--color-danger-border)"
+                : "1px solid var(--color-border)",
+              boxShadow: isActive ? "var(--shadow-md)" : "var(--shadow-sm)",
               cursor: "pointer",
               textAlign: "right",
               transition: "all var(--transition-fast)",
@@ -105,7 +105,7 @@ export function TasksKpiCards({
                 style={{
                   display: "block",
                   fontSize: "var(--font-size-xs)",
-                  color: "var(--color-gray-500)",
+                  color: "var(--color-text-muted)",
                   fontWeight: "var(--font-weight-medium)",
                   marginBottom: "4px",
                 }}
@@ -129,7 +129,7 @@ export function TasksKpiCards({
                 width: "40px",
                 height: "40px",
                 borderRadius: "var(--radius-md)",
-                backgroundColor: "rgba(0,0,0,0.03)",
+                backgroundColor: "var(--color-hover-overlay)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",

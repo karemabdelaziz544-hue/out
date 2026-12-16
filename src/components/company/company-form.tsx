@@ -122,7 +122,7 @@ export function CompanyForm({ initialCompany }: CompanyFormProps) {
                 width: "36px",
                 height: "36px",
                 borderRadius: "var(--radius-md)",
-                backgroundColor: "var(--color-gray-100)",
+                backgroundColor: "var(--color-surface-subtle)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -164,9 +164,9 @@ export function CompanyForm({ initialCompany }: CompanyFormProps) {
               style={{
                 padding: "0.75rem 1rem",
                 borderRadius: "var(--radius-md)",
-                backgroundColor: "#fef2f2",
-                border: "1px solid #fee2e2",
-                color: "#991b1b",
+                backgroundColor: "var(--color-danger-bg)",
+                border: "1px solid var(--color-danger-border)",
+                color: "var(--color-danger)",
                 fontSize: "var(--font-size-xs)",
                 display: "flex",
                 alignItems: "center",
@@ -190,7 +190,7 @@ export function CompanyForm({ initialCompany }: CompanyFormProps) {
             {/* 1. Company Name */}
             <div className="input-group">
               <label htmlFor="company-name" className="input-group__label">
-                اسم الشركة <span style={{ color: "#dc2626" }}>*</span>
+                اسم الشركة <span style={{ color: "var(--color-danger)" }}>*</span>
               </label>
               <input
                 id="company-name"

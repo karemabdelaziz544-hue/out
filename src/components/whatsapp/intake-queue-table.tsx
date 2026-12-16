@@ -174,7 +174,7 @@ export function IntakeQueueTable({
                             <span
                               className="ship-muted"
                               style={{
-                                color: "var(--color-danger, #b91c1c)",
+                                color: "var(--color-danger)",
                                 fontSize: "var(--font-size-xs)",
                                 maxWidth: "240px",
                               }}

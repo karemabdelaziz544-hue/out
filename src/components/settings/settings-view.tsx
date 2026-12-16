@@ -90,8 +90,8 @@ export function SettingsView({
               width: "44px",
               height: "44px",
               borderRadius: "var(--radius-md)",
-              backgroundColor: "var(--color-yellow-light)",
-              color: "var(--color-yellow-dark)",
+              backgroundColor: "var(--color-accent-subtle)",
+              color: "var(--color-warning)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -105,7 +105,7 @@ export function SettingsView({
                 fontSize: "var(--font-size-2xl)",
                 fontWeight: "var(--font-weight-bold)",
                 margin: 0,
-                color: "var(--color-black)",
+                color: "var(--color-text-primary)",
               }}
             >
               إعدادات الحساب
@@ -113,7 +113,7 @@ export function SettingsView({
             <p
               style={{
                 fontSize: "var(--font-size-sm)",
-                color: "var(--color-gray-600)",
+                color: "var(--color-text-secondary)",
                 margin: "0.25rem 0 0 0",
               }}
             >
@@ -144,10 +144,10 @@ export function SettingsView({
           role="status"
           style={{
             padding: "0.875rem 1.25rem",
-            backgroundColor: "#ecfdf5",
-            border: "1px solid #10b981",
+            backgroundColor: "var(--color-success-bg)",
+            border: "1px solid var(--color-success-border)",
             borderRadius: "var(--radius-md)",
-            color: "#065f46",
+            color: "var(--color-success)",
             display: "flex",
             alignItems: "center",
             gap: "0.625rem",
@@ -165,10 +165,10 @@ export function SettingsView({
           role="alert"
           style={{
             padding: "0.875rem 1.25rem",
-            backgroundColor: "#fef2f2",
-            border: "1px solid #ef4444",
+            backgroundColor: "var(--color-danger-bg)",
+            border: "1px solid var(--color-danger-border)",
             borderRadius: "var(--radius-md)",
-            color: "#991b1b",
+            color: "var(--color-danger)",
             display: "flex",
             alignItems: "center",
             gap: "0.625rem",
@@ -205,14 +205,14 @@ export function SettingsView({
               fontSize: "var(--font-size-lg)",
               fontWeight: "var(--font-weight-semibold)",
               margin: 0,
-              color: "var(--color-black)",
+              color: "var(--color-text-primary)",
             }}
           >
             تفضيلات الإشعارات الفورية
           </h2>
         </div>
 
-        <p style={{ fontSize: "var(--font-size-sm)", color: "var(--color-gray-600)", marginBottom: "1.25rem" }}>
+        <p style={{ fontSize: "var(--font-size-sm)", color: "var(--color-text-secondary)", marginBottom: "1.25rem" }}>
           تحكم في أنواع التنبيهات الفورية التي تظهر لك في منصة OUT عند حدوث تطورات في شحناتك.
         </p>
 
@@ -224,16 +224,16 @@ export function SettingsView({
               justifyContent: "space-between",
               padding: "0.875rem 1rem",
               borderRadius: "var(--radius-md)",
-              backgroundColor: "var(--color-gray-50)",
+              backgroundColor: "var(--color-surface-raised)",
               border: "1px solid var(--color-border)",
               cursor: "pointer",
             }}
           >
             <div>
-              <div style={{ fontSize: "var(--font-size-sm)", fontWeight: "var(--font-weight-semibold)", color: "var(--color-black)" }}>
+              <div style={{ fontSize: "var(--font-size-sm)", fontWeight: "var(--font-weight-semibold)", color: "var(--color-text-primary)" }}>
                 تحديثات حالة الشحنة
               </div>
-              <div style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-500)" }}>
+              <div style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-muted)" }}>
                 إشعار عند انتقال الشحنة من مرحلة لأخرى أو اعتماد جاهزيتها.
               </div>
             </div>
@@ -242,7 +242,7 @@ export function SettingsView({
               checked={notifyShipmentStatus}
               disabled={isReadOnly || isPending}
               onChange={(e) => setNotifyShipmentStatus(e.target.checked)}
-              style={{ width: "18px", height: "18px", accentColor: "var(--color-black)" }}
+              style={{ width: "18px", height: "18px", accentColor: "var(--color-primary)" }}
             />
           </label>
 
@@ -253,16 +253,16 @@ export function SettingsView({
               justifyContent: "space-between",
               padding: "0.875rem 1rem",
               borderRadius: "var(--radius-md)",
-              backgroundColor: "var(--color-gray-50)",
+              backgroundColor: "var(--color-surface-raised)",
               border: "1px solid var(--color-border)",
               cursor: "pointer",
             }}
           >
             <div>
-              <div style={{ fontSize: "var(--font-size-sm)", fontWeight: "var(--font-weight-semibold)", color: "var(--color-black)" }}>
+              <div style={{ fontSize: "var(--font-size-sm)", fontWeight: "var(--font-weight-semibold)", color: "var(--color-text-primary)" }}>
                 عروض الأسعار والتفاوض
               </div>
-              <div style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-500)" }}>
+              <div style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-muted)" }}>
                 إشعار عند تقديم عرض سعر جديد، استلام رد في التفاوض، أو اعتماد السعر النهائي.
               </div>
             </div>
@@ -271,7 +271,7 @@ export function SettingsView({
               checked={notifyPricing}
               disabled={isReadOnly || isPending}
               onChange={(e) => setNotifyPricing(e.target.checked)}
-              style={{ width: "18px", height: "18px", accentColor: "var(--color-black)" }}
+              style={{ width: "18px", height: "18px", accentColor: "var(--color-primary)" }}
             />
           </label>
 
@@ -282,16 +282,16 @@ export function SettingsView({
               justifyContent: "space-between",
               padding: "0.875rem 1rem",
               borderRadius: "var(--radius-md)",
-              backgroundColor: "var(--color-gray-50)",
+              backgroundColor: "var(--color-surface-raised)",
               border: "1px solid var(--color-border)",
               cursor: "pointer",
             }}
           >
             <div>
-              <div style={{ fontSize: "var(--font-size-sm)", fontWeight: "var(--font-weight-semibold)", color: "var(--color-black)" }}>
+              <div style={{ fontSize: "var(--font-size-sm)", fontWeight: "var(--font-weight-semibold)", color: "var(--color-text-primary)" }}>
                 مراجعة الفواتير المبدئية
               </div>
-              <div style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-500)" }}>
+              <div style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-muted)" }}>
                 إشعار عند اعتماد الفاتورة المبدئية أو طلب تعديلها.
               </div>
             </div>
@@ -300,7 +300,7 @@ export function SettingsView({
               checked={notifyInvoice}
               disabled={isReadOnly || isPending}
               onChange={(e) => setNotifyInvoice(e.target.checked)}
-              style={{ width: "18px", height: "18px", accentColor: "var(--color-black)" }}
+              style={{ width: "18px", height: "18px", accentColor: "var(--color-primary)" }}
             />
           </label>
 
@@ -311,16 +311,16 @@ export function SettingsView({
               justifyContent: "space-between",
               padding: "0.875rem 1rem",
               borderRadius: "var(--radius-md)",
-              backgroundColor: "var(--color-gray-50)",
+              backgroundColor: "var(--color-surface-raised)",
               border: "1px solid var(--color-border)",
               cursor: "pointer",
             }}
           >
             <div>
-              <div style={{ fontSize: "var(--font-size-sm)", fontWeight: "var(--font-weight-semibold)", color: "var(--color-black)" }}>
+              <div style={{ fontSize: "var(--font-size-sm)", fontWeight: "var(--font-weight-semibold)", color: "var(--color-text-primary)" }}>
                 إصدار كود ACID
               </div>
-              <div style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-500)" }}>
+              <div style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-muted)" }}>
                 إشعار فور صدور الرقم الجمركي المبدئي (ACID) للشحنة.
               </div>
             </div>
@@ -329,7 +329,7 @@ export function SettingsView({
               checked={notifyAcid}
               disabled={isReadOnly || isPending}
               onChange={(e) => setNotifyAcid(e.target.checked)}
-              style={{ width: "18px", height: "18px", accentColor: "var(--color-black)" }}
+              style={{ width: "18px", height: "18px", accentColor: "var(--color-primary)" }}
             />
           </label>
 
@@ -340,16 +340,16 @@ export function SettingsView({
               justifyContent: "space-between",
               padding: "0.875rem 1rem",
               borderRadius: "var(--radius-md)",
-              backgroundColor: "var(--color-gray-50)",
+              backgroundColor: "var(--color-surface-raised)",
               border: "1px solid var(--color-border)",
               cursor: "pointer",
             }}
           >
             <div>
-              <div style={{ fontSize: "var(--font-size-sm)", fontWeight: "var(--font-weight-semibold)", color: "var(--color-black)" }}>
+              <div style={{ fontSize: "var(--font-size-sm)", fontWeight: "var(--font-weight-semibold)", color: "var(--color-text-primary)" }}>
                 اعتماد ومراجعة المستندات النهائية
               </div>
-              <div style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-500)" }}>
+              <div style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-muted)" }}>
                 إشعار عند اعتماد مستند شحنة أو طلب إعادة رفعه.
               </div>
             </div>
@@ -358,7 +358,7 @@ export function SettingsView({
               checked={notifyDocs}
               disabled={isReadOnly || isPending}
               onChange={(e) => setNotifyDocs(e.target.checked)}
-              style={{ width: "18px", height: "18px", accentColor: "var(--color-black)" }}
+              style={{ width: "18px", height: "18px", accentColor: "var(--color-primary)" }}
             />
           </label>
         </div>
@@ -369,10 +369,10 @@ export function SettingsView({
               style={{
                 padding: "0.75rem 1rem",
                 borderRadius: "var(--radius-md)",
-                backgroundColor: "var(--color-gray-50)",
+                backgroundColor: "var(--color-surface-raised)",
                 border: "1px solid var(--color-border)",
                 fontSize: "var(--font-size-xs)",
-                color: "var(--color-gray-600)",
+                color: "var(--color-text-secondary)",
               }}
             >
               وضع القراءة فقط: تعديل تفضيلات الإعدادات متاح لحساب مدير النظام (Admin) فقط.
@@ -423,7 +423,7 @@ export function SettingsView({
               fontSize: "var(--font-size-lg)",
               fontWeight: "var(--font-weight-semibold)",
               margin: 0,
-              color: "var(--color-black)",
+              color: "var(--color-text-primary)",
             }}
           >
             الأمان وتسجيل الدخول
@@ -434,7 +434,7 @@ export function SettingsView({
           <div
             style={{
               padding: "1rem",
-              backgroundColor: "var(--color-gray-50)",
+              backgroundColor: "var(--color-surface-raised)",
               borderRadius: "var(--radius-md)",
               border: "1px solid var(--color-border)",
               display: "flex",
@@ -445,18 +445,18 @@ export function SettingsView({
             }}
           >
             <div>
-              <div style={{ fontSize: "var(--font-size-sm)", fontWeight: "var(--font-weight-semibold)", color: "var(--color-black)" }}>
+              <div style={{ fontSize: "var(--font-size-sm)", fontWeight: "var(--font-weight-semibold)", color: "var(--color-text-primary)" }}>
                 البريد الإلكتروني الأساسي
               </div>
-              <div dir="ltr" style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-600)", textAlign: "right" }}>
+              <div dir="ltr" style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-secondary)", textAlign: "right" }}>
                 {user?.email}
               </div>
             </div>
             <span
               style={{
                 fontSize: "var(--font-size-xs)",
-                color: "#065f46",
-                backgroundColor: "#ecfdf5",
+                color: "var(--color-success)",
+                backgroundColor: "var(--color-success-bg)",
                 padding: "0.25rem 0.625rem",
                 borderRadius: "var(--radius-full)",
                 fontWeight: "var(--font-weight-medium)",
@@ -469,7 +469,7 @@ export function SettingsView({
           <div
             style={{
               padding: "1rem",
-              backgroundColor: "var(--color-gray-50)",
+              backgroundColor: "var(--color-surface-raised)",
               borderRadius: "var(--radius-md)",
               border: "1px solid var(--color-border)",
               display: "flex",
@@ -480,10 +480,10 @@ export function SettingsView({
             }}
           >
             <div>
-              <div style={{ fontSize: "var(--font-size-sm)", fontWeight: "var(--font-weight-semibold)", color: "var(--color-black)" }}>
+              <div style={{ fontSize: "var(--font-size-sm)", fontWeight: "var(--font-weight-semibold)", color: "var(--color-text-primary)" }}>
                 كلمة المرور
               </div>
-              <div style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-600)" }}>
+              <div style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-secondary)" }}>
                 لتغيير كلمة المرور، يمكنك طلب رابط إعادة التعيين الآمن عبر البريد الإلكتروني.
               </div>
             </div>
@@ -526,7 +526,7 @@ export function SettingsView({
               fontSize: "var(--font-size-lg)",
               fontWeight: "var(--font-weight-semibold)",
               margin: 0,
-              color: "var(--color-black)",
+              color: "var(--color-text-primary)",
             }}
           >
             خيارات العرض واللغة
@@ -538,14 +538,14 @@ export function SettingsView({
             style={{
               padding: "0.875rem 1rem",
               borderRadius: "var(--radius-md)",
-              backgroundColor: "var(--color-gray-50)",
+              backgroundColor: "var(--color-surface-raised)",
               border: "1px solid var(--color-border)",
             }}
           >
-            <div style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-500)", marginBottom: "0.25rem" }}>
+            <div style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-muted)", marginBottom: "0.25rem" }}>
               اللغة الأساسية
             </div>
-            <div style={{ fontSize: "var(--font-size-sm)", fontWeight: "var(--font-weight-semibold)", color: "var(--color-black)" }}>
+            <div style={{ fontSize: "var(--font-size-sm)", fontWeight: "var(--font-weight-semibold)", color: "var(--color-text-primary)" }}>
               العربية (مصر) — Arabic (EG)
             </div>
           </div>
@@ -554,14 +554,14 @@ export function SettingsView({
             style={{
               padding: "0.875rem 1rem",
               borderRadius: "var(--radius-md)",
-              backgroundColor: "var(--color-gray-50)",
+              backgroundColor: "var(--color-surface-raised)",
               border: "1px solid var(--color-border)",
             }}
           >
-            <div style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-500)", marginBottom: "0.25rem" }}>
+            <div style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-muted)", marginBottom: "0.25rem" }}>
               النسق البصري
             </div>
-            <div style={{ fontSize: "var(--font-size-sm)", fontWeight: "var(--font-weight-semibold)", color: "var(--color-black)" }}>
+            <div style={{ fontSize: "var(--font-size-sm)", fontWeight: "var(--font-weight-semibold)", color: "var(--color-text-primary)" }}>
               OUT Palette (أصفر وأسود كلاسيكي)
             </div>
           </div>

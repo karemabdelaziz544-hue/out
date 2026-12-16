@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useMemo } from "react";
 import { MapPin, Navigation, Anchor, Info } from "lucide-react";
 import type { Map as LeafletMap } from "leaflet";
+import { useTheme } from "@/components/theme/theme-provider";
 import type { TrackingResult } from "@/lib/tracking/types";
 
 interface TrackingMapProps {
@@ -10,6 +11,7 @@ interface TrackingMapProps {
 }
 
 export function TrackingMap({ result }: TrackingMapProps) {
+  const { resolvedTheme } = useTheme();
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<LeafletMap | null>(null);
   const [mapError, setMapError] = useState<string | null>(null);
@@ -81,9 +83,16 @@ export function TrackingMap({ result }: TrackingMapProps) {
           attributionControl: true,
         });
 
-        // Add OpenStreetMap tile layer (Free, open-source, no paid API keys required)
-        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+        const isDark = resolvedTheme === "dark";
+        const tileUrl = isDark
+          ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+          : "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
+        const tileAttribution = isDark
+          ? '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>'
+          : '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+
+        L.tileLayer(tileUrl, {
+          attribution: tileAttribution,
           maxZoom: 18,
         }).addTo(map);
 
@@ -91,39 +100,15 @@ export function TrackingMap({ result }: TrackingMapProps) {
 
         // Custom OUT Marker Icons
         const createCustomIcon = (type: "vessel" | "port") => {
-          let bg = "#0A0A0A";
-          let border = "#F5C500";
-          let inner = "📍";
-          if (type === "vessel") {
-            bg = "#F5C500";
-            border = "#0A0A0A";
-            inner = "🚢";
-          } else {
-            bg = "#262626";
-            border = "#d4d4d4";
-            inner = "⚓";
-          }
+          const inner = type === "vessel" ? "🚢" : "⚓";
+          const modifier =
+            type === "vessel"
+              ? "tracking-map-marker--vessel"
+              : "tracking-map-marker--port";
 
           return L.divIcon({
             className: "out-map-custom-marker",
-            html: `
-              <div style="
-                background: ${bg};
-                color: ${type === "vessel" ? "#0A0A0A" : "#FFFFFF"};
-                border: 2px solid ${border};
-                border-radius: 50%;
-                width: 32px;
-                height: 32px;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                font-size: 14px;
-                box-shadow: 0 4px 10px rgba(0,0,0,0.3);
-                font-family: inherit;
-              ">
-                ${inner}
-              </div>
-            `,
+            html: `<div class="tracking-map-marker ${modifier}">${inner}</div>`,
             iconSize: [32, 32],
             iconAnchor: [16, 16],
             popupAnchor: [0, -18],
@@ -137,10 +122,10 @@ export function TrackingMap({ result }: TrackingMapProps) {
           }).addTo(map);
 
           marker.bindPopup(`
-            <div style="direction: rtl; text-align: right; font-family: 'IBM Plex Sans Arabic', sans-serif;">
-              <strong style="color: #0A0A0A; font-size: 14px;">${pt.name}</strong>
-              ${pt.code ? `<div style="font-size: 12px; color: #525252; margin-top: 4px;">كود الميناء: ${pt.code}</div>` : ""}
-              <div style="font-size: 11px; color: #737373; margin-top: 2px; direction: ltr;">
+            <div class="tracking-map-popup">
+              <strong class="tracking-map-popup__title">${pt.name}</strong>
+              ${pt.code ? `<div class="tracking-map-popup__sub">كود الميناء: ${pt.code}</div>` : ""}
+              <div class="tracking-map-popup__meta">
                 ${pt.lat.toFixed(4)}°, ${pt.lng.toFixed(4)}°
               </div>
             </div>
@@ -156,12 +141,12 @@ export function TrackingMap({ result }: TrackingMapProps) {
           }).addTo(map);
 
           vesselMarker.bindPopup(`
-            <div style="direction: rtl; text-align: right; font-family: 'IBM Plex Sans Arabic', sans-serif;">
-              <strong style="color: #0A0A0A; font-size: 14px;">🚢 موقع السفينة الحالي</strong>
-              <div style="font-size: 12px; color: #525252; margin-top: 4px;">
+            <div class="tracking-map-popup">
+              <strong class="tracking-map-popup__title">🚢 موقع السفينة الحالي</strong>
+              <div class="tracking-map-popup__sub">
                 ${result.vessel?.name ? `السفينة: ${result.vessel.name}` : "في عرض البحر"}
               </div>
-              <div style="font-size: 11px; color: #737373; margin-top: 2px; direction: ltr;">
+              <div class="tracking-map-popup__meta">
                 ${currentCoords.lat.toFixed(4)}°, ${currentCoords.lng.toFixed(4)}°
               </div>
             </div>
@@ -191,7 +176,7 @@ export function TrackingMap({ result }: TrackingMapProps) {
         mapInstanceRef.current = null;
       }
     };
-  }, [hasCoordinates, currentCoords, portCoords, result.vessel?.name]);
+  }, [hasCoordinates, currentCoords, portCoords, result.vessel?.name, resolvedTheme]);
 
   // If no coordinates are available or text-only result:
   // Render the structured visual route schematic without faking coordinates

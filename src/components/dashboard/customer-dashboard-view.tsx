@@ -114,8 +114,8 @@ export function CustomerDashboardView({
           className="card"
           style={{
             padding: "1.25rem",
-            backgroundColor: "#fffbeb",
-            border: "1px solid #fde68a",
+            backgroundColor: "var(--color-warning-bg)",
+            border: "1px solid var(--color-warning-border)",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
@@ -124,14 +124,14 @@ export function CustomerDashboardView({
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-            <div style={{ color: "#d97706" }}>
+            <div style={{ color: "var(--color-warning)" }}>
               <DynamicIcon name="AlertTriangle" size={24} />
             </div>
             <div>
-              <strong style={{ display: "block", color: "#92400e", fontSize: "var(--font-size-base)" }}>
+              <strong style={{ display: "block", color: "var(--color-warning)", fontSize: "var(--font-size-base)" }}>
                 بيانات شركتك غير مكتملة حتى الآن
               </strong>
-              <span style={{ color: "#b45309", fontSize: "var(--font-size-sm)" }}>
+              <span style={{ color: "var(--color-text-secondary)", fontSize: "var(--font-size-sm)" }}>
                 يرجى تسجيل بيانات شركتك ومستندات التأسيس للبدء في إرسال طلبات التخليص الجمركي بسلاسة.
               </span>
             </div>
@@ -151,7 +151,7 @@ export function CustomerDashboardView({
                 width: "10px",
                 height: "10px",
                 borderRadius: "var(--radius-full)",
-                backgroundColor: "#ef4444",
+                backgroundColor: "var(--color-danger)",
                 display: "inline-block",
               }}
             />
@@ -169,8 +169,8 @@ export function CustomerDashboardView({
                   className="card"
                   style={{
                     padding: "1.25rem",
-                    border: "1px solid rgba(245, 197, 0, 0.6)",
-                    backgroundColor: "rgba(245, 197, 0, 0.03)",
+                    border: "1px solid var(--color-accent-border)",
+                    backgroundColor: "var(--color-accent-tint)",
                     display: "flex",
                     flexDirection: "column",
                     justifyContent: "space-between",
@@ -184,15 +184,15 @@ export function CustomerDashboardView({
                           fontFamily: "var(--font-family-mono)",
                           fontWeight: "var(--font-weight-bold)",
                           fontSize: "var(--font-size-sm)",
-                          color: "var(--color-black)",
+                          color: "var(--color-text-primary)",
                         }}
                       >
                         {shipment.reference_number}
                       </span>
                       <span
                         style={{
-                          backgroundColor: "var(--color-yellow-light)",
-                          color: "var(--color-black)",
+                          backgroundColor: "var(--color-accent-subtle)",
+                          color: "var(--color-warning)",
                           fontSize: "var(--font-size-xs)",
                           fontWeight: "var(--font-weight-bold)",
                           padding: "0.2rem 0.5rem",
@@ -206,7 +206,7 @@ export function CustomerDashboardView({
                     <h3 style={{ fontSize: "var(--font-size-base)", fontWeight: "var(--font-weight-bold)", margin: "0 0 0.25rem 0" }}>
                       {meta.title}
                     </h3>
-                    <p style={{ margin: 0, fontSize: "var(--font-size-sm)", color: "var(--color-gray-600)", lineHeight: "1.5" }}>
+                    <p style={{ margin: 0, fontSize: "var(--font-size-sm)", color: "var(--color-text-secondary)", lineHeight: "1.5" }}>
                       {meta.desc}
                     </p>
                   </div>
@@ -243,7 +243,7 @@ export function CustomerDashboardView({
 
         <div className="dashboard-stat-card">
           <span className="dashboard-stat-card__label">الشحنات قيد التنفيذ</span>
-          <span className="dashboard-stat-card__val" style={{ color: "var(--color-yellow-dark)" }}>
+          <span className="dashboard-stat-card__val" style={{ color: "var(--color-warning)" }}>
             {inProgressCount}
           </span>
           <span className="dashboard-stat-card__sub">في مراحل التسعير وACID والمستندات</span>
@@ -251,7 +251,7 @@ export function CustomerDashboardView({
 
         <div className="dashboard-stat-card">
           <span className="dashboard-stat-card__label">جاهزة للمرحلة الخارجية</span>
-          <span className="dashboard-stat-card__val" style={{ color: "#059669" }}>
+          <span className="dashboard-stat-card__val" style={{ color: "var(--color-success)" }}>
             {readyCount}
           </span>
           <span className="dashboard-stat-card__sub">استوفت كافة المستندات والتراخيص</span>
@@ -273,7 +273,7 @@ export function CustomerDashboardView({
             <h2 style={{ fontSize: "var(--font-size-lg)", fontWeight: "var(--font-weight-bold)", margin: 0 }}>
               آخر الشحنات ومستجداتها
             </h2>
-            <p style={{ margin: "0.25rem 0 0 0", fontSize: "var(--font-size-sm)", color: "var(--color-gray-600)" }}>
+            <p style={{ margin: "0.25rem 0 0 0", fontSize: "var(--font-size-sm)", color: "var(--color-text-secondary)" }}>
               متابعة مباشرة لأحدث الشحنات المسجلة وحالتها الحالية
             </p>
           </div>
@@ -284,7 +284,7 @@ export function CustomerDashboardView({
               style={{
                 fontSize: "var(--font-size-sm)",
                 fontWeight: "var(--font-weight-semibold)",
-                color: "var(--color-black)",
+                color: "var(--color-text-primary)",
                 textDecoration: "none",
                 display: "inline-flex",
                 alignItems: "center",
@@ -314,8 +314,8 @@ export function CustomerDashboardView({
                 width: "64px",
                 height: "64px",
                 borderRadius: "var(--radius-full)",
-                backgroundColor: "var(--color-yellow-light)",
-                color: "var(--color-black)",
+                backgroundColor: "var(--color-accent-subtle)",
+                color: "var(--color-warning)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -327,7 +327,7 @@ export function CustomerDashboardView({
               <h3 style={{ fontSize: "var(--font-size-lg)", fontWeight: "var(--font-weight-bold)", margin: "0 0 0.5rem 0" }}>
                 لا توجد شحنات مسجلة حتى الآن
               </h3>
-              <p style={{ margin: 0, fontSize: "var(--font-size-sm)", color: "var(--color-gray-600)", maxWidth: "440px" }}>
+              <p style={{ margin: 0, fontSize: "var(--font-size-sm)", color: "var(--color-text-secondary)", maxWidth: "440px" }}>
                 ابدأ رحلة التخليص الجمركي الآن بكل سهولة. أنشئ طلب تخليص شحنة، وأرفق الفاتورة المبدئية، وسيقوم فريق العمل بتقديم عرض السعر ومتابعة إجراءات ACID معك.
               </p>
             </div>
@@ -370,7 +370,7 @@ export function CustomerDashboardView({
                         style={{
                           fontFamily: "var(--font-family-mono)",
                           fontWeight: "var(--font-weight-bold)",
-                          color: "var(--color-black)",
+                          color: "var(--color-text-primary)",
                           textDecoration: "underline",
                         }}
                       >
@@ -381,7 +381,7 @@ export function CustomerDashboardView({
                       <div>
                         <strong>{s.supplier_name || "—"}</strong>
                         {s.country_of_origin && (
-                          <span style={{ display: "block", fontSize: "var(--font-size-xs)", color: "var(--color-gray-500)" }}>
+                          <span style={{ display: "block", fontSize: "var(--font-size-xs)", color: "var(--color-text-muted)" }}>
                             {s.country_of_origin}
                           </span>
                         )}
@@ -391,7 +391,7 @@ export function CustomerDashboardView({
                     <td>
                       <ShipmentStatusBadge status={s.status} />
                     </td>
-                    <td style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-600)" }}>
+                    <td style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-secondary)" }}>
                       {formatDateAr(s.updated_at)}
                     </td>
                     <td>

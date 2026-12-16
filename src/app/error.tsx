@@ -39,14 +39,15 @@ export default function Error({ error, reset }: ErrorPageProps) {
       }}
     >
       <h2 style={{ fontSize: "1.5rem", fontWeight: 600 }}>حدث خطأ ما</h2>
-      <p style={{ color: "#525252" }}>
+      <p style={{ color: "var(--color-text-secondary)" }}>
         نعتذر عن هذا الخطأ. يرجى المحاولة مرة أخرى.
       </p>
       {process.env.NODE_ENV === "development" && (
         <code
           style={{
             fontSize: "0.75rem",
-            background: "#f3f3f3",
+            background: "var(--color-surface-subtle)",
+            color: "var(--color-text-primary)",
             padding: "0.5rem 1rem",
             borderRadius: "0.25rem",
             maxWidth: "600px",
@@ -61,8 +62,8 @@ export default function Error({ error, reset }: ErrorPageProps) {
         style={{
           marginTop: "0.5rem",
           padding: "0.75rem 2rem",
-          backgroundColor: "#0A0A0A",
-          color: "#FAFAFA",
+          backgroundColor: "var(--color-primary)",
+          color: "var(--color-text-inverse)",
           border: "none",
           borderRadius: "0.5rem",
           cursor: "pointer",

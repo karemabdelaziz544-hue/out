@@ -73,7 +73,7 @@ export function CompanyDocumentPreviewModal({
           className="modal-header"
           style={{
             padding: "1rem 1.25rem",
-            borderBottom: "1px solid var(--border)",
+            borderBottom: "1px solid var(--color-border)",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
@@ -85,8 +85,8 @@ export function CompanyDocumentPreviewModal({
                 width: "40px",
                 height: "40px",
                 borderRadius: "var(--radius-md)",
-                backgroundColor: isApproved ? "#ecfdf5" : "#fef3c7",
-                color: isApproved ? "#059669" : "#d97706",
+                backgroundColor: isApproved ? "var(--color-success-bg)" : "var(--color-warning-bg)",
+                color: isApproved ? "var(--color-success)" : "var(--color-warning)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -101,7 +101,7 @@ export function CompanyDocumentPreviewModal({
                   fontSize: "var(--font-size-base)",
                   fontWeight: 700,
                   margin: 0,
-                  color: "var(--foreground)",
+                  color: "var(--color-text-primary)",
                 }}
               >
                 {docLabel}
@@ -109,7 +109,7 @@ export function CompanyDocumentPreviewModal({
               <div
                 style={{
                   fontSize: "var(--font-size-xs)",
-                  color: "var(--muted-foreground)",
+                  color: "var(--color-text-muted)",
                   marginTop: "0.2rem",
                   display: "flex",
                   gap: "0.5rem",
@@ -133,9 +133,9 @@ export function CompanyDocumentPreviewModal({
                 borderRadius: "var(--radius-full)",
                 fontSize: "var(--font-size-xs)",
                 fontWeight: 600,
-                backgroundColor: isApproved ? "#ecfdf5" : "#fef3c7",
-                color: isApproved ? "#065f46" : "#92400e",
-                border: `1px solid ${isApproved ? "#a7f3d0" : "#fde68a"}`,
+                backgroundColor: isApproved ? "var(--color-success-bg)" : "var(--color-warning-bg)",
+                color: isApproved ? "var(--color-success)" : "var(--color-warning)",
+                border: `1px solid ${isApproved ? "var(--color-success-border)" : "var(--color-warning-border)"}`,
               }}
             >
               <DynamicIcon name={isApproved ? "CheckCircle2" : "Clock"} size={13} />
@@ -150,7 +150,7 @@ export function CompanyDocumentPreviewModal({
                 cursor: "pointer",
                 padding: "0.4rem",
                 borderRadius: "var(--radius-md)",
-                color: "var(--muted-foreground)",
+                color: "var(--color-text-muted)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -168,7 +168,7 @@ export function CompanyDocumentPreviewModal({
             flex: 1,
             minHeight: "360px",
             maxHeight: "60vh",
-            backgroundColor: "#f8fafc",
+            backgroundColor: "var(--color-surface-raised)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -201,12 +201,12 @@ export function CompanyDocumentPreviewModal({
                     maxHeight: "56vh",
                     objectFit: "contain",
                     borderRadius: "var(--radius-md)",
-                    boxShadow: "0 4px 6px -1px rgba(0,0,0,0.1)",
+                    boxShadow: "var(--shadow-md)",
                   }}
                 />
               ) : (
                 <div style={{ textAlign: "center", padding: "2rem" }}>
-                  <DynamicIcon name="File" size={48} style={{ color: "var(--muted-foreground)", marginBottom: "1rem" }} />
+                  <DynamicIcon name="File" size={48} style={{ color: "var(--color-text-muted)", marginBottom: "1rem" }} />
                   <p style={{ fontWeight: 600, marginBottom: "0.5rem" }}>{document.file_name}</p>
                   <a
                     href={document.file_url}
@@ -222,7 +222,7 @@ export function CompanyDocumentPreviewModal({
               )}
             </>
           ) : (
-            <div style={{ textAlign: "center", padding: "2rem", color: "var(--muted-foreground)" }}>
+            <div style={{ textAlign: "center", padding: "2rem", color: "var(--color-text-muted)" }}>
               <DynamicIcon name="AlertCircle" size={40} style={{ marginBottom: "0.5rem" }} />
               <p>رابط المعاينة غير متاح حالياً.</p>
             </div>
@@ -233,18 +233,18 @@ export function CompanyDocumentPreviewModal({
         <div
           style={{
             padding: "0.875rem 1.25rem",
-            borderTop: "1px solid var(--border)",
-            backgroundColor: "var(--background)",
+            borderTop: "1px solid var(--color-border)",
+            backgroundColor: "var(--color-background)",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
             fontSize: "var(--font-size-xs)",
-            color: "var(--muted-foreground)",
+            color: "var(--color-text-muted)",
           }}
         >
           <div>
             <span>تم الرفع: </span>
-            <span style={{ fontWeight: 600, color: "var(--foreground)" }}>
+            <span style={{ fontWeight: 600, color: "var(--color-text-primary)" }}>
               {formatDateAr(document.uploaded_at)}
             </span>
           </div>

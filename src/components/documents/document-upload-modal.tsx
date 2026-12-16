@@ -185,7 +185,7 @@ export function DocumentUploadModal({
                 padding: "1.75rem 1rem",
                 textAlign: "center",
                 cursor: isPending ? "not-allowed" : "pointer",
-                backgroundColor: file ? "var(--color-yellow-light)" : "var(--color-gray-50)",
+                backgroundColor: file ? "var(--color-accent-subtle)" : "var(--color-surface-raised)",
                 transition: "all var(--transition-fast)",
               }}
             >
@@ -203,8 +203,8 @@ export function DocumentUploadModal({
                   width: "44px",
                   height: "44px",
                   borderRadius: "50%",
-                  backgroundColor: file ? "var(--color-yellow)" : "var(--color-surface)",
-                  color: "var(--color-black)",
+                  backgroundColor: file ? "var(--color-accent)" : "var(--color-surface)",
+                  color: file ? "var(--color-accent-ink)" : "var(--color-text-primary)",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -301,7 +301,7 @@ export function DocumentUploadModal({
                 <div
                   style={{
                     height: "6px",
-                    backgroundColor: "var(--color-gray-200)",
+                    backgroundColor: "var(--color-surface-subtle)",
                     borderRadius: "var(--radius-full)",
                     overflow: "hidden",
                   }}
@@ -310,7 +310,7 @@ export function DocumentUploadModal({
                     style={{
                       height: "100%",
                       width: `${uploadProgress}%`,
-                      backgroundColor: "var(--color-yellow)",
+                      backgroundColor: "var(--color-accent)",
                       transition: "width 0.3s ease",
                     }}
                   />
@@ -323,10 +323,10 @@ export function DocumentUploadModal({
               <div
                 style={{
                   padding: "0.625rem 0.875rem",
-                  backgroundColor: "#fef2f2",
-                  border: "1px solid #fee2e2",
+                  backgroundColor: "var(--color-danger-bg)",
+                  border: "1px solid var(--color-danger-border)",
                   borderRadius: "var(--radius-md)",
-                  color: "#991b1b",
+                  color: "var(--color-danger)",
                   fontSize: "var(--font-size-xs)",
                 }}
               >

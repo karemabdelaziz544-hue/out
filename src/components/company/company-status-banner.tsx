@@ -12,8 +12,8 @@ export function CompanyStatusBanner({ company }: CompanyStatusBannerProps) {
         style={{
           padding: "1rem 1.25rem",
           borderRadius: "var(--radius-lg)",
-          backgroundColor: "#fffbeb",
-          border: "1px solid #fde68a",
+          backgroundColor: "var(--color-warning-bg)",
+          border: "1px solid var(--color-warning-border)",
           display: "flex",
           alignItems: "flex-start",
           gap: "0.875rem",
@@ -22,8 +22,8 @@ export function CompanyStatusBanner({ company }: CompanyStatusBannerProps) {
       >
         <div
           style={{
-            color: "#b45309",
-            backgroundColor: "#fef3c7",
+            color: "var(--color-warning)",
+            backgroundColor: "var(--color-accent-subtle)",
             padding: "0.375rem",
             borderRadius: "var(--radius-md)",
             display: "flex",
@@ -38,7 +38,7 @@ export function CompanyStatusBanner({ company }: CompanyStatusBannerProps) {
             style={{
               fontWeight: 700,
               fontSize: "var(--font-size-sm)",
-              color: "#92400e",
+              color: "var(--color-warning)",
               marginBottom: "0.25rem",
             }}
           >
@@ -47,7 +47,7 @@ export function CompanyStatusBanner({ company }: CompanyStatusBannerProps) {
           <div
             style={{
               fontSize: "var(--font-size-xs)",
-              color: "#b45309",
+              color: "var(--color-text-secondary)",
               lineHeight: 1.5,
             }}
           >
@@ -76,8 +76,8 @@ export function CompanyStatusBanner({ company }: CompanyStatusBannerProps) {
         style={{
           padding: "1rem 1.25rem",
           borderRadius: "var(--radius-lg)",
-          backgroundColor: "var(--color-yellow-light)",
-          border: "1px solid #fde68a",
+          backgroundColor: "var(--color-accent-subtle)",
+          border: "1px solid var(--color-accent-border)",
           display: "flex",
           alignItems: "center",
           gap: "0.875rem",
@@ -86,14 +86,14 @@ export function CompanyStatusBanner({ company }: CompanyStatusBannerProps) {
       >
         <div
           style={{
-            color: "var(--color-yellow-dark)",
-            backgroundColor: "#ffffff",
+            color: "var(--color-warning)",
+            backgroundColor: "var(--color-surface)",
             padding: "0.375rem",
             borderRadius: "var(--radius-full)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
+            boxShadow: "var(--shadow-xs)",
           }}
         >
           <DynamicIcon name="Check" size={18} />
@@ -103,7 +103,7 @@ export function CompanyStatusBanner({ company }: CompanyStatusBannerProps) {
             style={{
               fontWeight: 700,
               fontSize: "var(--font-size-sm)",
-              color: "#78350f",
+              color: "var(--color-text-primary)",
             }}
           >
             بيانات الشركة مكتملة ✓
@@ -111,7 +111,7 @@ export function CompanyStatusBanner({ company }: CompanyStatusBannerProps) {
           <div
             style={{
               fontSize: "var(--font-size-xs)",
-              color: "#92400e",
+              color: "var(--color-text-secondary)",
               marginTop: "0.125rem",
             }}
           >
@@ -127,8 +127,8 @@ export function CompanyStatusBanner({ company }: CompanyStatusBannerProps) {
       style={{
         padding: "1rem 1.25rem",
         borderRadius: "var(--radius-lg)",
-        backgroundColor: "#fffbeb",
-        border: "1px solid #fde68a",
+        backgroundColor: "var(--color-warning-bg)",
+        border: "1px solid var(--color-warning-border)",
         display: "flex",
         alignItems: "flex-start",
         gap: "0.875rem",
@@ -137,8 +137,8 @@ export function CompanyStatusBanner({ company }: CompanyStatusBannerProps) {
     >
       <div
         style={{
-          color: "#b45309",
-          backgroundColor: "#fef3c7",
+          color: "var(--color-warning)",
+          backgroundColor: "var(--color-accent-subtle)",
           padding: "0.375rem",
           borderRadius: "var(--radius-md)",
           display: "flex",
@@ -162,7 +162,7 @@ export function CompanyStatusBanner({ company }: CompanyStatusBannerProps) {
             style={{
               fontWeight: 700,
               fontSize: "var(--font-size-sm)",
-              color: "#92400e",
+              color: "var(--color-warning)",
             }}
           >
             بيانات الشركة غير مكتملة ({coreFields.length - missingFields.length} من {coreFields.length})
@@ -171,7 +171,7 @@ export function CompanyStatusBanner({ company }: CompanyStatusBannerProps) {
         <div
           style={{
             fontSize: "var(--font-size-xs)",
-            color: "#b45309",
+            color: "var(--color-text-secondary)",
             marginTop: "0.25rem",
             lineHeight: 1.5,
           }}

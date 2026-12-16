@@ -102,7 +102,7 @@ export function CompanyDocumentsSection({
               style={{
                 fontSize: "var(--font-size-lg)",
                 fontWeight: 700,
-                color: "var(--foreground)",
+                color: "var(--color-text-primary)",
                 margin: 0,
               }}
             >
@@ -110,13 +110,13 @@ export function CompanyDocumentsSection({
             </h2>
             <span
               style={{
-                backgroundColor: isAllComplete ? "#ecfdf5" : "#fef3c7",
-                color: isAllComplete ? "#059669" : "#d97706",
+                backgroundColor: isAllComplete ? "var(--color-success-bg)" : "var(--color-warning-bg)",
+                color: isAllComplete ? "var(--color-success)" : "var(--color-warning)",
                 fontSize: "var(--font-size-xs)",
                 fontWeight: 700,
                 padding: "0.2rem 0.6rem",
                 borderRadius: "var(--radius-full)",
-                border: `1px solid ${isAllComplete ? "#a7f3d0" : "#fde68a"}`,
+                border: `1px solid ${isAllComplete ? "var(--color-success-border)" : "var(--color-warning-border)"}`,
               }}
             >
               {`${completedCount} من ${totalCount} مكتملة`}
@@ -125,7 +125,7 @@ export function CompanyDocumentsSection({
           <p
             style={{
               fontSize: "var(--font-size-sm)",
-              color: "var(--muted-foreground)",
+              color: "var(--color-text-secondary)",
               marginTop: "0.25rem",
               margin: 0,
             }}
@@ -142,11 +142,11 @@ export function CompanyDocumentsSection({
             gap: "0.5rem",
             fontSize: "var(--font-size-xs)",
             fontWeight: 600,
-            color: isAllComplete ? "#047857" : "#b45309",
-            backgroundColor: isAllComplete ? "rgba(16, 185, 129, 0.08)" : "rgba(245, 158, 11, 0.08)",
+            color: isAllComplete ? "var(--color-success)" : "var(--color-warning)",
+            backgroundColor: isAllComplete ? "var(--color-success-bg)" : "var(--color-warning-bg)",
             padding: "0.4rem 0.85rem",
             borderRadius: "var(--radius-lg)",
-            border: `1px solid ${isAllComplete ? "rgba(16, 185, 129, 0.2)" : "rgba(245, 158, 11, 0.2)"}`,
+            border: `1px solid ${isAllComplete ? "var(--color-success-border)" : "var(--color-warning-border)"}`,
           }}
         >
           <DynamicIcon
@@ -169,9 +169,9 @@ export function CompanyDocumentsSection({
           style={{
             padding: "0.75rem 1.25rem",
             borderRadius: "var(--radius-md)",
-            backgroundColor: feedbackMessage.type === "success" ? "#ecfdf5" : "#fef2f2",
-            border: `1px solid ${feedbackMessage.type === "success" ? "#a7f3d0" : "#fecaca"}`,
-            color: feedbackMessage.type === "success" ? "#065f46" : "#991b1b",
+            backgroundColor: feedbackMessage.type === "success" ? "var(--color-success-bg)" : "var(--color-danger-bg)",
+            border: `1px solid ${feedbackMessage.type === "success" ? "var(--color-success-border)" : "var(--color-danger-border)"}`,
+            color: feedbackMessage.type === "success" ? "var(--color-success)" : "var(--color-danger)",
             fontSize: "var(--font-size-xs)",
             display: "flex",
             alignItems: "center",
@@ -220,15 +220,15 @@ export function CompanyDocumentsSection({
             <div
               key={type}
               style={{
-                backgroundColor: "var(--card-bg, #ffffff)",
-                border: "1px solid var(--border)",
+                backgroundColor: "var(--color-surface)",
+                border: "1px solid var(--color-border)",
                 borderRadius: "var(--radius-xl)",
                 padding: "1.25rem",
                 display: "flex",
                 flexDirection: "column",
                 justifyContent: "space-between",
                 gap: "1rem",
-                boxShadow: "0 1px 3px rgba(0,0,0,0.04)",
+                boxShadow: "var(--shadow-xs)",
                 transition: "border-color 0.2s ease, box-shadow 0.2s ease",
               }}
             >
@@ -250,15 +250,15 @@ export function CompanyDocumentsSection({
                         height: "38px",
                         borderRadius: "var(--radius-md)",
                         backgroundColor: isApproved
-                          ? "#ecfdf5"
+                          ? "var(--color-success-bg)"
                           : isPendingStatus
-                          ? "#fef3c7"
-                          : "#f1f5f9",
+                          ? "var(--color-warning-bg)"
+                          : "var(--color-surface-subtle)",
                         color: isApproved
-                          ? "#059669"
+                          ? "var(--color-success)"
                           : isPendingStatus
-                          ? "#d97706"
-                          : "#64748b",
+                          ? "var(--color-warning)"
+                          : "var(--color-text-muted)",
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "center",
@@ -274,7 +274,7 @@ export function CompanyDocumentsSection({
                         style={{
                           fontSize: "var(--font-size-sm)",
                           fontWeight: 700,
-                          color: "var(--foreground)",
+                          color: "var(--color-text-primary)",
                           margin: 0,
                         }}
                       >
@@ -283,7 +283,7 @@ export function CompanyDocumentsSection({
                       <p
                         style={{
                           fontSize: "var(--font-size-xs)",
-                          color: "var(--muted-foreground)",
+                          color: "var(--color-text-muted)",
                           marginTop: "0.2rem",
                           margin: 0,
                         }}
@@ -306,21 +306,21 @@ export function CompanyDocumentsSection({
                       fontSize: "11px",
                       fontWeight: 700,
                       backgroundColor: isApproved
-                        ? "#ecfdf5"
+                        ? "var(--color-success-bg)"
                         : isPendingStatus
-                        ? "#fef3c7"
-                        : "#f1f5f9",
+                        ? "var(--color-warning-bg)"
+                        : "var(--color-surface-subtle)",
                       color: isApproved
-                        ? "#065f46"
+                        ? "var(--color-success)"
                         : isPendingStatus
-                        ? "#92400e"
-                        : "#475569",
+                        ? "var(--color-warning)"
+                        : "var(--color-text-secondary)",
                       border: `1px solid ${
                         isApproved
-                          ? "#a7f3d0"
+                          ? "var(--color-success-border)"
                           : isPendingStatus
-                          ? "#fde68a"
-                          : "#e2e8f0"
+                          ? "var(--color-warning-border)"
+                          : "var(--color-border)"
                       }`,
                       whiteSpace: "nowrap",
                     }}
@@ -331,10 +331,10 @@ export function CompanyDocumentsSection({
                         height: "6px",
                         borderRadius: "50%",
                         backgroundColor: isApproved
-                          ? "#10b981"
+                          ? "var(--color-success)"
                           : isPendingStatus
-                          ? "#f59e0b"
-                          : "#94a3b8",
+                          ? "var(--color-warning)"
+                          : "var(--color-text-muted)",
                       }}
                     />
                     {isUploaded
@@ -347,11 +347,11 @@ export function CompanyDocumentsSection({
                 {isUploaded && (
                   <div
                     style={{
-                      backgroundColor: "var(--muted-bg, #f8fafc)",
+                      backgroundColor: "var(--color-surface-raised)",
                       padding: "0.5rem 0.75rem",
                       borderRadius: "var(--radius-md)",
                       fontSize: "var(--font-size-xs)",
-                      color: "var(--muted-foreground)",
+                      color: "var(--color-text-secondary)",
                       display: "flex",
                       alignItems: "center",
                       gap: "0.5rem",
@@ -377,7 +377,7 @@ export function CompanyDocumentsSection({
               {/* Card Actions */}
               <div
                 style={{
-                  borderTop: "1px solid var(--border)",
+                  borderTop: "1px solid var(--color-border)",
                   paddingTop: "0.875rem",
                   display: "flex",
                   alignItems: "center",
@@ -442,9 +442,9 @@ export function CompanyDocumentsSection({
                         alignItems: "center",
                         gap: "0.25rem",
                         fontSize: "11px",
-                        color: "#059669",
+                        color: "var(--color-success)",
                         fontWeight: 600,
-                        backgroundColor: "#ecfdf5",
+                        backgroundColor: "var(--color-success-bg)",
                         padding: "0.3rem 0.6rem",
                         borderRadius: "var(--radius-md)",
                       }}
@@ -504,7 +504,7 @@ export function CompanyDocumentsSection({
                       className="btn btn-secondary btn-sm"
                       style={{
                         fontSize: "var(--font-size-xs)",
-                        color: "#dc2626",
+                        color: "var(--color-danger)",
                         display: "inline-flex",
                         alignItems: "center",
                         padding: "0.35rem 0.6rem",
@@ -568,8 +568,8 @@ export function CompanyDocumentsSection({
                 width: "48px",
                 height: "48px",
                 borderRadius: "50%",
-                backgroundColor: "#fef2f2",
-                color: "#dc2626",
+                backgroundColor: "var(--color-danger-bg)",
+                color: "var(--color-danger)",
                 display: "inline-flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -583,7 +583,7 @@ export function CompanyDocumentsSection({
               style={{
                 fontSize: "var(--font-size-base)",
                 fontWeight: 700,
-                color: "var(--foreground)",
+                color: "var(--color-text-primary)",
                 marginBottom: "0.5rem",
               }}
             >
@@ -593,7 +593,7 @@ export function CompanyDocumentsSection({
             <p
               style={{
                 fontSize: "var(--font-size-xs)",
-                color: "var(--muted-foreground)",
+                color: "var(--color-text-secondary)",
                 lineHeight: 1.6,
                 marginBottom: "1.5rem",
               }}
@@ -620,9 +620,9 @@ export function CompanyDocumentsSection({
                 disabled={Boolean(deletingDocId)}
                 className="btn btn-primary"
                 style={{
-                  backgroundColor: "#dc2626",
-                  borderColor: "#dc2626",
-                  color: "#ffffff",
+                  backgroundColor: "var(--color-danger)",
+                  borderColor: "var(--color-danger)",
+                  color: "var(--color-text-inverse)",
                   fontSize: "var(--font-size-xs)",
                   flex: 1,
                   display: "inline-flex",

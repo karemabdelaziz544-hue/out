@@ -56,8 +56,8 @@ export function AdminDashboardView({
           className="card"
           style={{
             padding: "1rem 1.25rem",
-            backgroundColor: "rgba(245, 197, 0, 0.05)",
-            border: "1px solid rgba(245, 197, 0, 0.5)",
+            backgroundColor: "var(--color-accent-tint)",
+            border: "1px solid var(--color-accent-border)",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
@@ -66,14 +66,14 @@ export function AdminDashboardView({
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-            <div style={{ color: "var(--color-yellow-dark)" }}>
+            <div style={{ color: "var(--color-warning)" }}>
               <DynamicIcon name="AlertCircle" size={24} />
             </div>
             <div>
-              <strong style={{ display: "block", color: "var(--color-black)", fontSize: "var(--font-size-base)" }}>
+              <strong style={{ display: "block", color: "var(--color-text-primary)", fontSize: "var(--font-size-base)" }}>
                 عمليات بانتظار إجراء الإدارة
               </strong>
-              <span style={{ color: "var(--color-gray-600)", fontSize: "var(--font-size-sm)" }}>
+              <span style={{ color: "var(--color-text-secondary)", fontSize: "var(--font-size-sm)" }}>
                 يوجد {stats.awaitingPricing} شحنة بانتظار التسعير، و{stats.awaitingInvoiceReview} فاتورة بانتظار المراجعة، و{stats.acidProcessing} في معالجة ACID.
               </span>
             </div>
@@ -104,7 +104,7 @@ export function AdminDashboardView({
 
         <div className="dashboard-stat-card">
           <span className="dashboard-stat-card__label">بانتظار التسعير</span>
-          <span className="dashboard-stat-card__val" style={{ color: "var(--color-yellow-dark)" }}>
+          <span className="dashboard-stat-card__val" style={{ color: "var(--color-warning)" }}>
             {stats.awaitingPricing}
           </span>
           <span className="dashboard-stat-card__sub">شحنات جديدة تتطلب عروض أسعار</span>
@@ -112,7 +112,7 @@ export function AdminDashboardView({
 
         <div className="dashboard-stat-card">
           <span className="dashboard-stat-card__label">مراجعة الفواتير</span>
-          <span className="dashboard-stat-card__val" style={{ color: "#d97706" }}>
+          <span className="dashboard-stat-card__val" style={{ color: "var(--color-warning)" }}>
             {stats.awaitingInvoiceReview}
           </span>
           <span className="dashboard-stat-card__sub">فواتير مبدئية بانتظار الفحص</span>
@@ -120,7 +120,7 @@ export function AdminDashboardView({
 
         <div className="dashboard-stat-card">
           <span className="dashboard-stat-card__label">معالجة ACID</span>
-          <span className="dashboard-stat-card__val" style={{ color: "#4f46e5" }}>
+          <span className="dashboard-stat-card__val" style={{ color: "var(--color-purple)" }}>
             {stats.acidProcessing}
           </span>
           <span className="dashboard-stat-card__sub">قيد استخراج وإصدار كود ACID</span>
@@ -128,7 +128,7 @@ export function AdminDashboardView({
 
         <div className="dashboard-stat-card">
           <span className="dashboard-stat-card__label">بانتظار مستندات الشحنة</span>
-          <span className="dashboard-stat-card__val" style={{ color: "#b45309" }}>
+          <span className="dashboard-stat-card__val" style={{ color: "var(--color-orange)" }}>
             {stats.awaitingDocuments}
           </span>
           <span className="dashboard-stat-card__sub">بعد إصدار ACID</span>
@@ -136,7 +136,7 @@ export function AdminDashboardView({
 
         <div className="dashboard-stat-card">
           <span className="dashboard-stat-card__label">جاهزة للمرحلة الخارجية</span>
-          <span className="dashboard-stat-card__val" style={{ color: "#059669" }}>
+          <span className="dashboard-stat-card__val" style={{ color: "var(--color-success)" }}>
             {stats.readyForExternal}
           </span>
           <span className="dashboard-stat-card__sub">استوفت كافة الشروط الـ 10</span>
@@ -156,7 +156,7 @@ export function AdminDashboardView({
             <h2 style={{ fontSize: "var(--font-size-lg)", fontWeight: "var(--font-weight-bold)", margin: 0 }}>
               أحدث طلبات الشحنات بالمنظومة
             </h2>
-            <p style={{ margin: "0.25rem 0 0 0", fontSize: "var(--font-size-sm)", color: "var(--color-gray-600)" }}>
+            <p style={{ margin: "0.25rem 0 0 0", fontSize: "var(--font-size-sm)", color: "var(--color-text-secondary)" }}>
               آخر الشحنات الواردة لغرفة العمليات المركزية
             </p>
           </div>
@@ -166,7 +166,7 @@ export function AdminDashboardView({
             style={{
               fontSize: "var(--font-size-sm)",
               fontWeight: "var(--font-weight-semibold)",
-              color: "var(--color-black)",
+              color: "var(--color-text-primary)",
               textDecoration: "none",
               display: "inline-flex",
               alignItems: "center",
@@ -179,7 +179,7 @@ export function AdminDashboardView({
         </div>
 
         {recentShipments.length === 0 ? (
-          <div style={{ padding: "2rem", textAlign: "center", color: "var(--color-gray-500)" }}>
+          <div style={{ padding: "2rem", textAlign: "center", color: "var(--color-text-muted)" }}>
             لا توجد شحنات مسجلة في النظام حتى الآن.
           </div>
         ) : (
@@ -204,7 +204,7 @@ export function AdminDashboardView({
                         style={{
                           fontFamily: "var(--font-family-mono)",
                           fontWeight: "var(--font-weight-bold)",
-                          color: "var(--color-black)",
+                          color: "var(--color-text-primary)",
                           textDecoration: "underline",
                         }}
                       >
@@ -214,7 +214,7 @@ export function AdminDashboardView({
                     <td>
                       <div>
                         <strong>{s.company_name || "—"}</strong>
-                        <span style={{ display: "block", fontSize: "var(--font-size-xs)", color: "var(--color-gray-500)" }}>
+                        <span style={{ display: "block", fontSize: "var(--font-size-xs)", color: "var(--color-text-muted)" }}>
                           {s.customer_name || s.customer_email || ""}
                         </span>
                       </div>
@@ -223,7 +223,7 @@ export function AdminDashboardView({
                     <td>
                       <ShipmentStatusBadge status={s.status} />
                     </td>
-                    <td style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-600)" }}>
+                    <td style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-secondary)" }}>
                       {formatDateAr(s.updated_at)}
                     </td>
                     <td>

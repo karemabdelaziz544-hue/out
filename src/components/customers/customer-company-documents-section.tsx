@@ -113,11 +113,11 @@ export function CustomerCompanyDocumentsSection({
             bottom: "2rem",
             left: "2rem",
             zIndex: "var(--z-modal)",
-            backgroundColor: toastMessage.type === "success" ? "#065f46" : "#991b1b",
-            color: "#ffffff",
+            backgroundColor: toastMessage.type === "success" ? "var(--color-success)" : "var(--color-danger)",
+            color: "var(--color-text-inverse)",
             padding: "0.75rem 1.25rem",
             borderRadius: "var(--radius-lg)",
-            boxShadow: "0 10px 15px -3px rgba(0,0,0,0.2)",
+            boxShadow: "var(--shadow-lg)",
             display: "flex",
             alignItems: "center",
             gap: "0.5rem",
@@ -152,8 +152,8 @@ export function CustomerCompanyDocumentsSection({
               width: "36px",
               height: "36px",
               borderRadius: "var(--radius-md)",
-              backgroundColor: "var(--color-yellow-light, #fef9c3)",
-              color: "#b45309",
+              backgroundColor: "var(--color-accent-subtle)",
+              color: "var(--color-warning)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -175,13 +175,13 @@ export function CustomerCompanyDocumentsSection({
               </h2>
               <span
                 style={{
-                  backgroundColor: isAllComplete ? "#ecfdf5" : "#fef3c7",
-                  color: isAllComplete ? "#059669" : "#d97706",
+                  backgroundColor: isAllComplete ? "var(--color-success-bg)" : "var(--color-warning-bg)",
+                  color: isAllComplete ? "var(--color-success)" : "var(--color-warning)",
                   fontSize: "var(--font-size-xs)",
                   fontWeight: 700,
                   padding: "0.15rem 0.55rem",
                   borderRadius: "var(--radius-full)",
-                  border: `1px solid ${isAllComplete ? "#a7f3d0" : "#fde68a"}`,
+                  border: `1px solid ${isAllComplete ? "var(--color-success-border)" : "var(--color-warning-border)"}`,
                 }}
               >
                 {`${completedCount} من ${totalCount} مكتملة`}
@@ -219,7 +219,7 @@ export function CustomerCompanyDocumentsSection({
             textAlign: "center",
             color: "var(--color-text-muted)",
             fontSize: "var(--font-size-sm)",
-            backgroundColor: "var(--color-gray-50)",
+            backgroundColor: "var(--color-surface-raised)",
             borderRadius: "var(--radius-lg)",
             border: "1px dashed var(--color-border)",
           }}
@@ -253,7 +253,7 @@ export function CustomerCompanyDocumentsSection({
               <div
                 key={type}
                 style={{
-                  backgroundColor: "var(--color-gray-50)",
+                  backgroundColor: "var(--color-surface-raised)",
                   border: "1px solid var(--color-border)",
                   borderRadius: "var(--radius-lg)",
                   padding: "1rem 1.125rem",
@@ -282,15 +282,15 @@ export function CustomerCompanyDocumentsSection({
                           height: "34px",
                           borderRadius: "var(--radius-md)",
                           backgroundColor: isApproved
-                            ? "#ecfdf5"
+                            ? "var(--color-success-bg)"
                             : isPendingStatus
-                            ? "#fef3c7"
-                            : "#f1f5f9",
+                            ? "var(--color-warning-bg)"
+                            : "var(--color-surface-subtle)",
                           color: isApproved
-                            ? "#059669"
+                            ? "var(--color-success)"
                             : isPendingStatus
-                            ? "#d97706"
-                            : "#64748b",
+                            ? "var(--color-warning)"
+                            : "var(--color-text-muted)",
                           display: "flex",
                           alignItems: "center",
                           justifyContent: "center",
@@ -337,21 +337,21 @@ export function CustomerCompanyDocumentsSection({
                         fontSize: "11px",
                         fontWeight: 700,
                         backgroundColor: isApproved
-                          ? "#ecfdf5"
+                          ? "var(--color-success-bg)"
                           : isPendingStatus
-                          ? "#fef3c7"
-                          : "#f1f5f9",
+                          ? "var(--color-warning-bg)"
+                          : "var(--color-surface-subtle)",
                         color: isApproved
-                          ? "#065f46"
+                          ? "var(--color-success)"
                           : isPendingStatus
-                          ? "#92400e"
-                          : "#475569",
+                          ? "var(--color-warning)"
+                          : "var(--color-text-secondary)",
                         border: `1px solid ${
                           isApproved
-                            ? "#a7f3d0"
+                            ? "var(--color-success-border)"
                             : isPendingStatus
-                            ? "#fde68a"
-                            : "#e2e8f0"
+                            ? "var(--color-warning-border)"
+                            : "var(--color-border)"
                         }`,
                         whiteSpace: "nowrap",
                       }}
@@ -362,10 +362,10 @@ export function CustomerCompanyDocumentsSection({
                           height: "6px",
                           borderRadius: "50%",
                           backgroundColor: isApproved
-                            ? "#10b981"
+                            ? "var(--color-success)"
                             : isPendingStatus
-                            ? "#f59e0b"
-                            : "#94a3b8",
+                            ? "var(--color-warning)"
+                            : "var(--color-text-muted)",
                         }}
                       />
                       {isUploaded
@@ -410,7 +410,7 @@ export function CustomerCompanyDocumentsSection({
                     <p
                       style={{
                         fontSize: "10px",
-                        color: "#059669",
+                        color: "var(--color-success)",
                         fontWeight: 600,
                         margin: "0.4rem 0 0",
                       }}
@@ -460,9 +460,9 @@ export function CustomerCompanyDocumentsSection({
                           className="customer-action-btn"
                           style={{
                             flex: 1,
-                            backgroundColor: "#059669",
-                            borderColor: "#059669",
-                            color: "#ffffff",
+                            backgroundColor: "var(--color-success)",
+                            borderColor: "var(--color-success)",
+                            color: "var(--color-text-inverse)",
                             fontSize: "var(--font-size-xs)",
                             padding: "0.35rem 0.6rem",
                             display: "inline-flex",

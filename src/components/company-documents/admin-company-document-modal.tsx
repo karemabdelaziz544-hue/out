@@ -97,7 +97,7 @@ export function AdminCompanyDocumentModal({
           className="modal-header"
           style={{
             padding: "1rem 1.5rem",
-            borderBottom: "1px solid var(--border)",
+            borderBottom: "1px solid var(--color-border)",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
@@ -109,8 +109,8 @@ export function AdminCompanyDocumentModal({
                 width: "40px",
                 height: "40px",
                 borderRadius: "var(--radius-md)",
-                backgroundColor: isApproved ? "#ecfdf5" : "#fef3c7",
-                color: isApproved ? "#059669" : "#d97706",
+                backgroundColor: isApproved ? "var(--color-success-bg)" : "var(--color-warning-bg)",
+                color: isApproved ? "var(--color-success)" : "var(--color-warning)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -125,7 +125,7 @@ export function AdminCompanyDocumentModal({
                     fontSize: "var(--font-size-base)",
                     fontWeight: 700,
                     margin: 0,
-                    color: "var(--foreground)",
+                    color: "var(--color-text-primary)",
                   }}
                 >
                   {docLabel}
@@ -136,9 +136,9 @@ export function AdminCompanyDocumentModal({
                     fontWeight: 700,
                     padding: "0.2rem 0.55rem",
                     borderRadius: "var(--radius-full)",
-                    backgroundColor: isApproved ? "#ecfdf5" : "#fef3c7",
-                    color: isApproved ? "#065f46" : "#92400e",
-                    border: `1px solid ${isApproved ? "#a7f3d0" : "#fde68a"}`,
+                    backgroundColor: isApproved ? "var(--color-success-bg)" : "var(--color-warning-bg)",
+                    color: isApproved ? "var(--color-success)" : "var(--color-warning)",
+                    border: `1px solid ${isApproved ? "var(--color-success-border)" : "var(--color-warning-border)"}`,
                   }}
                 >
                   {statusLabel}
@@ -147,12 +147,12 @@ export function AdminCompanyDocumentModal({
               <p
                 style={{
                   fontSize: "var(--font-size-xs)",
-                  color: "var(--muted-foreground)",
+                  color: "var(--color-text-muted)",
                   marginTop: "0.2rem",
                   margin: 0,
                 }}
               >
-                الشركة: <strong style={{ color: "var(--foreground)" }}>{document.company_name}</strong> • العميل: {document.customer_name} ({document.customer_email})
+                الشركة: <strong style={{ color: "var(--color-text-primary)" }}>{document.company_name}</strong> • العميل: {document.customer_name} ({document.customer_email})
               </p>
             </div>
           </div>
@@ -166,7 +166,7 @@ export function AdminCompanyDocumentModal({
               cursor: isApproving ? "not-allowed" : "pointer",
               padding: "0.4rem",
               borderRadius: "var(--radius-md)",
-              color: "var(--muted-foreground)",
+              color: "var(--color-text-muted)",
             }}
           >
             <DynamicIcon name="X" size={20} />
@@ -178,9 +178,9 @@ export function AdminCompanyDocumentModal({
           <div
             style={{
               padding: "0.75rem 1.25rem",
-              backgroundColor: "#fef2f2",
-              borderBottom: "1px solid #fecaca",
-              color: "#991b1b",
+              backgroundColor: "var(--color-danger-bg)",
+              borderBottom: "1px solid var(--color-danger-border)",
+              color: "var(--color-danger)",
               fontSize: "var(--font-size-xs)",
               display: "flex",
               alignItems: "center",
@@ -206,8 +206,8 @@ export function AdminCompanyDocumentModal({
           {/* File View Area */}
           <div
             style={{
-              backgroundColor: "#f8fafc",
-              borderLeft: "1px solid var(--border)",
+              backgroundColor: "var(--color-surface-raised)",
+              borderLeft: "1px solid var(--color-border)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -239,12 +239,12 @@ export function AdminCompanyDocumentModal({
                       maxHeight: "58vh",
                       objectFit: "contain",
                       borderRadius: "var(--radius-md)",
-                      boxShadow: "0 4px 6px -1px rgba(0,0,0,0.1)",
+                      boxShadow: "var(--shadow-md)",
                     }}
                   />
                 ) : (
                   <div style={{ textAlign: "center", padding: "2rem" }}>
-                    <DynamicIcon name="File" size={48} style={{ color: "var(--muted-foreground)", marginBottom: "0.75rem" }} />
+                    <DynamicIcon name="File" size={48} style={{ color: "var(--color-text-muted)", marginBottom: "0.75rem" }} />
                     <p style={{ fontWeight: 600 }}>{document.file_name}</p>
                     <a
                       href={document.file_url}
@@ -259,7 +259,7 @@ export function AdminCompanyDocumentModal({
                 )}
               </>
             ) : (
-              <div style={{ textAlign: "center", color: "var(--muted-foreground)" }}>
+              <div style={{ textAlign: "center", color: "var(--color-text-muted)" }}>
                 <p>رابط المعاينة غير متاح حالياً.</p>
               </div>
             )}
@@ -269,7 +269,7 @@ export function AdminCompanyDocumentModal({
           <div
             style={{
               padding: "1.25rem",
-              backgroundColor: "var(--background)",
+              backgroundColor: "var(--color-background)",
               overflowY: "auto",
               display: "flex",
               flexDirection: "column",
@@ -279,55 +279,55 @@ export function AdminCompanyDocumentModal({
           >
             <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
               <div>
-                <span style={{ fontSize: "11px", color: "var(--muted-foreground)", fontWeight: 600 }}>اسم الشركة</span>
-                <p style={{ margin: "0.2rem 0 0", fontWeight: 700, fontSize: "var(--font-size-sm)", color: "var(--foreground)" }}>
+                <span style={{ fontSize: "11px", color: "var(--color-text-muted)", fontWeight: 600 }}>اسم الشركة</span>
+                <p style={{ margin: "0.2rem 0 0", fontWeight: 700, fontSize: "var(--font-size-sm)", color: "var(--color-text-primary)" }}>
                   {document.company_name}
                 </p>
               </div>
 
               <div>
-                <span style={{ fontSize: "11px", color: "var(--muted-foreground)", fontWeight: 600 }}>العميل المرتبط</span>
-                <p style={{ margin: "0.2rem 0 0", fontWeight: 600, fontSize: "var(--font-size-xs)", color: "var(--foreground)" }}>
+                <span style={{ fontSize: "11px", color: "var(--color-text-muted)", fontWeight: 600 }}>العميل المرتبط</span>
+                <p style={{ margin: "0.2rem 0 0", fontWeight: 600, fontSize: "var(--font-size-xs)", color: "var(--color-text-primary)" }}>
                   {document.customer_name}
                 </p>
-                <p style={{ margin: "0.1rem 0 0", fontSize: "11px", color: "var(--muted-foreground)" }}>
+                <p style={{ margin: "0.1rem 0 0", fontSize: "11px", color: "var(--color-text-muted)" }}>
                   {document.customer_email}
                 </p>
                 {document.customer_phone && (
-                  <p style={{ margin: "0.1rem 0 0", fontSize: "11px", color: "var(--muted-foreground)", direction: "ltr", textAlign: "right" }}>
+                  <p style={{ margin: "0.1rem 0 0", fontSize: "11px", color: "var(--color-text-muted)", direction: "ltr", textAlign: "right" }}>
                     {document.customer_phone}
                   </p>
                 )}
               </div>
 
               <div>
-                <span style={{ fontSize: "11px", color: "var(--muted-foreground)", fontWeight: 600 }}>نوع المستند</span>
-                <p style={{ margin: "0.2rem 0 0", fontSize: "var(--font-size-xs)", fontWeight: 600, color: "var(--foreground)" }}>
+                <span style={{ fontSize: "11px", color: "var(--color-text-muted)", fontWeight: 600 }}>نوع المستند</span>
+                <p style={{ margin: "0.2rem 0 0", fontSize: "var(--font-size-xs)", fontWeight: 600, color: "var(--color-text-primary)" }}>
                   {docLabel}
                 </p>
               </div>
 
               <div>
-                <span style={{ fontSize: "11px", color: "var(--muted-foreground)", fontWeight: 600 }}>اسم الملف وحجمه</span>
-                <p style={{ margin: "0.2rem 0 0", fontSize: "var(--font-size-xs)", color: "var(--foreground)", wordBreak: "break-all" }}>
+                <span style={{ fontSize: "11px", color: "var(--color-text-muted)", fontWeight: 600 }}>اسم الملف وحجمه</span>
+                <p style={{ margin: "0.2rem 0 0", fontSize: "var(--font-size-xs)", color: "var(--color-text-primary)", wordBreak: "break-all" }}>
                   {document.file_name}
                 </p>
-                <p style={{ margin: "0.1rem 0 0", fontSize: "11px", color: "var(--muted-foreground)" }}>
+                <p style={{ margin: "0.1rem 0 0", fontSize: "11px", color: "var(--color-text-muted)" }}>
                   {formatFileSize(document.file_size)}
                 </p>
               </div>
 
               <div>
-                <span style={{ fontSize: "11px", color: "var(--muted-foreground)", fontWeight: 600 }}>تاريخ الرفع</span>
-                <p style={{ margin: "0.2rem 0 0", fontSize: "var(--font-size-xs)", color: "var(--foreground)" }}>
+                <span style={{ fontSize: "11px", color: "var(--color-text-muted)", fontWeight: 600 }}>تاريخ الرفع</span>
+                <p style={{ margin: "0.2rem 0 0", fontSize: "var(--font-size-xs)", color: "var(--color-text-primary)" }}>
                   {formatDateAr(document.uploaded_at)}
                 </p>
               </div>
 
               {isApproved && document.approved_at && (
                 <div>
-                  <span style={{ fontSize: "11px", color: "#059669", fontWeight: 600 }}>تاريخ الاعتماد</span>
-                  <p style={{ margin: "0.2rem 0 0", fontSize: "var(--font-size-xs)", color: "#065f46", fontWeight: 600 }}>
+                  <span style={{ fontSize: "11px", color: "var(--color-success)", fontWeight: 600 }}>تاريخ الاعتماد</span>
+                  <p style={{ margin: "0.2rem 0 0", fontSize: "var(--font-size-xs)", color: "var(--color-success)", fontWeight: 600 }}>
                     {formatDateAr(document.approved_at)}
                   </p>
                 </div>
@@ -335,16 +335,16 @@ export function AdminCompanyDocumentModal({
             </div>
 
             {/* Approval Action */}
-            <div style={{ paddingTop: "1rem", borderTop: "1px solid var(--border)" }}>
+            <div style={{ paddingTop: "1rem", borderTop: "1px solid var(--color-border)" }}>
               {isApproved ? (
                 <div
                   style={{
-                    backgroundColor: "#ecfdf5",
-                    border: "1px solid #a7f3d0",
+                    backgroundColor: "var(--color-success-bg)",
+                    border: "1px solid var(--color-success-border)",
                     borderRadius: "var(--radius-md)",
                     padding: "0.75rem",
                     textAlign: "center",
-                    color: "#065f46",
+                    color: "var(--color-success)",
                     fontSize: "var(--font-size-xs)",
                     fontWeight: 600,
                     display: "flex",
@@ -369,8 +369,9 @@ export function AdminCompanyDocumentModal({
                     alignItems: "center",
                     justifyContent: "center",
                     gap: "0.4rem",
-                    backgroundColor: "#059669",
-                    borderColor: "#059669",
+                    backgroundColor: "var(--color-success)",
+                    borderColor: "var(--color-success)",
+                    color: "var(--color-text-inverse)",
                   }}
                 >
                   {isApproving ? (
@@ -394,8 +395,8 @@ export function AdminCompanyDocumentModal({
         <div
           style={{
             padding: "0.875rem 1.5rem",
-            borderTop: "1px solid var(--border)",
-            backgroundColor: "var(--background)",
+            borderTop: "1px solid var(--color-border)",
+            backgroundColor: "var(--color-background)",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",

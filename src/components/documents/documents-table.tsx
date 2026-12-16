@@ -137,13 +137,13 @@ export function DocumentsTable({
                             height: "28px",
                             borderRadius: "var(--radius-md)",
                             backgroundColor: isApproved
-                              ? "var(--color-yellow-light)"
-                              : "var(--color-gray-100)",
+                              ? "var(--color-accent-subtle)"
+                              : "var(--color-surface-subtle)",
                             display: "flex",
                             alignItems: "center",
                             justifyContent: "center",
                             color: isApproved
-                              ? "var(--color-yellow-dark)"
+                              ? "var(--color-warning)"
                               : "var(--color-text-secondary)",
                             flexShrink: 0,
                           }}
@@ -203,7 +203,7 @@ export function DocumentsTable({
                             fontSize: "11px",
                             fontFamily: "var(--font-family-mono)",
                             fontWeight: 600,
-                            color: "var(--color-black)",
+                            color: "var(--color-text-primary)",
                             textDecoration: "underline",
                           }}
                         >
@@ -222,9 +222,9 @@ export function DocumentsTable({
                         className="status-badge table-cell-truncate"
                         title={typeLabel}
                         style={{
-                          backgroundColor: "var(--color-gray-100)",
-                          color: "var(--color-gray-800)",
-                          border: "1px solid var(--color-gray-200)",
+                          backgroundColor: "var(--color-surface-subtle)",
+                          color: "var(--color-text-primary)",
+                          border: "1px solid var(--color-border)",
                           maxWidth: "100%",
                           fontSize: "11px",
                           padding: "0.15rem 0.45rem",
@@ -247,10 +247,10 @@ export function DocumentsTable({
                         className="status-badge"
                         style={{
                           backgroundColor: isApproved
-                            ? "var(--color-yellow-light)"
-                            : "var(--color-gray-100)",
-                          color: isApproved ? "#78350f" : "var(--color-gray-800)",
-                          border: `1px solid ${isApproved ? "#fde68a" : "var(--color-gray-200)"}`,
+                            ? "var(--color-accent-subtle)"
+                            : "var(--color-surface-subtle)",
+                          color: isApproved ? "var(--color-warning)" : "var(--color-text-primary)",
+                          border: `1px solid ${isApproved ? "var(--color-accent-border)" : "var(--color-border)"}`,
                           fontSize: "11px",
                           padding: "0.15rem 0.45rem",
                         }}
@@ -258,7 +258,7 @@ export function DocumentsTable({
                         <span
                           className="status-badge__dot"
                           style={{
-                            backgroundColor: isApproved ? "#d97706" : "var(--color-gray-400)",
+                            backgroundColor: isApproved ? "var(--color-warning)" : "var(--color-text-muted)",
                           }}
                         />
                         {isApproved ? "معتمد" : "مراجعة"}
@@ -315,15 +315,15 @@ export function DocumentsTable({
             return (
               <div key={doc.id} className="mobile-record-card">
                 <div className="mobile-record-card__header">
-                  <strong style={{ fontSize: "var(--font-size-sm)", color: "var(--color-black)" }}>
+                  <strong style={{ fontSize: "var(--font-size-sm)", color: "var(--color-text-primary)" }}>
                     {displayTitle}
                   </strong>
                   <span
                     className="status-badge"
                     style={{
-                      backgroundColor: isApproved ? "var(--color-yellow-light)" : "var(--color-gray-100)",
-                      color: isApproved ? "#78350f" : "var(--color-gray-800)",
-                      border: `1px solid ${isApproved ? "#fde68a" : "var(--color-gray-200)"}`,
+                      backgroundColor: isApproved ? "var(--color-accent-subtle)" : "var(--color-surface-subtle)",
+                      color: isApproved ? "var(--color-warning)" : "var(--color-text-primary)",
+                      border: `1px solid ${isApproved ? "var(--color-accent-border)" : "var(--color-border)"}`,
                       fontSize: "11px",
                       flexShrink: 0,
                     }}

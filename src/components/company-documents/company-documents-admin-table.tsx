@@ -132,11 +132,11 @@ export function CompanyDocumentsAdminTable({
             bottom: "2rem",
             left: "2rem",
             zIndex: "var(--z-modal)",
-            backgroundColor: toastMessage.type === "success" ? "#065f46" : "#991b1b",
-            color: "#ffffff",
+            backgroundColor: toastMessage.type === "success" ? "var(--color-success)" : "var(--color-danger)",
+            color: "var(--color-text-inverse)",
             padding: "0.75rem 1.25rem",
             borderRadius: "var(--radius-lg)",
-            boxShadow: "0 10px 15px -3px rgba(0,0,0,0.2)",
+            boxShadow: "var(--shadow-lg)",
             display: "flex",
             alignItems: "center",
             gap: "0.5rem",
@@ -188,8 +188,8 @@ export function CompanyDocumentsAdminTable({
                             width: "36px",
                             height: "36px",
                             borderRadius: "var(--radius-md)",
-                            backgroundColor: isApproved ? "#ecfdf5" : "#fef3c7",
-                            color: isApproved ? "#059669" : "#d97706",
+                            backgroundColor: isApproved ? "var(--color-success-bg)" : "var(--color-warning-bg)",
+                            color: isApproved ? "var(--color-success)" : "var(--color-warning)",
                             display: "flex",
                             alignItems: "center",
                             justifyContent: "center",
@@ -207,7 +207,7 @@ export function CompanyDocumentsAdminTable({
                             style={{
                               display: "block",
                               fontWeight: 700,
-                              color: "var(--foreground)",
+                              color: "var(--color-text-primary)",
                             }}
                           >
                             {docLabel}
@@ -215,7 +215,7 @@ export function CompanyDocumentsAdminTable({
                           <span
                             style={{
                               fontSize: "11px",
-                              color: "var(--muted-foreground)",
+                              color: "var(--color-text-muted)",
                               display: "block",
                               overflow: "hidden",
                               textOverflow: "ellipsis",
@@ -237,7 +237,7 @@ export function CompanyDocumentsAdminTable({
                         style={{
                           fontWeight: 600,
                           fontSize: "var(--font-size-xs)",
-                          color: "var(--foreground)",
+                          color: "var(--color-text-primary)",
                         }}
                       >
                         {doc.company_name || "—"}
@@ -252,7 +252,7 @@ export function CompanyDocumentsAdminTable({
                             display: "block",
                             fontSize: "var(--font-size-xs)",
                             fontWeight: 600,
-                            color: "var(--foreground)",
+                            color: "var(--color-text-primary)",
                           }}
                         >
                           {doc.customer_name || "—"}
@@ -260,7 +260,7 @@ export function CompanyDocumentsAdminTable({
                         <span
                           style={{
                             fontSize: "11px",
-                            color: "var(--muted-foreground)",
+                            color: "var(--color-text-muted)",
                             display: "block",
                           }}
                         >
@@ -274,7 +274,7 @@ export function CompanyDocumentsAdminTable({
                       <span
                         style={{
                           fontSize: "var(--font-size-xs)",
-                          color: "var(--muted-foreground)",
+                          color: "var(--color-text-muted)",
                         }}
                       >
                         {formatDateAr(doc.uploaded_at)}
@@ -292,10 +292,10 @@ export function CompanyDocumentsAdminTable({
                           borderRadius: "var(--radius-full)",
                           fontSize: "11px",
                           fontWeight: 700,
-                          backgroundColor: isApproved ? "#ecfdf5" : "#fef3c7",
-                          color: isApproved ? "#065f46" : "#92400e",
+                          backgroundColor: isApproved ? "var(--color-success-bg)" : "var(--color-warning-bg)",
+                          color: isApproved ? "var(--color-success)" : "var(--color-warning)",
                           border: `1px solid ${
-                            isApproved ? "#a7f3d0" : "#fde68a"
+                            isApproved ? "var(--color-success-border)" : "var(--color-warning-border)"
                           }`,
                         }}
                       >
@@ -304,7 +304,7 @@ export function CompanyDocumentsAdminTable({
                             width: "6px",
                             height: "6px",
                             borderRadius: "50%",
-                            backgroundColor: isApproved ? "#10b981" : "#f59e0b",
+                            backgroundColor: isApproved ? "var(--color-success)" : "var(--color-warning)",
                           }}
                         />
                         {statusLabel}
@@ -347,8 +347,9 @@ export function CompanyDocumentsAdminTable({
                             disabled={isCurrentApproving}
                             className="btn btn-primary btn-sm"
                             style={{
-                              backgroundColor: "#059669",
-                              borderColor: "#059669",
+                              backgroundColor: "var(--color-success)",
+                              borderColor: "var(--color-success)",
+                              color: "var(--color-text-inverse)",
                               fontSize: "var(--font-size-xs)",
                               padding: "0.3rem 0.65rem",
                               display: "inline-flex",
@@ -383,12 +384,12 @@ export function CompanyDocumentsAdminTable({
           <div
             style={{
               padding: "1rem 1.25rem",
-              borderTop: "1px solid var(--border)",
+              borderTop: "1px solid var(--color-border)",
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
               fontSize: "var(--font-size-xs)",
-              color: "var(--muted-foreground)",
+              color: "var(--color-text-muted)",
             }}
           >
             <div>

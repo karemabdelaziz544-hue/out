@@ -95,8 +95,8 @@ export function NotificationsView({
               width: "42px",
               height: "42px",
               borderRadius: "var(--radius-md)",
-              backgroundColor: "var(--color-yellow-light)",
-              color: "var(--color-black)",
+              backgroundColor: "var(--color-accent-subtle)",
+              color: "var(--color-warning)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -112,8 +112,8 @@ export function NotificationsView({
               {unreadCount > 0 && (
                 <span
                   style={{
-                    backgroundColor: "var(--color-yellow)",
-                    color: "var(--color-black)",
+                    backgroundColor: "var(--color-accent)",
+                    color: "var(--color-accent-ink)",
                     padding: "0.15rem 0.5rem",
                     borderRadius: "var(--radius-full)",
                     fontSize: "var(--font-size-xs)",
@@ -124,7 +124,7 @@ export function NotificationsView({
                 </span>
               )}
             </div>
-            <p style={{ margin: "0.25rem 0 0 0", fontSize: "var(--font-size-sm)", color: "var(--color-gray-600)" }}>
+            <p style={{ margin: "0.25rem 0 0 0", fontSize: "var(--font-size-sm)", color: "var(--color-text-secondary)" }}>
               متابعة آخر التحديثات والقرارات ومستجدات الشحنات الخاصة بك لحظة بلحظة.
             </p>
           </div>
@@ -149,9 +149,9 @@ export function NotificationsView({
           style={{
             padding: "0.75rem 1rem",
             borderRadius: "var(--radius-md)",
-            backgroundColor: "#fef2f2",
-            border: "1px solid #fecaca",
-            color: "#991b1b",
+            backgroundColor: "var(--color-danger-bg)",
+            border: "1px solid var(--color-danger-border)",
+            color: "var(--color-danger)",
             fontSize: "var(--font-size-sm)",
           }}
         >
@@ -160,7 +160,7 @@ export function NotificationsView({
       )}
 
       {/* ─── Filter Tabs ──────────────────────────────────────────────────────── */}
-      <div style={{ display: "flex", gap: "0.5rem", borderBottom: "1px solid var(--color-gray-200)", paddingBottom: "0.5rem" }}>
+      <div style={{ display: "flex", gap: "0.5rem", borderBottom: "1px solid var(--color-border)", paddingBottom: "0.5rem" }}>
         <button
           type="button"
           onClick={() => setFilter("all")}
@@ -168,8 +168,8 @@ export function NotificationsView({
             padding: "0.5rem 1rem",
             borderRadius: "var(--radius-md)",
             border: "none",
-            backgroundColor: filter === "all" ? "var(--color-black)" : "transparent",
-            color: filter === "all" ? "var(--color-white)" : "var(--color-gray-600)",
+            backgroundColor: filter === "all" ? "var(--color-primary)" : "transparent",
+            color: filter === "all" ? "var(--color-text-inverse)" : "var(--color-text-secondary)",
             fontWeight: filter === "all" ? "var(--font-weight-bold)" : "var(--font-weight-medium)",
             fontSize: "var(--font-size-sm)",
             cursor: "pointer",
@@ -185,8 +185,8 @@ export function NotificationsView({
             padding: "0.5rem 1rem",
             borderRadius: "var(--radius-md)",
             border: "none",
-            backgroundColor: filter === "unread" ? "var(--color-black)" : "transparent",
-            color: filter === "unread" ? "var(--color-white)" : "var(--color-gray-600)",
+            backgroundColor: filter === "unread" ? "var(--color-primary)" : "transparent",
+            color: filter === "unread" ? "var(--color-text-inverse)" : "var(--color-text-secondary)",
             fontWeight: filter === "unread" ? "var(--font-weight-bold)" : "var(--font-weight-medium)",
             fontSize: "var(--font-size-sm)",
             cursor: "pointer",
@@ -215,8 +215,8 @@ export function NotificationsView({
               width: "56px",
               height: "56px",
               borderRadius: "var(--radius-full)",
-              backgroundColor: "var(--color-gray-100)",
-              color: "var(--color-gray-500)",
+              backgroundColor: "var(--color-surface-subtle)",
+              color: "var(--color-text-muted)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -228,7 +228,7 @@ export function NotificationsView({
           <h2 style={{ fontSize: "var(--font-size-lg)", fontWeight: "var(--font-weight-bold)", margin: 0 }}>
             {filter === "unread" ? "لا توجد إشعارات غير مقروءة" : "لا توجد إشعارات حتى الآن"}
           </h2>
-          <p style={{ margin: 0, fontSize: "var(--font-size-sm)", color: "var(--color-gray-600)", maxWidth: "400px" }}>
+          <p style={{ margin: 0, fontSize: "var(--font-size-sm)", color: "var(--color-text-secondary)", maxWidth: "400px" }}>
             {filter === "unread"
               ? "لقد قمت بقراءة كافة الإشعارات والتحديثات السابقة."
               : "ستظهر هنا كافة الإشعارات الخاصة بشحناتك فور تقديم عرض سعر أو مراجعة المستندات أو صدور كود ACID."}
@@ -247,9 +247,9 @@ export function NotificationsView({
                   display: "flex",
                   alignItems: "flex-start",
                   gap: "1rem",
-                  backgroundColor: isUnread ? "rgba(245, 197, 0, 0.04)" : "var(--color-surface)",
+                  backgroundColor: isUnread ? "var(--color-accent-tint)" : "var(--color-surface)",
                   border: isUnread
-                    ? "1px solid rgba(245, 197, 0, 0.5)"
+                    ? "1px solid var(--color-accent-border)"
                     : "1px solid var(--color-border)",
                   transition: "all 0.15s ease",
                   position: "relative",
@@ -265,7 +265,7 @@ export function NotificationsView({
                       width: "8px",
                       height: "8px",
                       borderRadius: "var(--radius-full)",
-                      backgroundColor: "var(--color-yellow-dark)",
+                      backgroundColor: "var(--color-warning)",
                     }}
                     title="غير مقروء"
                   />
@@ -277,8 +277,8 @@ export function NotificationsView({
                     width: "40px",
                     height: "40px",
                     borderRadius: "var(--radius-md)",
-                    backgroundColor: isUnread ? "var(--color-yellow-light)" : "var(--color-gray-100)",
-                    color: isUnread ? "var(--color-black)" : "var(--color-gray-700)",
+                    backgroundColor: isUnread ? "var(--color-accent-subtle)" : "var(--color-surface-subtle)",
+                    color: isUnread ? "var(--color-warning)" : "var(--color-text-secondary)",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
@@ -305,7 +305,7 @@ export function NotificationsView({
                         margin: 0,
                         fontSize: "var(--font-size-base)",
                         fontWeight: isUnread ? "var(--font-weight-bold)" : "var(--font-weight-semibold)",
-                        color: "var(--color-black)",
+                        color: "var(--color-text-primary)",
                       }}
                     >
                       {notification.title}
@@ -313,7 +313,7 @@ export function NotificationsView({
                     <span
                       style={{
                         fontSize: "var(--font-size-xs)",
-                        color: "var(--color-gray-500)",
+                        color: "var(--color-text-muted)",
                         whiteSpace: "nowrap",
                       }}
                     >
@@ -325,7 +325,7 @@ export function NotificationsView({
                     style={{
                       margin: 0,
                       fontSize: "var(--font-size-sm)",
-                      color: "var(--color-gray-700)",
+                      color: "var(--color-text-secondary)",
                       lineHeight: "1.6",
                     }}
                   >
@@ -368,7 +368,7 @@ export function NotificationsView({
                           border: "none",
                           padding: 0,
                           fontSize: "var(--font-size-xs)",
-                          color: "var(--color-gray-600)",
+                          color: "var(--color-text-secondary)",
                           textDecoration: "underline",
                           cursor: "pointer",
                         }}

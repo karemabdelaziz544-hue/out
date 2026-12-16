@@ -5,7 +5,53 @@ import Link from "next/link";
 import { DynamicIcon } from "@/components/ui/icon";
 import { formatDateAr } from "@/lib/utils";
 import type { AdminTaskItem } from "@/types/task";
-import { CUSTOMS_STAGE_STATUS_CONFIG } from "@/types/journey";
+import type { CustomsStageStatus } from "@/types/journey";
+
+const TASK_STATUS_STYLE: Record<
+  CustomsStageStatus,
+  { bg: string; color: string; borderColor: string }
+> = {
+  not_applicable: {
+    bg: "var(--color-surface-subtle)",
+    color: "var(--color-text-muted)",
+    borderColor: "var(--color-border)",
+  },
+  skipped: {
+    bg: "var(--color-success-bg)",
+    color: "var(--color-success)",
+    borderColor: "var(--color-success-border)",
+  },
+  pending: {
+    bg: "var(--color-surface-raised)",
+    color: "var(--color-text-secondary)",
+    borderColor: "var(--color-border-strong)",
+  },
+  in_progress: {
+    bg: "var(--color-info-bg)",
+    color: "var(--color-info)",
+    borderColor: "var(--color-info-border)",
+  },
+  awaiting_external_response: {
+    bg: "var(--color-warning-bg)",
+    color: "var(--color-warning)",
+    borderColor: "var(--color-warning-border)",
+  },
+  needs_correction: {
+    bg: "var(--color-orange-bg)",
+    color: "var(--color-orange)",
+    borderColor: "var(--color-orange-border)",
+  },
+  blocked: {
+    bg: "var(--color-danger-bg)",
+    color: "var(--color-danger)",
+    borderColor: "var(--color-danger-border)",
+  },
+  completed: {
+    bg: "var(--color-success-bg)",
+    color: "var(--color-success)",
+    borderColor: "var(--color-success-border)",
+  },
+};
 
 interface TasksMobileListProps {
   tasks: AdminTaskItem[];
@@ -25,7 +71,7 @@ export function TasksMobileList({ tasks, onOpenTask }: TasksMobileListProps) {
       }}
     >
       {tasks.map((task) => {
-        const statusCfg = CUSTOMS_STAGE_STATUS_CONFIG[task.status];
+        const statusCfg = TASK_STATUS_STYLE[task.status];
 
         return (
           <div
@@ -33,8 +79,8 @@ export function TasksMobileList({ tasks, onOpenTask }: TasksMobileListProps) {
             className="card"
             style={{
               padding: "1rem",
-              backgroundColor: "#ffffff",
-              border: "1px solid var(--color-gray-200)",
+              backgroundColor: "var(--color-surface)",
+              border: "1px solid var(--color-border)",
               display: "flex",
               flexDirection: "column",
               gap: "0.75rem",
@@ -55,8 +101,8 @@ export function TasksMobileList({ tasks, onOpenTask }: TasksMobileListProps) {
                   style={{
                     fontSize: "var(--font-size-xs)",
                     fontWeight: "bold",
-                    color: "var(--color-black)",
-                    backgroundColor: "var(--color-yellow)",
+                    color: "var(--color-accent-ink)",
+                    backgroundColor: "var(--color-accent)",
                     padding: "2px 6px",
                     borderRadius: "var(--radius-xs)",
                     lineHeight: 1,
@@ -68,7 +114,7 @@ export function TasksMobileList({ tasks, onOpenTask }: TasksMobileListProps) {
                   style={{
                     fontWeight: "var(--font-weight-bold)",
                     fontSize: "var(--font-size-base)",
-                    color: "var(--color-black)",
+                    color: "var(--color-text-primary)",
                   }}
                 >
                   {task.title}
@@ -84,9 +130,9 @@ export function TasksMobileList({ tasks, onOpenTask }: TasksMobileListProps) {
                   fontWeight: "var(--font-weight-semibold)",
                   padding: "0.2rem 0.5rem",
                   borderRadius: "var(--radius-full)",
-                  backgroundColor: statusCfg?.bg || "#f3f4f6",
-                  color: statusCfg?.color || "#374151",
-                  border: `1px solid ${statusCfg?.borderColor || "#e5e7eb"}`,
+                  backgroundColor: statusCfg?.bg || "var(--color-surface-subtle)",
+                  color: statusCfg?.color || "var(--color-text-secondary)",
+                  border: `1px solid ${statusCfg?.borderColor || "var(--color-border)"}`,
                   whiteSpace: "nowrap",
                 }}
               >
@@ -103,9 +149,9 @@ export function TasksMobileList({ tasks, onOpenTask }: TasksMobileListProps) {
                   gap: "4px",
                   fontSize: "var(--font-size-xs)",
                   fontWeight: "bold",
-                  color: "#b91c1c",
-                  backgroundColor: "#fef2f2",
-                  border: "1px solid #fecaca",
+                  color: "var(--color-danger)",
+                  backgroundColor: "var(--color-danger-bg)",
+                  border: "1px solid var(--color-danger-border)",
                   padding: "4px 8px",
                   borderRadius: "var(--radius-sm)",
                 }}
@@ -118,7 +164,7 @@ export function TasksMobileList({ tasks, onOpenTask }: TasksMobileListProps) {
             {/* Middle Row: Shipment Ref & Customer */}
             <div
               style={{
-                backgroundColor: "#f8fafc",
+                backgroundColor: "var(--color-surface-raised)",
                 padding: "0.6rem 0.75rem",
                 borderRadius: "var(--radius-md)",
                 display: "flex",
@@ -128,12 +174,12 @@ export function TasksMobileList({ tasks, onOpenTask }: TasksMobileListProps) {
               }}
             >
               <div>
-                <span style={{ color: "var(--color-gray-500)", display: "block" }}>الشحنة المرتبطة</span>
+                <span style={{ color: "var(--color-text-muted)", display: "block" }}>الشحنة المرتبطة</span>
                 <Link
                   href={`/shipments/${task.shipmentId}`}
                   style={{
                     fontWeight: "bold",
-                    color: "var(--color-black)",
+                    color: "var(--color-text-primary)",
                     textDecoration: "underline",
                     fontFamily: "monospace",
                     direction: "ltr",
@@ -145,8 +191,8 @@ export function TasksMobileList({ tasks, onOpenTask }: TasksMobileListProps) {
               </div>
 
               <div style={{ textAlign: "left" }}>
-                <span style={{ color: "var(--color-gray-500)", display: "block" }}>العميل / الشركة</span>
-                <span style={{ fontWeight: "var(--font-weight-medium)", color: "var(--color-black)" }}>
+                <span style={{ color: "var(--color-text-muted)", display: "block" }}>العميل / الشركة</span>
+                <span style={{ fontWeight: "var(--font-weight-medium)", color: "var(--color-text-primary)" }}>
                   {task.companyName || task.customerName || "غير محدد"}
                 </span>
               </div>
@@ -159,7 +205,7 @@ export function TasksMobileList({ tasks, onOpenTask }: TasksMobileListProps) {
                 alignItems: "center",
                 justifyContent: "space-between",
                 fontSize: "var(--font-size-xs)",
-                color: "var(--color-gray-500)",
+                color: "var(--color-text-muted)",
               }}
             >
               <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
@@ -179,8 +225,8 @@ export function TasksMobileList({ tasks, onOpenTask }: TasksMobileListProps) {
               style={{
                 width: "100%",
                 height: "44px",
-                backgroundColor: "var(--color-black)",
-                color: "var(--color-white)",
+                backgroundColor: "var(--color-primary)",
+                color: "var(--color-text-inverse)",
                 borderRadius: "var(--radius-md)",
                 border: "none",
                 fontSize: "var(--font-size-sm)",

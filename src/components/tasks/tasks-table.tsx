@@ -5,7 +5,53 @@ import Link from "next/link";
 import { DynamicIcon } from "@/components/ui/icon";
 import { formatDateAr } from "@/lib/utils";
 import type { AdminTaskItem } from "@/types/task";
-import { CUSTOMS_STAGE_STATUS_CONFIG } from "@/types/journey";
+import type { CustomsStageStatus } from "@/types/journey";
+
+const TASK_STATUS_STYLE: Record<
+  CustomsStageStatus,
+  { bg: string; color: string; borderColor: string }
+> = {
+  not_applicable: {
+    bg: "var(--color-surface-subtle)",
+    color: "var(--color-text-muted)",
+    borderColor: "var(--color-border)",
+  },
+  skipped: {
+    bg: "var(--color-success-bg)",
+    color: "var(--color-success)",
+    borderColor: "var(--color-success-border)",
+  },
+  pending: {
+    bg: "var(--color-surface-raised)",
+    color: "var(--color-text-secondary)",
+    borderColor: "var(--color-border-strong)",
+  },
+  in_progress: {
+    bg: "var(--color-info-bg)",
+    color: "var(--color-info)",
+    borderColor: "var(--color-info-border)",
+  },
+  awaiting_external_response: {
+    bg: "var(--color-warning-bg)",
+    color: "var(--color-warning)",
+    borderColor: "var(--color-warning-border)",
+  },
+  needs_correction: {
+    bg: "var(--color-orange-bg)",
+    color: "var(--color-orange)",
+    borderColor: "var(--color-orange-border)",
+  },
+  blocked: {
+    bg: "var(--color-danger-bg)",
+    color: "var(--color-danger)",
+    borderColor: "var(--color-danger-border)",
+  },
+  completed: {
+    bg: "var(--color-success-bg)",
+    color: "var(--color-success)",
+    borderColor: "var(--color-success-border)",
+  },
+};
 
 interface TasksTableProps {
   tasks: AdminTaskItem[];
@@ -25,7 +71,7 @@ export function TasksTable({ tasks, onOpenTask, onResetFilters }: TasksTableProp
           flexDirection: "column",
           alignItems: "center",
           gap: "1rem",
-          backgroundColor: "#ffffff",
+          backgroundColor: "var(--color-surface)",
         }}
       >
         <div
@@ -33,8 +79,8 @@ export function TasksTable({ tasks, onOpenTask, onResetFilters }: TasksTableProp
             width: "56px",
             height: "56px",
             borderRadius: "50%",
-            backgroundColor: "rgba(245, 197, 0, 0.1)",
-            color: "var(--color-yellow-dark)",
+            backgroundColor: "var(--color-accent-subtle)",
+            color: "var(--color-warning)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -45,7 +91,7 @@ export function TasksTable({ tasks, onOpenTask, onResetFilters }: TasksTableProp
         <h3 style={{ fontSize: "var(--font-size-lg)", fontWeight: "var(--font-weight-bold)" }}>
           لا توجد مهام مطابقة للبحث أو التصفية الحالية
         </h3>
-        <p style={{ color: "var(--color-gray-500)", fontSize: "var(--font-size-sm)", maxWidth: "420px" }}>
+        <p style={{ color: "var(--color-text-muted)", fontSize: "var(--font-size-sm)", maxWidth: "420px" }}>
           جرب تغيير معايير البحث أو تصفية الحالات والأدوار لعرض المزيد من المهام التشغيلية.
         </p>
         <button
@@ -65,8 +111,8 @@ export function TasksTable({ tasks, onOpenTask, onResetFilters }: TasksTableProp
       className="card"
       style={{
         overflow: "hidden",
-        backgroundColor: "#ffffff",
-        border: "1px solid var(--color-gray-200)",
+        backgroundColor: "var(--color-surface)",
+        border: "1px solid var(--color-border)",
       }}
     >
       <div style={{ overflowX: "auto" }}>
@@ -81,9 +127,9 @@ export function TasksTable({ tasks, onOpenTask, onResetFilters }: TasksTableProp
           <thead>
             <tr
               style={{
-                backgroundColor: "#f8fafc",
-                borderBottom: "1px solid var(--color-gray-200)",
-                color: "var(--color-gray-600)",
+                backgroundColor: "var(--color-surface-raised)",
+                borderBottom: "1px solid var(--color-border)",
+                color: "var(--color-text-secondary)",
                 fontWeight: "var(--font-weight-semibold)",
                 fontSize: "var(--font-size-xs)",
               }}
@@ -101,33 +147,33 @@ export function TasksTable({ tasks, onOpenTask, onResetFilters }: TasksTableProp
           </thead>
           <tbody>
             {tasks.map((task, idx) => {
-              const statusCfg = CUSTOMS_STAGE_STATUS_CONFIG[task.status];
+              const statusCfg = TASK_STATUS_STYLE[task.status];
               const isEven = idx % 2 === 0;
 
               return (
                 <tr
                   key={task.id}
                   style={{
-                    backgroundColor: isEven ? "#ffffff" : "#fcfcfd",
-                    borderBottom: "1px solid var(--color-gray-100)",
+                    backgroundColor: isEven ? "var(--color-surface)" : "var(--color-surface-raised)",
+                    borderBottom: "1px solid var(--color-border)",
                     transition: "background-color var(--transition-fast)",
                   }}
                 >
                   {/* Stage Order */}
-                  <td style={{ padding: "1rem", fontWeight: "var(--font-weight-bold)", color: "var(--color-gray-400)" }}>
+                  <td style={{ padding: "1rem", fontWeight: "var(--font-weight-bold)", color: "var(--color-text-muted)" }}>
                     {String(task.stageOrder).padStart(2, "0")}
                   </td>
 
                   {/* Task Title & Short Desc */}
                   <td style={{ padding: "1rem" }}>
-                    <div style={{ fontWeight: "var(--font-weight-semibold)", color: "var(--color-black)" }}>
+                    <div style={{ fontWeight: "var(--font-weight-semibold)", color: "var(--color-text-primary)" }}>
                       {task.title}
                     </div>
                     {task.shortDescription && (
                       <div
                         style={{
                           fontSize: "var(--font-size-xs)",
-                          color: "var(--color-gray-500)",
+                          color: "var(--color-text-muted)",
                           marginTop: "2px",
                           maxWidth: "320px",
                           whiteSpace: "nowrap",
@@ -146,7 +192,7 @@ export function TasksTable({ tasks, onOpenTask, onResetFilters }: TasksTableProp
                       href={`/shipments/${task.shipmentId}`}
                       style={{
                         fontWeight: "var(--font-weight-bold)",
-                        color: "var(--color-black)",
+                        color: "var(--color-text-primary)",
                         textDecoration: "none",
                         fontFamily: "monospace",
                         direction: "ltr",
@@ -156,7 +202,7 @@ export function TasksTable({ tasks, onOpenTask, onResetFilters }: TasksTableProp
                     >
                       {task.shipmentReference}
                     </Link>
-                    <div style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-500)", marginTop: "2px" }}>
+                    <div style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-muted)", marginTop: "2px" }}>
                       {task.companyName || task.customerName || "عميل غير محدد"}
                     </div>
                   </td>
@@ -172,9 +218,9 @@ export function TasksTable({ tasks, onOpenTask, onResetFilters }: TasksTableProp
                         fontWeight: "var(--font-weight-medium)",
                         padding: "0.25rem 0.65rem",
                         borderRadius: "var(--radius-full)",
-                        backgroundColor: "#f1f5f9",
-                        color: "#334155",
-                        border: "1px solid #e2e8f0",
+                        backgroundColor: "var(--color-surface-subtle)",
+                        color: "var(--color-text-secondary)",
+                        border: "1px solid var(--color-border)",
                       }}
                     >
                       <DynamicIcon name="User" size={12} />
@@ -194,9 +240,9 @@ export function TasksTable({ tasks, onOpenTask, onResetFilters }: TasksTableProp
                           fontWeight: "var(--font-weight-semibold)",
                           padding: "0.25rem 0.65rem",
                           borderRadius: "var(--radius-full)",
-                          backgroundColor: statusCfg?.bg || "#f3f4f6",
-                          color: statusCfg?.color || "#374151",
-                          border: `1px solid ${statusCfg?.borderColor || "#e5e7eb"}`,
+                          backgroundColor: statusCfg?.bg || "var(--color-surface-subtle)",
+                          color: statusCfg?.color || "var(--color-text-secondary)",
+                          border: `1px solid ${statusCfg?.borderColor || "var(--color-border)"}`,
                         }}
                       >
                         <span
@@ -204,7 +250,7 @@ export function TasksTable({ tasks, onOpenTask, onResetFilters }: TasksTableProp
                             width: "6px",
                             height: "6px",
                             borderRadius: "50%",
-                            backgroundColor: statusCfg?.color || "#6b7280",
+                            backgroundColor: statusCfg?.color || "var(--color-text-muted)",
                           }}
                         />
                         <span>{task.statusLabel}</span>
@@ -218,9 +264,9 @@ export function TasksTable({ tasks, onOpenTask, onResetFilters }: TasksTableProp
                             gap: "4px",
                             fontSize: "10px",
                             fontWeight: "bold",
-                            color: "#b91c1c",
-                            backgroundColor: "#fef2f2",
-                            border: "1px solid #fecaca",
+                            color: "var(--color-danger)",
+                            backgroundColor: "var(--color-danger-bg)",
+                            border: "1px solid var(--color-danger-border)",
                             padding: "1px 6px",
                             borderRadius: "var(--radius-xs)",
                           }}
@@ -241,19 +287,19 @@ export function TasksTable({ tasks, onOpenTask, onResetFilters }: TasksTableProp
                           fontWeight: "var(--font-weight-medium)",
                           color:
                             task.priority === "urgent"
-                              ? "#b91c1c"
+                              ? "var(--color-danger)"
                               : task.priority === "high"
-                              ? "#c2410c"
+                              ? "var(--color-orange)"
                               : task.priority === "medium"
-                              ? "#1d4ed8"
-                              : "#64748b",
+                              ? "var(--color-info)"
+                              : "var(--color-text-muted)",
                         }}
                       >
                         {task.priorityLabel}
                       </span>
                     </div>
 
-                    <div style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-400)", marginTop: "2px" }}>
+                    <div style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-muted)", marginTop: "2px" }}>
                       {task.targetCompletionAt
                         ? formatDateAr(task.targetCompletionAt)
                         : `الهدف: ${task.targetDurationHours} ساعة`}
@@ -267,8 +313,8 @@ export function TasksTable({ tasks, onOpenTask, onResetFilters }: TasksTableProp
                       onClick={() => onOpenTask(task)}
                       style={{
                         padding: "0.35rem 0.85rem",
-                        backgroundColor: "var(--color-black)",
-                        color: "var(--color-white)",
+                        backgroundColor: "var(--color-primary)",
+                        color: "var(--color-text-inverse)",
                         borderRadius: "var(--radius-md)",
                         border: "none",
                         fontSize: "var(--font-size-xs)",

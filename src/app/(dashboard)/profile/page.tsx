@@ -41,8 +41,8 @@ export default async function ProfilePage() {
               width: "64px",
               height: "64px",
               borderRadius: "50%",
-              backgroundColor: "var(--color-black)",
-              color: "var(--color-yellow)",
+              backgroundColor: "var(--color-sidebar-surface)",
+              color: "var(--color-accent)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -60,7 +60,7 @@ export default async function ProfilePage() {
                   fontSize: "var(--font-size-2xl)",
                   fontWeight: "var(--font-weight-bold)",
                   margin: 0,
-                  color: "var(--color-black)",
+                  color: "var(--color-text-primary)",
                 }}
               >
                 {currentUser?.fullName || "المستخدم"}
@@ -70,8 +70,8 @@ export default async function ProfilePage() {
                   fontSize: "var(--font-size-xs)",
                   padding: "0.25rem 0.625rem",
                   borderRadius: "var(--radius-full)",
-                  backgroundColor: "var(--color-yellow-light)",
-                  color: "var(--color-yellow-dark)",
+                  backgroundColor: "var(--color-accent-subtle)",
+                  color: "var(--color-warning)",
                   fontWeight: "var(--font-weight-semibold)",
                 }}
               >
@@ -82,8 +82,8 @@ export default async function ProfilePage() {
                   fontSize: "var(--font-size-xs)",
                   padding: "0.25rem 0.625rem",
                   borderRadius: "var(--radius-full)",
-                  backgroundColor: currentUser?.isActive ? "#ecfdf5" : "#fef2f2",
-                  color: currentUser?.isActive ? "#065f46" : "#991b1b",
+                  backgroundColor: currentUser?.isActive ? "var(--color-success-bg)" : "var(--color-danger-bg)",
+                  color: currentUser?.isActive ? "var(--color-success)" : "var(--color-danger)",
                   fontWeight: "var(--font-weight-medium)",
                 }}
               >
@@ -94,7 +94,7 @@ export default async function ProfilePage() {
               dir="ltr"
               style={{
                 fontSize: "var(--font-size-sm)",
-                color: "var(--color-gray-500)",
+                color: "var(--color-text-muted)",
                 margin: "0.35rem 0 0 0",
                 textAlign: "right",
               }}
@@ -154,7 +154,7 @@ export default async function ProfilePage() {
                 fontSize: "var(--font-size-lg)",
                 fontWeight: "var(--font-weight-semibold)",
                 margin: 0,
-                color: "var(--color-black)",
+                color: "var(--color-text-primary)",
               }}
             >
               معلومات الاتصال
@@ -163,28 +163,28 @@ export default async function ProfilePage() {
 
           <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
             <div>
-              <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-500)", display: "block" }}>
+              <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-muted)", display: "block" }}>
                 الاسم بالكامل
               </span>
-              <strong style={{ fontSize: "var(--font-size-base)", color: "var(--color-black)" }}>
+              <strong style={{ fontSize: "var(--font-size-base)", color: "var(--color-text-primary)" }}>
                 {currentUser?.fullName ?? "—"}
               </strong>
             </div>
 
             <div>
-              <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-500)", display: "block" }}>
+              <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-muted)", display: "block" }}>
                 البريد الإلكتروني المعتمد
               </span>
-              <span dir="ltr" style={{ fontSize: "var(--font-size-sm)", color: "var(--color-black)", fontWeight: "var(--font-weight-medium)" }}>
+              <span dir="ltr" style={{ fontSize: "var(--font-size-sm)", color: "var(--color-text-primary)", fontWeight: "var(--font-weight-medium)" }}>
                 {currentUser?.email}
               </span>
             </div>
 
             <div>
-              <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-500)", display: "block" }}>
+              <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-muted)", display: "block" }}>
                 رقم الهاتف المحمول
               </span>
-              <span dir="ltr" style={{ fontSize: "var(--font-size-sm)", color: "var(--color-black)", fontWeight: "var(--font-weight-medium)" }}>
+              <span dir="ltr" style={{ fontSize: "var(--font-size-sm)", color: "var(--color-text-primary)", fontWeight: "var(--font-weight-medium)" }}>
                 {currentUser?.phone ?? "غير مسجل"}
               </span>
             </div>
@@ -215,7 +215,7 @@ export default async function ProfilePage() {
                 fontSize: "var(--font-size-lg)",
                 fontWeight: "var(--font-weight-semibold)",
                 margin: 0,
-                color: "var(--color-black)",
+                color: "var(--color-text-primary)",
               }}
             >
               روابط سريعة
@@ -234,9 +234,9 @@ export default async function ProfilePage() {
                     padding: "0.75rem 1rem",
                     borderRadius: "var(--radius-md)",
                     border: "1px solid var(--color-border)",
-                    backgroundColor: "var(--color-gray-50)",
+                    backgroundColor: "var(--color-surface-raised)",
                     textDecoration: "none",
-                    color: "var(--color-black)",
+                    color: "var(--color-text-primary)",
                     transition: "all 0.15s ease",
                   }}
                 >
@@ -258,9 +258,9 @@ export default async function ProfilePage() {
                     padding: "0.75rem 1rem",
                     borderRadius: "var(--radius-md)",
                     border: "1px solid var(--color-border)",
-                    backgroundColor: "var(--color-gray-50)",
+                    backgroundColor: "var(--color-surface-raised)",
                     textDecoration: "none",
-                    color: "var(--color-black)",
+                    color: "var(--color-text-primary)",
                     transition: "all 0.15s ease",
                   }}
                 >
@@ -282,9 +282,9 @@ export default async function ProfilePage() {
                     padding: "0.75rem 1rem",
                     borderRadius: "var(--radius-md)",
                     border: "1px solid var(--color-border)",
-                    backgroundColor: "var(--color-gray-50)",
+                    backgroundColor: "var(--color-surface-raised)",
                     textDecoration: "none",
-                    color: "var(--color-black)",
+                    color: "var(--color-text-primary)",
                     transition: "all 0.15s ease",
                   }}
                 >
@@ -308,9 +308,9 @@ export default async function ProfilePage() {
                 padding: "0.75rem 1rem",
                 borderRadius: "var(--radius-md)",
                 border: "1px solid var(--color-border)",
-                backgroundColor: "var(--color-gray-50)",
+                backgroundColor: "var(--color-surface-raised)",
                 textDecoration: "none",
-                color: "var(--color-black)",
+                color: "var(--color-text-primary)",
                 transition: "all 0.15s ease",
               }}
             >
