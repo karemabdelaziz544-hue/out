@@ -44,10 +44,25 @@ export function CreateShipmentForm({
   const [busyAction, setBusyAction] = useState<"draft" | "submit" | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Staff-only selected company state
+  // Staff-only selected company state + search filter
   const [selectedCompanyId, setSelectedCompanyId] = useState<string>(
     initialDraft?.company_id || "",
   );
+  const [companySearch, setCompanySearch] = useState<string>("");
+  const normalizedCompanyQuery = companySearch.trim().toLowerCase();
+  const filteredSelectableCompanies = normalizedCompanyQuery
+    ? selectableCompanies.filter((comp) => {
+        if (comp.id === selectedCompanyId) return true;
+        return (
+          comp.name.toLowerCase().includes(normalizedCompanyQuery) ||
+          (comp.customer_name || "").toLowerCase().includes(normalizedCompanyQuery) ||
+          (comp.customer_email || "").toLowerCase().includes(normalizedCompanyQuery) ||
+          (comp.commercial_registration_number || "")
+            .toLowerCase()
+            .includes(normalizedCompanyQuery)
+        );
+      })
+    : selectableCompanies;
   const selectedStaffCompany =
     isStaffCreator && selectedCompanyId
       ? selectableCompanies.find((c) => c.id === selectedCompanyId) || null
@@ -385,19 +400,50 @@ export function CreateShipmentForm({
               gap: "0.5rem",
             }}
           >
-            <label
-              htmlFor="staff-company-select"
-              style={{
-                fontSize: "var(--font-size-xs)",
-                fontWeight: 700,
-                color: "var(--color-text-primary)",
-              }}
-            >
-              اختر الشركة / العميل (إلزامي) *
-            </label>
+            <div className="ship-row ship-row--between ship-row--wrap">
+              <label
+                htmlFor="staff-company-select"
+                style={{
+                  fontSize: "var(--font-size-xs)",
+                  fontWeight: 700,
+                  color: "var(--color-text-primary)",
+                }}
+              >
+                اختر الشركة / العميل (إلزامي) *
+              </label>
+              <span
+                style={{
+                  fontSize: "11px",
+                  color: "var(--color-text-muted)",
+                }}
+              >
+                عرض {filteredSelectableCompanies.length} من أصل{" "}
+                {selectableCompanies.length} شركة مسجلة
+              </span>
+            </div>
+
+            {!initialDraft?.company_id && (
+              <div className="customers-search-box">
+                <span className="customers-search-box__icon" aria-hidden="true">
+                  <DynamicIcon name="Search" size={16} />
+                </span>
+                <input
+                  id="staff-company-search"
+                  type="text"
+                  value={companySearch}
+                  disabled={isFormBusy}
+                  onChange={(e) => setCompanySearch(e.target.value)}
+                  placeholder="ابحث باسم الشركة، اسم العميل، البريد الإلكتروني، أو السجل التجاري..."
+                  aria-label="بحث عن شركة العميل"
+                  className="ship-input"
+                />
+              </div>
+            )}
+
             <select
               id="staff-company-select"
               className="ship-select"
+              required
               value={selectedCompanyId}
               disabled={isFormBusy || Boolean(initialDraft?.company_id)}
               onChange={(e) => {
@@ -405,8 +451,12 @@ export function CreateShipmentForm({
                 setErrorMessage(null);
               }}
             >
-              <option value="">— اختر شركة العميل —</option>
-              {selectableCompanies.map((comp) => (
+              <option value="">
+                {filteredSelectableCompanies.length === 0
+                  ? "— لا توجد شركات مطابقة للبحث —"
+                  : "— اختر شركة العميل —"}
+              </option>
+              {filteredSelectableCompanies.map((comp) => (
                 <option key={comp.id} value={comp.id} disabled={!comp.customer_id}>
                   {comp.name}
                   {comp.customer_name || comp.customer_email

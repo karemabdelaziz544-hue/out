@@ -674,6 +674,9 @@ export async function adminUploadShipmentDocumentAction(
     const shipmentId = formData.get("shipment_id") as string | null;
     const documentTypeRaw = formData.get("document_type") as string | null;
     const file = formData.get("file") as File | null;
+    const replacementReason =
+      ((formData.get("replacement_reason") ?? formData.get("reason")) as string | null)?.trim() ||
+      "";
 
     if (!shipmentId) {
       return { success: false, error: "معرّف الشحنة غير محدد." };
@@ -737,11 +740,14 @@ export async function adminUploadShipmentDocumentAction(
       matchFinalDocumentType(d.document_type) === documentType,
     );
 
-    // 3. Lock check: If document is already approved, reject modification
-    if (existingDoc && existingDoc.status === "approved") {
+    const isReplacingApproved = Boolean(existingDoc && existingDoc.status === "approved");
+
+    // 3. Approved documents require an explicit administrative replacement reason
+    if (isReplacingApproved && replacementReason.length < 3) {
       return {
         success: false,
-        error: "تم اعتماد هذا المستند بالفعل ولا يمكن استبداله أو تعديله.",
+        error:
+          "هذا المستند معتمد بالفعل؛ يرجى إدخال سبب الاستبدال (3 أحرف على الأقل) قبل رفع النسخة البديلة.",
       };
     }
 
@@ -753,6 +759,8 @@ export async function adminUploadShipmentDocumentAction(
 
     const documentId = existingDoc?.id || crypto.randomUUID();
     const storagePath = `${shipment.customer_id}/${documentId}/${sanitizedFileName}`;
+    const previousStoragePath =
+      typeof existingDoc?.file_path === "string" ? existingDoc.file_path : null;
 
     const fileBytes = await file.arrayBuffer();
     const fileBuffer = Buffer.from(fileBytes);
@@ -801,13 +809,21 @@ export async function adminUploadShipmentDocumentAction(
         };
       }
 
+      if (previousStoragePath && previousStoragePath !== storagePath) {
+        await supabase.storage.from("documents").remove([previousStoragePath]).catch(() => {});
+      }
+
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       await (supabase.from("shipment_document_reviews") as any).insert({
         document_id: existingDoc.id,
         shipment_id: shipmentId,
         document_type: documentType,
         action: "resubmitted",
-        note: "تم استبدال ورفع نسخة جديدة من المستند بواسطة فريق OUT نيابة عن العميل",
+        note: isReplacingApproved
+          ? `تم استبدال المستند المعتمد بواسطة فريق OUT — السبب: ${replacementReason}`
+          : replacementReason
+          ? `تم استبدال ورفع نسخة جديدة من المستند بواسطة فريق OUT نيابة عن العميل — السبب: ${replacementReason}`
+          : "تم استبدال ورفع نسخة جديدة من المستند بواسطة فريق OUT نيابة عن العميل",
         performed_by: adminUser.id,
         performed_at: nowIso,
       });

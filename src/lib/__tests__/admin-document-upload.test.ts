@@ -221,7 +221,7 @@ describe("Admin Upload on Customer Behalf (Shipment & General Documents)", () =>
     assert.equal(mock.tables.shipment_document_reviews[1].action, "resubmitted");
     assert.equal(mock.tables.shipment_document_reviews[1].performed_by, adminId);
 
-    // Approved lock blocks admin replacement
+    // Approved lock blocks admin replacement without reason
     mock.tables.documents[0].status = "approved";
     const lockedRes = await adminUploadShipmentDocumentAction(replaceFd, {
       requireRole: async () => ({
@@ -237,7 +237,40 @@ describe("Admin Upload on Customer Behalf (Shipment & General Documents)", () =>
       revalidatePath: () => {},
     });
     assert.equal(lockedRes.success, false);
-    assert.match(lockedRes.error || "", /معتمد|اعتماد/);
+    assert.match(lockedRes.error || "", /معتمد|سبب/);
+
+    // With explicit replacement_reason + >= 2 MB file, admin can replace approved doc
+    const twoMbBytes = new Uint8Array(2 * 1024 * 1024);
+    const approvedReplaceFd = new FormData();
+    approvedReplaceFd.set("shipment_id", shipmentId);
+    approvedReplaceFd.set("document_type", "bill_of_lading");
+    approvedReplaceFd.set("replacement_reason", "نسخة مصححة مختومة من التوكيل الملاحي");
+    approvedReplaceFd.set(
+      "file",
+      new File([twoMbBytes], "bol_v3_2mb.pdf", { type: "application/pdf" }),
+    );
+    const approvedRepRes = await adminUploadShipmentDocumentAction(approvedReplaceFd, {
+      requireRole: async () => ({
+        id: adminId,
+        email: "admin@out.eg",
+        role: "admin",
+        fullName: "OUT Admin",
+        phone: null,
+        avatarUrl: null,
+        isActive: true,
+      }),
+      createClient: async () => mock.client,
+      revalidatePath: () => {},
+    });
+    assert.equal(approvedRepRes.success, true);
+    assert.equal(mock.tables.documents[0].file_name, "bol_v3_2mb.pdf");
+    assert.equal(mock.tables.documents[0].file_size, 2 * 1024 * 1024);
+    assert.equal(mock.tables.documents[0].status, "pending");
+    assert.equal(mock.tables.shipment_document_reviews[2].action, "resubmitted");
+    assert.match(
+      String(mock.tables.shipment_document_reviews[2].note),
+      /نسخة مصححة مختومة/,
+    );
   });
 
   it("adminUploadShipmentDocumentAction rejects non-admin callers", async () => {

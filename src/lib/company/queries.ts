@@ -88,7 +88,7 @@ export interface StaffSelectableCompany {
   name: string;
   commercial_registration_number: string | null;
   tax_card_number: string | null;
-  governorate: string | null;
+  address: string | null;
   customer_id: string | null;
   customer_name: string | null;
   customer_email: string | null;
@@ -110,7 +110,7 @@ export async function getSelectableCompaniesForStaff(): Promise<StaffSelectableC
     await Promise.all([
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (admin.from("companies") as any)
-        .select("id, name, commercial_registration_number, tax_card_number, governorate")
+        .select("id, name, commercial_registration_number, tax_card_number, address")
         .order("name", { ascending: true }),
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (admin.from("profiles") as any)
@@ -154,7 +154,7 @@ export async function getSelectableCompaniesForStaff(): Promise<StaffSelectableC
     name: string;
     commercial_registration_number: string | null;
     tax_card_number: string | null;
-    governorate: string | null;
+    address: string | null;
   }>).map((company) => {
     const linked = customerByCompanyId.get(company.id);
     return {
@@ -162,7 +162,7 @@ export async function getSelectableCompaniesForStaff(): Promise<StaffSelectableC
       name: company.name,
       commercial_registration_number: company.commercial_registration_number,
       tax_card_number: company.tax_card_number,
-      governorate: company.governorate,
+      address: company.address,
       customer_id: linked?.id ?? null,
       customer_name: linked?.full_name ?? null,
       customer_email: linked?.email ?? null,

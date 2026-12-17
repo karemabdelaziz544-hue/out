@@ -148,7 +148,7 @@ function AdminStageDetailModalContent({
   const [isPending, startTransition] = useTransition();
   const [approvingDocId, setApprovingDocId] = useState<string | null>(null);
   const [busyAction, setBusyAction] = useState<string | null>(null);
-  const uploadInputRef = useRef<HTMLInputElement>(null);
+  const slotFileInputRefs = useRef<Partial<Record<FinalShipmentDocumentType, HTMLInputElement | null>>>({});
   const isActionBusy = isPending || busyAction !== null || approvingDocId !== null;
 
   // Stage 01: Classification state
@@ -173,12 +173,12 @@ function AdminStageDetailModalContent({
   const [invoiceRevisionNote, setInvoiceRevisionNote] = useState("");
   const [showInvoiceRevisionForm, setShowInvoiceRevisionForm] = useState(false);
 
-  // Stage 04: Document revision prompt & on-behalf upload state
+  // Stage 04: Document revision prompt & per-slot visible upload / approved replacement state
   const [revisionDocId, setRevisionDocId] = useState<string | null>(null);
   const [docRevisionReason, setDocRevisionReason] = useState("");
-  const [uploadSlotType, setUploadSlotType] =
-    useState<FinalShipmentDocumentType | null>(null);
-  const [uploadSlotFile, setUploadSlotFile] = useState<File | null>(null);
+  const [slotFiles, setSlotFiles] = useState<Partial<Record<FinalShipmentDocumentType, File | null>>>({});
+  const [slotReasons, setSlotReasons] = useState<Partial<Record<FinalShipmentDocumentType, string>>>({});
+  const [uploadingSlot, setUploadingSlot] = useState<FinalShipmentDocumentType | null>(null);
 
   const latestUploadReviewByDocId = new Map<string, ShipmentDocumentReviewItem>();
   for (const rev of documentReviews) {
@@ -681,19 +681,42 @@ function AdminStageDetailModalContent({
     });
   };
 
-  const handleAdminUploadDocument = async (e: React.FormEvent) => {
+  const handleAdminUploadDocument = async (
+    slotType: FinalShipmentDocumentType,
+    isApprovedSlot: boolean,
+    e: React.FormEvent,
+  ) => {
     e.preventDefault();
-    if (isActionBusy || !uploadSlotType || !uploadSlotFile) return;
-    const validation = validateShipmentDocumentFile(uploadSlotFile);
+    if (isActionBusy) return;
+    const slotFile = slotFiles[slotType] ?? null;
+    if (!slotFile) {
+      setFeedback({ type: "error", text: "يرجى اختيار ملف المستند لهذا البند أولاً." });
+      return;
+    }
+    const validation = validateShipmentDocumentFile(slotFile);
     if (!validation.valid) {
       setFeedback({ type: "error", text: validation.error });
       return;
     }
+    const reason = (slotReasons[slotType] || "").trim();
+    if (isApprovedSlot && reason.length < 3) {
+      setFeedback({
+        type: "error",
+        text: "هذا المستند معتمد بالفعل؛ يرجى كتابة سبب الاستبدال (3 أحرف على الأقل) قبل الرفع.",
+      });
+      return;
+    }
+
     setFeedback(null);
     const fd = new FormData();
     fd.append("shipment_id", shipment.id);
-    fd.append("document_type", uploadSlotType);
-    fd.append("file", uploadSlotFile);
+    fd.append("document_type", slotType);
+    fd.append("file", slotFile);
+    if (reason) {
+      fd.append("replacement_reason", reason);
+    }
+
+    setUploadingSlot(slotType);
     setBusyAction("upload_doc");
     startTransition(async () => {
       try {
@@ -703,9 +726,10 @@ function AdminStageDetailModalContent({
             type: "success",
             text: res.message || "تم رفع المستند نيابة عن العميل بنجاح.",
           });
-          setUploadSlotType(null);
-          setUploadSlotFile(null);
-          if (uploadInputRef.current) uploadInputRef.current.value = "";
+          setSlotFiles((prev) => ({ ...prev, [slotType]: null }));
+          setSlotReasons((prev) => ({ ...prev, [slotType]: "" }));
+          const inputEl = slotFileInputRefs.current[slotType];
+          if (inputEl) inputEl.value = "";
           router.refresh();
         } else {
           setFeedback({
@@ -720,6 +744,7 @@ function AdminStageDetailModalContent({
           text: "حدث خطأ غير متوقع أثناء رفع المستند. يرجى التحقق من حجم الملف والمحاولة مرة أخرى.",
         });
       } finally {
+        setUploadingSlot(null);
         setBusyAction(null);
       }
     });
@@ -1723,161 +1748,172 @@ function AdminStageDetailModalContent({
                           uploadRev.note?.includes("نيابة عن العميل")),
                     );
 
+                    const selectedSlotFile = slotFiles[item.type] ?? null;
+                    const slotReason = slotReasons[item.type] || "";
+                    const isSlotUploading = uploadingSlot === item.type;
+
                     return (
                       <div
                         key={item.type}
-                        className="p-3 bg-neutral-50 rounded-xl border border-neutral-200/90 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                        className="p-3 bg-neutral-50 rounded-xl border border-neutral-200/90 flex flex-col gap-3"
                       >
-                        <div className="min-w-0">
-                          <div className="text-xs font-bold text-neutral-900 truncate">{item.label}</div>
-                          <div className="text-[11px] text-neutral-500 mt-0.5 truncate">
-                            {doc ? (
-                              <span dir="ltr" className="ship-ltr">
-                                {doc.file_name}
-                              </span>
-                            ) : (
-                              "لم يتم رفع المستند بعد من العميل"
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                          <div className="min-w-0">
+                            <div className="text-xs font-bold text-neutral-900 truncate">{item.label}</div>
+                            <div className="text-[11px] text-neutral-500 mt-0.5 truncate">
+                              {doc ? (
+                                <span dir="ltr" className="ship-ltr">
+                                  {doc.file_name}
+                                </span>
+                              ) : (
+                                "لم يتم رفع المستند بعد من العميل"
+                              )}
+                            </div>
+                            {isUploadedByAdmin && (
+                              <div className="text-[11px] text-blue-700 font-semibold mt-0.5">
+                                رفعها فريق OUT نيابة عن العميل
+                              </div>
                             )}
                           </div>
-                          {isUploadedByAdmin && (
-                            <div className="text-[11px] text-blue-700 font-semibold mt-0.5">
-                              رفعها فريق OUT نيابة عن العميل
-                            </div>
-                          )}
-                        </div>
 
-                        <div className="flex items-center gap-2 flex-wrap shrink-0 self-end sm:self-center">
-                          <span
-                            className={`text-[10px] px-2 py-0.5 rounded-md border font-bold shrink-0 ${
-                              isApproved
-                                ? "bg-neutral-950 text-accent border-neutral-800"
+                          <div className="flex items-center gap-2 flex-wrap shrink-0 self-end sm:self-center">
+                            <span
+                              className={`text-[10px] px-2 py-0.5 rounded-md border font-bold shrink-0 ${
+                                isApproved
+                                  ? "bg-neutral-950 text-accent border-neutral-800"
+                                  : isRevision
+                                  ? "bg-neutral-100 text-neutral-900 border-neutral-300"
+                                  : doc
+                                  ? "bg-yellow-50 text-yellow-900 border-yellow-300"
+                                  : "bg-neutral-100 text-neutral-400 border-neutral-200"
+                              }`}
+                            >
+                              {isApproved
+                                ? "معتمد ✓"
                                 : isRevision
-                                ? "bg-neutral-100 text-neutral-900 border-neutral-300"
+                                ? "مطلوب تعديل"
                                 : doc
-                                ? "bg-yellow-50 text-yellow-900 border-yellow-300"
-                                : "bg-neutral-100 text-neutral-400 border-neutral-200"
-                            }`}
-                          >
-                            {isApproved
-                              ? "معتمد ✓"
-                              : isRevision
-                              ? "مطلوب تعديل"
-                              : doc
-                              ? "بانتظار المراجعة"
-                              : "مفقود"}
-                          </span>
+                                ? "بانتظار المراجعة"
+                                : "مفقود"}
+                            </span>
 
-                          {!isApproved && (
-                            <Button
-                              type="button"
-                              variant={doc ? "secondary" : "primary"}
-                              size="sm"
-                              disabled={isActionBusy}
-                              onClick={() => {
-                                setUploadSlotType(item.type);
-                                setUploadSlotFile(null);
-                                if (uploadInputRef.current) uploadInputRef.current.value = "";
-                              }}
-                            >
-                              <DynamicIcon name={doc ? "RefreshCw" : "Upload"} size={13} />
-                              <span>{doc ? "استبدال" : "رفع المستند"}</span>
-                            </Button>
-                          )}
+                            {doc && onPreviewDocument && (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => onPreviewDocument(doc)}
+                              >
+                                معاينة
+                              </Button>
+                            )}
 
-                          {doc && onPreviewDocument && (
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => onPreviewDocument(doc)}
-                            >
-                              معاينة
-                            </Button>
-                          )}
+                            {doc && !isApproved && (
+                              <Button
+                                type="button"
+                                variant="primary"
+                                size="sm"
+                                disabled={isActionBusy}
+                                isLoading={approvingDocId === doc.id}
+                                onClick={() => handleApproveDocument(doc.id)}
+                              >
+                                {approvingDocId === doc.id ? "جاري الاعتماد..." : "اعتماد"}
+                              </Button>
+                            )}
 
-                          {doc && !isApproved && (
-                            <Button
-                              type="button"
-                              variant="primary"
-                              size="sm"
-                              disabled={isActionBusy}
-                              isLoading={approvingDocId === doc.id}
-                              onClick={() => handleApproveDocument(doc.id)}
-                            >
-                              {approvingDocId === doc.id ? "جاري الاعتماد..." : "اعتماد"}
-                            </Button>
-                          )}
-
-                          {doc && !isRevision && (
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              disabled={isActionBusy}
-                              onClick={() => {
-                                setRevisionDocId(doc.id);
-                                setDocRevisionReason("");
-                              }}
-                            >
-                              طلب تعديل
-                            </Button>
-                          )}
+                            {doc && !isRevision && (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                disabled={isActionBusy}
+                                onClick={() => {
+                                  setRevisionDocId(doc.id);
+                                  setDocRevisionReason("");
+                                }}
+                              >
+                                طلب تعديل
+                              </Button>
+                            )}
+                          </div>
                         </div>
+
+                        {currentUserRole === "admin" && (
+                          <form
+                            noValidate
+                            onSubmit={(e) => handleAdminUploadDocument(item.type, isApproved, e)}
+                            className="pt-2.5 border-t border-neutral-200/80 flex flex-col gap-2"
+                          >
+                            <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                              <input
+                                ref={(el) => {
+                                  slotFileInputRefs.current[item.type] = el;
+                                }}
+                                id={`admin-stage4-upload-${item.type}`}
+                                data-slot-upload={item.type}
+                                type="file"
+                                accept=".pdf,image/jpeg,image/png,image/webp"
+                                disabled={isActionBusy}
+                                aria-label={
+                                  isApproved
+                                    ? `استبدال المستند المعتمد — ${item.label}`
+                                    : doc
+                                    ? `استبدال — ${item.label}`
+                                    : `رفع — ${item.label}`
+                                }
+                                onChange={(e) => {
+                                  const f = e.target.files?.[0] ?? null;
+                                  setSlotFiles((prev) => ({ ...prev, [item.type]: f }));
+                                }}
+                                className="ship-input flex-1"
+                              />
+                              <Button
+                                type="submit"
+                                variant={isApproved || doc ? "secondary" : "primary"}
+                                size="sm"
+                                disabled={
+                                  isActionBusy ||
+                                  !selectedSlotFile ||
+                                  (isApproved && slotReason.trim().length < 3)
+                                }
+                                isLoading={isSlotUploading}
+                              >
+                                <DynamicIcon name={doc ? "RefreshCw" : "Upload"} size={13} />
+                                <span>
+                                  {isSlotUploading
+                                    ? "جاري الرفع..."
+                                    : isApproved
+                                    ? "استبدال المعتمد"
+                                    : doc
+                                    ? "استبدال الملف"
+                                    : "رفع المستند"}
+                                </span>
+                              </Button>
+                            </div>
+                            {isApproved && (
+                              <input
+                                id={`admin-stage4-reason-${item.type}`}
+                                data-slot-reason={item.type}
+                                type="text"
+                                value={slotReason}
+                                disabled={isActionBusy}
+                                onChange={(e) =>
+                                  setSlotReasons((prev) => ({
+                                    ...prev,
+                                    [item.type]: e.target.value,
+                                  }))
+                                }
+                                placeholder="سبب استبدال المستند المعتمد (إلزامي، 3 أحرف على الأقل)..."
+                                aria-label={`سبب استبدال ${item.label}`}
+                                className="ship-input"
+                              />
+                            )}
+                          </form>
+                        )}
                       </div>
                     );
                   })}
                 </div>
-
-                {uploadSlotType && (
-                  <form
-                    noValidate
-                    onSubmit={handleAdminUploadDocument}
-                    className="p-3.5 bg-neutral-50 rounded-xl border border-neutral-300 flex flex-col gap-2.5"
-                  >
-                    <label
-                      htmlFor="admin-stage4-upload-file"
-                      className="text-xs font-bold text-neutral-900"
-                    >
-                      {documents.some((d) => matchFinalDocumentType(d.document_type) === uploadSlotType)
-                        ? "استبدال المستند نيابة عن العميل (PDF أو صورة بحد أقصى 20 ميجابايت):"
-                        : "رفع المستند نيابة عن العميل (PDF أو صورة بحد أقصى 20 ميجابايت):"}
-                    </label>
-                    <input
-                      ref={uploadInputRef}
-                      id="admin-stage4-upload-file"
-                      type="file"
-                      accept=".pdf,image/jpeg,image/png,image/webp"
-                      disabled={isActionBusy}
-                      onChange={(e) => setUploadSlotFile(e.target.files?.[0] ?? null)}
-                      className="ship-input"
-                    />
-                    <div className="ship-row ship-row--end ship-row--sm">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        disabled={isActionBusy}
-                        onClick={() => {
-                          setUploadSlotType(null);
-                          setUploadSlotFile(null);
-                          if (uploadInputRef.current) uploadInputRef.current.value = "";
-                        }}
-                      >
-                        إلغاء
-                      </Button>
-                      <Button
-                        type="submit"
-                        variant="primary"
-                        size="sm"
-                        disabled={isActionBusy || !uploadSlotFile}
-                        isLoading={busyAction === "upload_doc"}
-                      >
-                        <DynamicIcon name="Upload" size={14} />
-                        <span>{busyAction === "upload_doc" ? "جاري الرفع..." : "تأكيد الرفع"}</span>
-                      </Button>
-                    </div>
-                  </form>
-                )}
 
                 {revisionDocId && (
                   <form noValidate onSubmit={handleRequestDocRevision} className="p-3.5 bg-neutral-50 rounded-xl border border-neutral-300 flex flex-col gap-2.5">

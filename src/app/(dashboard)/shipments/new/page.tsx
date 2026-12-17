@@ -11,6 +11,8 @@ import { CreateShipmentForm } from "@/components/shipments";
 import { DynamicIcon } from "@/components/ui/icon";
 import type { Shipment, DocumentItem } from "@/types";
 
+export const instant = false;
+
 export const metadata: Metadata = {
   title: "إنشاء طلب تخليص شحنة",
   description:
