@@ -252,7 +252,7 @@ export async function customerApproveEstimateAction(
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { data: shipment, error: shipErr } = await (supabase.from("shipments") as any)
-      .select("id, company_id, customer_id, status")
+      .select("id, company_id, customer_id, status, reference_number")
       .eq("id", shipmentId)
       .maybeSingle();
 
@@ -389,9 +389,25 @@ export async function customerApproveEstimateAction(
     revalidatePath("/shipments");
     revalidatePath(`/shipments/${shipmentId}`);
 
+    const notifResult = await notifyAdmins({
+      shipmentId,
+      title: "وافق العميل على عرض السعر",
+      message: `اعتمد العميل التقدير المبدئي للشحنة ${shipment.reference_number || shipmentId}.`,
+      type: "success",
+      link: `/shipments/${shipmentId}`,
+    });
+
+    const notifFinal = finalizeNotificationDispatch({
+      action: "customerApproveEstimateAction",
+      shipmentId,
+      baseMessage: "تم اعتماد عرض السعر بنجاح، وسيتم الآن مراجعة الفاتورة المبدئية.",
+      result: notifResult,
+    });
+
     return {
       success: true,
-      message: "تم اعتماد عرض السعر بنجاح، وسيتم الآن مراجعة الفاتورة المبدئية.",
+      message: notifFinal.message,
+      notificationWarning: notifFinal.notificationWarning,
     };
   } catch (err) {
     if (process.env.NODE_ENV === "development") {

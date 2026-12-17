@@ -24,6 +24,8 @@ interface DocumentPreviewModalProps {
   isOpen: boolean;
   onClose: () => void;
   isLoading?: boolean;
+  showCustomerLink?: boolean;
+  customerName?: string | null;
 }
 
 export function DocumentPreviewModal({
@@ -31,6 +33,8 @@ export function DocumentPreviewModal({
   isOpen,
   onClose,
   isLoading = false,
+  showCustomerLink = false,
+  customerName = null,
 }: DocumentPreviewModalProps) {
   const [mediaLoadedUrl, setMediaLoadedUrl] = useState<string | null>(null);
 
@@ -120,29 +124,37 @@ export function DocumentPreviewModal({
     >
       {document ? (
         <div className="ship-stack ship-stack--md">
-          {document.customer_id && (
-            <div className="ship-box">
-              <div className="ship-row ship-row--between ship-row--wrap">
-                <div className="ship-stack ship-stack--xs">
-                  <span className="ship-muted">العميل المرتبط بالمستند</span>
-                  <strong>
-                    {document.customer_name || document.customer_email || "عميل غير مسمى"}
-                  </strong>
-                  {document.customer_email && (
-                    <span dir="ltr" className="ship-muted ship-ltr">{document.customer_email}</span>
+          {(() => {
+            const resolvedCustomerName =
+              document.customer_name || customerName || document.customer_email || null;
+            if (!showCustomerLink && !resolvedCustomerName) return null;
+            return (
+              <div className="ship-box">
+                <div className="ship-row ship-row--between ship-row--wrap">
+                  <div className="ship-stack ship-stack--xs">
+                    <span className="ship-muted">العميل المرتبط بالمستند</span>
+                    <strong>{resolvedCustomerName || "—"}</strong>
+                    {document.customer_email &&
+                      resolvedCustomerName !== document.customer_email && (
+                        <span dir="ltr" className="ship-muted ship-ltr">
+                          {document.customer_email}
+                        </span>
+                      )}
+                  </div>
+
+                  {showCustomerLink && document.customer_id && (
+                    <Link
+                      href={`/customers/${document.customer_id}`}
+                      className="btn btn--ghost btn--sm"
+                    >
+                      <span>عرض العميل</span>
+                      <DynamicIcon name="ArrowLeft" size={14} />
+                    </Link>
                   )}
                 </div>
-
-                <Link
-                  href={`/customers/${document.customer_id}`}
-                  className="btn btn--ghost btn--sm"
-                >
-                  <span>عرض العميل</span>
-                  <DynamicIcon name="ArrowLeft" size={14} />
-                </Link>
               </div>
-            </div>
-          )}
+            );
+          })()}
 
           <div className="ship-card ship-card--subtle ship-card--compact">
             {isPdf && document.id ? (

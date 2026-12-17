@@ -63,7 +63,24 @@ export function DocumentsStats({ stats }: DocumentsStatsProps) {
         </div>
       </div>
 
-      {/* 4. Customer Documents */}
+      {/* 4. Revision Required Documents */}
+      <div className="customers-stat-card">
+        <div
+          className="customers-stat-card__icon"
+          style={{ backgroundColor: "var(--color-danger-bg)", color: "var(--color-danger)" }}
+          aria-hidden="true"
+        >
+          <DynamicIcon name="AlertTriangle" size={22} />
+        </div>
+        <div>
+          <div className="customers-stat-card__label">مطلوب تعديل</div>
+          <div className="customers-stat-card__value">
+            {numberFormat.format(stats.revisionRequiredDocuments)}
+          </div>
+        </div>
+      </div>
+
+      {/* 5. Customer Documents */}
       <div className="customers-stat-card">
         <div
           className="customers-stat-card__icon"

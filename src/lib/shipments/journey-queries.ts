@@ -291,7 +291,12 @@ export async function getShipmentCustomsJourneyInternal(
     ) {
       if (stageKey === "stage_1_intake") {
         const hasBasicData = !!(shipmentRow.goods_description && shipmentRow.country_of_origin);
-        if (hasBasicData && (shipmentRow.classification_reviewed_at || shipmentRow.goods_category)) {
+        const isSubmittedOrBeyond = !["draft", "submitted"].includes(shipmentRow.status);
+        if (
+          isSubmittedOrBeyond &&
+          hasBasicData &&
+          (shipmentRow.classification_reviewed_at || shipmentRow.goods_category)
+        ) {
           calculatedStatus = "completed";
           outcome = `تم استلام الشحنة وتحديد الفئة: ${workflowTemplate.name}`;
           completedAt = shipmentRow.classification_reviewed_at || shipmentRow.updated_at || null;

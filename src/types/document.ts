@@ -135,6 +135,7 @@ export interface DocumentStats {
   totalDocuments: number;
   pendingDocuments: number;
   approvedDocuments: number;
+  revisionRequiredDocuments: number;
   customerDocuments: number;
   shipmentDocuments: number;
 }

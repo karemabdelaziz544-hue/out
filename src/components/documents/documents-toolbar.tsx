@@ -10,12 +10,14 @@
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { useState, useTransition, useEffect } from "react";
 import { DynamicIcon } from "@/components/ui/icon";
+import type { DocumentStats } from "@/types";
 
 interface DocumentsToolbarProps {
   currentQuery?: string;
   currentType?: string;
   currentStatus?: string;
   availableTypes?: string[];
+  stats?: DocumentStats;
   showStatusFilter?: boolean;
 }
 
@@ -24,6 +26,7 @@ export function DocumentsToolbar({
   currentType = "all",
   currentStatus = "all",
   availableTypes = [],
+  stats,
   showStatusFilter = true,
 }: DocumentsToolbarProps) {
   const router = useRouter();
@@ -147,9 +150,20 @@ export function DocumentsToolbar({
             }}
             aria-label="تصفية حسب حالة المستند"
           >
-            <option value="all">كل الحالات</option>
-            <option value="pending">قيد المراجعة</option>
-            <option value="approved">معتمد</option>
+            <option value="all">
+              {stats ? `كل الحالات (${stats.totalDocuments})` : "كل الحالات"}
+            </option>
+            <option value="approved">
+              {stats ? `معتمد (${stats.approvedDocuments})` : "معتمد"}
+            </option>
+            <option value="pending">
+              {stats ? `قيد المراجعة (${stats.pendingDocuments})` : "قيد المراجعة"}
+            </option>
+            <option value="revision_required">
+              {stats
+                ? `مطلوب تعديل (${stats.revisionRequiredDocuments})`
+                : "مطلوب تعديل"}
+            </option>
           </select>
         )}
 

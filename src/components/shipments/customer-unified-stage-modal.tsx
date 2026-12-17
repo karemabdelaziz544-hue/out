@@ -305,18 +305,32 @@ export function CustomerUnifiedStageModal({
                         isLoading={isPending}
                         onClick={() => {
                           startTransition(async () => {
-                            setFeedback(null);
-                            const fd = new FormData();
-                            fd.set("shipment_id", shipment.id);
-                            if (pricing.updated_at) {
-                              fd.set("expected_pricing_updated_at", pricing.updated_at);
-                            }
-                            const res = await customerApproveEstimateAction(fd);
-                            if (res.success) {
-                              setFeedback({ type: "success", message: res.message || "تم اعتماد السعر بنجاح" });
-                              setTimeout(() => onClose(), 1000);
-                            } else {
-                              setFeedback({ type: "error", message: res.error || "فشل اعتماد السعر" });
+                            try {
+                              setFeedback(null);
+                              const fd = new FormData();
+                              fd.set("shipment_id", shipment.id);
+                              if (pricing.updated_at) {
+                                fd.set("expected_pricing_updated_at", pricing.updated_at);
+                              }
+                              const res = await customerApproveEstimateAction(fd);
+                              if (res.success) {
+                                setFeedback({
+                                  type: "success",
+                                  message:
+                                    res.message ||
+                                    "تم اعتماد عرض السعر بنجاح، وسيتم الآن مراجعة الفاتورة المبدئية.",
+                                });
+                              } else {
+                                setFeedback({
+                                  type: "error",
+                                  message: res.error || "فشل اعتماد السعر.",
+                                });
+                              }
+                            } catch {
+                              setFeedback({
+                                type: "error",
+                                message: "حدث خطأ غير متوقع أثناء اعتماد عرض السعر.",
+                              });
                             }
                           });
                         }}

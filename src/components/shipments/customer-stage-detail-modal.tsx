@@ -44,6 +44,7 @@ interface CustomerStageDetailModalProps {
   isLoading?: boolean;
   onPreviewDocument?: (doc: DocumentItem) => void;
   onActionClick?: (tab: "documents" | "pricing" | "specs") => void;
+  onFeedback?: (feedback: { type: "success" | "error"; text: string }) => void;
 }
 
 type CustomerModalBusyAction =
@@ -70,6 +71,9 @@ export function CustomerStageDetailModal(props: CustomerStageDetailModalProps) {
   const activeFeedback = feedbackState.scopeKey === scopeKey ? feedbackState.feedback : null;
   const setFeedback = (next: { type: "success" | "error"; text: string } | null) => {
     setFeedbackState({ scopeKey, feedback: next });
+    if (next) {
+      props.onFeedback?.(next);
+    }
   };
 
   return (

@@ -10,6 +10,7 @@ import { buildDocumentSearchOrClause } from "./search";
 import type {
   DocumentItem,
   DocumentStats,
+  DocumentStatus,
   DocumentFilters,
   DocumentsData,
 } from "@/types";
@@ -58,6 +59,7 @@ export async function getDocumentStats(): Promise<DocumentStats> {
         totalDocuments: 0,
         pendingDocuments: 0,
         approvedDocuments: 0,
+        revisionRequiredDocuments: 0,
         customerDocuments: 0,
         shipmentDocuments: 0,
       };
@@ -74,6 +76,11 @@ export async function getDocumentStats(): Promise<DocumentStats> {
       .eq("status", "approved");
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { count: revisionRequiredCount } = await (supabase.from("documents") as any)
+      .select("*", { count: "exact", head: true })
+      .eq("status", "revision_required");
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { count: customerCount } = await (supabase.from("documents") as any)
       .select("*", { count: "exact", head: true })
       .not("customer_id", "is", null);
@@ -87,6 +94,7 @@ export async function getDocumentStats(): Promise<DocumentStats> {
       totalDocuments: total ?? 0,
       pendingDocuments: pendingCount ?? 0,
       approvedDocuments: approvedCount ?? 0,
+      revisionRequiredDocuments: revisionRequiredCount ?? 0,
       customerDocuments: customerCount ?? 0,
       shipmentDocuments: shipmentCount ?? 0,
     };
@@ -98,6 +106,7 @@ export async function getDocumentStats(): Promise<DocumentStats> {
       totalDocuments: 0,
       pendingDocuments: 0,
       approvedDocuments: 0,
+      revisionRequiredDocuments: 0,
       customerDocuments: 0,
       shipmentDocuments: 0,
     };
@@ -257,7 +266,7 @@ export async function getDocuments(
       file_type: row.mime_type ?? null,
       file_size: row.file_size ? Number(row.file_size) : null,
       document_type: row.document_type ?? null,
-      status: (row.status as "pending" | "approved") || "pending",
+      status: (row.status as DocumentStatus) || "pending",
       approved_at: row.approved_at ?? null,
       approved_by: row.approved_by ?? null,
       approver_name: row.approver?.full_name ?? null,
@@ -337,7 +346,12 @@ export async function getCustomerDocuments(
         company_id,
         shipment_id,
         created_at,
-        updated_at
+        updated_at,
+        profiles:customer_id (
+          full_name,
+          email,
+          phone
+        )
       `,
         { count: "exact" },
       )
@@ -431,14 +445,14 @@ export async function getCustomerDocuments(
       file_type: row.mime_type ?? null,
       file_size: row.file_size ? Number(row.file_size) : null,
       document_type: row.document_type ?? null,
-      status: (row.status as "pending" | "approved") || "pending",
+      status: (row.status as DocumentStatus) || "pending",
       approved_at: row.approved_at ?? null,
       approved_by: row.approved_by ?? null,
       approver_name: null,
       customer_id: row.customer_id,
-      customer_name: null,
-      customer_email: null,
-      customer_phone: null,
+      customer_name: row.profiles?.full_name ?? null,
+      customer_email: row.profiles?.email ?? null,
+      customer_phone: row.profiles?.phone ?? null,
       company_id: row.company_id ?? null,
       shipment_id: row.shipment_id ?? null,
       shipment_number: row.shipment_id ? (shipmentRefMap.get(row.shipment_id) ?? null) : null,

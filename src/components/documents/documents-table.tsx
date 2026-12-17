@@ -123,6 +123,7 @@ export function DocumentsTable({
                 const customerName = doc.customer_name || doc.customer_email || "غير محدد";
                 const dateStr = formatDateAr(doc.created_at);
                 const isApproved = doc.status === "approved";
+                const isRevisionRequired = doc.status === "revision_required";
                 const displayTitle = formatDocumentDisplayTitle(doc);
                 const typeLabel = formatDocumentTypeLabel(doc.document_type);
 
@@ -248,9 +249,21 @@ export function DocumentsTable({
                         style={{
                           backgroundColor: isApproved
                             ? "var(--color-accent-subtle)"
+                            : isRevisionRequired
+                            ? "var(--color-danger-bg)"
                             : "var(--color-surface-subtle)",
-                          color: isApproved ? "var(--color-warning)" : "var(--color-text-primary)",
-                          border: `1px solid ${isApproved ? "var(--color-accent-border)" : "var(--color-border)"}`,
+                          color: isApproved
+                            ? "var(--color-warning)"
+                            : isRevisionRequired
+                            ? "var(--color-danger)"
+                            : "var(--color-text-primary)",
+                          border: `1px solid ${
+                            isApproved
+                              ? "var(--color-accent-border)"
+                              : isRevisionRequired
+                              ? "var(--color-danger-border)"
+                              : "var(--color-border)"
+                          }`,
                           fontSize: "11px",
                           padding: "0.15rem 0.45rem",
                         }}
@@ -258,10 +271,18 @@ export function DocumentsTable({
                         <span
                           className="status-badge__dot"
                           style={{
-                            backgroundColor: isApproved ? "var(--color-warning)" : "var(--color-text-muted)",
+                            backgroundColor: isApproved
+                              ? "var(--color-warning)"
+                              : isRevisionRequired
+                              ? "var(--color-danger)"
+                              : "var(--color-text-muted)",
                           }}
                         />
-                        {isApproved ? "معتمد" : "مراجعة"}
+                        {isApproved
+                          ? "معتمد"
+                          : isRevisionRequired
+                          ? "مطلوب تعديل"
+                          : "قيد المراجعة"}
                       </span>
                     </td>
 

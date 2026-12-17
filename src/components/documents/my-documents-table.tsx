@@ -232,24 +232,49 @@ export function MyDocumentsTable({
 
                     {/* 5. Status Badge */}
                     <td>
-                      <span
-                        className="status-badge"
-                        style={{
-                          backgroundColor: isApproved
-                            ? "var(--color-accent-subtle)"
-                            : "var(--color-surface-subtle)",
-                          color: isApproved ? "var(--color-warning)" : "var(--color-text-primary)",
-                          border: `1px solid ${isApproved ? "var(--color-accent-border)" : "var(--color-border)"}`,
-                        }}
-                      >
-                        <span
-                          className="status-badge__dot"
-                          style={{
-                            backgroundColor: isApproved ? "var(--color-warning)" : "var(--color-text-muted)",
-                          }}
-                        />
-                        {isApproved ? "معتمد ✓" : "قيد المراجعة"}
-                      </span>
+                      {(() => {
+                        const isRevisionRequired = doc.status === "revision_required";
+                        return (
+                          <span
+                            className="status-badge"
+                            style={{
+                              backgroundColor: isApproved
+                                ? "var(--color-accent-subtle)"
+                                : isRevisionRequired
+                                ? "var(--color-danger-bg)"
+                                : "var(--color-surface-subtle)",
+                              color: isApproved
+                                ? "var(--color-warning)"
+                                : isRevisionRequired
+                                ? "var(--color-danger)"
+                                : "var(--color-text-primary)",
+                              border: `1px solid ${
+                                isApproved
+                                  ? "var(--color-accent-border)"
+                                  : isRevisionRequired
+                                  ? "var(--color-danger-border)"
+                                  : "var(--color-border)"
+                              }`,
+                            }}
+                          >
+                            <span
+                              className="status-badge__dot"
+                              style={{
+                                backgroundColor: isApproved
+                                  ? "var(--color-warning)"
+                                  : isRevisionRequired
+                                  ? "var(--color-danger)"
+                                  : "var(--color-text-muted)",
+                              }}
+                            />
+                            {isApproved
+                              ? "معتمد ✓"
+                              : isRevisionRequired
+                              ? "مطلوب تعديل"
+                              : "قيد المراجعة"}
+                          </span>
+                        );
+                      })()}
                     </td>
 
                     {/* 6. Actions */}

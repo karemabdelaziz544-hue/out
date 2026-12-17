@@ -15,6 +15,11 @@ import { Button, TableSkeleton } from "@/components/ui";
 import { formatDateAr } from "@/lib/utils";
 import { ShipmentStatusBadge } from "./shipment-status-badge";
 import { isValidAcidNumber } from "@/lib/shipments/acid-validation";
+import {
+  CUSTOMER_ACTION_REQUIRED_STATUSES,
+  getCustomerShipmentBucket,
+  summarizeCustomerShipments,
+} from "@/lib/shipments/customer-summary";
 import type { Shipment } from "@/types";
 
 interface MyShipmentsListProps {
@@ -23,7 +28,13 @@ interface MyShipmentsListProps {
   isLoading?: boolean;
 }
 
-type TabFilter = "all" | "action_required" | "in_progress" | "completed";
+type TabFilter =
+  | "all"
+  | "action_required"
+  | "in_progress"
+  | "ready_for_external"
+  | "delivered"
+  | "draft";
 
 export function MyShipmentsList({
   shipments,
@@ -34,44 +45,23 @@ export function MyShipmentsList({
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState<string>("");
 
-  const actionRequiredStatuses = [
-    "price_proposed",
-    "invoice_revision_required",
-    "awaiting_shipment_documents",
-  ];
-
-  const inProgressStatuses = [
-    "submitted",
-    "awaiting_pricing",
-    "negotiation",
-    "price_agreed",
-    "awaiting_invoice_review",
-    "invoice_approved",
-    "acid_processing",
-    "acid_issued",
-    "documents_completed",
-    "ready_for_external_stage",
-    "customs_in_progress",
-  ];
-
-  const completedStatuses = [
-    "customs_cleared",
-    "delivered",
-  ];
-
-  const actionCount = shipments.filter((s) => actionRequiredStatuses.includes(s.status)).length;
-  const inProgressCount = shipments.filter((s) => inProgressStatuses.includes(s.status)).length;
-  const completedCount = shipments.filter((s) => completedStatuses.includes(s.status)).length;
+  const summary = summarizeCustomerShipments(shipments);
 
   const filteredShipments = shipments.filter((s) => {
-    // Tab filter
-    if (activeTab === "action_required" && !actionRequiredStatuses.includes(s.status)) {
+    // Tab filter (matches /dashboard buckets 1-to-1)
+    if (
+      activeTab === "action_required" &&
+      !(CUSTOMER_ACTION_REQUIRED_STATUSES as readonly string[]).includes(s.status)
+    ) {
       return false;
     }
-    if (activeTab === "in_progress" && !inProgressStatuses.includes(s.status)) {
-      return false;
-    }
-    if (activeTab === "completed" && !completedStatuses.includes(s.status)) {
+    if (
+      (activeTab === "in_progress" ||
+        activeTab === "ready_for_external" ||
+        activeTab === "delivered" ||
+        activeTab === "draft") &&
+      getCustomerShipmentBucket(s.status) !== activeTab
+    ) {
       return false;
     }
 
@@ -154,29 +144,8 @@ export function MyShipmentsList({
             >
               <span>كل الشحنات</span>
               <span className={`ship-badge ${activeTab === "all" ? "ship-badge--accent" : "ship-badge--neutral"}`}>
-                {shipments.length}
+                {summary.total}
               </span>
-            </Button>
-
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              role="tab"
-              aria-selected={activeTab === "action_required"}
-              className={activeTab === "action_required" ? "btn--active" : undefined}
-              onClick={() => {
-                setActiveTab("action_required");
-                setStatusFilter("all");
-              }}
-            >
-              <DynamicIcon name="AlertCircle" size={15} />
-              <span>تتطلب إجراء منك</span>
-              {actionCount > 0 && (
-                <span className={`ship-badge ${activeTab === "action_required" ? "ship-badge--accent" : "ship-badge--warning"}`}>
-                  {actionCount}
-                </span>
-              )}
             </Button>
 
             <Button
@@ -192,9 +161,9 @@ export function MyShipmentsList({
               }}
             >
               <DynamicIcon name="Clock" size={15} />
-              <span>قيد المعالجة</span>
+              <span>قيد التنفيذ</span>
               <span className={`ship-badge ${activeTab === "in_progress" ? "ship-badge--accent" : "ship-badge--neutral"}`}>
-                {inProgressCount}
+                {summary.inProgress}
               </span>
             </Button>
 
@@ -203,19 +172,80 @@ export function MyShipmentsList({
               variant="ghost"
               size="sm"
               role="tab"
-              aria-selected={activeTab === "completed"}
-              className={activeTab === "completed" ? "btn--active" : undefined}
+              aria-selected={activeTab === "ready_for_external"}
+              className={activeTab === "ready_for_external" ? "btn--active" : undefined}
               onClick={() => {
-                setActiveTab("completed");
+                setActiveTab("ready_for_external");
+                setStatusFilter("all");
+              }}
+            >
+              <DynamicIcon name="Navigation" size={15} />
+              <span>جاهزة للمرحلة الخارجية</span>
+              <span className={`ship-badge ${activeTab === "ready_for_external" ? "ship-badge--accent" : "ship-badge--neutral"}`}>
+                {summary.readyForExternal}
+              </span>
+            </Button>
+
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              role="tab"
+              aria-selected={activeTab === "delivered"}
+              className={activeTab === "delivered" ? "btn--active" : undefined}
+              onClick={() => {
+                setActiveTab("delivered");
                 setStatusFilter("all");
               }}
             >
               <DynamicIcon name="CheckCircle" size={15} />
-              <span>مكتملة وجاهزة</span>
-              <span className={`ship-badge ${activeTab === "completed" ? "ship-badge--accent" : "ship-badge--neutral"}`}>
-                {completedCount}
+              <span>تم التسليم</span>
+              <span className={`ship-badge ${activeTab === "delivered" ? "ship-badge--accent" : "ship-badge--neutral"}`}>
+                {summary.delivered}
               </span>
             </Button>
+
+            {summary.draft > 0 && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                role="tab"
+                aria-selected={activeTab === "draft"}
+                className={activeTab === "draft" ? "btn--active" : undefined}
+                onClick={() => {
+                  setActiveTab("draft");
+                  setStatusFilter("all");
+                }}
+              >
+                <DynamicIcon name="FileText" size={15} />
+                <span>المسودات</span>
+                <span className={`ship-badge ${activeTab === "draft" ? "ship-badge--accent" : "ship-badge--neutral"}`}>
+                  {summary.draft}
+                </span>
+              </Button>
+            )}
+
+            {summary.actionRequired > 0 && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                role="tab"
+                aria-selected={activeTab === "action_required"}
+                className={activeTab === "action_required" ? "btn--active" : undefined}
+                onClick={() => {
+                  setActiveTab("action_required");
+                  setStatusFilter("all");
+                }}
+              >
+                <DynamicIcon name="AlertCircle" size={15} />
+                <span>تتطلب إجراء منك</span>
+                <span className={`ship-badge ${activeTab === "action_required" ? "ship-badge--accent" : "ship-badge--warning"}`}>
+                  {summary.actionRequired}
+                </span>
+              </Button>
+            )}
           </div>
 
           {/* Search & Status Filter Bar */}

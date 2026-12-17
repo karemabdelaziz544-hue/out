@@ -91,9 +91,20 @@ export interface AdminShipmentItem extends Shipment {
   acid?: ShipmentAcid | null;
 }
 
+export type ShipmentSortField =
+  | "reference"
+  | "company"
+  | "customer"
+  | "status"
+  | "date";
+
+export type SortDirection = "asc" | "desc";
+
 export interface ShipmentFilters {
   query?: string;
   status?: string;
+  sort?: ShipmentSortField;
+  dir?: SortDirection;
   page?: number;
   pageSize?: number;
 }

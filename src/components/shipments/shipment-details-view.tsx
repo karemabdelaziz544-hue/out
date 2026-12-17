@@ -302,9 +302,12 @@ export function ShipmentDetailsView({
       ?.referenceNumber || null;
 
   const completedStationsCount = customerSevenStations.completedCount;
+  const lastStationObj =
+    customerSevenStations.stations[customerSevenStations.stations.length - 1] ||
+    customerSevenStations.stations[0];
   const currentStationObj =
     customerSevenStations.stations.find((st) => st.isCurrent) ||
-    customerSevenStations.stations[0];
+    (customerSevenStations.isCompleted ? lastStationObj : customerSevenStations.stations[0]);
 
   const finalDocsMap = new Map<string, DocumentItem>();
   for (const doc of documents) {
@@ -542,17 +545,33 @@ export function ShipmentDetailsView({
         <div className="ship-kpi-card">
           <div>
             <div className="ship-row--between mb-2">
-              <span className="text-xs font-bold text-neutral-500">المحطة الحالية</span>
-              <div className="ship-icon-box ship-icon-box--warning">
-                <DynamicIcon name="Navigation" size={16} />
+              <span className="text-xs font-bold text-neutral-500">
+                {customerSevenStations.isCompleted ? "حالة الرحلة" : "المحطة الحالية"}
+              </span>
+              <div className={customerSevenStations.isCompleted ? "ship-icon-box ship-icon-box--success" : "ship-icon-box ship-icon-box--warning"}>
+                <DynamicIcon
+                  name={customerSevenStations.isCompleted ? "CheckCircle2" : "Navigation"}
+                  size={16}
+                />
               </div>
             </div>
-            <div className="text-sm font-black text-neutral-950 truncate" title={currentStationObj.title}>
-              {currentStationObj.number} — {currentStationObj.title}
+            <div
+              className="text-sm font-black text-neutral-950 truncate"
+              title={
+                customerSevenStations.isCompleted
+                  ? "الرحلة مكتملة — تم التسليم"
+                  : currentStationObj.title
+              }
+            >
+              {customerSevenStations.isCompleted
+                ? "الرحلة مكتملة — تم التسليم"
+                : `${currentStationObj.number} — ${currentStationObj.title}`}
             </div>
           </div>
           <p className="text-xs text-neutral-500 mt-2 truncate">
-            {completedStationsCount === 7 ? "اكتملت جميع المحطات بنجاح ✓" : `متبقي ${7 - completedStationsCount} محطات للاكتمال`}
+            {customerSevenStations.isCompleted
+              ? `اكتملت جميع المحطات بنجاح (${completedStationsCount}/7) ✓`
+              : `متبقي ${7 - completedStationsCount} محطات للاكتمال`}
           </p>
         </div>
 
@@ -1593,6 +1612,7 @@ export function ShipmentDetailsView({
           financialStatement={financialStatement}
           customsObligations={customsObligations}
           onPreviewDocument={(doc) => setPreviewDoc(doc)}
+          onFeedback={(fb) => setClientActionFeedback(fb)}
           onActionClick={(tab) => {
             setSelectedStation(null);
             setActiveTab(tab);
@@ -1607,6 +1627,35 @@ export function ShipmentDetailsView({
           onClose={() => setPreviewDoc(null)}
           document={previewDoc}
         />
+      )}
+
+      {/* Action Feedback Toast */}
+      {clientActionFeedback && (
+        <div
+          className={`ship-toast ${
+            clientActionFeedback.type === "success"
+              ? "ship-toast--success"
+              : "ship-toast--error"
+          }`}
+          role="status"
+          aria-live="polite"
+        >
+          <DynamicIcon
+            name={clientActionFeedback.type === "success" ? "Check" : "AlertTriangle"}
+            size={16}
+          />
+          <span>{clientActionFeedback.text}</span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="btn--icon"
+            onClick={() => setClientActionFeedback(null)}
+            aria-label="إغلاق التنبيه"
+          >
+            <DynamicIcon name="X" size={14} />
+          </Button>
+        </div>
       )}
 
       {/* Copy Confirmation Toast */}

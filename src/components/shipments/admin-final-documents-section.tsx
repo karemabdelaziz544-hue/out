@@ -1046,6 +1046,7 @@ export function AdminFinalDocumentsSection({
           document={previewDoc}
           isOpen={Boolean(previewDoc)}
           onClose={() => setPreviewDoc(null)}
+          showCustomerLink
         />
       )}
     </div>

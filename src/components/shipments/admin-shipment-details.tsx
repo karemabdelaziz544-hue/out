@@ -25,7 +25,7 @@
  *      * Chronological Audit & Activity Timeline
  */
 
-import React, { useState, useTransition, useEffect } from "react";
+import React, { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui";
@@ -222,25 +222,33 @@ export function AdminShipmentDetails({
 
   // Calculate high-level summary metrics
   const completedStagesCount = authoritativeJourney.completedCount;
+  const lastStageObj =
+    authoritativeJourney.stages[authoritativeJourney.stages.length - 1] ||
+    authoritativeJourney.stages[0];
   const currentStageObj =
     authoritativeJourney.stages.find((st) => st.isCurrent) ||
-    authoritativeJourney.stages[0];
+    (authoritativeJourney.isCompleted ? lastStageObj : authoritativeJourney.stages[0]);
 
   // Auto-open requested stage modal (e.g. ?stage=03 from invalid ACID correction link)
   const requestedStageParam = searchParams.get("stage");
-  useEffect(() => {
-    if (!requestedStageParam) return;
+  const [prevRequestedStageParam, setPrevRequestedStageParam] = useState<string | null>(null);
+  if (requestedStageParam && requestedStageParam !== prevRequestedStageParam) {
+    setPrevRequestedStageParam(requestedStageParam);
     const match = authoritativeJourney.stages.find((s) => s.number === requestedStageParam);
     if (match) {
       setSelectedStage(match);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [requestedStageParam]);
+  }
 
   const opAction = authoritativeJourney.currentOperationalAction;
 
   const handleOperationalAction = () => {
     if (!opAction) return;
+    const st = authoritativeJourney.stages.find((s) => s.number === opAction.stageNumber);
+    if (st) {
+      setSelectedStage(st);
+      return;
+    }
     if (opAction.actionType === "open_pricing_tab") {
       setActiveTab("pricing");
       const el = document.getElementById("subordinate-info-hub");
@@ -249,9 +257,6 @@ export function AdminShipmentDetails({
       setActiveTab("documents");
       const el = document.getElementById("subordinate-info-hub");
       el?.scrollIntoView({ behavior: "smooth" });
-    } else {
-      const st = authoritativeJourney.stages.find((s) => s.number === opAction.stageNumber);
-      if (st) setSelectedStage(st);
     }
   };
 
@@ -266,9 +271,11 @@ export function AdminShipmentDetails({
   const approvedDocsCount = documents.filter((d) => d.status === "approved").length;
   const pendingDocsCount = documents.filter((d) => d.status === "pending" || !d.status).length;
   const revisionDocsCount = documents.filter((d) => d.status === "revision_required").length;
-  const currentStageDisplayTitle = currentStageObj.title.startsWith(currentStageObj.number)
-    ? currentStageObj.title
-    : `${currentStageObj.number} — ${currentStageObj.title}`;
+  const currentStageDisplayTitle = authoritativeJourney.isCompleted
+    ? "الرحلة مكتملة — تم التسليم"
+    : currentStageObj.title.startsWith(currentStageObj.number)
+      ? currentStageObj.title
+      : `${currentStageObj.number} — ${currentStageObj.title}`;
 
   const handleCopyRef = async () => {
     const refText = shipment.reference_number || shipment.id.slice(0, 8);
@@ -624,9 +631,14 @@ export function AdminShipmentDetails({
         <div className="ship-kpi-card">
           <div className="ship-stack ship-stack--sm">
             <div className="ship-row ship-row--between">
-              <span className="ship-kpi-card__label">المرحلة الحالية</span>
+              <span className="ship-kpi-card__label">
+                {authoritativeJourney.isCompleted ? "حالة الرحلة" : "المرحلة الحالية"}
+              </span>
               <span className="ship-icon-box ship-icon-box--accent">
-                <DynamicIcon name="Navigation" size={16} />
+                <DynamicIcon
+                  name={authoritativeJourney.isCompleted ? "CheckCircle2" : "Navigation"}
+                  size={16}
+                />
               </span>
             </div>
             <div className="ship-kpi-card__value" title={currentStageDisplayTitle}>
@@ -634,7 +646,9 @@ export function AdminShipmentDetails({
             </div>
           </div>
           <p className="ship-kpi-card__sub truncate">
-            {currentStageObj.timeStatusLabel || `متبقي ${10 - completedStagesCount} مراحل للاكتمال`}
+            {authoritativeJourney.isCompleted
+              ? `اكتملت جميع المراحل (${completedStagesCount}/${authoritativeJourney.applicableCount}) ✓`
+              : currentStageObj.timeStatusLabel || `متبقي ${10 - completedStagesCount} مراحل للاكتمال`}
           </p>
         </div>
 
@@ -1439,6 +1453,8 @@ export function AdminShipmentDetails({
           isOpen={true}
           onClose={() => setPreviewDoc(null)}
           document={previewDoc}
+          showCustomerLink={currentUserRole === "admin" || currentUserRole === "data_entry"}
+          customerName={customer?.full_name || customer?.email || null}
         />
       )}
 

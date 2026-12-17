@@ -15,7 +15,11 @@ import { Button, TableSkeleton } from "@/components/ui";
 import { formatDateAr } from "@/lib/utils";
 import { ShipmentStatusBadge } from "./shipment-status-badge";
 import { isValidAcidNumber } from "@/lib/shipments/acid-validation";
-import type { AdminShipmentItem } from "@/types";
+import type {
+  AdminShipmentItem,
+  ShipmentSortField,
+  SortDirection,
+} from "@/types";
 
 interface AdminShipmentsTableProps {
   shipments: AdminShipmentItem[];
@@ -24,6 +28,9 @@ interface AdminShipmentsTableProps {
   totalPages: number;
   currentQuery?: string;
   currentStatus?: string;
+  currentSort?: ShipmentSortField;
+  currentDir?: SortDirection;
+  showHeader?: boolean;
   isLoading?: boolean;
 }
 
@@ -34,6 +41,9 @@ export function AdminShipmentsTable({
   totalPages,
   currentQuery = "",
   currentStatus = "all",
+  currentSort = "date",
+  currentDir = "desc",
+  showHeader = false,
   isLoading = false,
 }: AdminShipmentsTableProps) {
   const router = useRouter();
@@ -41,15 +51,23 @@ export function AdminShipmentsTable({
   const searchParams = useSearchParams();
   const [isNavigating, startTransition] = useTransition();
 
+  const [prevQuery, setPrevQuery] = useState(currentQuery);
   const [searchTerm, setSearchTerm] = useState(currentQuery);
+
+  if (prevQuery !== currentQuery) {
+    setPrevQuery(currentQuery);
+    setSearchTerm(currentQuery);
+  }
+
+  const isSyncingResults = searchTerm.trim() !== currentQuery.trim() || isNavigating;
 
   // Debounced search
   useEffect(() => {
     const handler = setTimeout(() => {
       const trimmed = searchTerm.trim();
-      const currentParam = searchParams.get("q") || "";
+      const serverQ = currentQuery.trim();
 
-      if (trimmed !== currentParam) {
+      if (trimmed !== serverQ) {
         const params = new URLSearchParams(searchParams.toString());
         if (trimmed) {
           params.set("q", trimmed);
@@ -65,7 +83,74 @@ export function AdminShipmentsTable({
     }, 350);
 
     return () => clearTimeout(handler);
-  }, [searchTerm, pathname, router, searchParams]);
+  }, [searchTerm, currentQuery, pathname, router, searchParams]);
+
+  const handleSortChange = (field: ShipmentSortField) => {
+    const nextDir: SortDirection =
+      currentSort === field
+        ? currentDir === "asc"
+          ? "desc"
+          : "asc"
+        : field === "date"
+          ? "desc"
+          : "asc";
+
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("sort", field);
+    params.set("dir", nextDir);
+    params.delete("page");
+
+    startTransition(() => {
+      router.replace(`${pathname}?${params.toString()}`);
+    });
+  };
+
+  const renderSortableHeader = (
+    field: ShipmentSortField,
+    label: string,
+    width: string,
+  ) => {
+    const isActive = currentSort === field;
+    const ariaSort = isActive
+      ? currentDir === "asc"
+        ? "ascending"
+        : "descending"
+      : "none";
+
+    return (
+      <th
+        style={{ width, color: "var(--color-text-secondary)" }}
+        aria-sort={ariaSort}
+      >
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={() => handleSortChange(field)}
+          disabled={isNavigating}
+          className="px-0"
+          style={{
+            fontWeight: isActive ? 700 : 600,
+            color: isActive
+              ? "var(--color-text-primary)"
+              : "var(--color-text-secondary)",
+          }}
+        >
+          <span>{label}</span>
+          <DynamicIcon
+            name={
+              isActive
+                ? currentDir === "asc"
+                  ? "ArrowUp"
+                  : "ArrowDown"
+                : "ArrowUpDown"
+            }
+            size={13}
+          />
+        </Button>
+      </th>
+    );
+  };
 
   const handleStatusChange = (status: string) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -95,6 +180,35 @@ export function AdminShipmentsTable({
 
   return (
     <div className="ship-list-page">
+      {showHeader && (
+        <div className="ship-list-header">
+          <div className="ship-list-header__brand">
+            <div className="ship-icon-box ship-icon-box--lg ship-icon-box--accent">
+              <DynamicIcon name="Package" size={22} />
+            </div>
+            <div>
+              <h1 className="ship-list-header__title">
+                إدارة الشحنات
+              </h1>
+              <p className="ship-list-header__subtitle">
+                متابعة جميع طلبات التخليص الجمركي والشحنات الواردة من العملاء
+              </p>
+            </div>
+          </div>
+
+          <div className="ship-list-header__actions">
+            <span
+              className="ship-badge ship-badge--pill ship-badge--neutral"
+              aria-live="polite"
+            >
+              {isSyncingResults
+                ? "جاري تحديث النتائج..."
+                : `إجمالي الطلبات: ${totalCount}`}
+            </span>
+          </div>
+        </div>
+      )}
+
       {/* Header & Controls Toolbar */}
       <div className="ship-toolbar">
         {/* Search Input */}
@@ -105,7 +219,7 @@ export function AdminShipmentsTable({
             </span>
             <input
               type="text"
-              placeholder="بحث بالرقم المرجعي، البضاعة، المورد..."
+              placeholder="بحث بالرقم المرجعي، الشركة، العميل، البريد الإلكتروني، أو البضاعة..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="ship-input"
@@ -125,7 +239,9 @@ export function AdminShipmentsTable({
             onChange={(e) => handleStatusChange(e.target.value)}
             className="ship-select"
           >
-            <option value="all">الكل ({totalCount})</option>
+            <option value="all">
+              {isSyncingResults ? "الكل (جاري التحديث...)" : `الكل (${totalCount})`}
+            </option>
             <option value="awaiting_pricing">بانتظار التسعير</option>
             <option value="price_proposed">تم تقديم عرض السعر</option>
             <option value="negotiation">قيد التفاوض</option>
@@ -186,6 +302,8 @@ export function AdminShipmentsTable({
             overflow: "hidden",
             border: "1px solid var(--color-border)",
             padding: 0,
+            opacity: isSyncingResults ? 0.65 : 1,
+            transition: "opacity 0.15s ease",
           }}
         >
           <div className="responsive-table-desktop" style={{ overflowX: "auto" }}>
@@ -200,24 +318,14 @@ export function AdminShipmentsTable({
                     borderBottom: "1px solid var(--color-border)",
                   }}
                 >
-                  <th style={{ width: "15%", color: "var(--color-text-secondary)" }}>
-                    الرقم المرجعي
-                  </th>
-                  <th style={{ width: "15%", color: "var(--color-text-secondary)" }}>
-                    الشركة
-                  </th>
-                  <th style={{ width: "15%", color: "var(--color-text-secondary)" }}>
-                    العميل
-                  </th>
+                  {renderSortableHeader("reference", "الرقم المرجعي", "15%")}
+                  {renderSortableHeader("company", "الشركة", "15%")}
+                  {renderSortableHeader("customer", "العميل", "15%")}
                   <th style={{ width: "15%", color: "var(--color-text-secondary)" }}>
                     وصف البضاعة
                   </th>
-                  <th style={{ width: "18%", color: "var(--color-text-secondary)" }}>
-                    الحالة والتسعير
-                  </th>
-                  <th style={{ width: "10%", color: "var(--color-text-secondary)" }}>
-                    تاريخ الإنشاء
-                  </th>
+                  {renderSortableHeader("status", "الحالة والتسعير", "18%")}
+                  {renderSortableHeader("date", "تاريخ الإنشاء", "10%")}
                   <th style={{ width: "12%", color: "var(--color-text-secondary)", textAlign: "center" }}>
                     الإجراءات
                   </th>

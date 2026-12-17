@@ -4,6 +4,10 @@ import React from "react";
 import Link from "next/link";
 import { DynamicIcon } from "@/components/ui/icon";
 import { ShipmentStatusBadge } from "@/components/shipments/shipment-status-badge";
+import {
+  CUSTOMER_ACTION_REQUIRED_STATUSES,
+  summarizeCustomerShipments,
+} from "@/lib/shipments/customer-summary";
 import { formatDateAr } from "@/lib/utils";
 import type { Shipment, Company } from "@/types";
 
@@ -18,17 +22,12 @@ export function CustomerDashboardView({
   company,
   shipments,
 }: CustomerDashboardViewProps) {
-  // Calculations based on real database records
-  const totalShipments = shipments.length;
-  const draftCount = shipments.filter((s) => s.status === "draft").length;
-  const readyCount = shipments.filter((s) => s.status === "ready_for_external_stage").length;
-  const inProgressCount = shipments.filter(
-    (s) => s.status !== "draft" && s.status !== "ready_for_external_stage",
-  ).length;
+  // Single reconciled source of truth shared with /my-shipments
+  const summary = summarizeCustomerShipments(shipments);
 
   // Identify shipments requiring immediate customer attention
   const attentionShipments = shipments.filter((s) =>
-    ["price_proposed", "invoice_revision_required", "awaiting_shipment_documents"].includes(s.status),
+    (CUSTOMER_ACTION_REQUIRED_STATUSES as readonly string[]).includes(s.status),
   );
 
   // Recent shipments sorted by update date
@@ -237,30 +236,38 @@ export function CustomerDashboardView({
       <section className="dashboard-grid">
         <div className="dashboard-stat-card">
           <span className="dashboard-stat-card__label">إجمالي الشحنات</span>
-          <span className="dashboard-stat-card__val">{totalShipments}</span>
+          <span className="dashboard-stat-card__val">{summary.total}</span>
           <span className="dashboard-stat-card__sub">كافة طلبات التخليص المسجلة</span>
         </div>
 
         <div className="dashboard-stat-card">
           <span className="dashboard-stat-card__label">الشحنات قيد التنفيذ</span>
           <span className="dashboard-stat-card__val" style={{ color: "var(--color-warning)" }}>
-            {inProgressCount}
+            {summary.inProgress}
           </span>
-          <span className="dashboard-stat-card__sub">في مراحل التسعير وACID والمستندات</span>
+          <span className="dashboard-stat-card__sub">جارية عبر مراحل التخليص</span>
         </div>
 
         <div className="dashboard-stat-card">
           <span className="dashboard-stat-card__label">جاهزة للمرحلة الخارجية</span>
-          <span className="dashboard-stat-card__val" style={{ color: "var(--color-success)" }}>
-            {readyCount}
+          <span className="dashboard-stat-card__val" style={{ color: "var(--color-info)" }}>
+            {summary.readyForExternal}
           </span>
           <span className="dashboard-stat-card__sub">استوفت كافة المستندات والتراخيص</span>
         </div>
 
         <div className="dashboard-stat-card">
+          <span className="dashboard-stat-card__label">تم التسليم</span>
+          <span className="dashboard-stat-card__val" style={{ color: "var(--color-success)" }}>
+            {summary.delivered}
+          </span>
+          <span className="dashboard-stat-card__sub">شحنات مكتملة ومسلّمة بنجاح</span>
+        </div>
+
+        <div className="dashboard-stat-card">
           <span className="dashboard-stat-card__label">المسودات المحفوظة</span>
           <span className="dashboard-stat-card__val">
-            {draftCount}
+            {summary.draft}
           </span>
           <span className="dashboard-stat-card__sub">شحنات لم تُرسل للاعتماد بعد</span>
         </div>

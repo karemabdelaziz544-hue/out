@@ -133,6 +133,7 @@ export default async function DocumentsPage({
         currentType={documentType}
         currentStatus={statusParam}
         availableTypes={documentsData.availableTypes}
+        stats={statsData}
         showStatusFilter={true}
       />
 

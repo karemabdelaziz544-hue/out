@@ -36,6 +36,12 @@ import {
   getShipmentFinancialTransactionsQuery,
 } from "./financial-queries";
 import { mergePricingIntoStageHistory } from "./activity-log";
+import {
+  buildShipmentSearchOrClause,
+  normalizeShipmentSort,
+  sanitizeShipmentSearchTerm,
+  sortJoinedShipmentRows,
+} from "./search";
 import type { ShipmentCustomsJourney } from "@/types/journey";
 import type {
   ShipmentCustomsObligation,
@@ -188,7 +194,10 @@ export async function getShipmentDocuments(
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data, error } = await (supabase.from("documents") as any)
-    .select("*")
+    .select(`
+      *,
+      profiles:customer_id ( full_name, email, phone )
+    `)
     .eq("shipment_id", shipmentId)
     .order("created_at", { ascending: false });
 
@@ -216,6 +225,9 @@ export async function getShipmentDocuments(
     reviewed_at: row.reviewed_at ?? null,
     reviewed_by: row.reviewed_by ?? null,
     customer_id: row.customer_id,
+    customer_name: row.profiles?.full_name ?? null,
+    customer_email: row.profiles?.email ?? null,
+    customer_phone: row.profiles?.phone ?? null,
     company_id: row.company_id ?? null,
     shipment_id: row.shipment_id ?? null,
     created_at: row.created_at,
@@ -240,6 +252,8 @@ export interface AdminShipmentsResult {
 export async function getAdminShipments({
   query,
   status = "all",
+  sort,
+  dir,
   page = 1,
   pageSize = 10,
 }: ShipmentFilters = {}): Promise<AdminShipmentsResult> {
@@ -251,6 +265,7 @@ export async function getAdminShipments({
   const safePageSize = Math.min(50, Math.max(1, Number(pageSize) || 10));
   const from = (safePage - 1) * safePageSize;
   const to = from + safePageSize - 1;
+  const normalizedSort = normalizeShipmentSort(sort, dir);
 
   // Scouts and inspectors see ONLY shipments where they are explicitly assigned
   let assignedShipmentIds: string[] | null = null;
@@ -279,39 +294,135 @@ export async function getAdminShipments({
     }
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let dbQuery = (supabase.from("shipments") as any)
-    .select(
-      `
+  // Resolve matching companies & customers (name + email) so shipment search covers joined entities
+  let searchOrClause: string | null = null;
+  const cleanQ = query ? sanitizeShipmentSearchTerm(query) : "";
+  if (cleanQ.length > 0) {
+    const [matchingCompaniesRes, matchingProfilesRes] = await Promise.all([
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (supabase.from("companies") as any)
+        .select("id")
+        .ilike("name", `%${cleanQ}%`)
+        .limit(500),
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (supabase.from("profiles") as any)
+        .select("id")
+        .or(`full_name.ilike.%${cleanQ}%,email.ilike.%${cleanQ}%`)
+        .limit(500),
+    ]);
+
+    const matchingCompanyIds = ((matchingCompaniesRes?.data || []) as Array<{ id?: string }>)
+      .map((c) => c.id)
+      .filter((id): id is string => typeof id === "string" && id.length > 0);
+    const matchingCustomerIds = ((matchingProfilesRes?.data || []) as Array<{ id?: string }>)
+      .map((p) => p.id)
+      .filter((id): id is string => typeof id === "string" && id.length > 0);
+
+    searchOrClause = buildShipmentSearchOrClause({
+      query: cleanQ,
+      matchingCompanyIds,
+      matchingCustomerIds,
+    });
+  }
+
+  const baseSelect = `
       *,
       companies:company_id ( name ),
       profiles:customer_id ( full_name, email, phone ),
       shipment_pricing (*),
       shipment_acids (*)
-    `,
-      { count: "exact" },
+    `;
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let data: any[] | null = null;
+  let count: number | null = null;
+  let error: { message: string } | null = null;
+
+  if (normalizedSort.field === "company" || normalizedSort.field === "customer") {
+    // PostgREST cannot sort parent rows by a joined relation's column, so sort lightweight keys first.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let sortIndexQuery = (supabase.from("shipments") as any).select(
+      `id, created_at, companies:company_id ( name ), profiles:customer_id ( full_name, email )`,
     );
 
-  if (assignedShipmentIds) {
-    dbQuery = dbQuery.in("id", assignedShipmentIds);
-  }
-
-  if (status && status !== "all") {
-    dbQuery = dbQuery.eq("status", status);
-  }
-
-  if (query && query.trim()) {
-    const cleanQ = query.trim().replace(/[%_]/g, "");
-    if (cleanQ.length > 0) {
-      dbQuery = dbQuery.or(
-        `reference_number.ilike.%${cleanQ}%,goods_description.ilike.%${cleanQ}%,supplier_name.ilike.%${cleanQ}%,port_of_arrival.ilike.%${cleanQ}%`,
-      );
+    if (assignedShipmentIds) {
+      sortIndexQuery = sortIndexQuery.in("id", assignedShipmentIds);
     }
+    if (status && status !== "all") {
+      sortIndexQuery = sortIndexQuery.eq("status", status);
+    }
+    if (searchOrClause) {
+      sortIndexQuery = sortIndexQuery.or(searchOrClause);
+    }
+
+    const sortIndexRes = await sortIndexQuery.range(0, 4999);
+    if (sortIndexRes.error) {
+      error = sortIndexRes.error;
+    } else {
+      const sortedRows = sortJoinedShipmentRows(
+        (sortIndexRes.data || []) as Array<{
+          id: string;
+          created_at: string;
+          companies?: { name?: string | null } | null;
+          profiles?: { full_name?: string | null; email?: string | null } | null;
+        }>,
+        normalizedSort.field,
+        normalizedSort.dir,
+      );
+
+      count = sortedRows.length;
+      const pageIds = sortedRows.slice(from, to + 1).map((r) => r.id);
+
+      if (pageIds.length === 0) {
+        data = [];
+      } else {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const pageRes = await (supabase.from("shipments") as any)
+          .select(baseSelect)
+          .in("id", pageIds);
+        if (pageRes.error) {
+          error = pageRes.error;
+        } else {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const byId = new Map<string, any>((pageRes.data || []).map((r: any) => [r.id, r]));
+          data = pageIds.map((id) => byId.get(id)).filter(Boolean);
+        }
+      }
+    }
+  } else {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let dbQuery = (supabase.from("shipments") as any).select(baseSelect, { count: "exact" });
+
+    if (assignedShipmentIds) {
+      dbQuery = dbQuery.in("id", assignedShipmentIds);
+    }
+
+    if (status && status !== "all") {
+      dbQuery = dbQuery.eq("status", status);
+    }
+
+    if (searchOrClause) {
+      dbQuery = dbQuery.or(searchOrClause);
+    }
+
+    const directColumn =
+      normalizedSort.field === "reference"
+        ? "reference_number"
+        : normalizedSort.field === "status"
+          ? "status"
+          : "created_at";
+
+    dbQuery = dbQuery.order(directColumn, { ascending: normalizedSort.dir === "asc" });
+    if (directColumn !== "created_at") {
+      dbQuery = dbQuery.order("created_at", { ascending: false });
+    }
+    dbQuery = dbQuery.range(from, to);
+
+    const res = await dbQuery;
+    data = res.data;
+    count = res.count;
+    error = res.error;
   }
-
-  dbQuery = dbQuery.order("created_at", { ascending: false }).range(from, to);
-
-  const { data, count, error } = await dbQuery;
 
   if (error) {
     if (process.env.NODE_ENV === "development") {
