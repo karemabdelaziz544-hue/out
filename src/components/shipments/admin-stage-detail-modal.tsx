@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useTransition } from "react";
+import React, { useState, useTransition, useRef } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button, Modal } from "@/components/ui";
 import { DynamicIcon } from "@/components/ui/icon";
@@ -45,6 +46,7 @@ import {
 } from "@/lib/shipments/invoice-review-actions";
 import { validateAcidNumber, isValidAcidNumber } from "@/lib/shipments/acid-validation";
 import { validateForm46Number } from "@/lib/shipments/form46-validation";
+import { validateShipmentDocumentFile } from "@/lib/shipments/document-validation";
 import {
   adminStartAcidProcessingAction,
   adminIssueAcidAction,
@@ -102,11 +104,7 @@ export function AdminStageDetailModal(props: AdminStageDetailModalProps) {
     setFeedback(next);
   };
 
-  const fs = props.financialSummary;
-  const fsKey = fs
-    ? `${fs.assessed_customs_obligation}_${fs.total_customs_covered}_${fs.total_received_by_out}_${fs.outstanding_balance_to_out}_${fs.has_confirmed_final_price}_${fs.is_financial_settlement_complete}`
-    : "no_fs";
-  const syncKey = `${props.stage.key}_${props.stage.dbStageRecord?.id || ""}_${props.stage.dbStageRecord?.updated_at || ""}_${props.shipment.id}_${props.shipment.updated_at || ""}_${props.pricing?.updated_at || ""}_${props.acid?.updated_at || ""}_${fsKey}`;
+  const syncKey = `${props.stage.key}_${props.shipment.id}`;
   return (
     <AdminStageDetailModalContent
       key={syncKey}
@@ -148,6 +146,10 @@ function AdminStageDetailModalContent({
 }: AdminStageDetailModalContentProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const [approvingDocId, setApprovingDocId] = useState<string | null>(null);
+  const [busyAction, setBusyAction] = useState<string | null>(null);
+  const uploadInputRef = useRef<HTMLInputElement>(null);
+  const isActionBusy = isPending || busyAction !== null || approvingDocId !== null;
 
   // Stage 01: Classification state
   const [selectedCategory, setSelectedCategory] = useState<GoodsCategory>(
@@ -217,7 +219,12 @@ function AdminStageDetailModalContent({
 
   // Generic Operational Stage Update Form State (Stages 05, 06, 07, 08, 09, 10)
   const dbRecord = stage.dbStageRecord;
-  const [stageStatus, setStageStatus] = useState<CustomsStageStatus>(dbRecord?.status || "in_progress");
+  const dbStatus = dbRecord?.status;
+  const [stageStatus, setStageStatus] = useState<CustomsStageStatus>(
+    !dbStatus || dbStatus === "pending" || dbStatus === "not_applicable"
+      ? "in_progress"
+      : dbStatus,
+  );
   const [stageOutcome, setStageOutcome] = useState(dbRecord?.outcome || "");
   const [stageRefNumber, setStageRefNumber] = useState(dbRecord?.reference_number || "");
   const [stageNotes, setStageNotes] = useState(dbRecord?.notes || "");
@@ -391,6 +398,7 @@ function AdminStageDetailModalContent({
   // Form submit handlers
   const handleSubmitEstimate = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isActionBusy) return;
     setFeedback(null);
     const min = parseFloat(minPrice);
     const max = parseFloat(maxPrice);
@@ -412,20 +420,29 @@ function AdminStageDetailModalContent({
     fd.append("estimated_max_price", maxPrice);
     fd.append("currency", pricingCurrency);
 
+    setBusyAction("submit_estimate");
     startTransition(async () => {
-      const res = await submitPriceEstimateAction(fd);
-      if (res.success) {
-        setFeedback({ type: "success", text: res.message || "تم حفظ وتقديم تقدير السعر للعميل بنجاح." });
-        setIsEditingEstimate(false);
-        router.refresh();
-      } else {
-        setFeedback({ type: "error", text: res.error || "فشل تقديم تقدير السعر." });
+      try {
+        const res = await submitPriceEstimateAction(fd);
+        if (res.success) {
+          setFeedback({ type: "success", text: res.message || "تم حفظ وتقديم تقدير السعر للعميل بنجاح." });
+          setIsEditingEstimate(false);
+          router.refresh();
+        } else {
+          setFeedback({ type: "error", text: res.error || "فشل تقديم تقدير السعر." });
+        }
+      } catch (err) {
+        console.error("[admin-stage-modal] submitEstimate failed:", err);
+        setFeedback({ type: "error", text: "حدث خطأ غير متوقع أثناء تقديم تقدير السعر." });
+      } finally {
+        setBusyAction(null);
       }
     });
   };
 
   const handleSetFinalPrice = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isActionBusy) return;
     setFeedback(null);
     const val = parseFloat(finalPriceInput);
     if (isNaN(val) || val <= 0) {
@@ -436,19 +453,28 @@ function AdminStageDetailModalContent({
     fd.append("shipment_id", shipment.id);
     fd.append("final_price", finalPriceInput);
 
+    setBusyAction("set_final_price");
     startTransition(async () => {
-      const res = await adminSetFinalPriceAction(fd);
-      if (res.success) {
-        setFeedback({ type: "success", text: res.message || "تم تسجيل السعر النهائي المتفق عليه بنجاح." });
-        router.refresh();
-      } else {
-        setFeedback({ type: "error", text: res.error || "فشل تسجيل السعر النهائي." });
+      try {
+        const res = await adminSetFinalPriceAction(fd);
+        if (res.success) {
+          setFeedback({ type: "success", text: res.message || "تم تسجيل السعر النهائي المتفق عليه بنجاح." });
+          router.refresh();
+        } else {
+          setFeedback({ type: "error", text: res.error || "فشل تسجيل السعر النهائي." });
+        }
+      } catch (err) {
+        console.error("[admin-stage-modal] setFinalPrice failed:", err);
+        setFeedback({ type: "error", text: "حدث خطأ غير متوقع أثناء تسجيل السعر النهائي." });
+      } finally {
+        setBusyAction(null);
       }
     });
   };
 
   const handleUpdateClassification = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isActionBusy) return;
     setFeedback(null);
     const fd = new FormData();
     fd.append("shipment_id", shipment.id);
@@ -456,57 +482,82 @@ function AdminStageDetailModalContent({
     selectedProcedures.forEach((p) => fd.append("applicable_procedures", p));
     fd.append("classification_notes", classificationNotes);
 
+    setBusyAction("update_classification");
     startTransition(async () => {
-      const res = await updateShipmentClassificationAction(fd);
-      if (res.success) {
-        setFeedback({ type: "success", text: "تم تحديث تصنيف الشحنة ومساراتها بنجاح." });
-        router.refresh();
-      } else {
-        setFeedback({ type: "error", text: res.error || "فشل تحديث تصنيف الشحنة." });
+      try {
+        const res = await updateShipmentClassificationAction(fd);
+        if (res.success) {
+          setFeedback({ type: "success", text: res.message || "تم تحديث تصنيف الشحنة ومساراتها بنجاح." });
+          router.refresh();
+        } else {
+          setFeedback({ type: "error", text: res.error || "فشل تحديث تصنيف الشحنة." });
+        }
+      } catch (err) {
+        console.error("[admin-stage-modal] updateClassification failed:", err);
+        setFeedback({ type: "error", text: "حدث خطأ غير متوقع أثناء تحديث التصنيف." });
+      } finally {
+        setBusyAction(null);
       }
     });
   };
 
   const handleApproveInvoice = async () => {
-    if (!preliminaryInvoiceDoc) return;
+    if (isActionBusy || !preliminaryInvoiceDoc) return;
     setFeedback(null);
     const fd = new FormData();
     fd.append("shipment_id", shipment.id);
     fd.append("document_id", preliminaryInvoiceDoc.id);
+    setBusyAction("approve_invoice");
     startTransition(async () => {
-      const res = await adminApproveInvoiceAction(fd);
-      if (res.success) {
-        setFeedback({ type: "success", text: "تم اعتماد الفاتورة المبدئية بنجاح." });
-        router.refresh();
-      } else {
-        setFeedback({ type: "error", text: res.error || "فشل اعتماد الفاتورة." });
+      try {
+        const res = await adminApproveInvoiceAction(fd);
+        if (res.success) {
+          setFeedback({ type: "success", text: res.message || "تم اعتماد الفاتورة المبدئية بنجاح." });
+          router.refresh();
+        } else {
+          setFeedback({ type: "error", text: res.error || "فشل اعتماد الفاتورة." });
+        }
+      } catch (err) {
+        console.error("[admin-stage-modal] approveInvoice failed:", err);
+        setFeedback({ type: "error", text: "حدث خطأ غير متوقع أثناء اعتماد الفاتورة." });
+      } finally {
+        setBusyAction(null);
       }
     });
   };
 
   const handleRequestInvoiceRevision = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!preliminaryInvoiceDoc || !invoiceRevisionNote.trim()) return;
+    if (isActionBusy || !preliminaryInvoiceDoc || !invoiceRevisionNote.trim()) return;
     setFeedback(null);
     const fd = new FormData();
     fd.append("shipment_id", shipment.id);
     fd.append("document_id", preliminaryInvoiceDoc.id);
     fd.append("note", invoiceRevisionNote.trim());
     fd.append("revision_reason", invoiceRevisionNote.trim());
+    setBusyAction("request_invoice_revision");
     startTransition(async () => {
-      const res = await adminRequestInvoiceRevisionAction(fd);
-      if (res.success) {
-        setFeedback({ type: "success", text: "تم إرسال طلب تعديل الفاتورة المبدئية للعميل." });
-        setShowInvoiceRevisionForm(false);
-        router.refresh();
-      } else {
-        setFeedback({ type: "error", text: res.error || "فشل إرسال طلب التعديل." });
+      try {
+        const res = await adminRequestInvoiceRevisionAction(fd);
+        if (res.success) {
+          setFeedback({ type: "success", text: res.message || "تم إرسال طلب تعديل الفاتورة المبدئية للعميل." });
+          setShowInvoiceRevisionForm(false);
+          router.refresh();
+        } else {
+          setFeedback({ type: "error", text: res.error || "فشل إرسال طلب التعديل." });
+        }
+      } catch (err) {
+        console.error("[admin-stage-modal] requestInvoiceRevision failed:", err);
+        setFeedback({ type: "error", text: "حدث خطأ غير متوقع أثناء إرسال طلب التعديل." });
+      } finally {
+        setBusyAction(null);
       }
     });
   };
 
   const handleIssueAcid = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isActionBusy) return;
     const validation = validateAcidNumber(acidInputNumber);
     if (!validation.valid) {
       setAcidFieldError(validation.error);
@@ -521,104 +572,155 @@ function AdminStageDetailModalContent({
     if (isAlreadyIssuedAcid && acidCorrectionReason.trim()) {
       fd.append("reason", acidCorrectionReason.trim());
     }
+    setBusyAction("issue_acid");
     startTransition(async () => {
-      const res = isAlreadyIssuedAcid
-        ? await adminCorrectAcidAction(fd)
-        : await adminIssueAcidAction(fd);
-      if (res.success) {
-        setFeedback({
-          type: "success",
-          text:
-            res.message ||
-            (isAlreadyIssuedAcid
-              ? "تم تصحيح رقم ACID وتوثيقه في سجل التدقيق بنجاح."
-              : "تم توثيق إصدار رقم ACID بنجاح."),
-        });
-        setAcidCorrectionReason("");
-        router.refresh();
-      } else {
-        setAcidFieldError(res.error || "فشل توثيق رقم ACID.");
-        setFeedback({ type: "error", text: res.error || "فشل توثيق رقم ACID." });
+      try {
+        const res = isAlreadyIssuedAcid
+          ? await adminCorrectAcidAction(fd)
+          : await adminIssueAcidAction(fd);
+        if (res.success) {
+          setFeedback({
+            type: "success",
+            text:
+              res.message ||
+              (isAlreadyIssuedAcid
+                ? "تم تصحيح رقم ACID وتوثيقه في سجل التدقيق بنجاح."
+                : "تم توثيق إصدار رقم ACID بنجاح."),
+          });
+          setAcidCorrectionReason("");
+          router.refresh();
+        } else {
+          setAcidFieldError(res.error || "فشل توثيق رقم ACID.");
+          setFeedback({ type: "error", text: res.error || "فشل توثيق رقم ACID." });
+        }
+      } catch (err) {
+        console.error("[admin-stage-modal] issueAcid failed:", err);
+        setFeedback({ type: "error", text: "حدث خطأ غير متوقع أثناء حفظ رقم ACID." });
+      } finally {
+        setBusyAction(null);
       }
     });
   };
 
   const handleStartAcidProcessing = async () => {
+    if (isActionBusy) return;
     setFeedback(null);
     const fd = new FormData();
     fd.append("shipment_id", shipment.id);
+    setBusyAction("start_acid");
     startTransition(async () => {
-      const res = await adminStartAcidProcessingAction(fd);
-      if (res.success) {
-        setFeedback({ type: "success", text: "تم تحديث حالة نافذة إلى قيد الإصدار." });
-        router.refresh();
-      } else {
-        setFeedback({ type: "error", text: res.error || "فشل بدء إجراءات نافذة." });
+      try {
+        const res = await adminStartAcidProcessingAction(fd);
+        if (res.success) {
+          setFeedback({ type: "success", text: res.message || "تم تحديث حالة نافذة إلى قيد الإصدار." });
+          router.refresh();
+        } else {
+          setFeedback({ type: "error", text: res.error || "فشل بدء إجراءات نافذة." });
+        }
+      } catch (err) {
+        console.error("[admin-stage-modal] startAcid failed:", err);
+        setFeedback({ type: "error", text: "حدث خطأ غير متوقع أثناء تحديث حالة نافذة." });
+      } finally {
+        setBusyAction(null);
       }
     });
   };
 
   const handleApproveDocument = async (docId: string) => {
+    if (isActionBusy) return;
     setFeedback(null);
+    setApprovingDocId(docId);
     const fd = new FormData();
     fd.append("shipment_id", shipment.id);
     fd.append("document_id", docId);
     startTransition(async () => {
-      const res = await adminApproveShipmentDocumentAction(fd);
-      if (res.success) {
-        setFeedback({ type: "success", text: "تم اعتماد المستند بنجاح." });
-        router.refresh();
-      } else {
-        setFeedback({ type: "error", text: res.error || "فشل اعتماد المستند." });
+      try {
+        const res = await adminApproveShipmentDocumentAction(fd);
+        if (res.success) {
+          setFeedback({ type: "success", text: res.message || "تم اعتماد المستند بنجاح." });
+          router.refresh();
+        } else {
+          setFeedback({ type: "error", text: res.error || "فشل اعتماد المستند." });
+        }
+      } catch (err) {
+        console.error("[admin-stage-modal] approveDoc failed:", err);
+        setFeedback({ type: "error", text: "حدث خطأ غير متوقع أثناء اعتماد المستند." });
+      } finally {
+        setApprovingDocId(null);
       }
     });
   };
 
   const handleRequestDocRevision = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!revisionDocId || !docRevisionReason.trim()) return;
+    if (isActionBusy || !revisionDocId || !docRevisionReason.trim()) return;
     setFeedback(null);
     const fd = new FormData();
     fd.append("shipment_id", shipment.id);
     fd.append("document_id", revisionDocId);
     fd.append("note", docRevisionReason.trim());
     fd.append("revision_reason", docRevisionReason.trim());
+    setBusyAction("request_doc_revision");
     startTransition(async () => {
-      const res = await adminRequestShipmentDocumentRevisionAction(fd);
-      if (res.success) {
-        setFeedback({ type: "success", text: "تم إرسال طلب تعديل المستند للعميل." });
-        setRevisionDocId(null);
-        setDocRevisionReason("");
-        router.refresh();
-      } else {
-        setFeedback({ type: "error", text: res.error || "فشل إرسال طلب التعديل." });
+      try {
+        const res = await adminRequestShipmentDocumentRevisionAction(fd);
+        if (res.success) {
+          setFeedback({ type: "success", text: res.message || "تم إرسال طلب تعديل المستند للعميل." });
+          setRevisionDocId(null);
+          setDocRevisionReason("");
+          router.refresh();
+        } else {
+          setFeedback({ type: "error", text: res.error || "فشل إرسال طلب التعديل." });
+        }
+      } catch (err) {
+        console.error("[admin-stage-modal] requestDocRevision failed:", err);
+        setFeedback({ type: "error", text: "حدث خطأ غير متوقع أثناء إرسال طلب التعديل." });
+      } finally {
+        setBusyAction(null);
       }
     });
   };
 
   const handleAdminUploadDocument = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!uploadSlotType || !uploadSlotFile) return;
+    if (isActionBusy || !uploadSlotType || !uploadSlotFile) return;
+    const validation = validateShipmentDocumentFile(uploadSlotFile);
+    if (!validation.valid) {
+      setFeedback({ type: "error", text: validation.error });
+      return;
+    }
     setFeedback(null);
     const fd = new FormData();
     fd.append("shipment_id", shipment.id);
     fd.append("document_type", uploadSlotType);
     fd.append("file", uploadSlotFile);
+    setBusyAction("upload_doc");
     startTransition(async () => {
-      const res = await adminUploadShipmentDocumentAction(fd);
-      if (res.success) {
-        setFeedback({
-          type: "success",
-          text: res.message || "تم رفع المستند نيابة عن العميل بنجاح.",
-        });
-        setUploadSlotType(null);
-        setUploadSlotFile(null);
-        router.refresh();
-      } else {
+      try {
+        const res = await adminUploadShipmentDocumentAction(fd);
+        if (res.success) {
+          setFeedback({
+            type: "success",
+            text: res.message || "تم رفع المستند نيابة عن العميل بنجاح.",
+          });
+          setUploadSlotType(null);
+          setUploadSlotFile(null);
+          if (uploadInputRef.current) uploadInputRef.current.value = "";
+          router.refresh();
+        } else {
+          setFeedback({
+            type: "error",
+            text: res.error || "تعذر رفع المستند.",
+          });
+        }
+      } catch (err) {
+        console.error("[admin-stage-modal] adminUploadDoc failed:", err);
         setFeedback({
           type: "error",
-          text: res.error || "تعذر رفع المستند.",
+          text: "حدث خطأ غير متوقع أثناء رفع المستند. يرجى التحقق من حجم الملف والمحاولة مرة أخرى.",
         });
+      } finally {
+        setBusyAction(null);
       }
     });
   };
@@ -627,30 +729,43 @@ function AdminStageDetailModalContent({
     slot: ShipmentAssignmentSlot,
     memberId: string,
   ) => {
+    if (isActionBusy) return;
     setFeedback(null);
+    setBusyAction("assign");
     startTransition(async () => {
-      const res = await assignShipmentStaffAction({
-        shipmentId: shipment.id,
-        roleSlot: slot,
-        memberId: memberId || null,
-      });
-      if (res.success) {
-        setFeedback({
-          type: "success",
-          text: res.message || "تم تحديث تعيين المرحلة بنجاح.",
+      try {
+        const res = await assignShipmentStaffAction({
+          shipmentId: shipment.id,
+          roleSlot: slot,
+          memberId: memberId || null,
         });
-        router.refresh();
-      } else {
+        if (res.success) {
+          setFeedback({
+            type: "success",
+            text: res.message || "تم تحديث تعيين المرحلة بنجاح.",
+          });
+          router.refresh();
+        } else {
+          setFeedback({
+            type: "error",
+            text: res.error || "تعذر تحديث تعيين المرحلة.",
+          });
+        }
+      } catch (err) {
+        console.error("[admin-stage-modal] assignStaff failed:", err);
         setFeedback({
           type: "error",
-          text: res.error || "تعذر تحديث تعيين المرحلة.",
+          text: "حدث خطأ غير متوقع أثناء تحديث تعيين المرحلة.",
         });
+      } finally {
+        setBusyAction(null);
       }
     });
   };
 
   // Stage 04: Form 46 Gate Handler (Admin Only — Save or Confirm & Complete Stage 04)
   const handleSaveOrCompleteForm46 = async (targetStatus: "in_progress" | "completed") => {
+    if (isActionBusy) return;
     const validation = validateForm46Number(form46Number);
     if (!validation.valid) {
       setForm46FieldError(validation.error);
@@ -687,20 +802,30 @@ function AdminStageDetailModalContent({
       fd.append("expected_updated_at", form46DbRecord.updated_at);
     }
 
+    setBusyAction("form46");
     startTransition(async () => {
-      const res = await updateCustomsStageAction(fd);
-      if (res.success) {
-        setFeedback({
-          type: "success",
-          text:
-            targetStatus === "completed"
-              ? `تم تأكيد رقم 46 الجمركي (${validation.value}) وإتمام المرحلة 04 وفتح المرحلة 05 بنجاح.`
-              : `تم حفظ رقم 46 الجمركي (${validation.value}) بنجاح. يمكنك الآن تأكيد إتمام المرحلة 04.`,
-        });
-        router.refresh();
-      } else {
-        setForm46FieldError(res.error || "تعذر حفظ رقم 46 الجمركي.");
-        setFeedback({ type: "error", text: res.error || "تعذر حفظ رقم 46 الجمركي." });
+      try {
+        const res = await updateCustomsStageAction(fd);
+        if (res.success) {
+          setFeedback({
+            type: "success",
+            text:
+              res.message ||
+              (targetStatus === "completed"
+                ? `تم تأكيد رقم 46 الجمركي (${validation.value}) وإتمام المرحلة 04 وفتح المرحلة 05 بنجاح.`
+                : `تم حفظ رقم 46 الجمركي (${validation.value}) بنجاح. يمكنك الآن تأكيد إتمام المرحلة 04.`),
+          });
+          router.refresh();
+        } else {
+          setForm46FieldError(res.error || "تعذر حفظ رقم 46 الجمركي.");
+          setFeedback({ type: "error", text: res.error || "تعذر حفظ رقم 46 الجمركي." });
+        }
+      } catch (err) {
+        console.error("[admin-stage-modal] form46 failed:", err);
+        setForm46FieldError("حدث خطأ غير متوقع أثناء حفظ رقم 46 الجمركي.");
+        setFeedback({ type: "error", text: "حدث خطأ غير متوقع أثناء حفظ رقم 46 الجمركي." });
+      } finally {
+        setBusyAction(null);
       }
     });
   };
@@ -708,6 +833,7 @@ function AdminStageDetailModalContent({
   // Stage 04: Type-Specific Procedures Sub-Process Handler
   const handleUpdateTypeProcedures = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isActionBusy) return;
     setFeedback(null);
     const fd = new FormData();
     fd.append("shipment_id", shipment.id);
@@ -723,13 +849,21 @@ function AdminStageDetailModalContent({
       fd.append("expected_updated_at", targetRecord.updated_at);
     }
 
+    setBusyAction("type_procedures");
     startTransition(async () => {
-      const res = await updateCustomsStageAction(fd);
-      if (res.success) {
-        setFeedback({ type: "success", text: "تم حفظ وتحديث إجراءات نوع البضاعة بنجاح." });
-        router.refresh();
-      } else {
-        setFeedback({ type: "error", text: res.error || "فشل تحديث إجراءات نوع البضاعة." });
+      try {
+        const res = await updateCustomsStageAction(fd);
+        if (res.success) {
+          setFeedback({ type: "success", text: res.message || "تم حفظ وتحديث إجراءات نوع البضاعة بنجاح." });
+          router.refresh();
+        } else {
+          setFeedback({ type: "error", text: res.error || "فشل تحديث إجراءات نوع البضاعة." });
+        }
+      } catch (err) {
+        console.error("[admin-stage-modal] typeProcedures failed:", err);
+        setFeedback({ type: "error", text: "حدث خطأ غير متوقع أثناء تحديث إجراءات نوع البضاعة." });
+      } finally {
+        setBusyAction(null);
       }
     });
   };
@@ -737,7 +871,39 @@ function AdminStageDetailModalContent({
   // Generic DB Stage Update Handler (Stages 05, 06, 07, 08, 09, 10)
   const handleUpdateOperationalStage = async (targetDbKey: string, e: React.FormEvent) => {
     e.preventDefault();
+    if (isActionBusy) return;
     setFeedback(null);
+
+    if (targetDbKey === "stage_5_scouting" && stageStatus === "completed") {
+      const scoutRow = journey?.stages?.find((s) => s.stage_key === "stage_5_scouting");
+      if (!scoutRow?.assigned_to) {
+        setFeedback({
+          type: "error",
+          text: "يجب تعيين كشاف للمرحلة قبل اعتماد اكتمال الكشف الميداني (أضف كشافًا من صفحة الفريق /team إذا لم يكن هناك عضو مسجل).",
+        });
+        return;
+      }
+    }
+
+    if (targetDbKey === "stage_6_inspection" && stageStatus === "completed") {
+      const inspectorRow = journey?.stages?.find((s) => s.stage_key === "stage_6_inspection");
+      const foodRow = journey?.stages?.find((s) => s.stage_key === "stage_4_type_procedures");
+      if (!inspectorRow?.assigned_to) {
+        setFeedback({
+          type: "error",
+          text: "يجب تعيين معاين جمركي قبل اعتماد اكتمال المعاينة الجمركية (أضف معاينًا من صفحة الفريق /team إذا لم يكن هناك عضو مسجل).",
+        });
+        return;
+      }
+      if (shipment.goods_category === "food" && !foodRow?.assigned_to) {
+        setFeedback({
+          type: "error",
+          text: "يجب تعيين معاين سلامة الغذاء قبل اعتماد اكتمال معاينة الشحنات الغذائية (أضف معاينًا من صفحة الفريق /team).",
+        });
+        return;
+      }
+    }
+
     const fd = new FormData();
     fd.append("shipment_id", shipment.id);
     fd.append("stage_key", targetDbKey);
@@ -835,8 +1001,16 @@ function AdminStageDetailModalContent({
         extraData.customer_collection_reference = customerCollectionRef.trim() || null;
       }
     } else if (stage.key === "10_clearance_release") {
-      extraData.release_permit_number = releasePermitNumber;
-      fd.append("reference_number", releasePermitNumber);
+      const trimmedPermit = releasePermitNumber.trim();
+      if (!trimmedPermit) {
+        setFeedback({
+          type: "error",
+          text: "يرجى إدخال رقم إذن الإفراج الجمركي النهائي قبل الحفظ.",
+        });
+        return;
+      }
+      extraData.release_permit_number = trimmedPermit;
+      fd.set("reference_number", trimmedPermit);
 
       const targetData = (targetStageRecord?.stage_data || dbRecord?.stage_data || {}) as Record<string, unknown>;
       const existingPortExitAt = targetData.port_exit_at ? String(targetData.port_exit_at) : null;
@@ -863,13 +1037,21 @@ function AdminStageDetailModalContent({
 
     fd.append("stage_data", JSON.stringify(extraData));
 
+    setBusyAction("stage_save");
     startTransition(async () => {
-      const res = await updateCustomsStageAction(fd);
-      if (res.success) {
-        setFeedback({ type: "success", text: res.message || "تم حفظ وتحديث حالة المرحلة بنجاح." });
-        router.refresh();
-      } else {
-        setFeedback({ type: "error", text: res.error || "فشل تحديث المرحلة." });
+      try {
+        const res = await updateCustomsStageAction(fd);
+        if (res.success) {
+          setFeedback({ type: "success", text: res.message || "تم حفظ وتحديث حالة المرحلة بنجاح." });
+          router.refresh();
+        } else {
+          setFeedback({ type: "error", text: res.error || "فشل تحديث المرحلة." });
+        }
+      } catch (err) {
+        console.error("[admin-stage-modal] updateOperationalStage failed:", err);
+        setFeedback({ type: "error", text: "حدث خطأ غير متوقع أثناء حفظ المرحلة." });
+      } finally {
+        setBusyAction(null);
       }
     });
   };
@@ -1590,10 +1772,11 @@ function AdminStageDetailModalContent({
                               type="button"
                               variant={doc ? "secondary" : "primary"}
                               size="sm"
-                              disabled={isPending}
+                              disabled={isActionBusy}
                               onClick={() => {
                                 setUploadSlotType(item.type);
                                 setUploadSlotFile(null);
+                                if (uploadInputRef.current) uploadInputRef.current.value = "";
                               }}
                             >
                               <DynamicIcon name={doc ? "RefreshCw" : "Upload"} size={13} />
@@ -1617,10 +1800,11 @@ function AdminStageDetailModalContent({
                               type="button"
                               variant="primary"
                               size="sm"
-                              isLoading={isPending}
+                              disabled={isActionBusy}
+                              isLoading={approvingDocId === doc.id}
                               onClick={() => handleApproveDocument(doc.id)}
                             >
-                              اعتماد
+                              {approvingDocId === doc.id ? "جاري الاعتماد..." : "اعتماد"}
                             </Button>
                           )}
 
@@ -1629,7 +1813,7 @@ function AdminStageDetailModalContent({
                               type="button"
                               variant="ghost"
                               size="sm"
-                              disabled={isPending}
+                              disabled={isActionBusy}
                               onClick={() => {
                                 setRevisionDocId(doc.id);
                                 setDocRevisionReason("");
@@ -1659,10 +1843,11 @@ function AdminStageDetailModalContent({
                         : "رفع المستند نيابة عن العميل (PDF أو صورة بحد أقصى 20 ميجابايت):"}
                     </label>
                     <input
+                      ref={uploadInputRef}
                       id="admin-stage4-upload-file"
                       type="file"
                       accept=".pdf,image/jpeg,image/png,image/webp"
-                      disabled={isPending}
+                      disabled={isActionBusy}
                       onChange={(e) => setUploadSlotFile(e.target.files?.[0] ?? null)}
                       className="ship-input"
                     />
@@ -1671,10 +1856,11 @@ function AdminStageDetailModalContent({
                         type="button"
                         variant="ghost"
                         size="sm"
-                        disabled={isPending}
+                        disabled={isActionBusy}
                         onClick={() => {
                           setUploadSlotType(null);
                           setUploadSlotFile(null);
+                          if (uploadInputRef.current) uploadInputRef.current.value = "";
                         }}
                       >
                         إلغاء
@@ -1683,11 +1869,11 @@ function AdminStageDetailModalContent({
                         type="submit"
                         variant="primary"
                         size="sm"
-                        disabled={!uploadSlotFile}
-                        isLoading={isPending}
+                        disabled={isActionBusy || !uploadSlotFile}
+                        isLoading={busyAction === "upload_doc"}
                       >
                         <DynamicIcon name="Upload" size={14} />
-                        <span>{isPending ? "جاري الرفع..." : "تأكيد الرفع"}</span>
+                        <span>{busyAction === "upload_doc" ? "جاري الرفع..." : "تأكيد الرفع"}</span>
                       </Button>
                     </div>
                   </form>
@@ -1989,27 +2175,43 @@ function AdminStageDetailModalContent({
                   const scoutRow = journey?.stages?.find((s) => s.stage_key === "stage_5_scouting");
                   const scouts = assignableStaff.filter((m) => m.role === "scout");
                   return (
-                    <div className="pt-2 border-t border-neutral-200 flex items-center justify-between gap-2 flex-wrap">
-                      <span className="text-neutral-700 font-semibold">
-                        الكشاف المعيّن:{" "}
-                        <strong>{scoutRow?.assigned_to_name || "غير معيّن"}</strong>
-                      </span>
-                      {currentUserRole === "admin" && (
-                        <div className="min-w-[180px]">
-                          <select
-                            aria-label="تعيين الكشاف لهذه المرحلة"
-                            className="ship-select"
-                            value={scoutRow?.assigned_to || ""}
-                            disabled={isPending}
-                            onChange={(e) => handleStageAssignmentChange("scout", e.target.value)}
-                          >
-                            <option value="">— مسح التعيين —</option>
-                            {scouts.map((s) => (
-                              <option key={s.id} value={s.id}>
-                                {s.full_name || s.email}
+                    <div className="pt-2 border-t border-neutral-200 flex flex-col gap-2">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <span className="text-neutral-700 font-semibold">
+                          الكشاف المعيّن:{" "}
+                          <strong>{scoutRow?.assigned_to_name || "غير معيّن"}</strong>
+                        </span>
+                        {currentUserRole === "admin" && (
+                          <div className="min-w-[200px]">
+                            <select
+                              aria-label="تعيين الكشاف لهذه المرحلة"
+                              className="ship-select"
+                              value={scoutRow?.assigned_to || ""}
+                              disabled={isActionBusy || scouts.length === 0}
+                              onChange={(e) => handleStageAssignmentChange("scout", e.target.value)}
+                            >
+                              <option value="">
+                                {scouts.length === 0
+                                  ? "— لا يوجد كشاف في الفريق بعد —"
+                                  : "— مسح التعيين —"}
                               </option>
-                            ))}
-                          </select>
+                              {scouts.map((s) => (
+                                <option key={s.id} value={s.id}>
+                                  {s.full_name || s.email}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        )}
+                      </div>
+                      {scouts.length === 0 && (
+                        <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-900 flex items-center justify-between gap-2 flex-wrap">
+                          <span>لا يوجد أي عضو بدور «كشاف» حالياً في الفريق، ولا يمكن إتمام المرحلة بدون تعيين كشاف.</span>
+                          {currentUserRole === "admin" && (
+                            <Link href="/team" className="font-bold underline shrink-0">
+                              إضافة كشاف من صفحة الفريق (/team)
+                            </Link>
+                          )}
                         </div>
                       )}
                     </div>
@@ -2130,15 +2332,19 @@ function AdminStageDetailModalContent({
                           <strong>{inspectorRow?.assigned_to_name || "غير معيّن"}</strong>
                         </span>
                         {currentUserRole === "admin" && (
-                          <div className="min-w-[180px]">
+                          <div className="min-w-[200px]">
                             <select
                               aria-label="تعيين المعاين لهذه المرحلة"
                               className="ship-select"
                               value={inspectorRow?.assigned_to || ""}
-                              disabled={isPending}
+                              disabled={isActionBusy || inspectors.length === 0}
                               onChange={(e) => handleStageAssignmentChange("inspector", e.target.value)}
                             >
-                              <option value="">— مسح التعيين —</option>
+                              <option value="">
+                                {inspectors.length === 0
+                                  ? "— لا يوجد معاين في الفريق بعد —"
+                                  : "— مسح التعيين —"}
+                              </option>
                               {inspectors.map((ins) => (
                                 <option key={ins.id} value={ins.id}>
                                   {ins.full_name || ins.email}
@@ -2156,15 +2362,19 @@ function AdminStageDetailModalContent({
                             <strong>{foodRow?.assigned_to_name || "غير معيّن"}</strong>
                           </span>
                           {currentUserRole === "admin" && (
-                            <div className="min-w-[180px]">
+                            <div className="min-w-[200px]">
                               <select
                                 aria-label="تعيين معاين سلامة الغذاء"
                                 className="ship-select"
                                 value={foodRow?.assigned_to || ""}
-                                disabled={isPending}
+                                disabled={isActionBusy || inspectors.length === 0}
                                 onChange={(e) => handleStageAssignmentChange("food_inspector", e.target.value)}
                               >
-                                <option value="">— مسح التعيين —</option>
+                                <option value="">
+                                  {inspectors.length === 0
+                                    ? "— لا يوجد معاين في الفريق بعد —"
+                                    : "— مسح التعيين —"}
+                                </option>
                                 {inspectors.map((ins) => (
                                   <option key={ins.id} value={ins.id}>
                                     {ins.full_name || ins.email}
@@ -2172,6 +2382,17 @@ function AdminStageDetailModalContent({
                                 ))}
                               </select>
                             </div>
+                          )}
+                        </div>
+                      )}
+
+                      {inspectors.length === 0 && (
+                        <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-900 flex items-center justify-between gap-2 flex-wrap">
+                          <span>لا يوجد أي عضو بدور «معاين» حالياً في الفريق، ولا يمكن إتمام المعاينة بدون تعيين معاين.</span>
+                          {currentUserRole === "admin" && (
+                            <Link href="/team" className="font-bold underline shrink-0">
+                              إضافة معاين من صفحة الفريق (/team)
+                            </Link>
                           )}
                         </div>
                       )}
@@ -2814,10 +3035,10 @@ function AdminStageDetailModalContent({
                 variant="primary"
                 size="md"
                 className="btn--full"
-                disabled={!releasePermitNumber.trim()}
-                isLoading={isPending}
+                disabled={isActionBusy || !releasePermitNumber.trim()}
+                isLoading={busyAction === "stage_save"}
               >
-                {isPending ? "جاري الحفظ..." : "توثيق الإفراج والتسليم النهائي"}
+                {busyAction === "stage_save" ? "جاري الحفظ..." : "توثيق الإفراج والتسليم النهائي"}
               </Button>
             </form>
           )}

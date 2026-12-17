@@ -28,6 +28,7 @@ import {
   adminRequestShipmentDocumentRevisionAction,
   adminUploadShipmentDocumentAction,
 } from "@/lib/shipments/document-actions";
+import { validateShipmentDocumentFile } from "@/lib/shipments/document-validation";
 import {
   FINAL_SHIPMENT_DOCUMENT_TYPES,
   FINAL_DOCUMENT_TYPE_LABELS,
@@ -129,22 +130,11 @@ export function AdminFinalDocumentsSection({
 
   const handleValidateUploadFile = (file: File): boolean => {
     setUploadError(null);
-    if (file.size > 20 * 1024 * 1024) {
-      setUploadError("حجم الملف يتجاوز الحد الأقصى المسموح به (20 ميجابايت).");
+    const check = validateShipmentDocumentFile(file);
+    if (!check.valid) {
+      setUploadError(check.error);
       return false;
     }
-
-    const lower = file.name.toLowerCase();
-    const hasValidExt = [".pdf", ".jpg", ".jpeg", ".png", ".webp"].some((ext) =>
-      lower.endsWith(ext),
-    );
-    if (!hasValidExt) {
-      setUploadError(
-        "صيغة الملف غير مدعومة. الصيغ المقبولة: PDF أو صور (JPG, PNG, WebP).",
-      );
-      return false;
-    }
-
     return true;
   };
 
@@ -153,13 +143,16 @@ export function AdminFinalDocumentsSection({
     setSelectedFile(null);
     setUploadError(null);
     setUploadSuccess(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
   const closeUploadModal = () => {
+    if (isUploading) return;
     setActiveUploadType(null);
     setSelectedFile(null);
     setUploadError(null);
     setUploadSuccess(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
   const handleUploadSubmit = async (e: React.FormEvent) => {
@@ -195,11 +188,9 @@ export function AdminFinalDocumentsSection({
     }
   };
 
-  // Handle Approve
+  // Handle Approve (single click, disabled while pending with spinner)
   const handleApprove = async (doc: DocumentItem) => {
-    if (!confirm(`هل أنت متأكد من اعتماد ${doc.title}؟`)) {
-      return;
-    }
+    if (approvingDocId) return;
 
     setApprovingDocId(doc.id);
     setActionError(null);
@@ -762,7 +753,7 @@ export function AdminFinalDocumentsSection({
                     size="sm"
                     onClick={() => handleApprove(doc)}
                     isLoading={approvingDocId === doc.id}
-                    disabled={approvingDocId === doc.id}
+                    disabled={Boolean(approvingDocId) || isSubmittingRevision || isUploading}
                   >
                     <DynamicIcon name="CheckCircle" size={14} />
                     <span>{approvingDocId === doc.id ? "جاري الاعتماد..." : "اعتماد"}</span>

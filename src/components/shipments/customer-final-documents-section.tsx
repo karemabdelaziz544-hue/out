@@ -26,6 +26,7 @@ import { DynamicIcon } from "@/components/ui/icon";
 import { formatDateAr } from "@/lib/utils";
 import { DocumentPreviewModal } from "@/components/documents/document-preview-modal";
 import { customerUploadShipmentDocumentAction } from "@/lib/shipments/document-actions";
+import { validateShipmentDocumentFile } from "@/lib/shipments/document-validation";
 import {
   FINAL_SHIPMENT_DOCUMENT_TYPES,
   FINAL_DOCUMENT_TYPE_LABELS,
@@ -40,8 +41,6 @@ interface CustomerFinalDocumentsSectionProps {
   documents: DocumentItem[];
   isLoading?: boolean;
 }
-
-const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20 MB
 
 const DOCUMENT_DESCRIPTIONS: Record<FinalShipmentDocumentType, string> = {
   commercial_invoice: "الفاتورة التجارية النهائية المعتمدة من المورد متضمنة القيمة والبنود.",
@@ -123,23 +122,11 @@ export function CustomerFinalDocumentsSection({
 
   const handleValidateFile = (file: File): boolean => {
     setErrorMessage(null);
-    if (file.size > MAX_FILE_SIZE) {
-      setErrorMessage("حجم الملف يتجاوز الحد الأقصى المسموح به (20 ميجابايت).");
+    const check = validateShipmentDocumentFile(file);
+    if (!check.valid) {
+      setErrorMessage(check.error);
       return false;
     }
-
-    const lower = file.name.toLowerCase();
-    const hasValidExt = [".pdf", ".jpg", ".jpeg", ".png", ".webp"].some((ext) =>
-      lower.endsWith(ext),
-    );
-
-    if (!hasValidExt) {
-      setErrorMessage(
-        "صيغة الملف غير مدعومة. الصيغ المقبولة: PDF أو صور (JPG, PNG, WebP).",
-      );
-      return false;
-    }
-
     return true;
   };
 
@@ -164,13 +151,16 @@ export function CustomerFinalDocumentsSection({
     setSelectedFile(null);
     setErrorMessage(null);
     setSuccessMessage(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
   const closeUploadModal = () => {
+    if (isSubmitting) return;
     setActiveUploadType(null);
     setSelectedFile(null);
     setErrorMessage(null);
     setSuccessMessage(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
   const handleUploadSubmit = async (e: React.FormEvent) => {

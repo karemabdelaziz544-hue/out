@@ -11,6 +11,11 @@ import { useState } from "react";
 import Link from "next/link";
 import { Button, Modal, Skeleton } from "@/components/ui";
 import { DynamicIcon } from "@/components/ui/icon";
+import { PdfInlineViewer } from "@/components/documents/pdf-inline-viewer";
+import {
+  isImageDocument,
+  isPdfDocument,
+} from "@/lib/shipments/document-validation";
 import { formatDateAr } from "@/lib/utils";
 import type { DocumentItem } from "@/types";
 
@@ -31,13 +36,19 @@ export function DocumentPreviewModal({
 
   if (!isOpen || (!document && !isLoading)) return null;
 
-  const isPdf =
-    document?.file_type?.includes("pdf") ||
-    document?.file_url?.toLowerCase().endsWith(".pdf");
+  const isPdf = isPdfDocument({
+    fileType: document?.file_type,
+    fileName: document?.file_name,
+    fileUrl: document?.file_url,
+  });
 
   const isImage =
-    document?.file_type?.startsWith("image/") ||
-    Boolean(document?.file_url?.match(/\.(jpeg|jpg|gif|png|webp|svg)$/i));
+    !isPdf &&
+    isImageDocument({
+      fileType: document?.file_type,
+      fileName: document?.file_name,
+      fileUrl: document?.file_url,
+    });
 
   const mediaReady = Boolean(document?.file_url && mediaLoadedUrl === document.file_url);
 
@@ -134,19 +145,17 @@ export function DocumentPreviewModal({
           )}
 
           <div className="ship-card ship-card--subtle ship-card--compact">
-            {document.file_url ? (
-              isPdf ? (
-                <div className="ship-stack ship-stack--sm">
-                  {!mediaReady && <Skeleton className="skeleton--card" />}
-                  <iframe
-                    src={document.file_url}
-                    title={document.title}
-                    onLoad={() => setMediaLoadedUrl(document.file_url || null)}
-                    className="w-full"
-                    style={{ height: "450px", border: "none" }}
-                  />
-                </div>
-              ) : isImage ? (
+            {isPdf && document.id ? (
+              <PdfInlineViewer
+                documentId={document.id}
+                source="shipment"
+                downloadUrl={document.file_url}
+                title={document.title}
+                fileName={document.file_name}
+                minHeight={450}
+              />
+            ) : document.file_url ? (
+              isImage ? (
                 <div className="ship-stack ship-stack--sm items-center">
                   {!mediaReady && <Skeleton className="skeleton--card" />}
                   {/* eslint-disable-next-line @next/next/no-img-element */}

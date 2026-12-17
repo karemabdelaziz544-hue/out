@@ -23,8 +23,11 @@ import {
   customerRequestNegotiationAction,
   customerApproveFinalPriceAction,
 } from "@/lib/shipments/pricing-actions";
-import { customerResubmitInvoiceAction } from "@/lib/shipments/invoice-review-actions";
+import {
+  customerResubmitInvoiceAction,
+} from "@/lib/shipments/invoice-review-actions";
 import { customerUploadShipmentDocumentAction } from "@/lib/shipments/document-actions";
+import { validateShipmentDocumentFile } from "@/lib/shipments/document-validation";
 
 interface CustomerStageDetailModalProps {
   isOpen: boolean;
@@ -43,10 +46,40 @@ interface CustomerStageDetailModalProps {
   onActionClick?: (tab: "documents" | "pricing" | "specs") => void;
 }
 
+type CustomerModalBusyAction =
+  | "approve_estimate"
+  | "request_negotiation"
+  | "approve_final_price"
+  | "resubmit_invoice"
+  | FinalShipmentDocumentType
+  | null;
+
+interface CustomerStageDetailModalContentProps extends CustomerStageDetailModalProps {
+  feedback: { type: "success" | "error"; text: string } | null;
+  setFeedback: (next: { type: "success" | "error"; text: string } | null) => void;
+}
+
 export function CustomerStageDetailModal(props: CustomerStageDetailModalProps) {
+  const [feedbackState, setFeedbackState] = useState<{
+    scopeKey: string;
+    feedback: { type: "success" | "error"; text: string } | null;
+  }>({ scopeKey: "", feedback: null });
+
   if (!props.isOpen || (!props.station && !props.stage && !props.isLoading)) return null;
-  const syncKey = `${props.station?.key || props.stage?.key || ""}_${props.shipment?.updated_at || ""}_${props.pricing?.updated_at || ""}_${props.acid?.updated_at || ""}`;
-  return <CustomerStageDetailModalContent key={syncKey} {...props} />;
+  const scopeKey = `${props.station?.key || props.stage?.key || ""}_${props.shipment?.id || ""}`;
+  const activeFeedback = feedbackState.scopeKey === scopeKey ? feedbackState.feedback : null;
+  const setFeedback = (next: { type: "success" | "error"; text: string } | null) => {
+    setFeedbackState({ scopeKey, feedback: next });
+  };
+
+  return (
+    <CustomerStageDetailModalContent
+      key={scopeKey}
+      {...props}
+      feedback={activeFeedback}
+      setFeedback={setFeedback}
+    />
+  );
 }
 
 function CustomerStageDetailModalContent({
@@ -64,126 +97,154 @@ function CustomerStageDetailModalContent({
   isLoading = false,
   onPreviewDocument,
   onActionClick,
-}: CustomerStageDetailModalProps) {
+  feedback,
+  setFeedback,
+}: CustomerStageDetailModalContentProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [busyAction, setBusyAction] = useState<CustomerModalBusyAction>(null);
 
   // Preliminary Invoice Resubmit state
   const [invoiceFile, setInvoiceFile] = useState<File | null>(null);
   const invoiceFileInputRef = useRef<HTMLInputElement>(null);
 
-  // Final Documents Upload state
-  const [uploadingDocType, setUploadingDocType] = useState<FinalShipmentDocumentType | null>(null);
-  const docFileInputRef = useRef<HTMLInputElement>(null);
+  // Dedicated per-slot refs (eliminates cross-slot contamination)
+  const docFileInputRefs = useRef<Partial<Record<FinalShipmentDocumentType, HTMLInputElement | null>>>({});
 
-  const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20 MB
-  const ALLOWED_MIME_TYPES = ["application/pdf", "image/jpeg", "image/png", "image/webp"];
+  const isWorking = isPending || busyAction !== null;
 
   const handleApproveEstimate = () => {
-    if (!shipment?.id || !pricing) return;
+    if (!shipment?.id || !pricing || isWorking) return;
     setFeedback(null);
+    setBusyAction("approve_estimate");
     const fd = new FormData();
     fd.append("shipment_id", shipment.id);
     if (pricing.updated_at) {
       fd.append("expected_pricing_updated_at", pricing.updated_at);
     }
     startTransition(async () => {
-      const res = await customerApproveEstimateAction(fd);
-      if (res.success) {
-        setFeedback({ type: "success", text: res.message || "تم اعتماد تقدير السعر بنجاح." });
-        router.refresh();
-      } else {
-        setFeedback({ type: "error", text: res.error || "فشل اعتماد السعر." });
+      try {
+        const res = await customerApproveEstimateAction(fd);
+        if (res.success) {
+          setFeedback({ type: "success", text: res.message || "تم اعتماد تقدير السعر بنجاح." });
+          router.refresh();
+        } else {
+          setFeedback({ type: "error", text: res.error || "فشل اعتماد السعر." });
+        }
+      } catch {
+        setFeedback({ type: "error", text: "حدث خطأ غير متوقع أثناء اعتماد تقدير السعر." });
+      } finally {
+        setBusyAction(null);
       }
     });
   };
 
   const handleRequestNegotiation = () => {
-    if (!shipment?.id) return;
+    if (!shipment?.id || isWorking) return;
     setFeedback(null);
+    setBusyAction("request_negotiation");
     const fd = new FormData();
     fd.append("shipment_id", shipment.id);
     startTransition(async () => {
-      const res = await customerRequestNegotiationAction(fd);
-      if (res.success) {
-        setFeedback({ type: "success", text: res.message || "تم طلب التفاوض على السعر بنجاح." });
-        router.refresh();
-      } else {
-        setFeedback({ type: "error", text: res.error || "فشل إرسال طلب التفاوض." });
+      try {
+        const res = await customerRequestNegotiationAction(fd);
+        if (res.success) {
+          setFeedback({ type: "success", text: res.message || "تم طلب التفاوض على السعر بنجاح." });
+          router.refresh();
+        } else {
+          setFeedback({ type: "error", text: res.error || "فشل إرسال طلب التفاوض." });
+        }
+      } catch {
+        setFeedback({ type: "error", text: "حدث خطأ غير متوقع أثناء إرسال طلب التفاوض." });
+      } finally {
+        setBusyAction(null);
       }
     });
   };
 
   const handleApproveFinalPrice = () => {
-    if (!shipment?.id || !pricing?.final_price) return;
+    if (!shipment?.id || !pricing?.final_price || isWorking) return;
     setFeedback(null);
+    setBusyAction("approve_final_price");
     const fd = new FormData();
     fd.append("shipment_id", shipment.id);
     fd.append("expected_final_price", String(pricing.final_price));
     startTransition(async () => {
-      const res = await customerApproveFinalPriceAction(fd);
-      if (res.success) {
-        setFeedback({ type: "success", text: res.message || "تم اعتماد السعر النهائي بنجاح." });
-        router.refresh();
-      } else {
-        setFeedback({ type: "error", text: res.error || "فشل اعتماد السعر النهائي." });
+      try {
+        const res = await customerApproveFinalPriceAction(fd);
+        if (res.success) {
+          setFeedback({ type: "success", text: res.message || "تم اعتماد السعر النهائي بنجاح." });
+          router.refresh();
+        } else {
+          setFeedback({ type: "error", text: res.error || "فشل اعتماد السعر النهائي." });
+        }
+      } catch {
+        setFeedback({ type: "error", text: "حدث خطأ غير متوقع أثناء اعتماد السعر النهائي." });
+      } finally {
+        setBusyAction(null);
       }
     });
   };
 
   const handleResubmitInvoice = (e: React.FormEvent, docId: string) => {
     e.preventDefault();
-    if (!shipment?.id || !docId || !invoiceFile) return;
-    if (invoiceFile.size > MAX_FILE_SIZE) {
-      setFeedback({ type: "error", text: "حجم الملف يتجاوز الحد الأقصى المسموح به (20 ميجابايت)." });
-      return;
-    }
-    if (!ALLOWED_MIME_TYPES.includes(invoiceFile.type)) {
-      setFeedback({ type: "error", text: "نوع الملف غير مدعوم. الصيغ المقبولة: PDF أو صور (JPG, PNG, WebP)." });
+    if (!shipment?.id || !docId || isWorking) return;
+    const validation = validateShipmentDocumentFile(invoiceFile);
+    if (!validation.valid || !invoiceFile) {
+      setFeedback({ type: "error", text: validation.valid ? "يرجى اختيار ملف الفاتورة المحدثة." : validation.error });
       return;
     }
     setFeedback(null);
+    setBusyAction("resubmit_invoice");
     const fd = new FormData();
     fd.append("shipment_id", shipment.id);
     fd.append("document_id", docId);
     fd.append("file", invoiceFile);
     startTransition(async () => {
-      const res = await customerResubmitInvoiceAction(fd);
-      if (res.success) {
-        setFeedback({ type: "success", text: res.message || "تم رفع الفاتورة المحدثة بنجاح." });
-        setInvoiceFile(null);
-        if (invoiceFileInputRef.current) invoiceFileInputRef.current.value = "";
-        router.refresh();
-      } else {
-        setFeedback({ type: "error", text: res.error || "فشل إعادة رفع الفاتورة." });
+      try {
+        const res = await customerResubmitInvoiceAction(fd);
+        if (res.success) {
+          setFeedback({ type: "success", text: res.message || "تم رفع الفاتورة المحدثة بنجاح." });
+          setInvoiceFile(null);
+          if (invoiceFileInputRef.current) invoiceFileInputRef.current.value = "";
+          router.refresh();
+        } else {
+          setFeedback({ type: "error", text: res.error || "فشل إعادة رفع الفاتورة." });
+        }
+      } catch {
+        setFeedback({ type: "error", text: "حدث خطأ غير متوقع أثناء رفع الفاتورة المحدثة." });
+      } finally {
+        setBusyAction(null);
       }
     });
   };
 
   const handleUploadShipmentDoc = (file: File, docType: FinalShipmentDocumentType) => {
-    if (!shipment?.id) return;
-    if (file.size > MAX_FILE_SIZE) {
-      setFeedback({ type: "error", text: "حجم الملف يتجاوز الحد الأقصى المسموح به (20 ميجابايت)." });
-      return;
-    }
-    if (!ALLOWED_MIME_TYPES.includes(file.type)) {
-      setFeedback({ type: "error", text: "نوع الملف غير مدعوم. الصيغ المقبولة: PDF أو صور (JPG, PNG, WebP)." });
+    if (!shipment?.id || isWorking) return;
+    const validation = validateShipmentDocumentFile(file);
+    if (!validation.valid) {
+      setFeedback({ type: "error", text: validation.error });
       return;
     }
     setFeedback(null);
+    setBusyAction(docType);
     const fd = new FormData();
     fd.append("shipment_id", shipment.id);
     fd.append("document_type", docType);
     fd.append("file", file);
     startTransition(async () => {
-      const res = await customerUploadShipmentDocumentAction(fd);
-      if (res.success) {
-        setFeedback({ type: "success", text: res.message || "تم رفع المستند بنجاح." });
-        setUploadingDocType(null);
-        router.refresh();
-      } else {
-        setFeedback({ type: "error", text: res.error || "فشل رفع المستند." });
+      try {
+        const res = await customerUploadShipmentDocumentAction(fd);
+        if (res.success) {
+          setFeedback({ type: "success", text: res.message || "تم رفع المستند بنجاح." });
+          router.refresh();
+        } else {
+          setFeedback({ type: "error", text: res.error || "فشل رفع المستند." });
+        }
+      } catch {
+        setFeedback({ type: "error", text: "حدث خطأ غير متوقع أثناء رفع المستند. يرجى المحاولة مرة أخرى." });
+      } finally {
+        setBusyAction(null);
       }
     });
   };
@@ -226,7 +287,7 @@ function CustomerStageDetailModalContent({
       onClose={onClose}
       size="md"
       isLoading={isLoading}
-      preventClose={isPending}
+      preventClose={isWorking}
       badge={itemNumber}
       title={itemTitle}
       subtitle={
@@ -249,7 +310,7 @@ function CustomerStageDetailModalContent({
       }
       feedback={feedback}
       footer={
-        <Button type="button" variant="ghost" size="sm" onClick={onClose} disabled={isPending}>
+        <Button type="button" variant="ghost" size="sm" onClick={onClose} disabled={isWorking}>
           إغلاق
         </Button>
       }
@@ -367,11 +428,12 @@ function CustomerStageDetailModalContent({
                 variant="primary"
                 size="md"
                 className="btn--full"
-                isLoading={isPending}
+                isLoading={busyAction === "approve_final_price"}
+                disabled={isWorking}
                 onClick={handleApproveFinalPrice}
               >
                 <DynamicIcon name="Check" size={15} />
-                <span>{isPending ? "جاري الاعتماد..." : "اعتماد وموافقة على السعر النهائي"}</span>
+                <span>{busyAction === "approve_final_price" ? "جاري الاعتماد..." : "اعتماد وموافقة على السعر النهائي"}</span>
               </Button>
             </div>
           ) : pricing?.status === "customer_approved" && pricing?.approval_type === "estimated_range" ? (
@@ -415,22 +477,24 @@ function CustomerStageDetailModalContent({
                   variant="primary"
                   size="md"
                   className="btn--full"
-                  isLoading={isPending}
+                  isLoading={busyAction === "approve_estimate"}
+                  disabled={isWorking}
                   onClick={handleApproveEstimate}
                 >
                   <DynamicIcon name="Check" size={15} />
-                  <span>{isPending ? "جاري الاعتماد..." : "الموافقة على التقدير المبدئي"}</span>
+                  <span>{busyAction === "approve_estimate" ? "جاري الاعتماد..." : "الموافقة على التقدير المبدئي"}</span>
                 </Button>
                 <Button
                   type="button"
                   variant="ghost"
                   size="md"
                   className="btn--full"
-                  disabled={isPending}
+                  isLoading={busyAction === "request_negotiation"}
+                  disabled={isWorking}
                   onClick={handleRequestNegotiation}
                 >
                   <DynamicIcon name="MessageSquare" size={15} />
-                  <span>طلب التفاوض على السعر</span>
+                  <span>{busyAction === "request_negotiation" ? "جاري الإرسال..." : "طلب التفاوض على السعر"}</span>
                 </Button>
               </div>
             </div>
@@ -556,11 +620,11 @@ function CustomerStageDetailModalContent({
                           variant="primary"
                           size="md"
                           className="btn--full"
-                          disabled={!invoiceFile}
-                          isLoading={isPending}
+                          disabled={!invoiceFile || isWorking}
+                          isLoading={busyAction === "resubmit_invoice"}
                         >
                           <DynamicIcon name="Upload" size={15} />
-                          <span>{isPending ? "جاري الرفع..." : "إعادة رفع الفاتورة المصححة"}</span>
+                          <span>{busyAction === "resubmit_invoice" ? "جاري الرفع..." : "إعادة رفع الفاتورة المصححة"}</span>
                         </Button>
                       </form>
                     </div>
@@ -581,20 +645,6 @@ function CustomerStageDetailModalContent({
             </div>
             <span className="ship-muted">الحد الأقصى للملف: 20 ميجابايت (PDF أو صور)</span>
           </div>
-
-          <input
-            type="file"
-            ref={docFileInputRef}
-            accept=".pdf,image/jpeg,image/png,image/webp"
-            className="hidden"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file && uploadingDocType) {
-                handleUploadShipmentDoc(file, uploadingDocType);
-              }
-              if (docFileInputRef.current) docFileInputRef.current.value = "";
-            }}
-          />
 
           <div className="ship-stack ship-stack--sm">
             {FINAL_SHIPMENT_DOCUMENT_TYPES.map((docType) => {
@@ -655,20 +705,38 @@ function CustomerStageDetailModalContent({
                         )}
 
                         {!isApproved && (
-                          <Button
-                            type="button"
-                            variant={isRevision ? "primary" : doc ? "ghost" : "secondary"}
-                            size="sm"
-                            isLoading={isPending && uploadingDocType === docType}
-                            disabled={isPending}
-                            onClick={() => {
-                              setUploadingDocType(docType);
-                              docFileInputRef.current?.click();
-                            }}
-                          >
-                            <DynamicIcon name="Upload" size={14} />
-                            <span>{doc ? "استبدال" : "رفع"}</span>
-                          </Button>
+                          <>
+                            <input
+                              type="file"
+                              ref={(el) => {
+                                docFileInputRefs.current[docType] = el;
+                              }}
+                              aria-label={`اختيار ملف ${docLabel}`}
+                              data-slot-type={docType}
+                              accept=".pdf,image/jpeg,image/png,image/webp"
+                              className="hidden"
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                e.currentTarget.value = "";
+                                if (file) {
+                                  handleUploadShipmentDoc(file, docType);
+                                }
+                              }}
+                            />
+                            <Button
+                              type="button"
+                              variant={isRevision ? "primary" : doc ? "ghost" : "secondary"}
+                              size="sm"
+                              isLoading={busyAction === docType}
+                              disabled={isWorking}
+                              onClick={() => {
+                                docFileInputRefs.current[docType]?.click();
+                              }}
+                            >
+                              <DynamicIcon name="Upload" size={14} />
+                              <span>{busyAction === docType ? "جاري الرفع..." : doc ? "استبدال" : "رفع"}</span>
+                            </Button>
+                          </>
                         )}
                       </div>
                     </div>

@@ -963,13 +963,34 @@ export async function updateCustomsStageAction(
         // When Migration 0024 atomic RPC ran, ledger writes + Stage 9 row + history + Stage 10 activation
         // already completed in one PostgreSQL transaction.
         if (syncRes.handledStageUpdateAtomically) {
+          let settlementNotif: NotificationDispatchResult | null = null;
+          if (status === "completed" && shipmentRow?.customer_id) {
+            settlementNotif = await createNotification({
+              userId: shipmentRow.customer_id,
+              shipmentId,
+              title: "اكتمال التسوية المالية للشحنة",
+              message: `تم اعتماد التسوية المالية للشحنة ${shipmentRow.reference_number || ""} بنجاح وفتح مرحلة الإفراج النهائي.`,
+              type: "success",
+              link: `/my-shipments/${shipmentId}`,
+            });
+          }
+
           revalidatePath(`/shipments/${shipmentId}`);
           revalidatePath("/shipments");
           revalidatePath(`/my-shipments/${shipmentId}`);
           revalidatePath("/my-shipments");
+
+          const { message, notificationWarning } = finalizeNotificationDispatch({
+            action: "updateCustomsStageAction:stage9_settlement",
+            shipmentId,
+            baseMessage: `تم حفظ وتحديث «${stageDef.title}» وترحيل القيود في دفتر الأستاذ المالي بنجاح.`,
+            result: settlementNotif,
+          });
+
           return {
             success: true,
-            message: `تم حفظ وتحديث «${stageDef.title}» وترحيل القيود في دفتر الأستاذ المالي بنجاح.`,
+            message,
+            ...(notificationWarning ? { notificationWarning } : {}),
           };
         }
       }
@@ -1066,6 +1087,49 @@ export async function updateCustomsStageAction(
     });
 
     if (status === "completed") {
+      if (stageKey === "stage_5_scouting" && !existingStage?.assigned_to) {
+        return {
+          success: false,
+          error:
+            "لا يمكن إتمام مرحلة الكشف الميداني قبل تعيين كشاف مسؤول عن المرحلة. يمكنك إضافة كشاف وتعيينه من صفحة /team.",
+        };
+      }
+      if (stageKey === "stage_6_inspection") {
+        if (!existingStage?.assigned_to) {
+          return {
+            success: false,
+            error:
+              "لا يمكن إتمام مرحلة المعاينة قبل تعيين معاين جمركي مسؤول عن المرحلة. يمكنك إضافة معاين وتعيينه من صفحة /team.",
+          };
+        }
+        if (shipmentRow.goods_category === "food") {
+          const foodProcStage = (
+            (allStagesRes.data || []) as Array<{
+              stage_key: string;
+              assigned_to?: string | null;
+            }>
+          ).find((s) => s.stage_key === "stage_4_type_procedures");
+          if (!foodProcStage?.assigned_to) {
+            return {
+              success: false,
+              error:
+                "لا يمكن إتمام المعاينة لشحنة غذائية قبل تعيين معاين سلامة الغذاء. يمكنك إضافة معاين وتعيينه من صفحة /team.",
+            };
+          }
+        }
+      }
+      if (
+        stageKey === "stage_4_type_procedures" &&
+        shipmentRow.goods_category === "food" &&
+        !existingStage?.assigned_to
+      ) {
+        return {
+          success: false,
+          error:
+            "لا يمكن إتمام إجراءات سلامة الغذاء قبل تعيين معاين مسؤول. يمكنك إضافة معاين وتعيينه من صفحة /team.",
+        };
+      }
+
       const checklistValidation = validateDerivedStageChecklist(derivedChecklist);
       if (!checklistValidation.valid) {
         return {
@@ -1294,6 +1358,38 @@ export async function updateCustomsStageAction(
 
     // ─── Synchronize Clearance Milestones with shipment_stage_history & shipments.status ───
     let failedStageNotif: { action: string; result: NotificationDispatchResult } | null = null;
+    if (stageKey === "stage_4_form_46" && isCompleted && shipmentRow?.customer_id) {
+      const form46Notif = await createNotification({
+        userId: shipmentRow.customer_id,
+        shipmentId,
+        title: "تم استخراج وتأكيد رقم 46 الجمركي",
+        message: `تم تسجيل وتأكيد رقم 46 الجمركي (${referenceNumber || ""}) للشحنة ${shipmentRow.reference_number || ""} والانتقال إلى المرحلة الميدانية.`,
+        type: "readiness",
+        link: `/my-shipments/${shipmentId}`,
+      });
+      if (!form46Notif.ok) {
+        failedStageNotif = {
+          action: "updateCustomsStageAction:stage4_form46",
+          result: form46Notif,
+        };
+      }
+    } else if (stageKey === "stage_9_fees_payments" && isCompleted && shipmentRow?.customer_id) {
+      const stage9Notif = await createNotification({
+        userId: shipmentRow.customer_id,
+        shipmentId,
+        title: "اكتمال التسوية المالية للشحنة",
+        message: `تم اعتماد التسوية المالية للشحنة ${shipmentRow.reference_number || ""} بنجاح وفتح مرحلة الإفراج النهائي.`,
+        type: "success",
+        link: `/my-shipments/${shipmentId}`,
+      });
+      if (!stage9Notif.ok) {
+        failedStageNotif = {
+          action: "updateCustomsStageAction:stage9_settlement",
+          result: stage9Notif,
+        };
+      }
+    }
+
     if (stageKey === "stage_10_clearance_release") {
       const existingData = (existingStage?.stage_data || {}) as Record<string, unknown>;
       const currentData = (updatePayload.stage_data || {}) as Record<string, unknown>;

@@ -40,6 +40,7 @@ import {
 } from "@/lib/shipments/canonical-journey-adapter";
 import { GOODS_CATEGORY_LABELS } from "@/types/journey";
 import { isValidAcidNumber } from "@/lib/shipments/acid-validation";
+import { validateShipmentDocumentFile } from "@/lib/shipments/document-validation";
 import { formatDateAr } from "@/lib/utils";
 import {
   customerApproveEstimateAction,
@@ -114,115 +115,160 @@ export function ShipmentDetailsView({
   const [invoiceFile, setInvoiceFile] = useState<File | null>(null);
   const invoiceFileInputRef = useRef<HTMLInputElement>(null);
   const [uploadingDocType, setUploadingDocType] = useState<FinalShipmentDocumentType | null>(null);
-  const docFileInputRef = useRef<HTMLInputElement>(null);
+  const [busyAction, setBusyAction] = useState<
+    "approve_estimate" | "request_negotiation" | "approve_final" | "resubmit_invoice" | "upload_doc" | null
+  >(null);
+  const docFileInputRefs = useRef<Partial<Record<FinalShipmentDocumentType, HTMLInputElement | null>>>({});
 
-  const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20 MB
-  const ALLOWED_MIME_TYPES = ["application/pdf", "image/jpeg", "image/png", "image/webp"];
+  const isActionBusy = isPending || busyAction !== null;
 
   const handleCustomerApproveEstimate = () => {
-    if (!shipment.id || !pricing) return;
+    if (isActionBusy) return;
+    if (!shipment.id || !pricing) {
+      setClientActionFeedback({ type: "error", text: "بيانات عرض السعر غير مكتملة." });
+      return;
+    }
     setClientActionFeedback(null);
+    setBusyAction("approve_estimate");
     const fd = new FormData();
     fd.append("shipment_id", shipment.id);
     if (pricing.updated_at) {
       fd.append("expected_pricing_updated_at", pricing.updated_at);
     }
     startTransition(async () => {
-      const res = await customerApproveEstimateAction(fd);
-      if (res.success) {
-        setClientActionFeedback({ type: "success", text: res.message || "تم اعتماد تقدير السعر بنجاح." });
-        router.refresh();
-      } else {
-        setClientActionFeedback({ type: "error", text: res.error || "فشل اعتماد السعر." });
+      try {
+        const res = await customerApproveEstimateAction(fd);
+        if (res.success) {
+          setClientActionFeedback({ type: "success", text: res.message || "تم اعتماد تقدير السعر بنجاح." });
+          router.refresh();
+        } else {
+          setClientActionFeedback({ type: "error", text: res.error || "فشل اعتماد السعر." });
+        }
+      } catch (err) {
+        console.error("[shipment-details-view] approveEstimate failed:", err);
+        setClientActionFeedback({ type: "error", text: "حدث خطأ غير متوقع أثناء اعتماد التقدير. يرجى المحاولة مرة أخرى." });
+      } finally {
+        setBusyAction(null);
       }
     });
   };
 
   const handleCustomerRequestNegotiation = () => {
-    if (!shipment.id) return;
+    if (isActionBusy || !shipment.id) return;
     setClientActionFeedback(null);
+    setBusyAction("request_negotiation");
     const fd = new FormData();
     fd.append("shipment_id", shipment.id);
     startTransition(async () => {
-      const res = await customerRequestNegotiationAction(fd);
-      if (res.success) {
-        setClientActionFeedback({ type: "success", text: res.message || "تم طلب التفاوض على السعر بنجاح." });
-        router.refresh();
-      } else {
-        setClientActionFeedback({ type: "error", text: res.error || "فشل إرسال طلب التفاوض." });
+      try {
+        const res = await customerRequestNegotiationAction(fd);
+        if (res.success) {
+          setClientActionFeedback({ type: "success", text: res.message || "تم طلب التفاوض على السعر بنجاح." });
+          router.refresh();
+        } else {
+          setClientActionFeedback({ type: "error", text: res.error || "فشل إرسال طلب التفاوض." });
+        }
+      } catch (err) {
+        console.error("[shipment-details-view] requestNegotiation failed:", err);
+        setClientActionFeedback({ type: "error", text: "حدث خطأ غير متوقع أثناء إرسال طلب التفاوض." });
+      } finally {
+        setBusyAction(null);
       }
     });
   };
 
   const handleCustomerApproveFinalPrice = () => {
-    if (!shipment.id || !pricing?.final_price) return;
+    if (isActionBusy) return;
+    if (!shipment.id || pricing?.final_price == null || pricing.final_price <= 0) {
+      setClientActionFeedback({ type: "error", text: "السعر النهائي غير محدد أو غير صالح للاعتماد." });
+      return;
+    }
     setClientActionFeedback(null);
+    setBusyAction("approve_final");
     const fd = new FormData();
     fd.append("shipment_id", shipment.id);
     fd.append("expected_final_price", String(pricing.final_price));
     startTransition(async () => {
-      const res = await customerApproveFinalPriceAction(fd);
-      if (res.success) {
-        setClientActionFeedback({ type: "success", text: res.message || "تم اعتماد السعر النهائي بنجاح." });
-        router.refresh();
-      } else {
-        setClientActionFeedback({ type: "error", text: res.error || "فشل اعتماد السعر النهائي." });
+      try {
+        const res = await customerApproveFinalPriceAction(fd);
+        if (res.success) {
+          setClientActionFeedback({ type: "success", text: res.message || "تم اعتماد السعر النهائي بنجاح." });
+          router.refresh();
+        } else {
+          setClientActionFeedback({ type: "error", text: res.error || "فشل اعتماد السعر النهائي." });
+        }
+      } catch (err) {
+        console.error("[shipment-details-view] approveFinalPrice failed:", err);
+        setClientActionFeedback({ type: "error", text: "حدث خطأ غير متوقع أثناء اعتماد السعر النهائي. يرجى المحاولة مرة أخرى." });
+      } finally {
+        setBusyAction(null);
       }
     });
   };
 
   const handleCustomerResubmitInvoice = (e: React.FormEvent, docId: string) => {
     e.preventDefault();
-    if (!shipment.id || !docId || !invoiceFile) return;
-    if (invoiceFile.size > MAX_FILE_SIZE) {
-      setClientActionFeedback({ type: "error", text: "حجم الملف يتجاوز الحد الأقصى المسموح به (20 ميجابايت)." });
-      return;
-    }
-    if (!ALLOWED_MIME_TYPES.includes(invoiceFile.type)) {
-      setClientActionFeedback({ type: "error", text: "نوع الملف غير مدعوم. الصيغ المقبولة: PDF أو صور (JPG, PNG, WebP)." });
+    if (isActionBusy || !shipment.id || !docId || !invoiceFile) return;
+    const validation = validateShipmentDocumentFile(invoiceFile);
+    if (!validation.valid) {
+      setClientActionFeedback({ type: "error", text: validation.error });
       return;
     }
     setClientActionFeedback(null);
+    setBusyAction("resubmit_invoice");
     const fd = new FormData();
     fd.append("shipment_id", shipment.id);
     fd.append("document_id", docId);
     fd.append("file", invoiceFile);
     startTransition(async () => {
-      const res = await customerResubmitInvoiceAction(fd);
-      if (res.success) {
-        setClientActionFeedback({ type: "success", text: res.message || "تم رفع الفاتورة المحدثة بنجاح." });
-        setInvoiceFile(null);
-        if (invoiceFileInputRef.current) invoiceFileInputRef.current.value = "";
-        router.refresh();
-      } else {
-        setClientActionFeedback({ type: "error", text: res.error || "فشل إعادة رفع الفاتورة." });
+      try {
+        const res = await customerResubmitInvoiceAction(fd);
+        if (res.success) {
+          setClientActionFeedback({ type: "success", text: res.message || "تم رفع الفاتورة المحدثة بنجاح." });
+          setInvoiceFile(null);
+          if (invoiceFileInputRef.current) invoiceFileInputRef.current.value = "";
+          router.refresh();
+        } else {
+          setClientActionFeedback({ type: "error", text: res.error || "فشل إعادة رفع الفاتورة." });
+        }
+      } catch (err) {
+        console.error("[shipment-details-view] resubmitInvoice failed:", err);
+        setClientActionFeedback({ type: "error", text: "حدث خطأ غير متوقع أثناء إعادة رفع الفاتورة." });
+      } finally {
+        setBusyAction(null);
       }
     });
   };
 
   const handleCustomerUploadDoc = (file: File, docType: FinalShipmentDocumentType) => {
-    if (!shipment.id) return;
-    if (file.size > MAX_FILE_SIZE) {
-      setClientActionFeedback({ type: "error", text: "حجم الملف يتجاوز الحد الأقصى المسموح به (20 ميجابايت)." });
-      return;
-    }
-    if (!ALLOWED_MIME_TYPES.includes(file.type)) {
-      setClientActionFeedback({ type: "error", text: "نوع الملف غير مدعوم. الصيغ المقبولة: PDF أو صور (JPG, PNG, WebP)." });
+    if (isActionBusy || !shipment.id) return;
+    const validation = validateShipmentDocumentFile(file);
+    if (!validation.valid) {
+      setClientActionFeedback({ type: "error", text: validation.error });
       return;
     }
     setClientActionFeedback(null);
+    setUploadingDocType(docType);
+    setBusyAction("upload_doc");
     const fd = new FormData();
     fd.append("shipment_id", shipment.id);
     fd.append("document_type", docType);
     fd.append("file", file);
     startTransition(async () => {
-      const res = await customerUploadShipmentDocumentAction(fd);
-      if (res.success) {
-        setClientActionFeedback({ type: "success", text: res.message || "تم رفع المستند بنجاح." });
+      try {
+        const res = await customerUploadShipmentDocumentAction(fd);
+        if (res.success) {
+          setClientActionFeedback({ type: "success", text: res.message || "تم رفع المستند بنجاح." });
+          router.refresh();
+        } else {
+          setClientActionFeedback({ type: "error", text: res.error || "فشل رفع المستند." });
+        }
+      } catch (err) {
+        console.error("[shipment-details-view] uploadDoc failed:", err);
+        setClientActionFeedback({ type: "error", text: "حدث خطأ غير متوقع أثناء رفع المستند. يرجى التحقق من حجم الملف والمحاولة مرة أخرى." });
+      } finally {
         setUploadingDocType(null);
-        router.refresh();
-      } else {
-        setClientActionFeedback({ type: "error", text: res.error || "فشل رفع المستند." });
+        setBusyAction(null);
       }
     });
   };
@@ -685,21 +731,6 @@ export function ShipmentDetailsView({
         {/* Tab 1 Content: Customer Documents (Section 3.E) */}
         {activeTab === "documents" && (
           <div className="space-y-6">
-            {/* Hidden file input for uploading final shipment documents */}
-            <input
-              type="file"
-              ref={docFileInputRef}
-              accept=".pdf,image/jpeg,image/png,image/webp"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file && uploadingDocType) {
-                  handleCustomerUploadDoc(file, uploadingDocType);
-                }
-                if (docFileInputRef.current) docFileInputRef.current.value = "";
-              }}
-            />
-
             {/* Document Action Feedback */}
             {clientActionFeedback && (
               <div
@@ -865,20 +896,37 @@ export function ShipmentDetailsView({
 
                         {/* Upload or replace trigger: blocked if approved */}
                         {!isApproved ? (
-                          <Button
-                            type="button"
-                            variant={isRevision ? "danger" : doc ? "secondary" : "accent"}
-                            size="sm"
-                            isLoading={isPending && uploadingDocType === docType}
-                            disabled={isPending}
-                            onClick={() => {
-                              setUploadingDocType(docType);
-                              docFileInputRef.current?.click();
-                            }}
-                          >
-                            <DynamicIcon name="Upload" size={14} />
-                            <span>{doc ? "استبدال الملف" : "رفع المستند"}</span>
-                          </Button>
+                          <>
+                            <input
+                              type="file"
+                              ref={(el) => {
+                                docFileInputRefs.current[docType] = el;
+                              }}
+                              accept=".pdf,image/jpeg,image/png,image/webp"
+                              className="hidden"
+                              data-doc-slot={docType}
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                e.currentTarget.value = "";
+                                if (file) {
+                                  handleCustomerUploadDoc(file, docType);
+                                }
+                              }}
+                            />
+                            <Button
+                              type="button"
+                              variant={isRevision ? "danger" : doc ? "secondary" : "accent"}
+                              size="sm"
+                              isLoading={busyAction === "upload_doc" && uploadingDocType === docType}
+                              disabled={isActionBusy}
+                              onClick={() => {
+                                docFileInputRefs.current[docType]?.click();
+                              }}
+                            >
+                              <DynamicIcon name="Upload" size={14} />
+                              <span>{doc ? "استبدال الملف" : "رفع المستند"}</span>
+                            </Button>
+                          </>
                         ) : (
                           <span className="text-xs text-emerald-700 font-medium">مستند معتمد رسمياً</span>
                         )}
@@ -1109,12 +1157,12 @@ export function ShipmentDetailsView({
                   type="button"
                   variant="primary"
                   size="sm"
-                  isLoading={isPending}
-                  disabled={isPending}
+                  isLoading={busyAction === "approve_final"}
+                  disabled={isActionBusy}
                   onClick={handleCustomerApproveFinalPrice}
                 >
                   <DynamicIcon name="Check" size={15} />
-                  <span>{isPending ? "جاري الاعتماد..." : "اعتماد وموافقة على السعر النهائي"}</span>
+                  <span>{busyAction === "approve_final" ? "جاري الاعتماد..." : "اعتماد وموافقة على السعر النهائي"}</span>
                 </Button>
               </div>
             ) : pricing?.status === "customer_approved" && pricing?.approval_type === "estimated_range" ? (
@@ -1163,22 +1211,23 @@ export function ShipmentDetailsView({
                     type="button"
                     variant="primary"
                     size="sm"
-                    isLoading={isPending}
-                    disabled={isPending}
+                    isLoading={busyAction === "approve_estimate"}
+                    disabled={isActionBusy}
                     onClick={handleCustomerApproveEstimate}
                   >
                     <DynamicIcon name="Check" size={14} />
-                    <span>{isPending ? "جاري الاعتماد..." : "الموافقة على التقدير"}</span>
+                    <span>{busyAction === "approve_estimate" ? "جاري الاعتماد..." : "الموافقة على التقدير"}</span>
                   </Button>
                   <Button
                     type="button"
                     variant="secondary"
                     size="sm"
-                    disabled={isPending}
+                    isLoading={busyAction === "request_negotiation"}
+                    disabled={isActionBusy}
                     onClick={handleCustomerRequestNegotiation}
                   >
                     <DynamicIcon name="MessageSquare" size={14} />
-                    <span>طلب التفاوض</span>
+                    <span>{busyAction === "request_negotiation" ? "جاري الإرسال..." : "طلب التفاوض"}</span>
                   </Button>
                 </div>
               </div>

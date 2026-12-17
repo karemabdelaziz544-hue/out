@@ -13,6 +13,8 @@ import type { Database } from "@/types/database";
 export interface NotificationDispatchResult {
   ok: boolean;
   sentCount: number;
+  persisted?: boolean;
+  livePushFailed?: boolean;
   error?: string;
   warning?: string;
 }
@@ -22,13 +24,25 @@ export type ServiceRoleKeyCheck =
   | { valid: false; reason: string };
 
 /**
- * Inspect a Supabase JWT key without exposing its secret value.
- * Ensures SUPABASE_SERVICE_ROLE_KEY is genuinely a `service_role` key, not an `anon` key.
+ * Inspect a Supabase admin/service key without exposing its secret value.
+ * Supports both legacy `service_role` JWTs (`eyJ...`) and Supabase Secret API
+ * keys (`sb_secret_...`), while rejecting `anon` JWTs and `sb_publishable_...` keys.
  */
 export function inspectServiceRoleKey(key: string | undefined): ServiceRoleKeyCheck {
   const trimmed = key?.trim();
   if (!trimmed) {
     return { valid: false, reason: "missing_service_role_key" };
+  }
+
+  if (trimmed.startsWith("sb_publishable_")) {
+    return { valid: false, reason: "unexpected_key_type:publishable" };
+  }
+
+  if (trimmed.startsWith("sb_secret_")) {
+    if (trimmed.length >= 20) {
+      return { valid: true, role: "service_role" };
+    }
+    return { valid: false, reason: "malformed_secret_key" };
   }
 
   const parts = trimmed.split(".");
@@ -117,6 +131,9 @@ export function appendNotificationWarning(
   result: NotificationDispatchResult | null | undefined,
 ): string {
   if (!result || result.ok) return baseMessage;
+  if (result.persisted && result.livePushFailed) {
+    return `${baseMessage} (تنبيه: تم حفظ الإشعار في سجل الإشعارات، لكن تعذر التحديث اللحظي.)`;
+  }
   return `${baseMessage} (تنبيه: تعذر إرسال الإشعار الفوري، يرجى إبلاغ الطرف الآخر يدويًا.)`;
 }
 
@@ -251,6 +268,7 @@ export async function createNotification({
     });
     return {
       ok: false,
+      persisted: false,
       sentCount: 0,
       error: configError,
       warning: "تعذر إرسال الإشعار المرتبط بهذا الإجراء.",
@@ -281,13 +299,14 @@ export async function createNotification({
       });
       return {
         ok: false,
+        persisted: false,
         sentCount: 0,
         error: error.message,
         warning: "تعذر إرسال الإشعار المرتبط بهذا الإجراء.",
       };
     }
 
-    return { ok: true, sentCount: 1 };
+    return { ok: true, persisted: true, sentCount: 1 };
   } catch (err) {
     const errorMessage = err instanceof Error ? err.message : String(err);
     console.error("[notifications/create] Unexpected exception:", {
@@ -299,6 +318,7 @@ export async function createNotification({
     });
     return {
       ok: false,
+      persisted: false,
       sentCount: 0,
       error: errorMessage,
       warning: "تعذر إرسال الإشعار المرتبط بهذا الإجراء.",
@@ -333,6 +353,7 @@ export async function notifyAdmins({
     });
     return {
       ok: false,
+      persisted: false,
       sentCount: 0,
       error: configError,
       warning: "تعذر إرسال الإشعار لإدارة العمليات.",
@@ -357,6 +378,7 @@ export async function notifyAdmins({
       });
       return {
         ok: false,
+        persisted: false,
         sentCount: 0,
         error: adminsError.message,
         warning: "تعذر إرسال الإشعار لإدارة العمليات.",
@@ -373,6 +395,7 @@ export async function notifyAdmins({
       });
       return {
         ok: false,
+        persisted: false,
         sentCount: 0,
         error: reason,
         warning: "تعذر إرسال الإشعار لعدم وجود مشرفين نشطين.",
@@ -403,13 +426,14 @@ export async function notifyAdmins({
       });
       return {
         ok: false,
+        persisted: false,
         sentCount: 0,
         error: insertError.message,
         warning: "تعذر إرسال الإشعار لإدارة العمليات.",
       };
     }
 
-    return { ok: true, sentCount: rows.length };
+    return { ok: true, persisted: true, sentCount: rows.length };
   } catch (err) {
     const errorMessage = err instanceof Error ? err.message : String(err);
     console.error("[notifications/notifyAdmins] Unexpected exception:", {
@@ -420,6 +444,7 @@ export async function notifyAdmins({
     });
     return {
       ok: false,
+      persisted: false,
       sentCount: 0,
       error: errorMessage,
       warning: "تعذر إرسال الإشعار لإدارة العمليات.",

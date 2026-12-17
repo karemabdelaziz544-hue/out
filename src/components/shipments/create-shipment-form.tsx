@@ -17,25 +17,41 @@ import { useRouter } from "next/navigation";
 import { DynamicIcon } from "@/components/ui/icon";
 import { Button, ShipmentFormSkeleton } from "@/components/ui";
 import { createOrSaveShipmentAction } from "@/lib/shipments/actions";
+import { validateShipmentDocumentFile } from "@/lib/shipments/document-validation";
 import { validateNewShipmentForm, type NewShipmentField } from "@/lib/validation/forms";
+import type { StaffSelectableCompany } from "@/lib/company/queries";
 import type { Company, Shipment, DocumentItem } from "@/types";
 
 interface CreateShipmentFormProps {
-  company: Company | null;
+  company?: Company | null;
+  isStaffCreator?: boolean;
+  selectableCompanies?: StaffSelectableCompany[];
   initialDraft?: Shipment | null;
   existingDocuments?: DocumentItem[];
   isLoading?: boolean;
 }
 
 export function CreateShipmentForm({
-  company,
+  company = null,
+  isStaffCreator = false,
+  selectableCompanies = [],
   initialDraft,
   existingDocuments = [],
   isLoading = false,
 }: CreateShipmentFormProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const [busyAction, setBusyAction] = useState<"draft" | "submit" | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Staff-only selected company state
+  const [selectedCompanyId, setSelectedCompanyId] = useState<string>(
+    initialDraft?.company_id || "",
+  );
+  const selectedStaffCompany =
+    isStaffCreator && selectedCompanyId
+      ? selectableCompanies.find((c) => c.id === selectedCompanyId) || null
+      : null;
 
   // Form Fields State
   const [goodsCategory, setGoodsCategory] = useState<"agricultural" | "industrial" | "">(
@@ -90,8 +106,8 @@ export function CreateShipmentForm({
     return <ShipmentFormSkeleton />;
   }
 
-  // If customer has NO company, display the blocking requirement banner
-  if (!company) {
+  // If customer has NO company, display the blocking requirement banner (never for admin/data_entry)
+  if (!isStaffCreator && !company) {
     return (
       <div
         className="card"
@@ -160,25 +176,9 @@ export function CreateShipmentForm({
 
   const validateAndSetFile = (file: File) => {
     setFileError(null);
-    const MAX_SIZE = 20 * 1024 * 1024;
-    const allowedTypes = [
-      "application/pdf",
-      "image/jpeg",
-      "image/png",
-      "image/webp",
-    ];
-
-    if (file.size > MAX_SIZE) {
-      setFileError("حجم الملف يتجاوز الحد الأقصى المسموح به (20 ميجابايت).");
-      setSelectedFile(null);
-      if (fileInputRef.current) fileInputRef.current.value = "";
-      return;
-    }
-
-    if (!allowedTypes.includes(file.type)) {
-      setFileError(
-        "نوع الملف غير مدعوم. يرجى اختيار ملف PDF أو صورة (JPG, PNG, WebP).",
-      );
+    const validation = validateShipmentDocumentFile(file);
+    if (!validation.valid) {
+      setFileError(validation.error);
       setSelectedFile(null);
       if (fileInputRef.current) fileInputRef.current.value = "";
       return;
@@ -224,12 +224,28 @@ export function CreateShipmentForm({
     });
   };
 
+  const isFormBusy = isPending || busyAction !== null;
+
   const handleAction = (actionType: "draft" | "submit") => {
+    if (isFormBusy) return;
     setErrorMessage(null);
     setErrorSummaryList([]);
     setFieldErrors({});
     setFileError(null);
     setSuccessMessage(null);
+
+    if (isStaffCreator) {
+      if (!selectedCompanyId) {
+        setErrorMessage("يرجى اختيار الشركة والعميل التابع له الشحنة قبل الحفظ أو الإرسال.");
+        return;
+      }
+      if (!selectedStaffCompany?.customer_id) {
+        setErrorMessage(
+          "الشركة المختارة غير مرتبطة بحساب عميل حتى الآن. يرجى ربط عميل بها أولاً من صفحة العملاء.",
+        );
+        return;
+      }
+    }
 
     // Submission client validation — show ALL missing required fields at once
     if (actionType === "submit") {
@@ -256,6 +272,9 @@ export function CreateShipmentForm({
     if (initialDraft?.id) {
       formData.append("shipment_id", initialDraft.id);
     }
+    if (isStaffCreator && selectedCompanyId) {
+      formData.append("company_id", selectedCompanyId);
+    }
     formData.append("action_type", actionType);
     formData.append("goods_category", goodsCategory);
     formData.append("supplier_name", supplierName);
@@ -271,19 +290,33 @@ export function CreateShipmentForm({
       formData.append("preliminary_invoice", selectedFile);
     }
 
+    setBusyAction(actionType);
     startTransition(async () => {
-      const res = await createOrSaveShipmentAction(formData);
-      if (res.success) {
-        setSuccessMessage(res.message || "تمت العملية بنجاح.");
-        setTimeout(() => {
-          if (res.shipmentId) {
-            router.push(`/my-shipments/${res.shipmentId}`);
-          } else {
-            router.push("/my-shipments");
-          }
-        }, 1200);
-      } else {
-        setErrorMessage(res.error || "تعذر إتمام العملية.");
+      try {
+        const res = await createOrSaveShipmentAction(formData);
+        if (res.success) {
+          setSuccessMessage(res.message || "تمت العملية بنجاح.");
+          setTimeout(() => {
+            if (isStaffCreator) {
+              if (res.shipmentId) {
+                router.push(`/shipments/${res.shipmentId}`);
+              } else {
+                router.push("/shipments");
+              }
+            } else if (res.shipmentId) {
+              router.push(`/my-shipments/${res.shipmentId}`);
+            } else {
+              router.push("/my-shipments");
+            }
+          }, 900);
+        } else {
+          setErrorMessage(res.error || "تعذر إتمام العملية.");
+        }
+      } catch (err) {
+        console.error("[CreateShipmentForm] action failed:", err);
+        setErrorMessage("حدث خطأ غير متوقع أثناء حفظ الشحنة. يرجى المحاولة مرة أخرى.");
+      } finally {
+        setBusyAction(null);
       }
     });
   };
@@ -338,28 +371,100 @@ export function CreateShipmentForm({
           </div>
         </div>
 
-        {/* Linked Company Indicator */}
-        <div
-          style={{
-            marginTop: "1rem",
-            padding: "0.625rem 0.875rem",
-            backgroundColor: "var(--color-surface-raised)",
-            borderRadius: "var(--radius-sm)",
-            border: "1px solid var(--color-border)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            fontSize: "var(--font-size-xs)",
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-            <span style={{ color: "var(--color-text-muted)" }}>الشركة التابعة:</span>
-            <strong style={{ color: "var(--color-text-primary)" }}>{company.name}</strong>
+        {/* Linked Company Indicator (Customer) or Company Selector (Admin / Data Entry) */}
+        {isStaffCreator ? (
+          <div
+            style={{
+              marginTop: "1rem",
+              padding: "0.875rem",
+              backgroundColor: "var(--color-surface-raised)",
+              borderRadius: "var(--radius-sm)",
+              border: "1px solid var(--color-border)",
+              display: "flex",
+              flexDirection: "column",
+              gap: "0.5rem",
+            }}
+          >
+            <label
+              htmlFor="staff-company-select"
+              style={{
+                fontSize: "var(--font-size-xs)",
+                fontWeight: 700,
+                color: "var(--color-text-primary)",
+              }}
+            >
+              اختر الشركة / العميل (إلزامي) *
+            </label>
+            <select
+              id="staff-company-select"
+              className="ship-select"
+              value={selectedCompanyId}
+              disabled={isFormBusy || Boolean(initialDraft?.company_id)}
+              onChange={(e) => {
+                setSelectedCompanyId(e.target.value);
+                setErrorMessage(null);
+              }}
+            >
+              <option value="">— اختر شركة العميل —</option>
+              {selectableCompanies.map((comp) => (
+                <option key={comp.id} value={comp.id} disabled={!comp.customer_id}>
+                  {comp.name}
+                  {comp.customer_name || comp.customer_email
+                    ? ` — ${comp.customer_name || comp.customer_email}`
+                    : " — (لا يوجد عميل مرتبط)"}
+                  {comp.commercial_registration_number
+                    ? ` [سجل: ${comp.commercial_registration_number}]`
+                    : ""}
+                </option>
+              ))}
+            </select>
+            {selectedStaffCompany && (
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  flexWrap: "wrap",
+                  gap: "0.5rem",
+                  fontSize: "var(--font-size-xs)",
+                  color: "var(--color-text-secondary)",
+                }}
+              >
+                <span>
+                  العميل المرتبط:{" "}
+                  <strong style={{ color: "var(--color-text-primary)" }}>
+                    {selectedStaffCompany.customer_name || selectedStaffCompany.customer_email}
+                  </strong>
+                </span>
+                <span>
+                  رقم السجل: {selectedStaffCompany.commercial_registration_number || "—"}
+                </span>
+              </div>
+            )}
           </div>
-          <span style={{ color: "var(--color-text-muted)" }}>
-            رقم السجل: {company.commercial_registration_number || "—"}
-          </span>
-        </div>
+        ) : (
+          <div
+            style={{
+              marginTop: "1rem",
+              padding: "0.625rem 0.875rem",
+              backgroundColor: "var(--color-surface-raised)",
+              borderRadius: "var(--radius-sm)",
+              border: "1px solid var(--color-border)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              fontSize: "var(--font-size-xs)",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+              <span style={{ color: "var(--color-text-muted)" }}>الشركة التابعة:</span>
+              <strong style={{ color: "var(--color-text-primary)" }}>{company?.name}</strong>
+            </div>
+            <span style={{ color: "var(--color-text-muted)" }}>
+              رقم السجل: {company?.commercial_registration_number || "—"}
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Notifications */}
@@ -1015,12 +1120,12 @@ export function CreateShipmentForm({
                 type="button"
                 variant="primary"
                 size="lg"
-                isLoading={isPending}
-                disabled={isPending}
+                isLoading={busyAction === "submit"}
+                disabled={isFormBusy}
                 onClick={() => handleAction("submit")}
               >
                 <DynamicIcon name="Send" size={16} />
-                <span>{isPending ? "جاري الإرسال..." : "إرسال طلب التخليص"}</span>
+                <span>{busyAction === "submit" ? "جاري الإرسال..." : "إرسال طلب التخليص"}</span>
               </Button>
 
               {/* Save Draft */}
@@ -1028,15 +1133,19 @@ export function CreateShipmentForm({
                 type="button"
                 variant="secondary"
                 size="lg"
-                disabled={isPending}
+                isLoading={busyAction === "draft"}
+                disabled={isFormBusy}
                 onClick={() => handleAction("draft")}
               >
                 <DynamicIcon name="Save" size={16} />
-                <span>حفظ كمسودة</span>
+                <span>{busyAction === "draft" ? "جاري الحفظ..." : "حفظ كمسودة"}</span>
               </Button>
             </div>
 
-            <Link href="/my-shipments" className="btn btn--ghost btn--md">
+            <Link
+              href={isStaffCreator ? "/shipments" : "/my-shipments"}
+              className="btn btn--ghost btn--md"
+            >
               إلغاء والعودة
             </Link>
           </div>

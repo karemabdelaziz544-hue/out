@@ -34,6 +34,9 @@ export function CustomerPricingCard({
 }: CustomerPricingCardProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const [busyAction, setBusyAction] = useState<
+    "approve_estimate" | "request_negotiation" | "approve_final_price" | null
+  >(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
@@ -45,65 +48,89 @@ export function CustomerPricingCard({
     return null;
   }
 
+  const isWorking = isPending || busyAction !== null;
+
   const formatPrice = (val?: number | null, curr = "جنيه") => {
     if (val === undefined || val === null) return "—";
     return `${val.toLocaleString("ar-EG")} ${curr === "EGP" ? "جنيه" : curr}`;
   };
 
   const handleApproveEstimate = () => {
-    if (!pricing) return;
+    if (!pricing || isWorking) return;
     setErrorMessage(null);
     setSuccessMessage(null);
+    setBusyAction("approve_estimate");
 
     const formData = new FormData();
     formData.append("shipment_id", shipment.id);
     formData.append("expected_pricing_updated_at", pricing.updated_at);
 
     startTransition(async () => {
-      const res = await customerApproveEstimateAction(formData);
-      if (res.success) {
-        setSuccessMessage(res.message || "تم اعتماد السعر بنجاح.");
-        router.refresh();
-      } else {
-        setErrorMessage(res.error || "تعذر اعتماد السعر.");
+      try {
+        const res = await customerApproveEstimateAction(formData);
+        if (res.success) {
+          setSuccessMessage(res.message || "تم اعتماد السعر بنجاح.");
+          router.refresh();
+        } else {
+          setErrorMessage(res.error || "تعذر اعتماد السعر.");
+        }
+      } catch {
+        setErrorMessage("حدث خطأ غير متوقع أثناء اعتماد السعر.");
+      } finally {
+        setBusyAction(null);
       }
     });
   };
 
   const handleRequestNegotiation = () => {
+    if (isWorking) return;
     setErrorMessage(null);
     setSuccessMessage(null);
+    setBusyAction("request_negotiation");
 
     const formData = new FormData();
     formData.append("shipment_id", shipment.id);
 
     startTransition(async () => {
-      const res = await customerRequestNegotiationAction(formData);
-      if (res.success) {
-        setSuccessMessage(res.message || "تم إرسال طلب التفاوض بنجاح.");
-        router.refresh();
-      } else {
-        setErrorMessage(res.error || "تعذر إرسال طلب التفاوض.");
+      try {
+        const res = await customerRequestNegotiationAction(formData);
+        if (res.success) {
+          setSuccessMessage(res.message || "تم إرسال طلب التفاوض بنجاح.");
+          router.refresh();
+        } else {
+          setErrorMessage(res.error || "تعذر إرسال طلب التفاوض.");
+        }
+      } catch {
+        setErrorMessage("حدث خطأ غير متوقع أثناء إرسال طلب التفاوض.");
+      } finally {
+        setBusyAction(null);
       }
     });
   };
 
   const handleApproveFinalPrice = () => {
-    if (!pricing || pricing.final_price === null) return;
+    if (!pricing || pricing.final_price === null || isWorking) return;
     setErrorMessage(null);
     setSuccessMessage(null);
+    setBusyAction("approve_final_price");
 
     const formData = new FormData();
     formData.append("shipment_id", shipment.id);
     formData.append("expected_final_price", String(pricing.final_price));
 
     startTransition(async () => {
-      const res = await customerApproveFinalPriceAction(formData);
-      if (res.success) {
-        setSuccessMessage(res.message || "تم اعتماد السعر النهائي بنجاح.");
-        router.refresh();
-      } else {
-        setErrorMessage(res.error || "تعذر اعتماد السعر النهائي.");
+      try {
+        const res = await customerApproveFinalPriceAction(formData);
+        if (res.success) {
+          setSuccessMessage(res.message || "تم اعتماد السعر النهائي بنجاح.");
+          router.refresh();
+        } else {
+          setErrorMessage(res.error || "تعذر اعتماد السعر النهائي.");
+        }
+      } catch {
+        setErrorMessage("حدث خطأ غير متوقع أثناء اعتماد السعر النهائي.");
+      } finally {
+        setBusyAction(null);
       }
     });
   };
@@ -288,11 +315,11 @@ export function CustomerPricingCard({
               variant="primary"
               size="md"
               onClick={handleApproveEstimate}
-              isLoading={isPending}
-              disabled={isPending}
+              isLoading={busyAction === "approve_estimate"}
+              disabled={isWorking}
             >
               <DynamicIcon name="Check" size={16} />
-              <span>{isPending ? "جاري الاعتماد..." : "موافق على التسعير"}</span>
+              <span>{busyAction === "approve_estimate" ? "جاري الاعتماد..." : "موافق على التسعير"}</span>
             </Button>
 
             <Button
@@ -300,10 +327,11 @@ export function CustomerPricingCard({
               variant="secondary"
               size="md"
               onClick={handleRequestNegotiation}
-              disabled={isPending}
+              isLoading={busyAction === "request_negotiation"}
+              disabled={isWorking}
             >
               <DynamicIcon name="MessageSquare" size={16} />
-              <span>أريد التفاوض</span>
+              <span>{busyAction === "request_negotiation" ? "جاري الإرسال..." : "أريد التفاوض"}</span>
             </Button>
           </div>
         </div>
@@ -367,11 +395,11 @@ export function CustomerPricingCard({
               variant="primary"
               size="md"
               onClick={handleApproveFinalPrice}
-              isLoading={isPending}
-              disabled={isPending}
+              isLoading={busyAction === "approve_final_price"}
+              disabled={isWorking}
             >
               <DynamicIcon name="Check" size={16} />
-              <span>{isPending ? "جاري الاعتماد..." : "موافق على التسعير"}</span>
+              <span>{busyAction === "approve_final_price" ? "جاري الاعتماد..." : "موافق على التسعير"}</span>
             </Button>
           </div>
         </div>

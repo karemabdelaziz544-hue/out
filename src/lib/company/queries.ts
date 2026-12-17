@@ -6,6 +6,7 @@
  */
 
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAuth } from "@/lib/auth/guards";
 import type { Company } from "@/types";
 
@@ -80,5 +81,92 @@ export function isCompanyComplete(company: Company | null): boolean {
       company.import_card_number?.trim() &&
       company.vat_number?.trim(),
   );
+}
+
+export interface StaffSelectableCompany {
+  id: string;
+  name: string;
+  commercial_registration_number: string | null;
+  tax_card_number: string | null;
+  governorate: string | null;
+  customer_id: string | null;
+  customer_name: string | null;
+  customer_email: string | null;
+}
+
+/**
+ * List all companies with their linked customer account for Admin / Data Entry
+ * shipment creation (`/shipments/new`). Never accessible to customer roles.
+ */
+export async function getSelectableCompaniesForStaff(): Promise<StaffSelectableCompany[]> {
+  const currentUser = await requireAuth();
+  if (currentUser.role !== "admin" && currentUser.role !== "data_entry") {
+    return [];
+  }
+
+  const admin = createAdminClient();
+
+  const [{ data: companiesData, error: compErr }, { data: customersData, error: custErr }] =
+    await Promise.all([
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (admin.from("companies") as any)
+        .select("id, name, commercial_registration_number, tax_card_number, governorate")
+        .order("name", { ascending: true }),
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (admin.from("profiles") as any)
+        .select("id, company_id, full_name, email, is_active, created_at")
+        .eq("role", "customer")
+        .not("company_id", "is", null)
+        .order("is_active", { ascending: false })
+        .order("created_at", { ascending: true }),
+    ]);
+
+  if (compErr) {
+    console.error("[getSelectableCompaniesForStaff] Companies query error:", compErr.message);
+    return [];
+  }
+  if (custErr) {
+    console.error("[getSelectableCompaniesForStaff] Profiles query error:", custErr.message);
+  }
+
+  const customerByCompanyId = new Map<
+    string,
+    { id: string; full_name: string | null; email: string | null }
+  >();
+
+  for (const row of (customersData ?? []) as Array<{
+    id: string;
+    company_id: string | null;
+    full_name: string | null;
+    email: string | null;
+  }>) {
+    if (row.company_id && !customerByCompanyId.has(row.company_id)) {
+      customerByCompanyId.set(row.company_id, {
+        id: row.id,
+        full_name: row.full_name,
+        email: row.email,
+      });
+    }
+  }
+
+  return ((companiesData ?? []) as Array<{
+    id: string;
+    name: string;
+    commercial_registration_number: string | null;
+    tax_card_number: string | null;
+    governorate: string | null;
+  }>).map((company) => {
+    const linked = customerByCompanyId.get(company.id);
+    return {
+      id: company.id,
+      name: company.name,
+      commercial_registration_number: company.commercial_registration_number,
+      tax_card_number: company.tax_card_number,
+      governorate: company.governorate,
+      customer_id: linked?.id ?? null,
+      customer_name: linked?.full_name ?? null,
+      customer_email: linked?.email ?? null,
+    };
+  });
 }
 

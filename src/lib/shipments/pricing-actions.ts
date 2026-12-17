@@ -833,10 +833,14 @@ export async function customerApproveFinalPriceAction(
       "price_agreed",
       "awaiting_invoice_review",
       "invoice_revision_required",
+      "invoice_approved",
+      "acid_processing",
       "acid_issued",
+      "awaiting_shipment_documents",
       "documents_completed",
       "ready_for_external_stage",
       "customs_in_progress",
+      "customs_cleared",
     ];
 
     if (!allowedFinalApprovalStatuses.includes(shipment.status)) {

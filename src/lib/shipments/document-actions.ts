@@ -32,6 +32,7 @@ import {
   matchFinalDocumentType,
   type FinalShipmentDocumentType,
 } from "@/types";
+import { validateShipmentDocumentFile } from "./document-validation";
 
 export interface ShipmentDocumentActionResult {
   success: boolean;
@@ -40,15 +41,6 @@ export interface ShipmentDocumentActionResult {
   notificationWarning?: string;
   documentId?: string;
 }
-
-const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20 MB
-
-const ALLOWED_MIME_TYPES = [
-  "application/pdf",
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-];
 
 /**
  * Helper to check if all 4 required final documents for a shipment are approved.
@@ -146,23 +138,15 @@ export async function customerUploadShipmentDocumentAction(
       };
     }
 
-    if (!file || !(file instanceof File) || file.size === 0) {
+    if (!file || !(file instanceof File)) {
       return { success: false, error: "يرجى اختيار ملف صالح للرفع." };
     }
 
-    if (file.size > MAX_FILE_SIZE) {
-      return {
-        success: false,
-        error: "حجم الملف يتجاوز الحد الأقصى المسموح به (20 ميجابايت).",
-      };
+    const fileCheck = validateShipmentDocumentFile(file);
+    if (!fileCheck.valid) {
+      return { success: false, error: fileCheck.error };
     }
-
-    if (!ALLOWED_MIME_TYPES.includes(file.type)) {
-      return {
-        success: false,
-        error: "نوع الملف غير مدعوم. الصيغ المقبولة هي PDF أو الصور (JPG, PNG, WebP).",
-      };
-    }
+    const resolvedMimeType = fileCheck.mimeType;
 
     const company = await getCustomerCompany();
     if (!company) {
@@ -226,7 +210,7 @@ export async function customerUploadShipmentDocumentAction(
     const { error: storageError } = await supabase.storage
       .from("documents")
       .upload(storagePath, fileBuffer, {
-        contentType: file.type,
+        contentType: resolvedMimeType,
         upsert: true,
       });
 
@@ -249,7 +233,7 @@ export async function customerUploadShipmentDocumentAction(
           file_name: file.name,
           file_path: storagePath,
           file_size: file.size,
-          mime_type: file.type,
+          mime_type: resolvedMimeType,
           status: "pending",
           review_note: null,
           reviewed_at: null,
@@ -287,7 +271,7 @@ export async function customerUploadShipmentDocumentAction(
         file_name: file.name,
         file_path: storagePath,
         file_size: file.size,
-        mime_type: file.type,
+        mime_type: resolvedMimeType,
         document_type: documentType,
         status: "pending",
         approved_at: null,
@@ -708,24 +692,15 @@ export async function adminUploadShipmentDocumentAction(
       };
     }
 
-    if (!file || !(file instanceof File) || file.size === 0) {
+    if (!file || !(file instanceof File)) {
       return { success: false, error: "يرجى اختيار ملف صالح للرفع." };
     }
 
-    if (file.size > MAX_FILE_SIZE) {
-      return {
-        success: false,
-        error: "حجم الملف يتجاوز الحد الأقصى المسموح به (20 ميجابايت).",
-      };
+    const adminFileCheck = validateShipmentDocumentFile(file);
+    if (!adminFileCheck.valid) {
+      return { success: false, error: adminFileCheck.error };
     }
-
-    if (!ALLOWED_MIME_TYPES.includes(file.type)) {
-      return {
-        success: false,
-        error:
-          "نوع الملف غير مدعوم. الصيغ المقبولة هي PDF أو الصور (JPG, PNG, WebP).",
-      };
-    }
+    const resolvedMimeType = adminFileCheck.mimeType;
 
     const supabase = await (deps?.createClient ?? createClient)();
 
@@ -786,7 +761,7 @@ export async function adminUploadShipmentDocumentAction(
     const { error: storageError } = await supabase.storage
       .from("documents")
       .upload(storagePath, fileBuffer, {
-        contentType: file.type,
+        contentType: resolvedMimeType,
         upsert: true,
       });
 
@@ -808,7 +783,7 @@ export async function adminUploadShipmentDocumentAction(
           file_name: file.name,
           file_path: storagePath,
           file_size: file.size,
-          mime_type: file.type,
+          mime_type: resolvedMimeType,
           status: "pending",
           review_note: null,
           reviewed_at: null,
@@ -847,7 +822,7 @@ export async function adminUploadShipmentDocumentAction(
         file_name: file.name,
         file_path: storagePath,
         file_size: file.size,
-        mime_type: file.type,
+        mime_type: resolvedMimeType,
         document_type: documentType,
         status: "pending",
         approved_at: null,

@@ -12,6 +12,11 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { DynamicIcon } from "@/components/ui/icon";
+import { PdfInlineViewer } from "@/components/documents/pdf-inline-viewer";
+import {
+  isImageDocument,
+  isPdfDocument,
+} from "@/lib/shipments/document-validation";
 import { formatDateAr } from "@/lib/utils";
 import { approveDocumentAction } from "@/lib/documents/actions";
 import type { DocumentItem } from "@/types";
@@ -37,13 +42,19 @@ export function AdminDocumentModal({
 
   const isApproved = document.status === "approved";
 
-  const isPdf =
-    document.file_type?.includes("pdf") ||
-    document.file_url?.toLowerCase().endsWith(".pdf");
+  const isPdf = isPdfDocument({
+    fileType: document.file_type,
+    fileName: document.file_name,
+    fileUrl: document.file_url,
+  });
 
   const isImage =
-    document.file_type?.startsWith("image/") ||
-    Boolean(document.file_url?.match(/\.(jpeg|jpg|gif|png|webp|svg)$/i));
+    !isPdf &&
+    isImageDocument({
+      fileType: document.file_type,
+      fileName: document.file_name,
+      fileUrl: document.file_url,
+    });
 
   const formatFileSize = (bytes?: number | null) => {
     if (!bytes) return "—";
@@ -274,14 +285,17 @@ export function AdminDocumentModal({
               overflow: "hidden",
             }}
           >
-            {document.file_url ? (
-              isPdf ? (
-                <iframe
-                  src={document.file_url}
-                  title={document.title}
-                  style={{ width: "100%", height: "460px", border: "none" }}
-                />
-              ) : isImage ? (
+            {isPdf && document.id ? (
+              <PdfInlineViewer
+                documentId={document.id}
+                source="shipment"
+                downloadUrl={document.file_url}
+                title={document.title}
+                fileName={document.file_name}
+                minHeight={460}
+              />
+            ) : document.file_url ? (
+              isImage ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={document.file_url}

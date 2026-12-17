@@ -13,8 +13,14 @@
 import { revalidatePath } from "next/cache";
 import { requireAuth } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getCustomerCompany } from "@/lib/company/queries";
-import { notifyAdmins, finalizeNotificationDispatch } from "@/lib/notifications/queries";
+import { validateShipmentDocumentFile } from "@/lib/shipments/document-validation";
+import {
+  createNotification,
+  notifyAdmins,
+  finalizeNotificationDispatch,
+} from "@/lib/notifications/queries";
 import type { ShipmentStatus, GoodsCategory } from "@/types";
 import { GOODS_CATEGORIES } from "@/types/journey";
 
@@ -28,14 +34,6 @@ export interface ShipmentActionResult {
   status?: ShipmentStatus;
 }
 
-const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20 MB
-const ALLOWED_MIME_TYPES = [
-  "application/pdf",
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-];
-
 /**
  * Create or save a shipment clearance request (as draft or awaiting_pricing).
  */
@@ -44,8 +42,11 @@ export interface CreateOrSaveShipmentDeps {
   getCustomerCompany?: typeof getCustomerCompany;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   createClient?: () => Promise<any>;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  createAdminClient?: () => any;
   revalidatePath?: typeof revalidatePath;
   notifyAdmins?: typeof notifyAdmins;
+  createNotification?: typeof createNotification;
 }
 
 export async function createOrSaveShipmentAction(
@@ -54,15 +55,70 @@ export async function createOrSaveShipmentAction(
 ): Promise<ShipmentActionResult> {
   try {
     const currentUser = await (deps?.requireAuth ?? requireAuth)();
+    const isStaffCreator =
+      currentUser.role === "admin" || currentUser.role === "data_entry";
 
-    // 1. Verify that Customer has a linked Company (Server-side ownership verification)
-    const company = await (deps?.getCustomerCompany ?? getCustomerCompany)();
-    if (!company) {
-      return {
-        success: false,
-        error:
-          "يرجى استكمال بيانات الشركة أولًا قبل إنشاء طلب تخليص شحنة.",
-      };
+    const companyIdInput = (formData.get("company_id") as string | null)?.trim() || "";
+
+    let targetCompany: { id: string; name: string } | null = null;
+    let targetCustomerId = currentUser.id;
+    let dbClient: ReturnType<typeof createAdminClient>;
+
+    if (isStaffCreator) {
+      if (!companyIdInput) {
+        return {
+          success: false,
+          error: "يرجى اختيار الشركة والعميل التابع له الشحنة قبل الحفظ أو الإرسال.",
+        };
+      }
+
+      const adminClient = (deps?.createAdminClient ?? createAdminClient)();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data: foundCompany, error: companyErr } = await (adminClient.from("companies") as any)
+        .select("id, name")
+        .eq("id", companyIdInput)
+        .maybeSingle();
+
+      if (companyErr || !foundCompany) {
+        return {
+          success: false,
+          error: "الشركة المختارة غير موجودة أو تعذر تحميل بياناتها.",
+        };
+      }
+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data: linkedCustomers, error: custErr } = await (adminClient.from("profiles") as any)
+        .select("id, is_active, created_at")
+        .eq("company_id", foundCompany.id)
+        .eq("role", "customer")
+        .order("is_active", { ascending: false })
+        .order("created_at", { ascending: true })
+        .limit(1);
+
+      const linkedCustomer = Array.isArray(linkedCustomers) ? linkedCustomers[0] : null;
+      if (custErr || !linkedCustomer?.id) {
+        return {
+          success: false,
+          error:
+            "لا يوجد حساب عميل مرتبط بهذه الشركة. يرجى ربط عميل بالشركة أولاً قبل إنشاء الشحنة.",
+        };
+      }
+
+      targetCompany = { id: foundCompany.id, name: foundCompany.name };
+      targetCustomerId = linkedCustomer.id;
+      dbClient = adminClient;
+    } else {
+      // 1. Verify that Customer has a linked Company (Server-side ownership verification)
+      const company = await (deps?.getCustomerCompany ?? getCustomerCompany)();
+      if (!company) {
+        return {
+          success: false,
+          error:
+            "يرجى استكمال بيانات الشركة أولًا قبل إنشاء طلب تخليص شحنة.",
+        };
+      }
+      targetCompany = { id: company.id, name: company.name };
+      dbClient = await (deps?.createClient ?? createClient)();
     }
 
     const shipmentIdInput = formData.get("shipment_id") as string | null;
@@ -94,24 +150,20 @@ export async function createOrSaveShipmentAction(
 
     const file = formData.get("preliminary_invoice") as File | null;
     const hasNewFile = file instanceof File && file.size > 0;
+    let resolvedFileMimeType: string | null = null;
 
     if (hasNewFile) {
-      if (file.size > MAX_FILE_SIZE) {
+      const fileValidation = validateShipmentDocumentFile(file);
+      if (!fileValidation.valid) {
         return {
           success: false,
-          error: "حجم ملف الفاتورة المبدئية يتجاوز 20 ميجابايت.",
+          error: fileValidation.error,
         };
       }
-      if (!ALLOWED_MIME_TYPES.includes(file.type)) {
-        return {
-          success: false,
-          error:
-            "نوع ملف الفاتورة المبدئية غير مدعوم. الصيغ المقبولة: PDF أو صور (JPG, PNG, WebP).",
-        };
-      }
+      resolvedFileMimeType = fileValidation.mimeType;
     }
 
-    const supabase = await (deps?.createClient ?? createClient)();
+    const supabase = dbClient;
 
     let shipmentId = shipmentIdInput;
     let existingShipment: {
@@ -134,8 +186,12 @@ export async function createOrSaveShipmentAction(
         return { success: false, error: "الشحنة غير موجودة." };
       }
 
-      if (data.company_id !== company.id || data.customer_id !== currentUser.id) {
+      if (!isStaffCreator && (data.company_id !== targetCompany.id || data.customer_id !== currentUser.id)) {
         return { success: false, error: "غير مصرح لك بتعديل هذه الشحنة." };
+      }
+
+      if (isStaffCreator && data.company_id !== targetCompany.id) {
+        return { success: false, error: "الشركة المختارة لا تطابق شركة المسودة." };
       }
 
       if (data.status !== "draft") {
@@ -242,11 +298,11 @@ export async function createOrSaveShipmentAction(
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const { data: inserted, error: insertErr } = await (supabase.from("shipments") as any)
         .insert({
-          company_id: company.id,
-          customer_id: currentUser.id,
+          company_id: targetCompany.id,
+          customer_id: targetCustomerId,
           created_by: currentUser.id,
           updated_by: currentUser.id,
-          management_mode: "self_service",
+          management_mode: isStaffCreator ? "admin_managed" : "self_service",
           status: targetStatus,
           goods_category: resolvedGoodsCategory,
           applicable_procedures: [],
@@ -279,7 +335,8 @@ export async function createOrSaveShipmentAction(
         .replace(/[^a-zA-Z0-9._\-\u0600-\u06FF]/g, "_")
         .toLowerCase();
       const documentId = crypto.randomUUID();
-      const storagePath = `${currentUser.id}/${documentId}/${sanitizedFileName}`;
+      const storagePath = `${targetCustomerId}/${documentId}/${sanitizedFileName}`;
+      const uploadMimeType = resolvedFileMimeType || file.type || "application/pdf";
 
       const fileBytes = await file.arrayBuffer();
       const fileBuffer = Buffer.from(fileBytes);
@@ -287,7 +344,7 @@ export async function createOrSaveShipmentAction(
       const { error: storageError } = await supabase.storage
         .from("documents")
         .upload(storagePath, fileBuffer, {
-          contentType: file.type,
+          contentType: uploadMimeType,
           upsert: false,
         });
 
@@ -305,14 +362,14 @@ export async function createOrSaveShipmentAction(
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const { error: docDbError } = await (supabase.from("documents") as any).insert({
         id: documentId,
-        customer_id: currentUser.id,
-        company_id: company.id,
+        customer_id: targetCustomerId,
+        company_id: targetCompany.id,
         shipment_id: shipmentId,
         title: "الفاتورة المبدئية",
         file_name: file.name,
         file_path: storagePath,
         file_size: file.size,
-        mime_type: file.type,
+        mime_type: uploadMimeType,
         document_type: "فاتورة مبدئية",
         status: "pending",
         approved_at: null,
@@ -338,13 +395,23 @@ export async function createOrSaveShipmentAction(
 
     let notifResult = null;
     if (actionType === "submit" && shipmentId) {
-      notifResult = await (deps?.notifyAdmins ?? notifyAdmins)({
-        shipmentId,
-        title: "طلب تخليص شحنة جديد",
-        message: `تم إرسال طلب تخليص شحنة جديد برقم ${referenceNumber || ""} من شركة ${company.name}.`,
-        type: "info",
-        link: `/shipments/${shipmentId}`,
-      });
+      if (isStaffCreator) {
+        notifResult = await (deps?.createNotification ?? createNotification)({
+          userId: targetCustomerId,
+          title: "تم إنشاء شحنة جديدة لحسابكم",
+          message: `قام فريق OUT بإنشاء شحنة جديدة برقم ${referenceNumber || ""} لشركة ${targetCompany.name}.`,
+          type: "info",
+          link: `/my-shipments/${shipmentId}`,
+        });
+      } else {
+        notifResult = await (deps?.notifyAdmins ?? notifyAdmins)({
+          shipmentId,
+          title: "طلب تخليص شحنة جديد",
+          message: `تم إرسال طلب تخليص شحنة جديد برقم ${referenceNumber || ""} من شركة ${targetCompany.name}.`,
+          type: "info",
+          link: `/shipments/${shipmentId}`,
+        });
+      }
     }
 
     const notifFinal =
@@ -352,7 +419,9 @@ export async function createOrSaveShipmentAction(
         ? finalizeNotificationDispatch({
             action: "createOrSaveShipmentAction",
             shipmentId,
-            baseMessage: "تم إرسال طلب التخليص بنجاح، وسيتم مراجعته وتحديد السعر المبدئي.",
+            baseMessage: isStaffCreator
+              ? "تم إنشاء الشحنة وإرسالها للتسعير وإبلاغ العميل بنجاح."
+              : "تم إرسال طلب التخليص بنجاح، وسيتم مراجعته وتحديد السعر المبدئي.",
             result: notifResult,
           })
         : { message: "تم حفظ مسودة الشحنة بنجاح.", notificationWarning: undefined };

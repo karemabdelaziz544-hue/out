@@ -9,6 +9,11 @@
  */
 
 import { DynamicIcon } from "@/components/ui/icon";
+import { PdfInlineViewer } from "@/components/documents/pdf-inline-viewer";
+import {
+  isImageDocument,
+  isPdfDocument,
+} from "@/lib/shipments/document-validation";
 import { formatDateAr } from "@/lib/utils";
 import type { CompanyDocument } from "@/types";
 import { COMPANY_DOCUMENT_TYPE_LABELS, COMPANY_DOCUMENT_STATUS_LABELS } from "@/types";
@@ -26,14 +31,19 @@ export function CompanyDocumentPreviewModal({
 }: CompanyDocumentPreviewModalProps) {
   if (!isOpen || !document) return null;
 
-  const isPdf =
-    document.mime_type?.includes("pdf") ||
-    document.file_name?.toLowerCase().endsWith(".pdf") ||
-    document.file_url?.toLowerCase().includes(".pdf");
+  const isPdf = isPdfDocument({
+    mimeType: document.mime_type,
+    fileName: document.file_name,
+    fileUrl: document.file_url,
+  });
 
   const isImage =
-    document.mime_type?.startsWith("image/") ||
-    Boolean(document.file_name?.match(/\.(jpeg|jpg|png|webp)$/i));
+    !isPdf &&
+    isImageDocument({
+      mimeType: document.mime_type,
+      fileName: document.file_name,
+      fileUrl: document.file_url,
+    });
 
   const formatFileSize = (bytes?: number) => {
     if (!bytes) return "—";
@@ -177,21 +187,18 @@ export function CompanyDocumentPreviewModal({
             padding: "0.5rem",
           }}
         >
-          {document.file_url ? (
+          {isPdf && document.id ? (
+            <PdfInlineViewer
+              documentId={document.id}
+              source="company"
+              downloadUrl={document.file_url}
+              title={docLabel}
+              fileName={document.file_name}
+              minHeight={440}
+            />
+          ) : document.file_url ? (
             <>
-              {isPdf ? (
-                <iframe
-                  src={`${document.file_url}#toolbar=0`}
-                  title={docLabel}
-                  style={{
-                    width: "100%",
-                    height: "100%",
-                    minHeight: "440px",
-                    border: "none",
-                    borderRadius: "var(--radius-md)",
-                  }}
-                />
-              ) : isImage ? (
+              {isImage ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={document.file_url}
