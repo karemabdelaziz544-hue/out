@@ -141,40 +141,40 @@ export function ShipmentWorkflowStepper({
     switch (state) {
       case "completed":
         return {
-          bg: "#ecfdf5",
-          border: "#10b981",
-          badgeBg: "#10b981",
-          badgeColor: "#ffffff",
-          text: "#065f46",
-          iconColor: "#059669",
+          bg: "var(--color-success-bg)",
+          border: "var(--color-success-border)",
+          badgeBg: "var(--color-success)",
+          badgeColor: "var(--color-text-inverse)",
+          text: "var(--color-success)",
+          iconColor: "var(--color-success)",
         };
       case "action_required":
         return {
-          bg: "#fef3c7",
-          border: "#f59e0b",
-          badgeBg: "#f59e0b",
-          badgeColor: "#ffffff",
-          text: "#92400e",
-          iconColor: "#d97706",
+          bg: "var(--color-warning-bg)",
+          border: "var(--color-warning-border)",
+          badgeBg: "var(--color-warning)",
+          badgeColor: "var(--color-text-inverse)",
+          text: "var(--color-warning)",
+          iconColor: "var(--color-warning)",
         };
       case "active":
         return {
-          bg: "var(--color-yellow-light)",
-          border: "var(--color-black)",
-          badgeBg: "var(--color-black)",
-          badgeColor: "var(--color-yellow)",
-          text: "var(--color-black)",
-          iconColor: "var(--color-black)",
+          bg: "var(--color-accent-subtle)",
+          border: "var(--color-accent)",
+          badgeBg: "var(--color-accent)",
+          badgeColor: "var(--color-accent-ink)",
+          text: "var(--color-text-primary)",
+          iconColor: "var(--color-text-primary)",
         };
       case "pending":
       default:
         return {
-          bg: "var(--color-gray-50)",
+          bg: "var(--color-surface-raised)",
           border: "var(--color-border)",
-          badgeBg: "var(--color-gray-200)",
-          badgeColor: "var(--color-gray-500)",
-          text: "var(--color-gray-500)",
-          iconColor: "var(--color-gray-400)",
+          badgeBg: "var(--color-surface-subtle)",
+          badgeColor: "var(--color-text-muted)",
+          text: "var(--color-text-muted)",
+          iconColor: "var(--color-text-muted)",
         };
     }
   };
@@ -203,13 +203,13 @@ export function ShipmentWorkflowStepper({
               fontSize: "var(--font-size-base)",
               fontWeight: "var(--font-weight-semibold)",
               margin: 0,
-              color: "var(--color-black)",
+              color: "var(--color-text-primary)",
             }}
           >
             مسار إجراءات الشحنة
           </h2>
         </div>
-        <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-500)" }}>
+        <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-muted)" }}>
           6 مراحل تشغيلية متتابعة
         </span>
       </div>
@@ -261,7 +261,7 @@ export function ShipmentWorkflowStepper({
                 style={{
                   fontSize: "var(--font-size-xs)",
                   fontWeight: "var(--font-weight-semibold)",
-                  color: "var(--color-black)",
+                  color: "var(--color-text-primary)",
                   marginTop: "0.15rem",
                   textAlign: "right",
                 }}
@@ -287,7 +287,7 @@ export function ShipmentWorkflowStepper({
             borderRadius: "var(--radius-md)",
             backgroundColor: colors.bg,
             border: isHighlighted
-              ? "2px solid var(--color-black)"
+              ? "2px solid var(--color-border-strong)"
               : `1px solid ${colors.border}`,
             display: "flex",
             flexDirection: "column",
@@ -295,7 +295,7 @@ export function ShipmentWorkflowStepper({
             gap: "0.375rem",
             position: "relative",
             transition: "all 0.2s ease",
-            boxShadow: isHighlighted ? "0 0 0 2px var(--color-yellow)" : "none",
+            boxShadow: isHighlighted ? "0 0 0 2px var(--color-accent)" : "none",
             cursor: isClickable ? "pointer" : "default",
             font: "inherit",
             textAlign: "right",

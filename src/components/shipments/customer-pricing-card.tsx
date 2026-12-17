@@ -125,8 +125,8 @@ export function CustomerPricingCard({
               width: "40px",
               height: "40px",
               borderRadius: "var(--radius-sm)",
-              backgroundColor: "var(--color-yellow-light)",
-              color: "var(--color-yellow-dark)",
+              backgroundColor: "var(--color-warning-bg)",
+              color: "var(--color-warning)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -138,7 +138,7 @@ export function CustomerPricingCard({
             <h3 style={{ fontSize: "var(--font-size-base)", fontWeight: "var(--font-weight-semibold)", margin: 0 }}>
               طلب التسعير قيد المراجعة
             </h3>
-            <p style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-600)", margin: "0.25rem 0 0" }}>
+            <p style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-secondary)", margin: "0.25rem 0 0" }}>
               يقوم فريق العمل بمراجعة تفاصيل الشحنة والفاتورة المبدئية لتقديم التقدير المناسب لسعر خدمة التخليص.
             </p>
           </div>
@@ -172,8 +172,8 @@ export function CustomerPricingCard({
             width: "40px",
             height: "40px",
             borderRadius: "var(--radius-sm)",
-            backgroundColor: "var(--color-yellow-light)",
-            color: "var(--color-yellow-dark)",
+            backgroundColor: "var(--color-accent-subtle)",
+            color: "var(--color-warning)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -187,7 +187,7 @@ export function CustomerPricingCard({
               fontSize: "var(--font-size-lg)",
               fontWeight: "var(--font-weight-semibold)",
               margin: 0,
-              color: "var(--color-black)",
+              color: "var(--color-text-primary)",
             }}
           >
             {shipment.status === "price_agreed"
@@ -196,7 +196,7 @@ export function CustomerPricingCard({
               ? "سعر خدمة التخليص المعتمد"
               : "عرض السعر المبدئي لخدمة التخليص"}
           </h2>
-          <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-500)" }}>
+          <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-muted)" }}>
             تقدير تكلفة خدمة التخليص الجمركي المقدمة من OUT
           </span>
         </div>
@@ -219,10 +219,10 @@ export function CustomerPricingCard({
           style={{
             marginBottom: "1.25rem",
             padding: "0.875rem 1rem",
-            backgroundColor: "rgba(16, 185, 129, 0.1)",
-            border: "1px solid rgba(16, 185, 129, 0.3)",
+            backgroundColor: "var(--color-success-bg)",
+            border: "1px solid var(--color-success-border)",
             borderRadius: "var(--radius-md)",
-            color: "#047857",
+            color: "var(--color-success)",
             display: "flex",
             alignItems: "center",
             gap: "0.5rem",
@@ -241,21 +241,21 @@ export function CustomerPricingCard({
           <div
             style={{
               padding: "1.25rem",
-              backgroundColor: "var(--color-gray-50)",
+              backgroundColor: "var(--color-surface-raised)",
               borderRadius: "var(--radius-md)",
               border: "1px solid var(--color-border)",
             }}
           >
-            <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-500)", display: "block" }}>
+            <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-muted)", display: "block" }}>
               التقدير المبدئي لخدمة التخليص
             </span>
             <div style={{ display: "flex", alignItems: "baseline", gap: "0.75rem", marginTop: "0.375rem" }}>
-              <span style={{ fontSize: "var(--font-size-sm)", color: "var(--color-gray-600)" }}>من</span>
-              <strong style={{ fontSize: "var(--font-size-2xl)", color: "var(--color-black)" }}>
+              <span style={{ fontSize: "var(--font-size-sm)", color: "var(--color-text-secondary)" }}>من</span>
+              <strong style={{ fontSize: "var(--font-size-2xl)", color: "var(--color-text-primary)" }}>
                 {formatPrice(pricing.estimated_min_price, pricing.currency)}
               </strong>
-              <span style={{ fontSize: "var(--font-size-sm)", color: "var(--color-gray-600)" }}>إلى</span>
-              <strong style={{ fontSize: "var(--font-size-2xl)", color: "var(--color-black)" }}>
+              <span style={{ fontSize: "var(--font-size-sm)", color: "var(--color-text-secondary)" }}>إلى</span>
+              <strong style={{ fontSize: "var(--font-size-2xl)", color: "var(--color-text-primary)" }}>
                 {formatPrice(pricing.estimated_max_price, pricing.currency)}
               </strong>
             </div>
@@ -268,7 +268,7 @@ export function CustomerPricingCard({
                 borderRadius: "var(--radius-sm)",
                 border: "1px solid var(--color-border)",
                 fontSize: "var(--font-size-xs)",
-                color: "var(--color-gray-600)",
+                color: "var(--color-text-secondary)",
                 lineHeight: 1.6,
               }}
             >
@@ -314,22 +314,22 @@ export function CustomerPricingCard({
         <div
           style={{
             padding: "1.25rem",
-            backgroundColor: "rgba(234, 88, 12, 0.05)",
-            border: "1px solid rgba(234, 88, 12, 0.2)",
+            backgroundColor: "var(--color-orange-bg)",
+            border: "1px solid var(--color-orange-border)",
             borderRadius: "var(--radius-md)",
             display: "flex",
             alignItems: "flex-start",
             gap: "0.75rem",
           }}
         >
-          <div style={{ color: "#ea580c", marginTop: "2px" }}>
+          <div style={{ color: "var(--color-orange)", marginTop: "2px" }}>
             <DynamicIcon name="Clock" size={20} />
           </div>
           <div>
-            <h3 style={{ fontSize: "var(--font-size-sm)", fontWeight: "var(--font-weight-semibold)", margin: 0, color: "#c2410c" }}>
+            <h3 style={{ fontSize: "var(--font-size-sm)", fontWeight: "var(--font-weight-semibold)", margin: 0, color: "var(--color-orange)" }}>
               طلب التفاوض قيد المراجعة والتواصل
             </h3>
-            <p style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-700)", margin: "0.375rem 0 0", lineHeight: 1.6 }}>
+            <p style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-secondary)", margin: "0.375rem 0 0", lineHeight: 1.6 }}>
               تم تسجيل رغبتك في التفاوض على السعر. سيقوم فريق العمل بالتواصل معك للاتفاق على السعر النهائي المناسب، وتحديده في النظام لموافقتك.
             </p>
           </div>
@@ -342,21 +342,21 @@ export function CustomerPricingCard({
           <div
             style={{
               padding: "1.25rem",
-              backgroundColor: "var(--color-yellow-light)",
-              border: "1px solid rgba(245, 197, 0, 0.4)",
+              backgroundColor: "var(--color-accent-subtle)",
+              border: "1px solid var(--color-accent-border)",
               borderRadius: "var(--radius-md)",
             }}
           >
-            <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-700)", display: "block" }}>
+            <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-secondary)", display: "block" }}>
               السعر النهائي المتفق عليه لخدمة التخليص
             </span>
             <div style={{ marginTop: "0.375rem" }}>
-              <strong style={{ fontSize: "var(--font-size-3xl)", color: "var(--color-black)" }}>
+              <strong style={{ fontSize: "var(--font-size-3xl)", color: "var(--color-text-primary)" }}>
                 {formatPrice(pricing.final_price, pricing.currency)}
               </strong>
             </div>
 
-            <p style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-700)", margin: "0.75rem 0 0", lineHeight: 1.6 }}>
+            <p style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-secondary)", margin: "0.75rem 0 0", lineHeight: 1.6 }}>
               تم تحديد السعر النهائي بعد التواصل معك. يرجى مراجعة السعر والموافقة عليه للمتابعة والبدء في مراجعة الفاتورة المبدئية.
             </p>
           </div>
@@ -383,8 +383,8 @@ export function CustomerPricingCard({
           <div
             style={{
               padding: "1.5rem",
-              backgroundColor: "rgba(16, 185, 129, 0.05)",
-              border: "1px solid rgba(16, 185, 129, 0.25)",
+              backgroundColor: "var(--color-success-bg)",
+              border: "1px solid var(--color-success-border)",
               borderRadius: "var(--radius-md)",
             }}
           >
@@ -398,7 +398,7 @@ export function CustomerPricingCard({
                 gap: "0.75rem",
                 marginBottom: "1.25rem",
                 paddingBottom: "1rem",
-                borderBottom: "1px solid rgba(16, 185, 129, 0.15)",
+                borderBottom: "1px solid var(--color-success-border)",
               }}
             >
               <div style={{ display: "flex", alignItems: "center", gap: "0.625rem" }}>
@@ -407,8 +407,9 @@ export function CustomerPricingCard({
                     width: "38px",
                     height: "38px",
                     borderRadius: "var(--radius-sm)",
-                    backgroundColor: "rgba(16, 185, 129, 0.15)",
-                    color: "#047857",
+                    backgroundColor: "var(--color-surface)",
+                    border: "1px solid var(--color-success-border)",
+                    color: "var(--color-success)",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
@@ -422,12 +423,12 @@ export function CustomerPricingCard({
                       fontSize: "var(--font-size-base)",
                       fontWeight: "var(--font-weight-bold)",
                       margin: 0,
-                      color: "#047857",
+                      color: "var(--color-success)",
                     }}
                   >
                     تمت الموافقة على التسعير ✅
                   </h3>
-                  <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-600)" }}>
+                  <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-secondary)" }}>
                     تم تسجيل موافقتك على التسعير بنجاح
                   </span>
                 </div>
@@ -439,8 +440,9 @@ export function CustomerPricingCard({
                   borderRadius: "var(--radius-full)",
                   fontSize: "var(--font-size-xs)",
                   fontWeight: "var(--font-weight-semibold)",
-                  backgroundColor: "rgba(16, 185, 129, 0.15)",
-                  color: "#047857",
+                  backgroundColor: "var(--color-surface)",
+                  border: "1px solid var(--color-success-border)",
+                  color: "var(--color-success)",
                 }}
               >
                 معتمد
@@ -457,13 +459,13 @@ export function CustomerPricingCard({
               }}
             >
               <div>
-                <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-600)", display: "block" }}>
+                <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-secondary)", display: "block" }}>
                   السعر المتفق عليه:
                 </span>
                 <strong
                   style={{
                     fontSize: "var(--font-size-2xl)",
-                    color: "var(--color-black)",
+                    color: "var(--color-text-primary)",
                     marginTop: "0.25rem",
                     display: "block",
                   }}
@@ -477,14 +479,14 @@ export function CustomerPricingCard({
               </div>
 
               <div>
-                <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-600)", display: "block" }}>
+                <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-secondary)", display: "block" }}>
                   تاريخ الموافقة:
                 </span>
                 <span
                   style={{
                     fontSize: "var(--font-size-sm)",
                     fontWeight: "var(--font-weight-medium)",
-                    color: "var(--color-gray-900)",
+                    color: "var(--color-text-primary)",
                     marginTop: "0.375rem",
                     display: "block",
                   }}
@@ -505,14 +507,14 @@ export function CustomerPricingCard({
               </div>
 
               <div>
-                <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-600)", display: "block" }}>
+                <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-secondary)", display: "block" }}>
                   حالة الشحنة الحالية:
                 </span>
                 <span
                   style={{
                     fontSize: "var(--font-size-sm)",
                     fontWeight: "var(--font-weight-semibold)",
-                    color: "var(--color-gray-900)",
+                    color: "var(--color-text-primary)",
                     marginTop: "0.375rem",
                     display: "block",
                   }}
@@ -527,21 +529,21 @@ export function CustomerPricingCard({
               style={{
                 padding: "0.875rem 1rem",
                 backgroundColor: "var(--color-surface)",
-                border: "1px solid rgba(16, 185, 129, 0.25)",
+                border: "1px solid var(--color-success-border)",
                 borderRadius: "var(--radius-sm)",
                 display: "flex",
                 alignItems: "center",
                 gap: "0.75rem",
               }}
             >
-              <div style={{ color: "var(--color-yellow-dark)", flexShrink: 0 }}>
+              <div style={{ color: "var(--color-warning)", flexShrink: 0 }}>
                 <DynamicIcon name="Clock" size={18} />
               </div>
               <div>
-                <strong style={{ fontSize: "var(--font-size-xs)", color: "var(--color-black)", display: "block" }}>
+                <strong style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-primary)", display: "block" }}>
                   الخطوة التالية:
                 </strong>
-                <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-700)" }}>
+                <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-secondary)" }}>
                   جاري مراجعة الفاتورة المبدئية من فريق OUT.
                 </span>
               </div>

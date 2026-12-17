@@ -142,10 +142,11 @@ export function MyShipmentsList({
           <div className="ship-tabs" role="tablist">
             <Button
               type="button"
-              variant={activeTab === "all" ? "primary" : "ghost"}
+              variant="ghost"
               size="sm"
               role="tab"
               aria-selected={activeTab === "all"}
+              className={activeTab === "all" ? "btn--active" : undefined}
               onClick={() => {
                 setActiveTab("all");
                 setStatusFilter("all");
@@ -159,10 +160,11 @@ export function MyShipmentsList({
 
             <Button
               type="button"
-              variant={activeTab === "action_required" ? "primary" : "ghost"}
+              variant="ghost"
               size="sm"
               role="tab"
               aria-selected={activeTab === "action_required"}
+              className={activeTab === "action_required" ? "btn--active" : undefined}
               onClick={() => {
                 setActiveTab("action_required");
                 setStatusFilter("all");
@@ -179,10 +181,11 @@ export function MyShipmentsList({
 
             <Button
               type="button"
-              variant={activeTab === "in_progress" ? "primary" : "ghost"}
+              variant="ghost"
               size="sm"
               role="tab"
               aria-selected={activeTab === "in_progress"}
+              className={activeTab === "in_progress" ? "btn--active" : undefined}
               onClick={() => {
                 setActiveTab("in_progress");
                 setStatusFilter("all");
@@ -197,10 +200,11 @@ export function MyShipmentsList({
 
             <Button
               type="button"
-              variant={activeTab === "completed" ? "primary" : "ghost"}
+              variant="ghost"
               size="sm"
               role="tab"
               aria-selected={activeTab === "completed"}
+              className={activeTab === "completed" ? "btn--active" : undefined}
               onClick={() => {
                 setActiveTab("completed");
                 setStatusFilter("all");
@@ -281,8 +285,8 @@ export function MyShipmentsList({
               width: "56px",
               height: "56px",
               borderRadius: "50%",
-              backgroundColor: "var(--color-gray-100)",
-              color: "var(--color-gray-500)",
+              backgroundColor: "var(--color-surface-subtle)",
+              color: "var(--color-text-muted)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -295,7 +299,7 @@ export function MyShipmentsList({
             style={{
               fontSize: "var(--font-size-lg)",
               fontWeight: "var(--font-weight-semibold)",
-              color: "var(--color-black)",
+              color: "var(--color-text-primary)",
               marginBottom: "0.5rem",
             }}
           >
@@ -304,7 +308,7 @@ export function MyShipmentsList({
           <p
             style={{
               fontSize: "var(--font-size-sm)",
-              color: "var(--color-gray-600)",
+              color: "var(--color-text-secondary)",
               marginBottom: "1.5rem",
             }}
           >
@@ -338,8 +342,8 @@ export function MyShipmentsList({
               width: "48px",
               height: "48px",
               borderRadius: "50%",
-              backgroundColor: "var(--color-gray-100)",
-              color: "var(--color-gray-500)",
+              backgroundColor: "var(--color-surface-subtle)",
+              color: "var(--color-text-muted)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -351,7 +355,7 @@ export function MyShipmentsList({
           <h2 style={{ fontSize: "var(--font-size-base)", fontWeight: "var(--font-weight-semibold)", margin: 0 }}>
             لا توجد شحنات مطابقة
           </h2>
-          <p style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-500)", margin: "0.375rem 0 1rem" }}>
+          <p style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-muted)", margin: "0.375rem 0 1rem" }}>
             جرّب تغيير عبارة البحث أو تبويب التصفية لرؤية شحنات أخرى.
           </p>
           <Button
@@ -386,29 +390,29 @@ export function MyShipmentsList({
                 <thead>
                   <tr
                     style={{
-                      backgroundColor: "var(--color-gray-50)",
+                      backgroundColor: "var(--color-surface-raised)",
                       borderBottom: "1px solid var(--color-border)",
                     }}
                   >
-                    <th style={{ width: "17%", color: "var(--color-gray-600)" }}>
+                    <th style={{ width: "17%", color: "var(--color-text-secondary)" }}>
                       الرقم المرجعي
                     </th>
-                    <th style={{ width: "17%", color: "var(--color-gray-600)" }}>
+                    <th style={{ width: "17%", color: "var(--color-text-secondary)" }}>
                       وصف البضاعة
                     </th>
-                    <th style={{ width: "14%", color: "var(--color-gray-600)" }}>
+                    <th style={{ width: "14%", color: "var(--color-text-secondary)" }}>
                       المورد
                     </th>
-                    <th style={{ width: "9%", color: "var(--color-gray-600)" }}>
+                    <th style={{ width: "9%", color: "var(--color-text-secondary)" }}>
                       بلد المنشأ
                     </th>
-                    <th style={{ width: "21%", color: "var(--color-gray-600)" }}>
+                    <th style={{ width: "21%", color: "var(--color-text-secondary)" }}>
                       الحالة والتسعير
                     </th>
-                    <th style={{ width: "10%", color: "var(--color-gray-600)" }}>
+                    <th style={{ width: "10%", color: "var(--color-text-secondary)" }}>
                       تاريخ الإنشاء
                     </th>
-                    <th style={{ width: "12%", color: "var(--color-gray-600)", textAlign: "center" }}>
+                    <th style={{ width: "12%", color: "var(--color-text-secondary)", textAlign: "center" }}>
                       الإجراءات
                     </th>
                   </tr>
@@ -429,7 +433,7 @@ export function MyShipmentsList({
                           title={shipment.reference_number || ""}
                           style={{
                             fontWeight: "var(--font-weight-semibold)",
-                            color: "var(--color-black)",
+                            color: "var(--color-text-primary)",
                             fontSize: "12px",
                           }}
                         >
@@ -442,19 +446,19 @@ export function MyShipmentsList({
                           title={shipment.goods_description || ""}
                           style={{
                             fontWeight: "var(--font-weight-medium)",
-                            color: "var(--color-black)",
+                            color: "var(--color-text-primary)",
                             fontSize: "var(--font-size-xs)",
                           }}
                         >
                           {shipment.goods_description || "—"}
                         </span>
                       </td>
-                      <td style={{ color: "var(--color-gray-700)", fontSize: "var(--font-size-xs)" }}>
+                      <td style={{ color: "var(--color-text-secondary)", fontSize: "var(--font-size-xs)" }}>
                         <span className="table-cell-truncate" title={shipment.supplier_name || ""}>
                           {shipment.supplier_name || "—"}
                         </span>
                       </td>
-                      <td style={{ color: "var(--color-gray-700)", fontSize: "var(--font-size-xs)" }}>
+                      <td style={{ color: "var(--color-text-secondary)", fontSize: "var(--font-size-xs)" }}>
                         <span className="table-cell-truncate" title={shipment.country_of_origin || ""}>
                           {shipment.country_of_origin || "—"}
                         </span>
@@ -467,7 +471,7 @@ export function MyShipmentsList({
                               className="table-cell-truncate"
                               style={{
                                 fontSize: "11px",
-                                color: "#047857",
+                                color: "var(--color-success)",
                                 fontWeight: "var(--font-weight-semibold)",
                                 maxWidth: "100%",
                               }}
@@ -489,7 +493,7 @@ export function MyShipmentsList({
                               className="table-cell-truncate"
                               style={{
                                 fontSize: "11px",
-                                color: "#1d4ed8",
+                                color: "var(--color-info)",
                                 fontWeight: "var(--font-weight-medium)",
                                 maxWidth: "100%",
                               }}
@@ -502,7 +506,7 @@ export function MyShipmentsList({
                               className="table-cell-truncate"
                               style={{
                                 fontSize: "11px",
-                                color: "var(--color-black)",
+                                color: "var(--color-text-primary)",
                                 fontWeight: "var(--font-weight-semibold)",
                                 maxWidth: "100%",
                               }}
@@ -520,9 +524,9 @@ export function MyShipmentsList({
                                   title={`ACID: ${shipment.acid.acid_number}`}
                                   style={{
                                     fontSize: "10px",
-                                    color: acidValid ? "#065f46" : "#991b1b",
-                                    backgroundColor: acidValid ? "rgba(16, 185, 129, 0.12)" : "rgba(239, 68, 68, 0.12)",
-                                    border: acidValid ? "none" : "1px solid rgba(239, 68, 68, 0.35)",
+                                    color: acidValid ? "var(--color-success)" : "var(--color-danger)",
+                                    backgroundColor: acidValid ? "var(--color-success-bg)" : "var(--color-danger-bg)",
+                                    border: acidValid ? "none" : "1px solid var(--color-danger-border)",
                                     padding: "0.1rem 0.35rem",
                                     borderRadius: "4px",
                                     fontWeight: "600",
@@ -536,8 +540,8 @@ export function MyShipmentsList({
                                     style={{
                                       fontSize: "10px",
                                       fontWeight: 700,
-                                      color: "#ffffff",
-                                      backgroundColor: "#dc2626",
+                                      color: "var(--color-text-inverse)",
+                                      backgroundColor: "var(--color-danger)",
                                       padding: "0.1rem 0.4rem",
                                       borderRadius: "4px",
                                     }}
@@ -550,7 +554,7 @@ export function MyShipmentsList({
                           })()}
                         </div>
                       </td>
-                      <td style={{ color: "var(--color-gray-500)", fontSize: "11px" }}>
+                      <td style={{ color: "var(--color-text-muted)", fontSize: "11px" }}>
                         <span className="table-cell-truncate" title={formatDateAr(shipment.created_at)}>
                           {formatDateAr(shipment.created_at)}
                         </span>
@@ -592,7 +596,7 @@ export function MyShipmentsList({
               {filteredShipments.map((shipment) => (
                 <div key={shipment.id} className="mobile-record-card">
                   <div className="mobile-record-card__header">
-                    <span dir="ltr" className="ship-ltr" style={{ fontWeight: 700, fontSize: "var(--font-size-sm)", color: "var(--color-black)" }}>
+                    <span dir="ltr" className="ship-ltr" style={{ fontWeight: 700, fontSize: "var(--font-size-sm)", color: "var(--color-text-primary)" }}>
                       {shipment.reference_number}
                     </span>
                     <ShipmentStatusBadge status={shipment.status} />
@@ -623,7 +627,7 @@ export function MyShipmentsList({
                           style={{
                             fontSize: "11px",
                             fontWeight: 700,
-                            color: isValidAcidNumber(shipment.acid.acid_number) ? "#065f46" : "#991b1b",
+                            color: isValidAcidNumber(shipment.acid.acid_number) ? "var(--color-success)" : "var(--color-danger)",
                           }}
                         >
                           ACID: {shipment.acid.acid_number}

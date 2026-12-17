@@ -88,8 +88,8 @@ export default async function DocumentsPage({
             <div
               className="customers-state-box__icon"
               style={{
-                color: "var(--color-black)",
-                backgroundColor: "var(--color-yellow-light)",
+                color: "var(--color-warning)",
+                backgroundColor: "var(--color-warning-bg)",
               }}
             >
               ⚠️

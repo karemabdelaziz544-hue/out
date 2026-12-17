@@ -789,7 +789,7 @@ export function ShipmentDetailsView({
               <div className="flex items-center justify-between">
                 <div>
                   <h4 className="text-xs font-bold text-neutral-900 flex items-center gap-1.5">
-                    <DynamicIcon name="FileCheck" className="w-4 h-4 text-[#F5C500]" />
+                    <DynamicIcon name="FileCheck" className="w-4 h-4 text-accent" />
                     <span>المستندات الجمركية الأربعة الإلزامية للشحن</span>
                   </h4>
                   <p className="text-[11px] text-neutral-500 mt-0.5">
@@ -1190,7 +1190,7 @@ export function ShipmentDetailsView({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h4 className="text-sm font-black text-neutral-950 flex items-center gap-2">
-                      <DynamicIcon name="CreditCard" className="w-4 h-4 text-[#F5C500]" />
+                      <DynamicIcon name="CreditCard" className="w-4 h-4 text-accent" />
                       <span>كشف المستحقات المالية والرسوم الجمركية</span>
                     </h4>
                     <p className="text-xs text-neutral-500 mt-0.5">
@@ -1267,7 +1267,7 @@ export function ShipmentDetailsView({
                     {/* Track B: OUT Receivable & Collections */}
                     <div className="p-5 rounded-2xl bg-neutral-950 text-white border border-neutral-900 space-y-3">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-black text-[#F5C500]">ثانياً: مستحقات شركة OUT والتحصيل</span>
+                        <span className="text-xs font-black text-accent">ثانياً: مستحقات شركة OUT والتحصيل</span>
                         <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-neutral-800 text-neutral-200 border border-neutral-700">
                           {financialSummary.outstanding_balance_to_out === 0
                             ? "مسوى بالكامل"
@@ -1314,8 +1314,8 @@ export function ShipmentDetailsView({
                           </strong>
                         </div>
                         <div className="flex justify-between pt-2 border-t border-neutral-800 font-black">
-                          <span className="text-[#F5C500]">الرصيد المتبقي لشركة OUT</span>
-                          <span className="font-mono text-[#F5C500]">
+                          <span className="text-accent">الرصيد المتبقي لشركة OUT</span>
+                          <span className="font-mono text-accent">
                             {financialSummary.outstanding_balance_to_out.toLocaleString("ar-EG")} ج.م
                           </span>
                         </div>

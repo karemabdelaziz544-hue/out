@@ -234,9 +234,9 @@ export function CustomerFinalDocumentsSection({
               height: "44px",
               borderRadius: "var(--radius-md)",
               backgroundColor: isAllApproved
-                ? "rgba(16, 185, 129, 0.12)"
-                : "rgba(245, 158, 11, 0.12)",
-              color: isAllApproved ? "#047857" : "#b45309",
+                ? "var(--color-success-bg)"
+                : "var(--color-warning-bg)",
+              color: isAllApproved ? "var(--color-success)" : "var(--color-warning)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -254,7 +254,7 @@ export function CustomerFinalDocumentsSection({
                   fontSize: "var(--font-size-lg)",
                   fontWeight: "var(--font-weight-bold)",
                   margin: 0,
-                  color: "var(--color-black)",
+                  color: "var(--color-text-primary)",
                 }}
               >
                 مستندات الشحنة النهائية
@@ -266,20 +266,20 @@ export function CustomerFinalDocumentsSection({
                   fontSize: "var(--font-size-xs)",
                   fontWeight: "var(--font-weight-medium)",
                   backgroundColor: isAllApproved
-                    ? "rgba(16, 185, 129, 0.15)"
+                    ? "var(--color-success-bg)"
                     : isAllUploaded
-                    ? "rgba(99, 102, 241, 0.12)"
-                    : "rgba(245, 158, 11, 0.12)",
+                    ? "var(--color-purple-bg)"
+                    : "var(--color-warning-bg)",
                   color: isAllApproved
-                    ? "#065f46"
+                    ? "var(--color-success)"
                     : isAllUploaded
-                    ? "#4338ca"
-                    : "#b45309",
+                    ? "var(--color-purple)"
+                    : "var(--color-warning)",
                   border: isAllApproved
-                    ? "1px solid rgba(16, 185, 129, 0.3)"
+                    ? "1px solid var(--color-success-border)"
                     : isAllUploaded
-                    ? "1px solid rgba(99, 102, 241, 0.3)"
-                    : "1px solid rgba(245, 158, 11, 0.3)",
+                    ? "1px solid var(--color-purple-border)"
+                    : "1px solid var(--color-warning-border)",
                 }}
               >
                 {isAllApproved
@@ -292,7 +292,7 @@ export function CustomerFinalDocumentsSection({
             <p
               style={{
                 fontSize: "var(--font-size-xs)",
-                color: "var(--color-gray-500)",
+                color: "var(--color-text-muted)",
                 margin: "0.25rem 0 0 0",
               }}
             >
@@ -310,8 +310,8 @@ export function CustomerFinalDocumentsSection({
             padding: "0.5rem 1rem",
             borderRadius: "var(--radius-md)",
             backgroundColor: isAllApproved
-              ? "rgba(16, 185, 129, 0.1)"
-              : "var(--color-gray-50)",
+              ? "var(--color-success-bg)"
+              : "var(--color-surface-raised)",
             border: "1px solid var(--color-border)",
             fontSize: "var(--font-size-sm)",
           }}
@@ -333,7 +333,7 @@ export function CustomerFinalDocumentsSection({
       <div
         style={{
           padding: "1rem 1.25rem",
-          backgroundColor: "var(--color-gray-50)",
+          backgroundColor: "var(--color-surface-raised)",
           borderRadius: "var(--radius-md)",
           border: "1px solid var(--color-border)",
         }}
@@ -342,7 +342,7 @@ export function CustomerFinalDocumentsSection({
           style={{
             fontSize: "var(--font-size-xs)",
             fontWeight: "var(--font-weight-semibold)",
-            color: "var(--color-gray-500)",
+            color: "var(--color-text-muted)",
             display: "block",
             marginBottom: "0.875rem",
           }}
@@ -361,53 +361,53 @@ export function CustomerFinalDocumentsSection({
         >
           {/* Step 1 */}
           <div style={{ display: "flex", alignItems: "center", gap: "0.375rem" }}>
-            <span style={{ color: "#10b981", fontWeight: "bold" }}>✓</span>
-            <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-black)" }}>
+            <span style={{ color: "var(--color-success)", fontWeight: "bold" }}>✓</span>
+            <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-primary)" }}>
               طلب التخليص
             </span>
           </div>
 
-          <span style={{ color: "var(--color-gray-300)" }}>←</span>
+          <span style={{ color: "var(--color-border-strong)" }}>←</span>
 
           {/* Step 2 */}
           <div style={{ display: "flex", alignItems: "center", gap: "0.375rem" }}>
-            <span style={{ color: "#10b981", fontWeight: "bold" }}>✓</span>
-            <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-black)" }}>
+            <span style={{ color: "var(--color-success)", fontWeight: "bold" }}>✓</span>
+            <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-primary)" }}>
               التسعير
             </span>
           </div>
 
-          <span style={{ color: "var(--color-gray-300)" }}>←</span>
+          <span style={{ color: "var(--color-border-strong)" }}>←</span>
 
           {/* Step 3 */}
           <div style={{ display: "flex", alignItems: "center", gap: "0.375rem" }}>
-            <span style={{ color: "#10b981", fontWeight: "bold" }}>✓</span>
-            <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-black)" }}>
+            <span style={{ color: "var(--color-success)", fontWeight: "bold" }}>✓</span>
+            <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-primary)" }}>
               موافقة العميل
             </span>
           </div>
 
-          <span style={{ color: "var(--color-gray-300)" }}>←</span>
+          <span style={{ color: "var(--color-border-strong)" }}>←</span>
 
           {/* Step 4 */}
           <div style={{ display: "flex", alignItems: "center", gap: "0.375rem" }}>
-            <span style={{ color: "#10b981", fontWeight: "bold" }}>✓</span>
-            <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-black)" }}>
+            <span style={{ color: "var(--color-success)", fontWeight: "bold" }}>✓</span>
+            <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-primary)" }}>
               اعتماد الفاتورة المبدئية
             </span>
           </div>
 
-          <span style={{ color: "var(--color-gray-300)" }}>←</span>
+          <span style={{ color: "var(--color-border-strong)" }}>←</span>
 
           {/* Step 5 */}
           <div style={{ display: "flex", alignItems: "center", gap: "0.375rem" }}>
-            <span style={{ color: "#10b981", fontWeight: "bold" }}>✓</span>
-            <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-black)" }}>
+            <span style={{ color: "var(--color-success)", fontWeight: "bold" }}>✓</span>
+            <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-primary)" }}>
               إصدار ACID
             </span>
           </div>
 
-          <span style={{ color: "var(--color-gray-300)" }}>←</span>
+          <span style={{ color: "var(--color-border-strong)" }}>←</span>
 
           {/* Step 6: Final Documents */}
           <div
@@ -417,28 +417,28 @@ export function CustomerFinalDocumentsSection({
               gap: "0.375rem",
               padding: "0.25rem 0.5rem",
               backgroundColor: isAllApproved
-                ? "rgba(16, 185, 129, 0.15)"
-                : "rgba(245, 158, 11, 0.12)",
+                ? "var(--color-success-bg)"
+                : "var(--color-warning-bg)",
               borderRadius: "var(--radius-sm)",
             }}
           >
             {isAllApproved ? (
-              <span style={{ color: "#10b981", fontWeight: "bold" }}>✓</span>
+              <span style={{ color: "var(--color-success)", fontWeight: "bold" }}>✓</span>
             ) : (
-              <span style={{ color: "#b45309", fontWeight: "bold" }}>●</span>
+              <span style={{ color: "var(--color-warning)", fontWeight: "bold" }}>●</span>
             )}
             <span
               style={{
                 fontSize: "var(--font-size-xs)",
                 fontWeight: "var(--font-weight-bold)",
-                color: isAllApproved ? "#065f46" : "#b45309",
+                color: isAllApproved ? "var(--color-success)" : "var(--color-warning)",
               }}
             >
               {isAllApproved ? "اكتمال مستندات الشحنة" : "مستندات الشحنة"}
             </span>
           </div>
 
-          <span style={{ color: "var(--color-gray-300)" }}>←</span>
+          <span style={{ color: "var(--color-border-strong)" }}>←</span>
 
           {/* Step 7: Next Step */}
           <div
@@ -448,15 +448,15 @@ export function CustomerFinalDocumentsSection({
               gap: "0.375rem",
               padding: isReadyForExternal ? "0.25rem 0.5rem" : "0",
               backgroundColor: isReadyForExternal
-                ? "rgba(16, 185, 129, 0.15)"
+                ? "var(--color-success-bg)"
                 : "transparent",
               borderRadius: "var(--radius-sm)",
             }}
           >
             {isReadyForExternal ? (
-              <span style={{ color: "#10b981", fontWeight: "bold" }}>●</span>
+              <span style={{ color: "var(--color-success)", fontWeight: "bold" }}>●</span>
             ) : (
-              <span style={{ color: "var(--color-gray-400)" }}>○</span>
+              <span style={{ color: "var(--color-text-muted)" }}>○</span>
             )}
             <span
               style={{
@@ -464,7 +464,7 @@ export function CustomerFinalDocumentsSection({
                 fontWeight: isReadyForExternal
                   ? "var(--font-weight-bold)"
                   : "var(--font-weight-normal)",
-                color: isReadyForExternal ? "#065f46" : "var(--color-gray-400)",
+                color: isReadyForExternal ? "var(--color-success)" : "var(--color-text-muted)",
               }}
             >
               {isReadyForExternal
@@ -481,8 +481,8 @@ export function CustomerFinalDocumentsSection({
           style={{
             padding: "1rem 1.25rem",
             borderRadius: "var(--radius-md)",
-            backgroundColor: "rgba(16, 185, 129, 0.1)",
-            border: "1px solid rgba(16, 185, 129, 0.3)",
+            backgroundColor: "var(--color-success-bg)",
+            border: "1px solid var(--color-success-border)",
             display: "flex",
             alignItems: "center",
             gap: "0.75rem",
@@ -495,7 +495,7 @@ export function CustomerFinalDocumentsSection({
                 margin: 0,
                 fontSize: "var(--font-size-sm)",
                 fontWeight: "var(--font-weight-bold)",
-                color: "#065f46",
+                color: "var(--color-success)",
               }}
             >
               تم استكمال المستندات وتجهيز الشحنة للمرحلة التالية
@@ -504,7 +504,7 @@ export function CustomerFinalDocumentsSection({
               style={{
                 margin: "0.25rem 0 0",
                 fontSize: "var(--font-size-xs)",
-                color: "#047857",
+                color: "var(--color-success)",
               }}
             >
               تم اعتماد جميع مستندات الشحنة بنجاح، والشحنة الآن مجهزة للانتقال إلى المرحلة الجمركية التالية.
@@ -521,12 +521,12 @@ export function CustomerFinalDocumentsSection({
             borderRadius: "var(--radius-md)",
             backgroundColor:
               revisionCount > 0
-                ? "rgba(239, 68, 68, 0.05)"
-                : "rgba(245, 158, 11, 0.05)",
+                ? "var(--color-danger-bg)"
+                : "var(--color-warning-bg)",
             border:
               revisionCount > 0
-                ? "1px solid rgba(239, 68, 68, 0.25)"
-                : "1px solid rgba(245, 158, 11, 0.25)",
+                ? "1px solid var(--color-danger-border)"
+                : "1px solid var(--color-warning-border)",
             display: "flex",
             flexDirection: "column",
             gap: "0.5rem",
@@ -541,7 +541,7 @@ export function CustomerFinalDocumentsSection({
             <strong
               style={{
                 fontSize: "var(--font-size-sm)",
-                color: revisionCount > 0 ? "#b91c1c" : "#92400e",
+                color: revisionCount > 0 ? "var(--color-danger)" : "var(--color-warning)",
               }}
             >
               {revisionCount > 0
@@ -571,8 +571,8 @@ export function CustomerFinalDocumentsSection({
                     style={{
                       padding: "0.2rem 0.5rem",
                       borderRadius: "var(--radius-sm)",
-                      backgroundColor: "rgba(239, 68, 68, 0.1)",
-                      color: "#b91c1c",
+                      backgroundColor: "var(--color-danger-bg)",
+                      color: "var(--color-danger)",
                       display: "inline-flex",
                       alignItems: "center",
                       gap: "0.25rem",
@@ -589,8 +589,8 @@ export function CustomerFinalDocumentsSection({
                     style={{
                       padding: "0.2rem 0.5rem",
                       borderRadius: "var(--radius-sm)",
-                      backgroundColor: "rgba(16, 185, 129, 0.12)",
-                      color: "#065f46",
+                      backgroundColor: "var(--color-success-bg)",
+                      color: "var(--color-success)",
                       display: "inline-flex",
                       alignItems: "center",
                       gap: "0.25rem",
@@ -607,8 +607,8 @@ export function CustomerFinalDocumentsSection({
                     style={{
                       padding: "0.2rem 0.5rem",
                       borderRadius: "var(--radius-sm)",
-                      backgroundColor: "rgba(239, 68, 68, 0.15)",
-                      color: "#b91c1c",
+                      backgroundColor: "var(--color-danger-bg)",
+                      color: "var(--color-danger)",
                       fontWeight: "bold",
                     }}
                   >
@@ -622,8 +622,8 @@ export function CustomerFinalDocumentsSection({
                   style={{
                     padding: "0.2rem 0.5rem",
                     borderRadius: "var(--radius-sm)",
-                    backgroundColor: "rgba(99, 102, 241, 0.1)",
-                    color: "#4338ca",
+                    backgroundColor: "var(--color-purple-bg)",
+                    color: "var(--color-purple)",
                   }}
                 >
                   ⏳ {label} (قيد المراجعة)
@@ -659,14 +659,14 @@ export function CustomerFinalDocumentsSection({
                 padding: "1.25rem",
                 borderRadius: "var(--radius-md)",
                 backgroundColor: isDocApproved
-                  ? "rgba(16, 185, 129, 0.03)"
+                  ? "var(--color-success-bg)"
                   : isDocRevisionRequired
-                  ? "rgba(239, 68, 68, 0.03)"
-                  : "#ffffff",
+                  ? "var(--color-danger-bg)"
+                  : "var(--color-surface)",
                 border: isDocApproved
-                  ? "1px solid rgba(16, 185, 129, 0.35)"
+                  ? "1px solid var(--color-success-border)"
                   : isDocRevisionRequired
-                  ? "1px solid rgba(239, 68, 68, 0.35)"
+                  ? "1px solid var(--color-danger-border)"
                   : "1px solid var(--color-border)",
                 display: "flex",
                 flexDirection: "column",
@@ -689,7 +689,7 @@ export function CustomerFinalDocumentsSection({
                     style={{
                       fontSize: "var(--font-size-base)",
                       fontWeight: "var(--font-weight-bold)",
-                      color: "var(--color-black)",
+                      color: "var(--color-text-primary)",
                       margin: 0,
                     }}
                   >
@@ -703,9 +703,9 @@ export function CustomerFinalDocumentsSection({
                         borderRadius: "var(--radius-full)",
                         fontSize: "var(--font-size-xs)",
                         fontWeight: "var(--font-weight-medium)",
-                        backgroundColor: "var(--color-gray-100)",
-                        color: "var(--color-gray-600)",
-                        border: "1px solid var(--color-gray-300)",
+                        backgroundColor: "var(--color-surface-subtle)",
+                        color: "var(--color-text-secondary)",
+                        border: "1px solid var(--color-border-strong)",
                       }}
                     >
                       مطلوب
@@ -719,9 +719,9 @@ export function CustomerFinalDocumentsSection({
                         borderRadius: "var(--radius-full)",
                         fontSize: "var(--font-size-xs)",
                         fontWeight: "var(--font-weight-medium)",
-                        backgroundColor: "rgba(99, 102, 241, 0.12)",
-                        color: "#4338ca",
-                        border: "1px solid rgba(99, 102, 241, 0.3)",
+                        backgroundColor: "var(--color-purple-bg)",
+                        color: "var(--color-purple)",
+                        border: "1px solid var(--color-purple-border)",
                       }}
                     >
                       قيد المراجعة
@@ -735,9 +735,9 @@ export function CustomerFinalDocumentsSection({
                         borderRadius: "var(--radius-full)",
                         fontSize: "var(--font-size-xs)",
                         fontWeight: "var(--font-weight-medium)",
-                        backgroundColor: "rgba(16, 185, 129, 0.15)",
-                        color: "#065f46",
-                        border: "1px solid rgba(16, 185, 129, 0.35)",
+                        backgroundColor: "var(--color-success-bg)",
+                        color: "var(--color-success)",
+                        border: "1px solid var(--color-success-border)",
                       }}
                     >
                       معتمد ✅
@@ -751,9 +751,9 @@ export function CustomerFinalDocumentsSection({
                         borderRadius: "var(--radius-full)",
                         fontSize: "var(--font-size-xs)",
                         fontWeight: "var(--font-weight-medium)",
-                        backgroundColor: "rgba(239, 68, 68, 0.1)",
-                        color: "#b91c1c",
-                        border: "1px solid rgba(239, 68, 68, 0.3)",
+                        backgroundColor: "var(--color-danger-bg)",
+                        color: "var(--color-danger)",
+                        border: "1px solid var(--color-danger-border)",
                       }}
                     >
                       مطلوب تعديل ⚠️
@@ -764,7 +764,7 @@ export function CustomerFinalDocumentsSection({
                 <p
                   style={{
                     fontSize: "var(--font-size-xs)",
-                    color: "var(--color-gray-500)",
+                    color: "var(--color-text-muted)",
                     margin: "0 0 0.75rem 0",
                     lineHeight: 1.4,
                   }}
@@ -777,9 +777,9 @@ export function CustomerFinalDocumentsSection({
                   <div
                     style={{
                       padding: "0.625rem 0.75rem",
-                      backgroundColor: "var(--color-gray-50)",
+                      backgroundColor: "var(--color-surface-raised)",
                       borderRadius: "var(--radius-sm)",
-                      border: "1px solid var(--color-gray-200)",
+                      border: "1px solid var(--color-border)",
                       fontSize: "var(--font-size-xs)",
                       display: "flex",
                       flexDirection: "column",
@@ -800,7 +800,7 @@ export function CustomerFinalDocumentsSection({
                         className="ship-ltr"
                         style={{
                           fontWeight: "var(--font-weight-medium)",
-                          color: "var(--color-black)",
+                          color: "var(--color-text-primary)",
                           whiteSpace: "nowrap",
                           overflow: "hidden",
                           textOverflow: "ellipsis",
@@ -810,7 +810,7 @@ export function CustomerFinalDocumentsSection({
                       </span>
                     </div>
 
-                    <div style={{ color: "var(--color-gray-500)", fontSize: "11px" }}>
+                    <div style={{ color: "var(--color-text-muted)", fontSize: "11px" }}>
                       <span>{formatFileSize(doc.file_size)}</span> •{" "}
                       <span>{formatDateAr(doc.created_at)}</span>
                     </div>
@@ -823,11 +823,11 @@ export function CustomerFinalDocumentsSection({
                     style={{
                       marginTop: "0.75rem",
                       padding: "0.625rem 0.75rem",
-                      backgroundColor: "rgba(239, 68, 68, 0.08)",
-                      border: "1px solid rgba(239, 68, 68, 0.25)",
+                      backgroundColor: "var(--color-danger-bg)",
+                      border: "1px solid var(--color-danger-border)",
                       borderRadius: "var(--radius-sm)",
                       fontSize: "var(--font-size-xs)",
-                      color: "#b91c1c",
+                      color: "var(--color-danger)",
                     }}
                   >
                     <div
@@ -893,7 +893,7 @@ export function CustomerFinalDocumentsSection({
                   <span
                     style={{
                       fontSize: "var(--font-size-xs)",
-                      color: "#065f46",
+                      color: "var(--color-success)",
                       display: "inline-flex",
                       alignItems: "center",
                       gap: "0.25rem",

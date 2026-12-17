@@ -178,16 +178,16 @@ export function AdminInvoiceReviewSection({
               borderRadius: "var(--radius-md)",
               backgroundColor:
                 shipment.status === "invoice_approved"
-                  ? "rgba(16, 185, 129, 0.15)"
+                  ? "var(--color-success-bg)"
                   : shipment.status === "invoice_revision_required"
-                  ? "rgba(239, 68, 68, 0.12)"
-                  : "var(--color-yellow-light)",
+                  ? "var(--color-danger-bg)"
+                  : "var(--color-accent-subtle)",
               color:
                 shipment.status === "invoice_approved"
-                  ? "#047857"
+                  ? "var(--color-success)"
                   : shipment.status === "invoice_revision_required"
-                  ? "#b91c1c"
-                  : "var(--color-yellow-dark)",
+                  ? "var(--color-danger)"
+                  : "var(--color-warning)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -210,7 +210,7 @@ export function AdminInvoiceReviewSection({
                 fontSize: "var(--font-size-xl)",
                 fontWeight: "var(--font-weight-bold)",
                 margin: 0,
-                color: "var(--color-black)",
+                color: "var(--color-text-primary)",
               }}
             >
               مراجعة الفاتورة المبدئية (Preliminary Invoice Review)
@@ -219,7 +219,7 @@ export function AdminInvoiceReviewSection({
               style={{
                 margin: "0.25rem 0 0 0",
                 fontSize: "var(--font-size-xs)",
-                color: "var(--color-gray-500)",
+                color: "var(--color-text-muted)",
               }}
             >
               مراجعة الفاتورة المرفوعة والتحقق من مطابقتها للتسعير والبيانات الجمركية
@@ -237,9 +237,9 @@ export function AdminInvoiceReviewSection({
                 gap: "0.375rem",
                 padding: "0.375rem 0.875rem",
                 borderRadius: "var(--radius-full)",
-                backgroundColor: "rgba(16, 185, 129, 0.12)",
-                color: "#047857",
-                border: "1px solid rgba(16, 185, 129, 0.3)",
+                backgroundColor: "var(--color-success-bg)",
+                color: "var(--color-success)",
+                border: "1px solid var(--color-success-border)",
                 fontSize: "var(--font-size-xs)",
                 fontWeight: "var(--font-weight-bold)",
               }}
@@ -255,9 +255,9 @@ export function AdminInvoiceReviewSection({
                 gap: "0.375rem",
                 padding: "0.375rem 0.875rem",
                 borderRadius: "var(--radius-full)",
-                backgroundColor: "rgba(239, 68, 68, 0.12)",
-                color: "#b91c1c",
-                border: "1px solid rgba(239, 68, 68, 0.3)",
+                backgroundColor: "var(--color-danger-bg)",
+                color: "var(--color-danger)",
+                border: "1px solid var(--color-danger-border)",
                 fontSize: "var(--font-size-xs)",
                 fontWeight: "var(--font-weight-bold)",
               }}
@@ -273,9 +273,9 @@ export function AdminInvoiceReviewSection({
                 gap: "0.375rem",
                 padding: "0.375rem 0.875rem",
                 borderRadius: "var(--radius-full)",
-                backgroundColor: "rgba(245, 158, 11, 0.12)",
-                color: "#b45309",
-                border: "1px solid rgba(245, 158, 11, 0.35)",
+                backgroundColor: "var(--color-warning-bg)",
+                color: "var(--color-warning)",
+                border: "1px solid var(--color-warning-border)",
                 fontSize: "var(--font-size-xs)",
                 fontWeight: "var(--font-weight-bold)",
               }}
@@ -294,10 +294,10 @@ export function AdminInvoiceReviewSection({
         <div
           style={{
             padding: "0.75rem 1rem",
-            backgroundColor: "rgba(239, 68, 68, 0.1)",
-            border: "1px solid rgba(239, 68, 68, 0.3)",
+            backgroundColor: "var(--color-danger-bg)",
+            border: "1px solid var(--color-danger-border)",
             borderRadius: "var(--radius-md)",
-            color: "#b91c1c",
+            color: "var(--color-danger)",
             fontSize: "var(--font-size-sm)",
             display: "flex",
             alignItems: "center",
@@ -313,10 +313,10 @@ export function AdminInvoiceReviewSection({
         <div
           style={{
             padding: "0.75rem 1rem",
-            backgroundColor: "rgba(16, 185, 129, 0.1)",
-            border: "1px solid rgba(16, 185, 129, 0.3)",
+            backgroundColor: "var(--color-success-bg)",
+            border: "1px solid var(--color-success-border)",
             borderRadius: "var(--radius-md)",
-            color: "#047857",
+            color: "var(--color-success)",
             fontSize: "var(--font-size-sm)",
             display: "flex",
             alignItems: "center",
@@ -334,17 +334,17 @@ export function AdminInvoiceReviewSection({
           display: "grid",
           gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
           gap: "1rem",
-          backgroundColor: "var(--color-gray-50)",
+          backgroundColor: "var(--color-surface-raised)",
           padding: "1rem 1.25rem",
           borderRadius: "var(--radius-md)",
-          border: "1px solid var(--color-gray-200)",
+          border: "1px solid var(--color-border)",
         }}
       >
         <div>
           <span
             style={{
               fontSize: "var(--font-size-xs)",
-              color: "var(--color-gray-500)",
+              color: "var(--color-text-muted)",
               display: "block",
             }}
           >
@@ -355,7 +355,7 @@ export function AdminInvoiceReviewSection({
             className="ship-ltr"
             style={{
               fontSize: "var(--font-size-sm)",
-              color: "var(--color-black)",
+              color: "var(--color-text-primary)",
             }}
           >
             {shipment.reference_number}
@@ -366,7 +366,7 @@ export function AdminInvoiceReviewSection({
           <span
             style={{
               fontSize: "var(--font-size-xs)",
-              color: "var(--color-gray-500)",
+              color: "var(--color-text-muted)",
               display: "block",
             }}
           >
@@ -376,7 +376,7 @@ export function AdminInvoiceReviewSection({
             style={{
               fontSize: "var(--font-size-sm)",
               fontWeight: "var(--font-weight-medium)",
-              color: "var(--color-black)",
+              color: "var(--color-text-primary)",
             }}
           >
             {shipment.goods_description || "—"}
@@ -387,7 +387,7 @@ export function AdminInvoiceReviewSection({
           <span
             style={{
               fontSize: "var(--font-size-xs)",
-              color: "var(--color-gray-500)",
+              color: "var(--color-text-muted)",
               display: "block",
             }}
           >
@@ -396,7 +396,7 @@ export function AdminInvoiceReviewSection({
           <strong
             style={{
               fontSize: "var(--font-size-sm)",
-              color: "#047857",
+              color: "var(--color-success)",
             }}
           >
             {agreedPrice !== undefined && agreedPrice !== null
@@ -409,7 +409,7 @@ export function AdminInvoiceReviewSection({
           <span
             style={{
               fontSize: "var(--font-size-xs)",
-              color: "var(--color-gray-500)",
+              color: "var(--color-text-muted)",
               display: "block",
             }}
           >
@@ -418,7 +418,7 @@ export function AdminInvoiceReviewSection({
           <span
             style={{
               fontSize: "var(--font-size-sm)",
-              color: "var(--color-gray-700)",
+              color: "var(--color-text-secondary)",
             }}
           >
             {shipment.port_of_arrival || "—"} / {shipment.country_of_origin || "—"}
@@ -432,7 +432,7 @@ export function AdminInvoiceReviewSection({
           style={{
             padding: "2.5rem 1.5rem",
             textAlign: "center",
-            backgroundColor: "var(--color-gray-50)",
+            backgroundColor: "var(--color-surface-raised)",
             borderRadius: "var(--radius-md)",
             border: "1px dashed var(--color-border)",
             display: "flex",
@@ -446,7 +446,7 @@ export function AdminInvoiceReviewSection({
           <p
             style={{
               fontSize: "var(--font-size-sm)",
-              color: "var(--color-gray-600)",
+              color: "var(--color-text-secondary)",
               margin: 0,
             }}
           >
@@ -481,8 +481,8 @@ export function AdminInvoiceReviewSection({
                   width: "48px",
                   height: "48px",
                   borderRadius: "var(--radius-md)",
-                  backgroundColor: "var(--color-yellow-light)",
-                  color: "var(--color-yellow-dark)",
+                  backgroundColor: "var(--color-accent-subtle)",
+                  color: "var(--color-warning)",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -498,7 +498,7 @@ export function AdminInvoiceReviewSection({
                       fontSize: "var(--font-size-base)",
                       fontWeight: "var(--font-weight-bold)",
                       margin: 0,
-                      color: "var(--color-black)",
+                      color: "var(--color-text-primary)",
                     }}
                   >
                     {preliminaryInvoice.file_name ? (
@@ -515,8 +515,8 @@ export function AdminInvoiceReviewSection({
                         fontSize: "11px",
                         padding: "0.15rem 0.5rem",
                         borderRadius: "var(--radius-sm)",
-                        backgroundColor: "rgba(59, 130, 246, 0.12)",
-                        color: "#1d4ed8",
+                        backgroundColor: "var(--color-info-bg)",
+                        color: "var(--color-info)",
                         fontWeight: "var(--font-weight-bold)",
                       }}
                     >
@@ -531,7 +531,7 @@ export function AdminInvoiceReviewSection({
                     gap: "0.75rem",
                     marginTop: "0.25rem",
                     fontSize: "var(--font-size-xs)",
-                    color: "var(--color-gray-500)",
+                    color: "var(--color-text-muted)",
                     flexWrap: "wrap",
                   }}
                 >
@@ -578,8 +578,8 @@ export function AdminInvoiceReviewSection({
           {preliminaryInvoice.status === "revision_required" && (
             <div
               style={{
-                backgroundColor: "rgba(239, 68, 68, 0.05)",
-                border: "1px solid rgba(239, 68, 68, 0.25)",
+                backgroundColor: "var(--color-danger-bg)",
+                border: "1px solid var(--color-danger-border)",
                 borderRadius: "var(--radius-md)",
                 padding: "1rem",
               }}
@@ -590,7 +590,7 @@ export function AdminInvoiceReviewSection({
                   alignItems: "center",
                   gap: "0.5rem",
                   marginBottom: "0.375rem",
-                  color: "#b91c1c",
+                  color: "var(--color-danger)",
                   fontWeight: "var(--font-weight-bold)",
                   fontSize: "var(--font-size-xs)",
                 }}
@@ -602,7 +602,7 @@ export function AdminInvoiceReviewSection({
                 style={{
                   margin: 0,
                   fontSize: "var(--font-size-sm)",
-                  color: "var(--color-gray-800)",
+                  color: "var(--color-text-primary)",
                   lineHeight: "1.6",
                 }}
               >
@@ -614,7 +614,7 @@ export function AdminInvoiceReviewSection({
                     display: "block",
                     marginTop: "0.5rem",
                     fontSize: "var(--font-size-xs)",
-                    color: "var(--color-gray-500)",
+                    color: "var(--color-text-muted)",
                   }}
                 >
                   تاريخ طلب التعديل: {formatDateAr(preliminaryInvoice.reviewed_at)}
@@ -627,8 +627,8 @@ export function AdminInvoiceReviewSection({
           {preliminaryInvoice.status === "approved" && (
             <div
               style={{
-                backgroundColor: "rgba(16, 185, 129, 0.06)",
-                border: "1px solid rgba(16, 185, 129, 0.25)",
+                backgroundColor: "var(--color-success-bg)",
+                border: "1px solid var(--color-success-border)",
                 borderRadius: "var(--radius-md)",
                 padding: "1rem",
                 display: "flex",
@@ -639,11 +639,11 @@ export function AdminInvoiceReviewSection({
               }}
             >
               <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                <DynamicIcon name="CheckCircle" size={18} color="#047857" />
+                <DynamicIcon name="CheckCircle" size={18} style={{ color: "var(--color-success)" }} />
                 <span
                   style={{
                     fontSize: "var(--font-size-sm)",
-                    color: "#047857",
+                    color: "var(--color-success)",
                     fontWeight: "var(--font-weight-semibold)",
                   }}
                 >
@@ -654,7 +654,7 @@ export function AdminInvoiceReviewSection({
                 <span
                   style={{
                     fontSize: "var(--font-size-xs)",
-                    color: "var(--color-gray-600)",
+                    color: "var(--color-text-secondary)",
                   }}
                 >
                   تاريخ الاعتماد: {formatDateAr(preliminaryInvoice.approved_at)}
@@ -717,7 +717,7 @@ export function AdminInvoiceReviewSection({
                 fontSize: "var(--font-size-sm)",
                 fontWeight: "var(--font-weight-bold)",
                 margin: 0,
-                color: "var(--color-black)",
+                color: "var(--color-text-primary)",
               }}
             >
               سجل مراجعات الفاتورة (Review History)
@@ -729,7 +729,7 @@ export function AdminInvoiceReviewSection({
               display: "flex",
               flexDirection: "column",
               gap: "0.625rem",
-              backgroundColor: "var(--color-gray-50)",
+              backgroundColor: "var(--color-surface-raised)",
               borderRadius: "var(--radius-md)",
               padding: "1rem",
               border: "1px solid var(--color-border)",
@@ -749,7 +749,7 @@ export function AdminInvoiceReviewSection({
                     padding: "0.75rem",
                     backgroundColor: "var(--color-surface)",
                     borderRadius: "var(--radius-sm)",
-                    border: "1px solid var(--color-gray-200)",
+                    border: "1px solid var(--color-border)",
                   }}
                 >
                   <div
@@ -758,15 +758,15 @@ export function AdminInvoiceReviewSection({
                       height: "28px",
                       borderRadius: "50%",
                       backgroundColor: isApprove
-                        ? "rgba(16, 185, 129, 0.15)"
+                        ? "var(--color-success-bg)"
                         : isRevision
-                        ? "rgba(239, 68, 68, 0.15)"
-                        : "rgba(59, 130, 246, 0.15)",
+                        ? "var(--color-danger-bg)"
+                        : "var(--color-info-bg)",
                       color: isApprove
-                        ? "#047857"
+                        ? "var(--color-success)"
                         : isRevision
-                        ? "#b91c1c"
-                        : "#1d4ed8",
+                        ? "var(--color-danger)"
+                        : "var(--color-info)",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
@@ -800,10 +800,10 @@ export function AdminInvoiceReviewSection({
                         style={{
                           fontSize: "var(--font-size-xs)",
                           color: isApprove
-                            ? "#047857"
+                            ? "var(--color-success)"
                             : isRevision
-                            ? "#b91c1c"
-                            : "#1d4ed8",
+                            ? "var(--color-danger)"
+                            : "var(--color-info)",
                         }}
                       >
                         {isApprove
@@ -815,7 +815,7 @@ export function AdminInvoiceReviewSection({
                       <span
                         style={{
                           fontSize: "11px",
-                          color: "var(--color-gray-500)",
+                          color: "var(--color-text-muted)",
                         }}
                       >
                         {formatDateAr(item.performed_at)}
@@ -827,11 +827,11 @@ export function AdminInvoiceReviewSection({
                         style={{
                           margin: "0.375rem 0 0 0",
                           fontSize: "var(--font-size-xs)",
-                          color: "var(--color-gray-700)",
-                          backgroundColor: "var(--color-gray-50)",
+                          color: "var(--color-text-secondary)",
+                          backgroundColor: "var(--color-surface-raised)",
                           padding: "0.5rem",
                           borderRadius: "var(--radius-sm)",
-                          borderLeft: "2px solid #ef4444",
+                          borderLeft: "2px solid var(--color-danger)",
                         }}
                       >
                         {item.note}
@@ -842,7 +842,7 @@ export function AdminInvoiceReviewSection({
                       <span
                         style={{
                           fontSize: "11px",
-                          color: "var(--color-gray-500)",
+                          color: "var(--color-text-muted)",
                           display: "block",
                           marginTop: "0.25rem",
                         }}

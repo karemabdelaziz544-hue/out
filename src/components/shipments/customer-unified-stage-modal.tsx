@@ -520,7 +520,7 @@ export function CustomerUnifiedStageModal({
               {acid?.acid_number ? (
                 <div className="p-5 rounded-2xl bg-neutral-950 text-white space-y-3 border border-neutral-800 shadow-md">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-[#F5C500] uppercase tracking-wider">
+                    <span className="text-xs font-bold text-accent uppercase tracking-wider">
                       الرقم التعريفي المسبق للشحنة (ACID)
                     </span>
                     {isValidAcidNumber(acid.acid_number) ? (
@@ -534,7 +534,7 @@ export function CustomerUnifiedStageModal({
                     )}
                   </div>
                   <div className="flex items-center justify-center gap-3 py-3 bg-neutral-900 rounded-xl border border-neutral-800">
-                    <span className="text-2xl font-mono font-black text-[#F5C500] tracking-wider">
+                    <span className="text-2xl font-mono font-black text-accent tracking-wider">
                       {acid.acid_number}
                     </span>
                     <Button
@@ -731,7 +731,7 @@ export function CustomerUnifiedStageModal({
                     تم سداد كافة الرسوم الجمركية والضرائب المقررة واستلام إذن الإفراج الجمركي النهائي. الشحنة جاهزة للاستلام والنقل.
                   </p>
                   {stage10Data?.release_permit_number && (
-                    <div className="p-2.5 bg-emerald-900/60 rounded-xl border border-emerald-700/50 text-xs font-mono text-[#F5C500]">
+                    <div className="p-2.5 bg-emerald-900/60 rounded-xl border border-emerald-700/50 text-xs font-mono text-accent">
                       رقم إذن الإفراج النهائي: <strong>{stage10Data.release_permit_number}</strong>
                     </div>
                   )}

@@ -225,10 +225,10 @@ export function TasksMobileList({ tasks, onOpenTask }: TasksMobileListProps) {
               style={{
                 width: "100%",
                 height: "44px",
-                backgroundColor: "var(--color-primary)",
-                color: "var(--color-text-inverse)",
+                backgroundColor: "var(--color-action-bg)",
+                color: "var(--color-action-text)",
                 borderRadius: "var(--radius-md)",
-                border: "none",
+                border: "1px solid var(--color-action-border)",
                 fontSize: "var(--font-size-sm)",
                 fontWeight: "var(--font-weight-semibold)",
                 display: "flex",

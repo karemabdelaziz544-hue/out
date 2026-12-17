@@ -1200,7 +1200,7 @@ function AdminStageDetailModalContent({
                 <form noValidate onSubmit={handleSubmitEstimate} className="p-4 bg-white border border-neutral-200 rounded-xl space-y-3 shadow-xs">
                   <div className="flex items-center justify-between">
                     <h4 className="text-xs font-bold text-neutral-900 flex items-center gap-1.5">
-                      <DynamicIcon name="DollarSign" className="w-4 h-4 text-[#F5C500]" />
+                      <DynamicIcon name="DollarSign" className="w-4 h-4 text-accent" />
                       <span>{pricing?.estimated_min_price ? "تعديل تقدير السعر المبدئي" : "تقديم التقدير المالي المبدئي"}</span>
                     </h4>
                     {pricing?.estimated_min_price && (
@@ -1568,7 +1568,7 @@ function AdminStageDetailModalContent({
                           <span
                             className={`text-[10px] px-2 py-0.5 rounded-md border font-bold shrink-0 ${
                               isApproved
-                                ? "bg-neutral-950 text-[#F5C500] border-neutral-800"
+                                ? "bg-neutral-950 text-accent border-neutral-800"
                                 : isRevision
                                 ? "bg-neutral-100 text-neutral-900 border-neutral-300"
                                 : doc
@@ -1733,7 +1733,7 @@ function AdminStageDetailModalContent({
               <div className="flex flex-col gap-3 pt-3 border-t border-neutral-200">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                   <div className="flex items-center gap-2">
-                    <span className="w-5 h-5 rounded-full bg-[#F5C500] text-neutral-950 text-[11px] font-black flex items-center justify-center">ب</span>
+                    <span className="w-5 h-5 rounded-full bg-accent text-neutral-950 text-[11px] font-black flex items-center justify-center">ب</span>
                     <h3 className="text-xs sm:text-sm font-black text-neutral-950">
                       استخراج وتأكيد رقم 46 الجمركي (بوابة المرحلة 05):
                     </h3>

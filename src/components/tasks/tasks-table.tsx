@@ -313,10 +313,10 @@ export function TasksTable({ tasks, onOpenTask, onResetFilters }: TasksTableProp
                       onClick={() => onOpenTask(task)}
                       style={{
                         padding: "0.35rem 0.85rem",
-                        backgroundColor: "var(--color-primary)",
-                        color: "var(--color-text-inverse)",
+                        backgroundColor: "var(--color-action-bg)",
+                        color: "var(--color-action-text)",
                         borderRadius: "var(--radius-md)",
-                        border: "none",
+                        border: "1px solid var(--color-action-border)",
                         fontSize: "var(--font-size-xs)",
                         fontWeight: "var(--font-weight-medium)",
                         cursor: "pointer",

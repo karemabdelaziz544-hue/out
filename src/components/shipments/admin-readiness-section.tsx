@@ -119,10 +119,10 @@ export function AdminReadinessSection({
         padding: "1.75rem",
         borderRadius: "var(--radius-lg)",
         border: isAlreadyMarkedReady
-          ? "2px solid #10b981"
+          ? "2px solid var(--color-success)"
           : readiness.ready
-          ? "2px solid #10b981"
-          : "2px solid #f59e0b",
+          ? "2px solid var(--color-success)"
+          : "2px solid var(--color-warning)",
         backgroundColor: "var(--color-surface)",
         boxShadow: "var(--shadow-sm)",
         display: "flex",
@@ -149,9 +149,9 @@ export function AdminReadinessSection({
               height: "44px",
               borderRadius: "var(--radius-md)",
               backgroundColor: isAlreadyMarkedReady || readiness.ready
-                ? "rgba(16, 185, 129, 0.12)"
-                : "rgba(245, 158, 11, 0.12)",
-              color: isAlreadyMarkedReady || readiness.ready ? "#059669" : "#d97706",
+                ? "var(--color-success-bg)"
+                : "var(--color-warning-bg)",
+              color: isAlreadyMarkedReady || readiness.ready ? "var(--color-success)" : "var(--color-warning)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -166,7 +166,7 @@ export function AdminReadinessSection({
                   fontSize: "var(--font-size-xl)",
                   fontWeight: "var(--font-weight-bold)",
                   margin: 0,
-                  color: "var(--color-black)",
+                  color: "var(--color-text-primary)",
                 }}
               >
                 جاهزية الشحنة للمرحلة الخارجية (نافذة — Nafeza)
@@ -181,9 +181,9 @@ export function AdminReadinessSection({
                     borderRadius: "var(--radius-full)",
                     fontSize: "var(--font-size-xs)",
                     fontWeight: "var(--font-weight-bold)",
-                    backgroundColor: "rgba(16, 185, 129, 0.15)",
-                    color: "#065f46",
-                    border: "1px solid rgba(16, 185, 129, 0.3)",
+                    backgroundColor: "var(--color-success-bg)",
+                    color: "var(--color-success)",
+                    border: "1px solid var(--color-success-border)",
                   }}
                 >
                   🟢 تم التجهيز للمرحلة الخارجية
@@ -198,9 +198,9 @@ export function AdminReadinessSection({
                     borderRadius: "var(--radius-full)",
                     fontSize: "var(--font-size-xs)",
                     fontWeight: "var(--font-weight-bold)",
-                    backgroundColor: "rgba(16, 185, 129, 0.15)",
-                    color: "#065f46",
-                    border: "1px solid rgba(16, 185, 129, 0.3)",
+                    backgroundColor: "var(--color-success-bg)",
+                    color: "var(--color-success)",
+                    border: "1px solid var(--color-success-border)",
                   }}
                 >
                   🟢 جاهزة للمرحلة الخارجية
@@ -215,9 +215,9 @@ export function AdminReadinessSection({
                     borderRadius: "var(--radius-full)",
                     fontSize: "var(--font-size-xs)",
                     fontWeight: "var(--font-weight-bold)",
-                    backgroundColor: "rgba(245, 158, 11, 0.15)",
-                    color: "#92400e",
-                    border: "1px solid rgba(245, 158, 11, 0.3)",
+                    backgroundColor: "var(--color-warning-bg)",
+                    color: "var(--color-warning)",
+                    border: "1px solid var(--color-warning-border)",
                   }}
                 >
                   🟡 غير جاهزة ({readiness.summary.failed} متطلبات ناقصة)
@@ -227,7 +227,7 @@ export function AdminReadinessSection({
             <p
               style={{
                 fontSize: "var(--font-size-sm)",
-                color: "var(--color-gray-600)",
+                color: "var(--color-text-secondary)",
                 margin: "0.375rem 0 0",
               }}
             >
@@ -243,19 +243,19 @@ export function AdminReadinessSection({
             alignItems: "center",
             gap: "0.625rem",
             padding: "0.5rem 1rem",
-            backgroundColor: "var(--color-gray-50)",
+            backgroundColor: "var(--color-surface-raised)",
             borderRadius: "var(--radius-md)",
             border: "1px solid var(--color-border)",
           }}
         >
-          <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-500)" }}>
+          <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-muted)" }}>
             اكتمال المتطلبات:
           </span>
           <span
             style={{
               fontWeight: "var(--font-weight-bold)",
               fontSize: "var(--font-size-md)",
-              color: readiness.ready ? "#059669" : "#d97706",
+              color: readiness.ready ? "var(--color-success)" : "var(--color-warning)",
             }}
           >
             {readiness.summary.passed} / {readiness.summary.total}
@@ -268,10 +268,10 @@ export function AdminReadinessSection({
         <div
           style={{
             padding: "0.875rem 1.25rem",
-            backgroundColor: "rgba(16, 185, 129, 0.1)",
-            border: "1px solid rgba(16, 185, 129, 0.3)",
+            backgroundColor: "var(--color-success-bg)",
+            border: "1px solid var(--color-success-border)",
             borderRadius: "var(--radius-md)",
-            color: "#065f46",
+            color: "var(--color-success)",
             fontSize: "var(--font-size-sm)",
             fontWeight: "var(--font-weight-medium)",
           }}
@@ -284,10 +284,10 @@ export function AdminReadinessSection({
         <div
           style={{
             padding: "0.875rem 1.25rem",
-            backgroundColor: "rgba(239, 68, 68, 0.1)",
-            border: "1px solid rgba(239, 68, 68, 0.3)",
+            backgroundColor: "var(--color-danger-bg)",
+            border: "1px solid var(--color-danger-border)",
             borderRadius: "var(--radius-md)",
-            color: "#991b1b",
+            color: "var(--color-danger)",
             fontSize: "var(--font-size-sm)",
             fontWeight: "var(--font-weight-medium)",
           }}
@@ -303,7 +303,7 @@ export function AdminReadinessSection({
             fontSize: "var(--font-size-md)",
             fontWeight: "var(--font-weight-bold)",
             margin: "0 0 1rem 0",
-            color: "var(--color-black)",
+            color: "var(--color-text-primary)",
           }}
         >
           قائمة التحقق من المتطلبات الداخلية (Readiness Checklist):
@@ -323,11 +323,11 @@ export function AdminReadinessSection({
                 padding: "1rem 1.125rem",
                 borderRadius: "var(--radius-md)",
                 border: check.ready
-                  ? "1px solid rgba(16, 185, 129, 0.3)"
-                  : "1px solid rgba(245, 158, 11, 0.35)",
+                  ? "1px solid var(--color-success-border)"
+                  : "1px solid var(--color-warning-border)",
                 backgroundColor: check.ready
-                  ? "rgba(16, 185, 129, 0.03)"
-                  : "rgba(245, 158, 11, 0.04)",
+                  ? "var(--color-success-bg)"
+                  : "var(--color-warning-bg)",
                 display: "flex",
                 flexDirection: "column",
                 justifyContent: "space-between",
@@ -351,8 +351,8 @@ export function AdminReadinessSection({
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
-                      backgroundColor: check.ready ? "#10b981" : "#f59e0b",
-                      color: "#ffffff",
+                      backgroundColor: check.ready ? "var(--color-success)" : "var(--color-warning)",
+                      color: "var(--color-text-inverse)",
                       fontSize: "12px",
                       fontWeight: "bold",
                     }}
@@ -363,7 +363,7 @@ export function AdminReadinessSection({
                     style={{
                       fontSize: "var(--font-size-sm)",
                       fontWeight: "var(--font-weight-semibold)",
-                      color: "var(--color-black)",
+                      color: "var(--color-text-primary)",
                     }}
                   >
                     {check.name}
@@ -376,10 +376,9 @@ export function AdminReadinessSection({
                     fontWeight: "var(--font-weight-bold)",
                     padding: "0.2rem 0.5rem",
                     borderRadius: "var(--radius-sm)",
-                    backgroundColor: check.ready
-                      ? "rgba(16, 185, 129, 0.15)"
-                      : "rgba(245, 158, 11, 0.15)",
-                    color: check.ready ? "#065f46" : "#b45309",
+                    backgroundColor: "var(--color-surface)",
+                    border: `1px solid ${check.ready ? "var(--color-success-border)" : "var(--color-warning-border)"}`,
+                    color: check.ready ? "var(--color-success)" : "var(--color-warning)",
                   }}
                 >
                   {check.statusText}
@@ -390,7 +389,7 @@ export function AdminReadinessSection({
                 style={{
                   margin: 0,
                   fontSize: "var(--font-size-xs)",
-                  color: check.ready ? "var(--color-gray-600)" : "#b45309",
+                  color: check.ready ? "var(--color-text-secondary)" : "var(--color-warning)",
                   lineHeight: 1.5,
                 }}
               >
@@ -419,7 +418,7 @@ export function AdminReadinessSection({
               style={{
                 margin: 0,
                 fontSize: "var(--font-size-sm)",
-                color: "#059669",
+                color: "var(--color-success)",
                 fontWeight: "var(--font-weight-medium)",
               }}
             >
@@ -430,7 +429,7 @@ export function AdminReadinessSection({
               style={{
                 margin: 0,
                 fontSize: "var(--font-size-sm)",
-                color: "#059669",
+                color: "var(--color-success)",
                 fontWeight: "var(--font-weight-medium)",
               }}
             >
@@ -441,7 +440,7 @@ export function AdminReadinessSection({
               style={{
                 margin: 0,
                 fontSize: "var(--font-size-sm)",
-                color: "var(--color-gray-600)",
+                color: "var(--color-text-secondary)",
               }}
             >
               ⚠️ لا يمكن تجهيز الشحنة حتى يتم استيفاء واعتماد كافة المتطلبات الناقصة الموضحة أعلاه.
@@ -457,8 +456,9 @@ export function AdminReadinessSection({
                 alignItems: "center",
                 gap: "0.5rem",
                 padding: "0.625rem 1.25rem",
-                backgroundColor: "rgba(16, 185, 129, 0.12)",
-                color: "#065f46",
+                backgroundColor: "var(--color-success-bg)",
+                border: "1px solid var(--color-success-border)",
+                color: "var(--color-success)",
                 borderRadius: "var(--radius-md)",
                 fontWeight: "var(--font-weight-bold)",
                 fontSize: "var(--font-size-sm)",
@@ -506,7 +506,7 @@ export function AdminReadinessSection({
                 fontSize: "var(--font-size-sm)",
                 fontWeight: "var(--font-weight-bold)",
                 margin: 0,
-                color: "var(--color-gray-700)",
+                color: "var(--color-text-secondary)",
               }}
             >
               سجل تدقيق مراحل الشحنة (Stage Transition Audit Trail):
@@ -524,24 +524,24 @@ export function AdminReadinessSection({
                   gap: "1rem",
                   padding: "0.625rem 0.875rem",
                   borderRadius: "var(--radius-sm)",
-                  backgroundColor: "var(--color-gray-50)",
+                  backgroundColor: "var(--color-surface-raised)",
                   border: "1px solid var(--color-border)",
                   fontSize: "var(--font-size-xs)",
                 }}
               >
                 <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                  <span style={{ color: "#10b981", fontWeight: "bold" }}>●</span>
-                  <span style={{ fontWeight: "var(--font-weight-semibold)", color: "var(--color-black)" }}>
+                  <span style={{ color: "var(--color-success)", fontWeight: "bold" }}>●</span>
+                  <span style={{ fontWeight: "var(--font-weight-semibold)", color: "var(--color-text-primary)" }}>
                     {item.note || item.action}
                   </span>
                   {item.performed_by_name && (
-                    <span style={{ color: "var(--color-gray-500)" }}>
+                    <span style={{ color: "var(--color-text-muted)" }}>
                       بواسطة: {item.performed_by_name}
                     </span>
                   )}
                 </div>
 
-                <span style={{ color: "var(--color-gray-400)", direction: "ltr" }}>
+                <span style={{ color: "var(--color-text-muted)", direction: "ltr" }}>
                   {formatDateAr(item.performed_at)}
                 </span>
               </div>

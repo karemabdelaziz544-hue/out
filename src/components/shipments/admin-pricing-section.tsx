@@ -155,7 +155,7 @@ export function AdminPricingSection({
               fontSize: "var(--font-size-lg)",
               fontWeight: "var(--font-weight-semibold)",
               margin: 0,
-              color: "var(--color-black)",
+              color: "var(--color-text-primary)",
             }}
           >
             التسعير وإدارة التفاوض
@@ -168,8 +168,8 @@ export function AdminPricingSection({
               fontSize: "var(--font-size-xs)",
               padding: "0.25rem 0.625rem",
               borderRadius: "var(--radius-full)",
-              backgroundColor: "var(--color-gray-100)",
-              color: "var(--color-gray-700)",
+              backgroundColor: "var(--color-surface-subtle)",
+              color: "var(--color-text-secondary)",
             }}
           >
             حالة التسعير: {pricing.status}
@@ -190,10 +190,10 @@ export function AdminPricingSection({
           style={{
             marginBottom: "1rem",
             padding: "0.75rem 1rem",
-            backgroundColor: "rgba(16, 185, 129, 0.1)",
-            border: "1px solid rgba(16, 185, 129, 0.3)",
+            backgroundColor: "var(--color-success-bg)",
+            border: "1px solid var(--color-success-border)",
             borderRadius: "var(--radius-md)",
-            color: "#047857",
+            color: "var(--color-success)",
             display: "flex",
             alignItems: "center",
             gap: "0.5rem",
@@ -211,12 +211,12 @@ export function AdminPricingSection({
           <div
             style={{
               padding: "1rem",
-              backgroundColor: "var(--color-yellow-light)",
-              border: "1px solid rgba(245, 197, 0, 0.4)",
+              backgroundColor: "var(--color-accent-subtle)",
+              border: "1px solid var(--color-accent-border)",
               borderRadius: "var(--radius-md)",
               marginBottom: "1.25rem",
               fontSize: "var(--font-size-xs)",
-              color: "var(--color-black)",
+              color: "var(--color-text-primary)",
               lineHeight: 1.6,
             }}
           >
@@ -247,7 +247,7 @@ export function AdminPricingSection({
                   marginBottom: "0.375rem",
                 }}
               >
-                الحد الأدنى للتقدير <span style={{ color: "var(--color-yellow-dark)" }}>*</span>
+                الحد الأدنى للتقدير <span style={{ color: "var(--color-warning)" }}>*</span>
               </label>
               <input
                 type="number"
@@ -273,7 +273,7 @@ export function AdminPricingSection({
                   marginBottom: "0.375rem",
                 }}
               >
-                الحد الأقصى للتقدير <span style={{ color: "var(--color-yellow-dark)" }}>*</span>
+                الحد الأقصى للتقدير <span style={{ color: "var(--color-warning)" }}>*</span>
               </label>
               <input
                 type="number"
@@ -348,7 +348,7 @@ export function AdminPricingSection({
           <div
             style={{
               padding: "1rem",
-              backgroundColor: "var(--color-gray-50)",
+              backgroundColor: "var(--color-surface-raised)",
               border: "1px solid var(--color-border)",
               borderRadius: "var(--radius-md)",
               display: "flex",
@@ -359,13 +359,13 @@ export function AdminPricingSection({
             }}
           >
             <div>
-              <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-500)", display: "block" }}>
+              <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-muted)", display: "block" }}>
                 التقدير المبدئي المقدم للعميل
               </span>
-              <strong style={{ fontSize: "var(--font-size-xl)", color: "var(--color-black)" }}>
+              <strong style={{ fontSize: "var(--font-size-xl)", color: "var(--color-text-primary)" }}>
                 {formatPrice(pricing.estimated_min_price, pricing.currency)} – {formatPrice(pricing.estimated_max_price, pricing.currency)}
               </strong>
-              <span style={{ fontSize: "var(--font-size-xs)", color: "#1d4ed8", display: "block", marginTop: "0.25rem" }}>
+              <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-info)", display: "block", marginTop: "0.25rem" }}>
                 ⏳ تم إرسال العرض للعميل وبانتظار قراره (موافقة أو طلب تفاوض)
               </span>
             </div>
@@ -389,16 +389,16 @@ export function AdminPricingSection({
           <div
             style={{
               padding: "1rem 1.25rem",
-              backgroundColor: "rgba(234, 88, 12, 0.08)",
-              border: "1px solid rgba(234, 88, 12, 0.25)",
+              backgroundColor: "var(--color-orange-bg)",
+              border: "1px solid var(--color-orange-border)",
               borderRadius: "var(--radius-md)",
             }}
           >
-            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "#c2410c", marginBottom: "0.25rem" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "var(--color-orange)", marginBottom: "0.25rem" }}>
               <DynamicIcon name="AlertCircle" size={18} />
               <strong style={{ fontSize: "var(--font-size-sm)" }}>طلب تفاوض من العميل</strong>
             </div>
-            <p style={{ margin: 0, fontSize: "var(--font-size-xs)", color: "var(--color-gray-700)", lineHeight: 1.6 }}>
+            <p style={{ margin: 0, fontSize: "var(--font-size-xs)", color: "var(--color-text-secondary)", lineHeight: 1.6 }}>
               العميل يرغب في التفاوض على السعر التقديري (
               {formatPrice(pricing.estimated_min_price, pricing.currency)} – {formatPrice(pricing.estimated_max_price, pricing.currency)}).
               يرجى التواصل معه لتحديد السعر النهائي المتفق عليه، ثم تسجيله أدناه.
@@ -417,7 +417,7 @@ export function AdminPricingSection({
                     marginBottom: "0.375rem",
                   }}
                 >
-                  السعر النهائي المتفق عليه ({pricing.currency}) <span style={{ color: "var(--color-yellow-dark)" }}>*</span>
+                  السعر النهائي المتفق عليه ({pricing.currency}) <span style={{ color: "var(--color-warning)" }}>*</span>
                 </label>
                 <input
                   type="number"
@@ -453,8 +453,8 @@ export function AdminPricingSection({
         <div
           style={{
             padding: "1rem",
-            backgroundColor: "var(--color-yellow-light)",
-            border: "1px solid rgba(245, 197, 0, 0.4)",
+            backgroundColor: "var(--color-accent-subtle)",
+            border: "1px solid var(--color-accent-border)",
             borderRadius: "var(--radius-md)",
             display: "flex",
             justifyContent: "space-between",
@@ -464,13 +464,13 @@ export function AdminPricingSection({
           }}
         >
           <div>
-            <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-700)", display: "block" }}>
+            <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-secondary)", display: "block" }}>
               السعر النهائي المحدد
             </span>
-            <strong style={{ fontSize: "var(--font-size-2xl)", color: "var(--color-black)" }}>
+            <strong style={{ fontSize: "var(--font-size-2xl)", color: "var(--color-text-primary)" }}>
               {formatPrice(pricing.final_price, pricing.currency)}
             </strong>
-            <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-700)", display: "block", marginTop: "0.25rem" }}>
+            <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-secondary)", display: "block", marginTop: "0.25rem" }}>
               ⏳ تم إرسال السعر النهائي للعميل وبانتظار اعتماده
             </span>
           </div>
@@ -483,8 +483,8 @@ export function AdminPricingSection({
           <div
             style={{
               padding: "1.5rem",
-              backgroundColor: "rgba(16, 185, 129, 0.05)",
-              border: "1px solid rgba(16, 185, 129, 0.25)",
+              backgroundColor: "var(--color-success-bg)",
+              border: "1px solid var(--color-success-border)",
               borderRadius: "var(--radius-md)",
             }}
           >
@@ -498,7 +498,7 @@ export function AdminPricingSection({
                 gap: "0.75rem",
                 marginBottom: "1.25rem",
                 paddingBottom: "1rem",
-                borderBottom: "1px solid rgba(16, 185, 129, 0.15)",
+                borderBottom: "1px solid var(--color-success-border)",
               }}
             >
               <div style={{ display: "flex", alignItems: "center", gap: "0.625rem" }}>
@@ -507,8 +507,9 @@ export function AdminPricingSection({
                     width: "38px",
                     height: "38px",
                     borderRadius: "var(--radius-sm)",
-                    backgroundColor: "rgba(16, 185, 129, 0.15)",
-                    color: "#047857",
+                    backgroundColor: "var(--color-surface)",
+                    border: "1px solid var(--color-success-border)",
+                    color: "var(--color-success)",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
@@ -522,12 +523,12 @@ export function AdminPricingSection({
                       fontSize: "var(--font-size-base)",
                       fontWeight: "var(--font-weight-bold)",
                       margin: 0,
-                      color: "#047857",
+                      color: "var(--color-success)",
                     }}
                   >
                     موافقة العميل على التسعير
                   </h3>
-                  <span style={{ fontSize: "var(--font-size-xs)", color: "#065f46", fontWeight: "var(--font-weight-medium)" }}>
+                  <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-success)", fontWeight: "var(--font-weight-medium)" }}>
                     تمت الموافقة على التسعير من العميل ✅
                   </span>
                 </div>
@@ -539,8 +540,9 @@ export function AdminPricingSection({
                   borderRadius: "var(--radius-full)",
                   fontSize: "var(--font-size-xs)",
                   fontWeight: "var(--font-weight-semibold)",
-                  backgroundColor: "rgba(16, 185, 129, 0.15)",
-                  color: "#047857",
+                  backgroundColor: "var(--color-surface)",
+                  border: "1px solid var(--color-success-border)",
+                  color: "var(--color-success)",
                 }}
               >
                 تمت موافقة العميل
@@ -557,13 +559,13 @@ export function AdminPricingSection({
             >
               {/* التسعير */}
               <div>
-                <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-600)", display: "block" }}>
+                <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-secondary)", display: "block" }}>
                   التسعير:
                 </span>
                 <strong
                   style={{
                     fontSize: "var(--font-size-2xl)",
-                    color: "var(--color-black)",
+                    color: "var(--color-text-primary)",
                     marginTop: "0.25rem",
                     display: "block",
                   }}
@@ -578,14 +580,14 @@ export function AdminPricingSection({
 
               {/* الحالة */}
               <div>
-                <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-600)", display: "block" }}>
+                <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-secondary)", display: "block" }}>
                   الحالة:
                 </span>
                 <span
                   style={{
                     fontSize: "var(--font-size-sm)",
                     fontWeight: "var(--font-weight-semibold)",
-                    color: "#047857",
+                    color: "var(--color-success)",
                     marginTop: "0.375rem",
                     display: "block",
                   }}
@@ -596,13 +598,13 @@ export function AdminPricingSection({
 
               {/* تمت الموافقة بواسطة */}
               <div>
-                <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-600)", display: "block" }}>
+                <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-secondary)", display: "block" }}>
                   تمت الموافقة بواسطة:
                 </span>
                 <strong
                   style={{
                     fontSize: "var(--font-size-sm)",
-                    color: "var(--color-black)",
+                    color: "var(--color-text-primary)",
                     marginTop: "0.375rem",
                     display: "block",
                   }}
@@ -613,14 +615,14 @@ export function AdminPricingSection({
 
               {/* تاريخ الموافقة */}
               <div>
-                <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-600)", display: "block" }}>
+                <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-secondary)", display: "block" }}>
                   تاريخ الموافقة:
                 </span>
                 <span
                   style={{
                     fontSize: "var(--font-size-sm)",
                     fontWeight: "var(--font-weight-medium)",
-                    color: "var(--color-gray-900)",
+                    color: "var(--color-text-primary)",
                     marginTop: "0.375rem",
                     display: "block",
                   }}
@@ -642,14 +644,14 @@ export function AdminPricingSection({
 
               {/* حالة الشحنة */}
               <div>
-                <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-600)", display: "block" }}>
+                <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-secondary)", display: "block" }}>
                   حالة الشحنة:
                 </span>
                 <span
                   style={{
                     fontSize: "var(--font-size-sm)",
                     fontWeight: "var(--font-weight-medium)",
-                    color: "var(--color-gray-800)",
+                    color: "var(--color-text-primary)",
                     marginTop: "0.375rem",
                     display: "block",
                   }}

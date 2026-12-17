@@ -155,44 +155,44 @@ export function AdminExternalOperationsSection({
     switch (outcome) {
       case "successful":
         return {
-          bg: "#ecfdf5",
-          border: "#10b981",
-          color: "#065f46",
+          bg: "var(--color-success-bg)",
+          border: "var(--color-success-border)",
+          color: "var(--color-success)",
           icon: "CheckCircle2",
         };
       case "pending":
         return {
-          bg: "var(--color-yellow-light)",
-          border: "var(--color-yellow-dark)",
-          color: "var(--color-black)",
+          bg: "var(--color-accent-subtle)",
+          border: "var(--color-accent-border)",
+          color: "var(--color-warning)",
           icon: "Clock",
         };
       case "requires_follow_up":
         return {
-          bg: "#fffbeb",
-          border: "#f59e0b",
-          color: "#92400e",
+          bg: "var(--color-warning-bg)",
+          border: "var(--color-warning-border)",
+          color: "var(--color-warning)",
           icon: "AlertCircle",
         };
       case "failed":
         return {
-          bg: "#fef2f2",
-          border: "#ef4444",
-          color: "#991b1b",
+          bg: "var(--color-danger-bg)",
+          border: "var(--color-danger-border)",
+          color: "var(--color-danger)",
           icon: "XCircle",
         };
       case "rejected":
         return {
-          bg: "#fff1f2",
-          border: "#e11d48",
-          color: "#9f1239",
+          bg: "var(--color-danger-bg)",
+          border: "var(--color-danger-border)",
+          color: "var(--color-danger)",
           icon: "Ban",
         };
       default:
         return {
-          bg: "var(--color-gray-100)",
+          bg: "var(--color-surface-subtle)",
           border: "var(--color-border)",
-          color: "var(--color-gray-700)",
+          color: "var(--color-text-secondary)",
           icon: "Info",
         };
     }
@@ -228,7 +228,7 @@ export function AdminExternalOperationsSection({
       <div className="ship-row--between ship-row--wrap">
         {/* Platform Filter */}
         <div className="ship-row--tight ship-row--wrap">
-          <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-500)", marginInlineEnd: "0.25rem" }}>
+          <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-muted)", marginInlineEnd: "0.25rem" }}>
             المنصة:
           </span>
           {[
@@ -249,7 +249,7 @@ export function AdminExternalOperationsSection({
 
         {/* Outcome Filter */}
         <div className="ship-row--tight ship-row--wrap">
-          <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-500)", marginInlineEnd: "0.25rem" }}>
+          <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-muted)", marginInlineEnd: "0.25rem" }}>
             الحالة:
           </span>
           {[
@@ -277,7 +277,7 @@ export function AdminExternalOperationsSection({
           style={{
             padding: "2rem 1.5rem",
             textAlign: "center",
-            backgroundColor: "var(--color-gray-50)",
+            backgroundColor: "var(--color-surface-raised)",
             borderRadius: "var(--radius-md)",
             border: "1px dashed var(--color-border)",
             display: "flex",
@@ -287,11 +287,11 @@ export function AdminExternalOperationsSection({
             gap: "0.5rem",
           }}
         >
-          <DynamicIcon name="Layers" size={32} style={{ color: "var(--color-gray-400)" }} />
-          <h4 style={{ fontSize: "var(--font-size-sm)", margin: 0, color: "var(--color-black)" }}>
+          <DynamicIcon name="Layers" size={32} style={{ color: "var(--color-text-muted)" }} />
+          <h4 style={{ fontSize: "var(--font-size-sm)", margin: 0, color: "var(--color-text-primary)" }}>
             لا توجد إجراءات خارجية مسجلة تطابق التصفية
           </h4>
-          <p style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-500)", margin: 0, maxWidth: "420px" }}>
+          <p style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-muted)", margin: 0, maxWidth: "420px" }}>
             يتم توثيق كافة العمليات التي يجريها الفريق يدوياً على منظومة نافذة وكارغو إكس لضمان المساءلة والمتابعة الدقيقة.
           </p>
         </div>
@@ -333,9 +333,9 @@ export function AdminExternalOperationsSection({
                         fontWeight: "var(--font-weight-bold)",
                         padding: "0.2rem 0.5rem",
                         borderRadius: "var(--radius-sm)",
-                        backgroundColor: isNafeza ? "var(--color-yellow-light)" : "var(--color-black)",
-                        color: isNafeza ? "var(--color-yellow-dark)" : "var(--color-white)",
-                        border: isNafeza ? "1px solid var(--color-yellow)" : "1px solid var(--color-black)",
+                        backgroundColor: isNafeza ? "var(--color-accent-subtle)" : "var(--color-sidebar-surface)",
+                        color: isNafeza ? "var(--color-warning)" : "var(--color-sidebar-text)",
+                        border: isNafeza ? "1px solid var(--color-accent-border)" : "1px solid var(--color-sidebar-border)",
                         display: "inline-flex",
                         alignItems: "center",
                         gap: "0.25rem",
@@ -370,7 +370,7 @@ export function AdminExternalOperationsSection({
                         fontSize: "var(--font-size-sm)",
                         fontWeight: "var(--font-weight-bold)",
                         margin: 0,
-                        color: "var(--color-black)",
+                        color: "var(--color-text-primary)",
                       }}
                     >
                       {op.title}
@@ -379,11 +379,11 @@ export function AdminExternalOperationsSection({
 
                   {/* Operation Date vs Created At */}
                   <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", fontSize: "var(--font-size-xs)" }}>
-                    <span style={{ color: "var(--color-gray-700)" }}>
+                    <span style={{ color: "var(--color-text-secondary)" }}>
                       <strong>وقت التنفيذ الفعلي:</strong> {formatDateAr(op.operation_date)}
                     </span>
-                    <span style={{ color: "var(--color-gray-400)" }}>•</span>
-                    <span style={{ color: "var(--color-gray-500)" }}>
+                    <span style={{ color: "var(--color-text-muted)" }}>•</span>
+                    <span style={{ color: "var(--color-text-muted)" }}>
                       توثيق: {formatDateAr(op.created_at)}
                     </span>
                   </div>
@@ -394,7 +394,7 @@ export function AdminExternalOperationsSection({
                   <p
                     style={{
                       fontSize: "var(--font-size-sm)",
-                      color: "var(--color-gray-800)",
+                      color: "var(--color-text-primary)",
                       margin: 0,
                       lineHeight: "1.6",
                     }}
@@ -412,7 +412,7 @@ export function AdminExternalOperationsSection({
                       gap: "1rem",
                       flexWrap: "wrap",
                       padding: "0.5rem 0.75rem",
-                      backgroundColor: "var(--color-gray-50)",
+                      backgroundColor: "var(--color-surface-raised)",
                       borderRadius: "var(--radius-sm)",
                       border: "1px solid var(--color-border)",
                       fontSize: "var(--font-size-xs)",
@@ -420,8 +420,8 @@ export function AdminExternalOperationsSection({
                   >
                     {op.external_reference && (
                       <div style={{ display: "flex", alignItems: "center", gap: "0.375rem" }}>
-                        <span style={{ color: "var(--color-gray-500)" }}>الرقم المرجعي الخارجي:</span>
-                        <strong dir="ltr" style={{ color: "var(--color-black)" }}>
+                        <span style={{ color: "var(--color-text-muted)" }}>الرقم المرجعي الخارجي:</span>
+                        <strong dir="ltr" style={{ color: "var(--color-text-primary)" }}>
                           {op.external_reference}
                         </strong>
                         <Button
@@ -439,8 +439,8 @@ export function AdminExternalOperationsSection({
 
                     {op.acid_number && (
                       <div style={{ display: "flex", alignItems: "center", gap: "0.375rem" }}>
-                        <span style={{ color: "var(--color-gray-500)" }}>رقم ACID:</span>
-                        <strong dir="ltr" style={{ color: "var(--color-black)" }}>
+                        <span style={{ color: "var(--color-text-muted)" }}>رقم ACID:</span>
+                        <strong dir="ltr" style={{ color: "var(--color-text-primary)" }}>
                           {op.acid_number}
                         </strong>
                       </div>
@@ -448,9 +448,9 @@ export function AdminExternalOperationsSection({
 
                     {op.document_title && (
                       <div style={{ display: "flex", alignItems: "center", gap: "0.375rem" }}>
-                        <DynamicIcon name="FileText" size={14} style={{ color: "var(--color-gray-500)" }} />
-                        <span style={{ color: "var(--color-gray-500)" }}>المستند المرتبط:</span>
-                        <strong style={{ color: "var(--color-black)" }}>{op.document_title}</strong>
+                        <DynamicIcon name="FileText" size={14} style={{ color: "var(--color-text-muted)" }} />
+                        <span style={{ color: "var(--color-text-muted)" }}>المستند المرتبط:</span>
+                        <strong style={{ color: "var(--color-text-primary)" }}>{op.document_title}</strong>
                         {onPreviewDocument && op.document_id && (
                           <Button
                             type="button"
@@ -476,22 +476,22 @@ export function AdminExternalOperationsSection({
                     style={{
                       padding: "0.625rem 0.75rem",
                       borderRadius: "var(--radius-sm)",
-                      backgroundColor: op.outcome === "failed" || op.outcome === "rejected" ? "#fef2f2" : "#f8fafc",
-                      border: `1px solid ${op.outcome === "failed" || op.outcome === "rejected" ? "#fecaca" : "#e2e8f0"}`,
+                      backgroundColor: op.outcome === "failed" || op.outcome === "rejected" ? "var(--color-danger-bg)" : "var(--color-surface-raised)",
+                      border: `1px solid ${op.outcome === "failed" || op.outcome === "rejected" ? "var(--color-danger-border)" : "var(--color-border)"}`,
                       fontSize: "var(--font-size-xs)",
                     }}
                   >
                     <span
                       style={{
                         fontWeight: "var(--font-weight-semibold)",
-                        color: op.outcome === "failed" || op.outcome === "rejected" ? "#991b1b" : "var(--color-gray-700)",
+                        color: op.outcome === "failed" || op.outcome === "rejected" ? "var(--color-danger)" : "var(--color-text-secondary)",
                         display: "block",
                         marginBottom: "0.25rem",
                       }}
                     >
                       إشعار / رد النظام الخارجي:
                     </span>
-                    <p style={{ margin: 0, color: "var(--color-gray-800)", fontFamily: "var(--font-family-mono)" }}>
+                    <p style={{ margin: 0, color: "var(--color-text-primary)", fontFamily: "var(--font-family-mono)" }}>
                       {op.external_response}
                     </p>
                   </div>
@@ -504,8 +504,8 @@ export function AdminExternalOperationsSection({
                     justifyContent: "space-between",
                     alignItems: "center",
                     fontSize: "11px",
-                    color: "var(--color-gray-500)",
-                    borderTop: "1px solid var(--color-gray-100)",
+                    color: "var(--color-text-muted)",
+                    borderTop: "1px solid var(--color-border)",
                     paddingTop: "0.5rem",
                   }}
                 >
@@ -604,7 +604,7 @@ export function AdminExternalOperationsSection({
                     required
                     className="ship-input"
                   />
-                  <span style={{ fontSize: "11px", color: "var(--color-gray-500)", marginTop: "0.2rem", display: "block" }}>
+                  <span style={{ fontSize: "11px", color: "var(--color-text-muted)", marginTop: "0.2rem", display: "block" }}>
                     الوقت الفعلي الذي تم فيه الإجراء خارج المنظومة
                   </span>
                 </div>

@@ -246,8 +246,9 @@ export function AdminCustomsJourneySection({
       <div
         style={{
           padding: "1.5rem",
-          background: "linear-gradient(135deg, #18181b 0%, #27272a 100%)",
-          color: "#ffffff",
+          backgroundColor: "var(--color-sidebar-bg)",
+          color: "var(--color-sidebar-text)",
+          borderBottom: "1px solid var(--color-sidebar-border)",
           display: "flex",
           flexDirection: "column",
           gap: "1.25rem",
@@ -268,14 +269,14 @@ export function AdminCustomsJourneySection({
                 width: "48px",
                 height: "48px",
                 borderRadius: "var(--radius-lg)",
-                backgroundColor: "var(--color-yellow)",
-                color: "var(--color-black)",
+                backgroundColor: "var(--color-accent)",
+                color: "var(--color-accent-ink)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
                 fontWeight: "var(--font-weight-bold)",
                 fontSize: "1.5rem",
-                boxShadow: "0 4px 12px rgba(234, 179, 8, 0.3)",
+                boxShadow: "0 4px 12px var(--color-brand-glow)",
               }}
             >
               <DynamicIcon name="Navigation" size={26} />
@@ -291,14 +292,14 @@ export function AdminCustomsJourneySection({
                     fontWeight: "var(--font-weight-bold)",
                     padding: "0.2rem 0.6rem",
                     borderRadius: "999px",
-                    backgroundColor: journey.isFullyCleared ? "#10b981" : "rgba(255,255,255,0.15)",
-                    color: "#ffffff",
+                    backgroundColor: journey.isFullyCleared ? "var(--color-success)" : "var(--color-sidebar-hover)",
+                    color: journey.isFullyCleared ? "var(--color-text-inverse)" : "var(--color-sidebar-text)",
                   }}
                 >
                   {journey.isFullyCleared ? "تم الإفراج الجمركي الكامل" : "مسار تشغيلي مباشر"}
                 </span>
               </div>
-              <p style={{ margin: "0.25rem 0 0", fontSize: "0.825rem", color: "#a1a1aa" }}>
+              <p style={{ margin: "0.25rem 0 0", fontSize: "0.825rem", color: "var(--color-sidebar-text-muted)" }}>
                 المسار التشغيلي المتكامل لمراحل وإجراءات التخليص حسب نوع البضاعة والجهات الرقابية
               </p>
             </div>
@@ -332,15 +333,15 @@ export function AdminCustomsJourneySection({
                 alignItems: "center",
                 gap: "0.4rem",
                 padding: "0.5rem 0.85rem",
-                backgroundColor: "rgba(0, 0, 0, 0.3)",
+                backgroundColor: "var(--color-sidebar-surface)",
                 borderRadius: "var(--radius-md)",
                 fontSize: "0.8rem",
-                color: "#e4e4e7",
-                border: "1px solid rgba(255,255,255,0.1)",
+                color: "var(--color-sidebar-text)",
+                border: "1px solid var(--color-sidebar-border)",
               }}
             >
               <span>المراحل المطبقة المكتملة:</span>
-              <strong style={{ color: "var(--color-yellow)" }}>
+              <strong style={{ color: "var(--color-accent)" }}>
                 {journey.completedStagesCount} / {journey.applicableStagesCount}
               </strong>
             </div>
@@ -355,12 +356,12 @@ export function AdminCustomsJourneySection({
               justifyContent: "space-between",
               alignItems: "center",
               fontSize: "0.75rem",
-              color: "#a1a1aa",
+              color: "var(--color-sidebar-text-muted)",
               marginBottom: "0.4rem",
             }}
           >
             <span>إجمالي الإنجاز في المسار الجمركي</span>
-            <span style={{ fontWeight: "var(--font-weight-bold)", color: "var(--color-yellow)" }}>
+            <span style={{ fontWeight: "var(--font-weight-bold)", color: "var(--color-accent)" }}>
               {journey.progressPercentage}%
             </span>
           </div>
@@ -368,7 +369,7 @@ export function AdminCustomsJourneySection({
             style={{
               height: "8px",
               width: "100%",
-              backgroundColor: "rgba(255, 255, 255, 0.15)",
+              backgroundColor: "var(--color-sidebar-hover)",
               borderRadius: "999px",
               overflow: "hidden",
             }}
@@ -377,7 +378,7 @@ export function AdminCustomsJourneySection({
               style={{
                 height: "100%",
                 width: `${journey.progressPercentage}%`,
-                backgroundColor: "var(--color-yellow)",
+                backgroundColor: "var(--color-accent)",
                 borderRadius: "999px",
                 transition: "width 0.4s ease",
               }}
@@ -394,9 +395,9 @@ export function AdminCustomsJourneySection({
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            backgroundColor: feedbackMessage.type === "success" ? "#ecfdf5" : "#fef2f2",
-            borderBottom: `1px solid ${feedbackMessage.type === "success" ? "#a7f3d0" : "#fecaca"}`,
-            color: feedbackMessage.type === "success" ? "#065f46" : "#991b1b",
+            backgroundColor: feedbackMessage.type === "success" ? "var(--color-success-bg)" : "var(--color-danger-bg)",
+            borderBottom: `1px solid ${feedbackMessage.type === "success" ? "var(--color-success-border)" : "var(--color-danger-border)"}`,
+            color: feedbackMessage.type === "success" ? "var(--color-success)" : "var(--color-danger)",
             fontSize: "0.85rem",
           }}
         >
@@ -423,7 +424,7 @@ export function AdminCustomsJourneySection({
       <div
         style={{
           padding: "1rem 1.25rem",
-          backgroundColor: "#fafafa",
+          backgroundColor: "var(--color-surface-raised)",
           borderBottom: "1px solid var(--color-border)",
           overflowX: "auto",
         }}
@@ -459,11 +460,11 @@ export function AdminCustomsJourneySection({
                   maxWidth: "185px",
                   height: "auto",
                   borderRadius: "var(--radius-lg)",
-                  backgroundColor: isSelected ? "#ffffff" : "var(--color-surface)",
+                  backgroundColor: isSelected ? "var(--color-surface)" : "var(--color-surface)",
                   border: isSelected
-                    ? "2px solid var(--color-black)"
+                    ? "2px solid var(--color-primary)"
                     : isCurrentActiveJourneyStage
-                    ? "2px solid var(--color-yellow)"
+                    ? "2px solid var(--color-accent)"
                     : "1px solid var(--color-border)",
                   boxShadow: isSelected ? "var(--shadow-md)" : "none",
                   textAlign: "start",
@@ -487,14 +488,16 @@ export function AdminCustomsJourneySection({
                       borderRadius: "999px",
                       backgroundColor:
                         stage.status === "completed"
-                          ? "#047857"
+                          ? "var(--color-success)"
                           : isSelected
-                          ? "var(--color-black)"
-                          : "var(--color-gray-200)",
+                          ? "var(--color-action-bg)"
+                          : "var(--color-surface-subtle)",
                       color:
-                        stage.status === "completed" || isSelected
-                          ? "#ffffff"
-                          : "var(--color-gray-700)",
+                        stage.status === "completed"
+                          ? "var(--color-text-inverse)"
+                          : isSelected
+                          ? "var(--color-action-text)"
+                          : "var(--color-text-secondary)",
                       fontSize: "11px",
                       fontWeight: "var(--font-weight-bold)",
                       display: "flex",
@@ -524,7 +527,7 @@ export function AdminCustomsJourneySection({
                 <strong
                   style={{
                     fontSize: "0.825rem",
-                    color: isSelected ? "var(--color-black)" : "var(--color-gray-800)",
+                    color: isSelected ? "var(--color-text-primary)" : "var(--color-text-primary)",
                     lineHeight: 1.3,
                     display: "-webkit-box",
                     WebkitLineClamp: 2,
@@ -542,7 +545,7 @@ export function AdminCustomsJourneySection({
                     alignItems: "center",
                     gap: "0.25rem",
                     fontSize: "10px",
-                    color: "var(--color-gray-500)",
+                    color: "var(--color-text-muted)",
                     marginTop: "auto",
                   }}
                 >
@@ -577,8 +580,8 @@ export function AdminCustomsJourneySection({
                   fontWeight: "var(--font-weight-bold)",
                   padding: "0.2rem 0.6rem",
                   borderRadius: "var(--radius-sm)",
-                  backgroundColor: "var(--color-yellow-light)",
-                  color: "var(--color-yellow-dark)",
+                  backgroundColor: "var(--color-accent-subtle)",
+                  color: "var(--color-warning)",
                 }}
               >
                 المرحلة رقم {currentStageDef.order} من 10
@@ -587,7 +590,7 @@ export function AdminCustomsJourneySection({
                 {currentStageDef.title}
               </h3>
             </div>
-            <p style={{ margin: "0.4rem 0 0", fontSize: "0.875rem", color: "var(--color-gray-600)" }}>
+            <p style={{ margin: "0.4rem 0 0", fontSize: "0.875rem", color: "var(--color-text-secondary)" }}>
               {currentStageDef.purpose}
             </p>
           </div>
@@ -613,16 +616,16 @@ export function AdminCustomsJourneySection({
             style={{
               padding: "0.9rem 1.15rem",
               borderRadius: "var(--radius-md)",
-              backgroundColor: "#fffbeb",
-              border: "1px solid #fef3c7",
-              color: "#92400e",
+              backgroundColor: "var(--color-warning-bg)",
+              border: "1px solid var(--color-warning-border)",
+              color: "var(--color-warning)",
               fontSize: "0.85rem",
               display: "flex",
               alignItems: "flex-start",
               gap: "0.65rem",
             }}
           >
-            <DynamicIcon name="Info" size={18} style={{ color: "#d97706", flexShrink: 0, marginTop: "2px" }} />
+            <DynamicIcon name="Info" size={18} style={{ color: "var(--color-warning)", flexShrink: 0, marginTop: "2px" }} />
             <div>
               <strong>تنبيه تشغيلي (رقم 46):</strong> {currentStageDef.specialNotice}
             </div>
@@ -641,7 +644,7 @@ export function AdminCustomsJourneySection({
           <div
             style={{
               padding: "1.25rem",
-              backgroundColor: "#fafafa",
+              backgroundColor: "var(--color-surface-raised)",
               borderRadius: "var(--radius-lg)",
               border: "1px solid var(--color-border)",
               display: "flex",
@@ -649,13 +652,13 @@ export function AdminCustomsJourneySection({
               gap: "0.75rem",
             }}
           >
-            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "var(--color-gray-700)" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "var(--color-text-secondary)" }}>
               <DynamicIcon name="Shield" size={17} />
               <strong style={{ fontSize: "0.9rem" }}>الحالة والمسؤولية التشغيلية</strong>
             </div>
 
             <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
-              <span style={{ fontSize: "0.8rem", color: "var(--color-gray-500)" }}>الحالة الحالية:</span>
+              <span style={{ fontSize: "0.8rem", color: "var(--color-text-muted)" }}>الحالة الحالية:</span>
               <span
                 style={{
                   fontSize: "0.85rem",
@@ -672,11 +675,11 @@ export function AdminCustomsJourneySection({
             </div>
 
             <div>
-              <span style={{ fontSize: "0.8rem", color: "var(--color-gray-500)", display: "block" }}>
+              <span style={{ fontSize: "0.8rem", color: "var(--color-text-muted)", display: "block" }}>
                 الدور التشغيلي المتوقع:
               </span>
               <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", marginTop: "0.2rem" }}>
-                <strong style={{ fontSize: "0.875rem", color: "var(--color-black)" }}>
+                <strong style={{ fontSize: "0.875rem", color: "var(--color-text-primary)" }}>
                   {OPERATIONAL_ROLES_INFO[currentStageDef.expectedRole].label}
                 </strong>
                 <span
@@ -684,25 +687,25 @@ export function AdminCustomsJourneySection({
                     fontSize: "10px",
                     padding: "0.1rem 0.4rem",
                     borderRadius: "4px",
-                    backgroundColor: currentStageDef.isRoleConfirmed ? "#ecfdf5" : "#fef3c7",
-                    color: currentStageDef.isRoleConfirmed ? "#047857" : "#b45309",
+                    backgroundColor: currentStageDef.isRoleConfirmed ? "var(--color-success-bg)" : "var(--color-warning-bg)",
+                    color: currentStageDef.isRoleConfirmed ? "var(--color-success)" : "var(--color-warning)",
                     fontWeight: "var(--font-weight-medium)",
                   }}
                 >
                   {currentStageDef.isRoleConfirmed ? "مسؤولية مؤكدة" : "قيد التأكيد التشغيلي"}
                 </span>
               </div>
-              <p style={{ margin: "0.25rem 0 0", fontSize: "0.75rem", color: "var(--color-gray-500)" }}>
+              <p style={{ margin: "0.25rem 0 0", fontSize: "0.75rem", color: "var(--color-text-muted)" }}>
                 {OPERATIONAL_ROLES_INFO[currentStageDef.expectedRole].description}
               </p>
             </div>
 
             {currentStage.completed_at && (
               <div style={{ borderTop: "1px dashed var(--color-border)", paddingTop: "0.5rem" }}>
-                <span style={{ fontSize: "0.75rem", color: "var(--color-gray-500)", display: "block" }}>
+                <span style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", display: "block" }}>
                   تاريخ ووقت الاكتمال:
                 </span>
-                <span style={{ fontSize: "0.825rem", fontWeight: "var(--font-weight-medium)", color: "#047857" }}>
+                <span style={{ fontSize: "0.825rem", fontWeight: "var(--font-weight-medium)", color: "var(--color-success)" }}>
                   {formatDateAr(currentStage.completed_at)}
                   {currentStage.completed_by_name ? ` (بواسطة ${currentStage.completed_by_name})` : ""}
                 </span>
@@ -714,7 +717,7 @@ export function AdminCustomsJourneySection({
           <div
             style={{
               padding: "1.25rem",
-              backgroundColor: "#fafafa",
+              backgroundColor: "var(--color-surface-raised)",
               borderRadius: "var(--radius-lg)",
               border: "1px solid var(--color-border)",
               display: "flex",
@@ -722,22 +725,22 @@ export function AdminCustomsJourneySection({
               gap: "0.75rem",
             }}
           >
-            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "var(--color-gray-700)" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "var(--color-text-secondary)" }}>
               <DynamicIcon name="CheckSquare" size={17} />
               <strong style={{ fontSize: "0.9rem" }}>معايير الاكتمال والمستندات</strong>
             </div>
 
             <div>
-              <span style={{ fontSize: "0.8rem", color: "var(--color-gray-500)", display: "block" }}>
+              <span style={{ fontSize: "0.8rem", color: "var(--color-text-muted)", display: "block" }}>
                 شرط اكتمال المرحلة:
               </span>
-              <p style={{ margin: "0.2rem 0 0", fontSize: "0.825rem", color: "var(--color-black)", lineHeight: 1.4 }}>
+              <p style={{ margin: "0.2rem 0 0", fontSize: "0.825rem", color: "var(--color-text-primary)", lineHeight: 1.4 }}>
                 {currentStageDef.completionCriteria}
               </p>
             </div>
 
             <div>
-              <span style={{ fontSize: "0.8rem", color: "var(--color-gray-500)", display: "block" }}>
+              <span style={{ fontSize: "0.8rem", color: "var(--color-text-muted)", display: "block" }}>
                 المستندات المطلوبة للاستيفاء:
               </span>
               <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", marginTop: "0.35rem" }}>
@@ -748,16 +751,16 @@ export function AdminCustomsJourneySection({
                       fontSize: "11px",
                       padding: "0.2rem 0.5rem",
                       borderRadius: "var(--radius-sm)",
-                      backgroundColor: "#ffffff",
+                      backgroundColor: "var(--color-surface)",
                       border: "1px solid var(--color-border)",
-                      color: "var(--color-gray-700)",
+                      color: "var(--color-text-secondary)",
                     }}
                   >
                     📄 {docName}
                   </span>
                 ))}
               </div>
-              <span style={{ fontSize: "11px", color: "var(--color-gray-500)", display: "block", marginTop: "0.4rem" }}>
+              <span style={{ fontSize: "11px", color: "var(--color-text-muted)", display: "block", marginTop: "0.4rem" }}>
                 (مرفوع حالياً: {documents.length} مستند في ملف الشحنة)
               </span>
             </div>
@@ -767,7 +770,7 @@ export function AdminCustomsJourneySection({
           <div
             style={{
               padding: "1.25rem",
-              backgroundColor: "#fafafa",
+              backgroundColor: "var(--color-surface-raised)",
               borderRadius: "var(--radius-lg)",
               border: "1px solid var(--color-border)",
               display: "flex",
@@ -775,19 +778,19 @@ export function AdminCustomsJourneySection({
               gap: "0.75rem",
             }}
           >
-            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "var(--color-gray-700)" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "var(--color-text-secondary)" }}>
               <DynamicIcon name="FileText" size={17} />
               <strong style={{ fontSize: "0.9rem" }}>النتيجة الموثقة والمراجع</strong>
             </div>
 
             <div>
-              <span style={{ fontSize: "0.8rem", color: "var(--color-gray-500)", display: "block" }}>
+              <span style={{ fontSize: "0.8rem", color: "var(--color-text-muted)", display: "block" }}>
                 النتيجة المسجلة:
               </span>
               <strong
                 style={{
                   fontSize: "0.85rem",
-                  color: currentStage.outcome ? "var(--color-black)" : "var(--color-gray-400)",
+                  color: currentStage.outcome ? "var(--color-text-primary)" : "var(--color-text-muted)",
                   display: "block",
                   marginTop: "0.2rem",
                 }}
@@ -797,7 +800,7 @@ export function AdminCustomsJourneySection({
             </div>
 
             <div>
-              <span style={{ fontSize: "0.8rem", color: "var(--color-gray-500)", display: "block" }}>
+              <span style={{ fontSize: "0.8rem", color: "var(--color-text-muted)", display: "block" }}>
                 الرقم المرجعي الرسمي:
               </span>
               <span
@@ -805,7 +808,7 @@ export function AdminCustomsJourneySection({
                   fontSize: "0.85rem",
                   fontFamily: "monospace",
                   fontWeight: "var(--font-weight-bold)",
-                  color: currentStage.reference_number ? "var(--color-black)" : "var(--color-gray-400)",
+                  color: currentStage.reference_number ? "var(--color-text-primary)" : "var(--color-text-muted)",
                 }}
               >
                 {currentStage.reference_number || "—"}
@@ -817,9 +820,9 @@ export function AdminCustomsJourneySection({
                 style={{
                   padding: "0.5rem 0.75rem",
                   borderRadius: "var(--radius-sm)",
-                  backgroundColor: "#fef2f2",
-                  border: "1px solid #fee2e2",
-                  color: "#991b1b",
+                  backgroundColor: "var(--color-danger-bg)",
+                  border: "1px solid var(--color-danger-border)",
+                  color: "var(--color-danger)",
                   fontSize: "0.775rem",
                 }}
               >
@@ -835,12 +838,12 @@ export function AdminCustomsJourneySection({
             style={{
               padding: "1.25rem",
               borderRadius: "var(--radius-lg)",
-              backgroundColor: "var(--color-yellow-light)",
-              border: "1px solid var(--color-yellow)",
+              backgroundColor: "var(--color-accent-subtle)",
+              border: "1px solid var(--color-accent-border)",
             }}
           >
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.75rem" }}>
-              <strong style={{ fontSize: "0.95rem", color: "var(--color-black)" }}>
+              <strong style={{ fontSize: "0.95rem", color: "var(--color-text-primary)" }}>
                 🌿 إجراءات الجهات العارضة المطبقة على هذه الشحنة ({GOODS_CATEGORY_LABELS[journey.goods_category].split(" ")[0]})
               </strong>
               <Button
@@ -859,29 +862,29 @@ export function AdminCustomsJourneySection({
                   key={proc.id}
                   style={{
                     padding: "0.85rem",
-                    backgroundColor: "#ffffff",
+                    backgroundColor: "var(--color-surface)",
                     borderRadius: "var(--radius-md)",
                     border: "1px solid var(--color-border)",
                   }}
                 >
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                    <strong style={{ fontSize: "0.85rem", color: "var(--color-black)" }}>{proc.name}</strong>
+                    <strong style={{ fontSize: "0.85rem", color: "var(--color-text-primary)" }}>{proc.name}</strong>
                     <span
                       style={{
                         fontSize: "10px",
                         padding: "0.1rem 0.4rem",
                         borderRadius: "4px",
-                        backgroundColor: proc.isConfirmedRule ? "#ecfdf5" : "#fef3c7",
-                        color: proc.isConfirmedRule ? "#047857" : "#b45309",
+                        backgroundColor: proc.isConfirmedRule ? "var(--color-success-bg)" : "var(--color-warning-bg)",
+                        color: proc.isConfirmedRule ? "var(--color-success)" : "var(--color-warning)",
                       }}
                     >
                       {proc.isConfirmedRule ? "إلزامية" : "استرشادية"}
                     </span>
                   </div>
-                  <span style={{ fontSize: "0.75rem", color: "var(--color-gray-500)", display: "block", marginTop: "0.25rem" }}>
+                  <span style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", display: "block", marginTop: "0.25rem" }}>
                     الجهة: {proc.authorityName}
                   </span>
-                  <p style={{ margin: "0.35rem 0 0", fontSize: "0.775rem", color: "var(--color-gray-600)" }}>
+                  <p style={{ margin: "0.35rem 0 0", fontSize: "0.775rem", color: "var(--color-text-secondary)" }}>
                     {proc.purpose}
                   </p>
                 </div>
@@ -896,14 +899,14 @@ export function AdminCustomsJourneySection({
             style={{
               padding: "1.25rem",
               borderRadius: "var(--radius-lg)",
-              backgroundColor: "#f8fafc",
+              backgroundColor: "var(--color-surface-raised)",
               border: "1px solid var(--color-border)",
             }}
           >
-            <strong style={{ fontSize: "0.95rem", color: "var(--color-black)", display: "block", marginBottom: "0.5rem" }}>
+            <strong style={{ fontSize: "0.95rem", color: "var(--color-text-primary)", display: "block", marginBottom: "0.5rem" }}>
               🔍 تقرير الكشف الميداني الأولي (كشاف / Scout)
             </strong>
-            <p style={{ fontSize: "0.825rem", color: "var(--color-gray-600)", margin: 0 }}>
+            <p style={{ fontSize: "0.825rem", color: "var(--color-text-secondary)", margin: 0 }}>
               الكشف ليس إلزامياً لكافة الرسائل؛ يعتمد على تقرير وصول الحاوية ومطابقة الأختام الملاحية مع المنافستو في ساحة التداول الجمركي.
             </p>
           </div>
@@ -915,17 +918,17 @@ export function AdminCustomsJourneySection({
             style={{
               padding: "1.25rem",
               borderRadius: "var(--radius-lg)",
-              backgroundColor: "#f8fafc",
+              backgroundColor: "var(--color-surface-raised)",
               border: "1px solid var(--color-border)",
             }}
           >
             <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.5rem" }}>
-              <DynamicIcon name="Layers" size={18} style={{ color: "var(--color-yellow-dark)" }} />
-              <strong style={{ fontSize: "0.95rem", color: "var(--color-black)" }}>
+              <DynamicIcon name="Layers" size={18} style={{ color: "var(--color-warning)" }} />
+              <strong style={{ fontSize: "0.95rem", color: "var(--color-text-primary)" }}>
                 فصل التثمين الجمركي عن أتعاب خدمة OUT
               </strong>
             </div>
-            <p style={{ fontSize: "0.825rem", color: "var(--color-gray-600)", margin: 0, lineHeight: 1.4 }}>
+            <p style={{ fontSize: "0.825rem", color: "var(--color-text-secondary)", margin: 0, lineHeight: 1.4 }}>
               القيمة المقدرة هنا تخص وعاء احتساب الرسوم والضرائب الجمركية الرسمية، وتظل مفصولة تماماً عن أتعاب التخليص الخاصة بشركة OUT وعن المدفوعات الحكومية المسددة.
             </p>
           </div>
@@ -938,17 +941,17 @@ export function AdminCustomsJourneySection({
               style={{
                 padding: "1.25rem",
                 borderRadius: "var(--radius-lg)",
-                backgroundColor: "#eff6ff",
-                border: "1px solid #bfdbfe",
+                backgroundColor: "var(--color-info-bg)",
+                border: "1px solid var(--color-info-border)",
               }}
             >
               <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.5rem" }}>
-                <DynamicIcon name="CreditCard" size={18} style={{ color: "#1d4ed8" }} />
-                <strong style={{ fontSize: "0.95rem", color: "#1e3a8a" }}>
+                <DynamicIcon name="CreditCard" size={18} style={{ color: "var(--color-info)" }} />
+                <strong style={{ fontSize: "0.95rem", color: "var(--color-info)" }}>
                   قاعدة تسوية الرسوم والضرائب الجمركية (المسددة من OUT)
                 </strong>
               </div>
-              <p style={{ fontSize: "0.825rem", color: "#1e40af", margin: 0, lineHeight: 1.5 }}>
+              <p style={{ fontSize: "0.825rem", color: "var(--color-info)", margin: 0, lineHeight: 1.5 }}>
                 وفق قواعد العمل المعتمدة: تقوم شركة OUT بسداد الرسوم والضرائب الجمركية المقررة رسمياً بالنيابة عن العميل ثم تحصّلها منه بموجب إشعارات ومطالبات سداد معتمدة.
                 وهذه الرسوم <strong>منفصلة تماماً عن أتعاب خدمة OUT</strong> المتفق عليها في مرحلة التسعير.
               </p>
@@ -974,23 +977,23 @@ export function AdminCustomsJourneySection({
                   <div
                     style={{
                       padding: "1rem",
-                      backgroundColor: "#ffffff",
+                      backgroundColor: "var(--color-surface)",
                       borderRadius: "var(--radius-md)",
                       border: "1px solid var(--color-border)",
-                      borderRight: "4px solid var(--color-yellow)",
+                      borderRight: "4px solid var(--color-accent)",
                     }}
                   >
-                    <span style={{ fontSize: "11px", color: "var(--color-gray-500)", display: "block" }}>
+                    <span style={{ fontSize: "11px", color: "var(--color-text-muted)", display: "block" }}>
                       أتعاب خدمة OUT (المتفق عليها)
                     </span>
-                    <strong style={{ fontSize: "1.1rem", color: "var(--color-black)", display: "block", marginTop: "0.25rem" }}>
+                    <strong style={{ fontSize: "1.1rem", color: "var(--color-text-primary)", display: "block", marginTop: "0.25rem" }}>
                       {pricing?.final_price
                         ? `${pricing.final_price.toLocaleString("ar-EG")} جنيه`
                         : pricing?.estimated_min_price
                         ? `${pricing.estimated_min_price.toLocaleString("ar-EG")} - ${pricing.estimated_max_price?.toLocaleString("ar-EG")} جنيه (تقديري)`
                         : "لم تسجل بعد"}
                     </strong>
-                    <span style={{ fontSize: "11px", color: "var(--color-gray-500)", display: "block", marginTop: "0.25rem" }}>
+                    <span style={{ fontSize: "11px", color: "var(--color-text-muted)", display: "block", marginTop: "0.25rem" }}>
                       مقابل خدمات التخليص والمتابعة
                     </span>
                   </div>
@@ -999,22 +1002,22 @@ export function AdminCustomsJourneySection({
                   <div
                     style={{
                       padding: "1rem",
-                      backgroundColor: "#ffffff",
+                      backgroundColor: "var(--color-surface)",
                       borderRadius: "var(--radius-md)",
                       border: "1px solid var(--color-border)",
                       borderRight: `4px solid ${
                         settlement.settlement_status === "customer_paid_direct"
-                          ? "#10b981"
+                          ? "var(--color-success)"
                           : dutiesPaidByOut
-                          ? "#10b981"
-                          : "#f59e0b"
+                          ? "var(--color-success)"
+                          : "var(--color-warning)"
                       }`,
                     }}
                   >
-                    <span style={{ fontSize: "11px", color: "var(--color-gray-500)", display: "block" }}>
+                    <span style={{ fontSize: "11px", color: "var(--color-text-muted)", display: "block" }}>
                       الرسوم والضرائب الجمركية الرسمية
                     </span>
-                    <strong style={{ fontSize: "1.1rem", color: "var(--color-black)", display: "block", marginTop: "0.25rem" }}>
+                    <strong style={{ fontSize: "1.1rem", color: "var(--color-text-primary)", display: "block", marginTop: "0.25rem" }}>
                       {dutiesAmount !== null ? `${dutiesAmount.toLocaleString("ar-EG")} جنيه` : "بانتظار صدور المطالبة"}
                     </strong>
                     <span
@@ -1022,10 +1025,10 @@ export function AdminCustomsJourneySection({
                         fontSize: "11px",
                         color:
                           settlement.settlement_status === "customer_paid_direct"
-                            ? "#047857"
+                            ? "var(--color-success)"
                             : dutiesPaidByOut
-                            ? "#047857"
-                            : "#b45309",
+                            ? "var(--color-success)"
+                            : "var(--color-warning)",
                         fontWeight: "bold",
                         display: "block",
                         marginTop: "0.25rem",
@@ -1043,23 +1046,23 @@ export function AdminCustomsJourneySection({
                   <div
                     style={{
                       padding: "1rem",
-                      backgroundColor: "#ffffff",
+                      backgroundColor: "var(--color-surface)",
                       borderRadius: "var(--radius-md)",
                       border: "1px solid var(--color-border)",
-                      borderRight: "4px solid #3b82f6",
+                      borderRight: "4px solid var(--color-info)",
                     }}
                   >
-                    <span style={{ fontSize: "11px", color: "var(--color-gray-500)", display: "block" }}>
+                    <span style={{ fontSize: "11px", color: "var(--color-text-muted)", display: "block" }}>
                       المحصل من العميل مقابل الرسوم
                     </span>
-                    <strong style={{ fontSize: "1.1rem", color: "var(--color-black)", display: "block", marginTop: "0.25rem" }}>
+                    <strong style={{ fontSize: "1.1rem", color: "var(--color-text-primary)", display: "block", marginTop: "0.25rem" }}>
                       {settlement.settlement_status === "customer_paid_direct"
                         ? "0 جنيه (سداد مباشر)"
                         : collectedAmount !== null
                         ? `${collectedAmount.toLocaleString("ar-EG")} جنيه`
                         : "لم يحصل بعد"}
                     </strong>
-                    <span style={{ fontSize: "11px", color: "var(--color-gray-500)", display: "block", marginTop: "0.25rem" }}>
+                    <span style={{ fontSize: "11px", color: "var(--color-text-muted)", display: "block", marginTop: "0.25rem" }}>
                       {settlement.settlement_status === "customer_paid_direct"
                         ? `إيصال العميل: ${settlement.customer_direct_payment_reference || currentStage.reference_number || "—"}`
                         : `مرجع التحصيل: ${settlement.customer_collection_reference || "—"}`}
@@ -1070,13 +1073,13 @@ export function AdminCustomsJourneySection({
                   <div
                     style={{
                       padding: "1rem",
-                      backgroundColor: "#ffffff",
+                      backgroundColor: "var(--color-surface)",
                       borderRadius: "var(--radius-md)",
                       border: "1px solid var(--color-border)",
-                      borderRight: "4px solid var(--color-black)",
+                      borderRight: "4px solid var(--color-border-strong)",
                     }}
                   >
-                    <span style={{ fontSize: "11px", color: "var(--color-gray-500)", display: "block" }}>
+                    <span style={{ fontSize: "11px", color: "var(--color-text-muted)", display: "block" }}>
                       حالة تسوية الرسوم الجمركية
                     </span>
                     <span
@@ -1089,16 +1092,16 @@ export function AdminCustomsJourneySection({
                         fontWeight: "bold",
                         backgroundColor:
                           settlement.settlement_status === "settled" || settlement.settlement_status === "customer_paid_direct"
-                            ? "#ecfdf5"
+                            ? "var(--color-success-bg)"
                             : settlement.settlement_status === "paid_by_out_awaiting_customer"
-                            ? "#fef3c7"
-                            : "#f3f4f6",
+                            ? "var(--color-warning-bg)"
+                            : "var(--color-surface-subtle)",
                         color:
                           settlement.settlement_status === "settled" || settlement.settlement_status === "customer_paid_direct"
-                            ? "#047857"
+                            ? "var(--color-success)"
                             : settlement.settlement_status === "paid_by_out_awaiting_customer"
-                            ? "#b45309"
-                            : "#475569",
+                            ? "var(--color-warning)"
+                            : "var(--color-text-secondary)",
                       }}
                     >
                       {settlement.settlement_status === "settled"
@@ -1122,17 +1125,17 @@ export function AdminCustomsJourneySection({
             style={{
               padding: "1.25rem",
               borderRadius: "var(--radius-lg)",
-              backgroundColor: journey.isFullyCleared ? "#ecfdf5" : "#f8fafc",
-              border: `1px solid ${journey.isFullyCleared ? "#a7f3d0" : "var(--color-border)"}`,
+              backgroundColor: journey.isFullyCleared ? "var(--color-success-bg)" : "var(--color-surface-raised)",
+              border: `1px solid ${journey.isFullyCleared ? "var(--color-success-border)" : "var(--color-border)"}`,
             }}
           >
             <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.5rem" }}>
-              <DynamicIcon name="CheckCircle" size={18} style={{ color: journey.isFullyCleared ? "#047857" : "var(--color-gray-600)" }} />
-              <strong style={{ fontSize: "0.95rem", color: journey.isFullyCleared ? "#065f46" : "var(--color-black)" }}>
+              <DynamicIcon name="CheckCircle" size={18} style={{ color: journey.isFullyCleared ? "var(--color-success)" : "var(--color-text-secondary)" }} />
+              <strong style={{ fontSize: "0.95rem", color: journey.isFullyCleared ? "var(--color-success)" : "var(--color-text-primary)" }}>
                 {journey.isFullyCleared ? "تم إصدار إذن الإفراج الجمركي وخروج الشحنة" : "إجراء الإفراج الجمركي النهائي"}
               </strong>
             </div>
-            <p style={{ fontSize: "0.825rem", color: "var(--color-gray-600)", margin: 0, lineHeight: 1.4 }}>
+            <p style={{ fontSize: "0.825rem", color: "var(--color-text-secondary)", margin: 0, lineHeight: 1.4 }}>
               لا تُعتبر الشحنة مفرجة تلقائياً بمجرد إتمام المراحل السابقة، بل يتطلب ذلك إدخال وتوثيق رقم إذن الإفراج الجمركي الفعلي وتاريخ الصدور وتأكيد عدم وجود موانع متبقية.
             </p>
           </div>
@@ -1153,7 +1156,7 @@ export function AdminCustomsJourneySection({
               gap: "0.75rem",
             }}
           >
-            <div style={{ fontSize: "0.825rem", color: "var(--color-gray-600)" }}>
+            <div style={{ fontSize: "0.825rem", color: "var(--color-text-secondary)" }}>
               هذه المرحلة مرتبطة بوحدة العمل التشغيلية المفصلة أدناه في صفحة الشحنة.
             </div>
             {onSelectWorkflowTab && (
@@ -1179,13 +1182,13 @@ export function AdminCustomsJourneySection({
         <div
           style={{
             padding: "1.25rem 1.75rem",
-            backgroundColor: "#fafafa",
+            backgroundColor: "var(--color-surface-raised)",
             borderTop: "1px solid var(--color-border)",
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.75rem" }}>
-            <DynamicIcon name="History" size={16} style={{ color: "var(--color-gray-600)" }} />
-            <strong style={{ fontSize: "0.85rem", color: "var(--color-gray-800)" }}>
+            <DynamicIcon name="History" size={16} style={{ color: "var(--color-text-secondary)" }} />
+            <strong style={{ fontSize: "0.85rem", color: "var(--color-text-primary)" }}>
               سجل التدقيق والتغييرات في مسار التخليص ({journey.history.length})
             </strong>
           </div>
@@ -1199,7 +1202,7 @@ export function AdminCustomsJourneySection({
                   justifyContent: "space-between",
                   fontSize: "0.775rem",
                   padding: "0.4rem 0.6rem",
-                  backgroundColor: "#ffffff",
+                  backgroundColor: "var(--color-surface)",
                   borderRadius: "var(--radius-sm)",
                   border: "1px solid var(--color-border)",
                 }}
@@ -1208,9 +1211,9 @@ export function AdminCustomsJourneySection({
                   <span style={{ fontWeight: "var(--font-weight-bold)" }}>
                     {CUSTOMS_STAGE_DEFINITIONS[item.stage_key]?.title || item.stage_key}:
                   </span>
-                  <span style={{ color: "var(--color-gray-600)" }}>{item.notes || item.outcome || item.action}</span>
+                  <span style={{ color: "var(--color-text-secondary)" }}>{item.notes || item.outcome || item.action}</span>
                 </div>
-                <div style={{ color: "var(--color-gray-400)", whiteSpace: "nowrap" }}>
+                <div style={{ color: "var(--color-text-muted)", whiteSpace: "nowrap" }}>
                   {formatDateAr(item.performed_at)} {item.performed_by_name ? `(${item.performed_by_name})` : ""}
                 </div>
               </div>
@@ -1264,7 +1267,7 @@ export function AdminCustomsJourneySection({
                         }}
                       >
                         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "0.5rem" }}>
-                          <strong style={{ fontSize: "0.9rem", color: "var(--color-black)" }}>
+                          <strong style={{ fontSize: "0.9rem", color: "var(--color-text-primary)" }}>
                             {catTemplate.name}
                           </strong>
                           <span
@@ -1272,18 +1275,18 @@ export function AdminCustomsJourneySection({
                               fontSize: "11px",
                               padding: "0.15rem 0.5rem",
                               borderRadius: "4px",
-                              backgroundColor: isSelected ? "var(--color-black)" : "#f3f4f6",
-                              color: isSelected ? "var(--color-yellow)" : "#374151",
+                              backgroundColor: isSelected ? "var(--color-action-bg)" : "var(--color-surface-subtle)",
+                              color: isSelected ? "var(--color-action-text)" : "var(--color-text-secondary)",
                               fontWeight: "bold",
                             }}
                           >
                             {catTemplate.badge}
                           </span>
                         </div>
-                        <span style={{ fontSize: "0.75rem", color: "var(--color-gray-500)", fontWeight: "normal" }}>
+                        <span style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", fontWeight: "normal" }}>
                           الجهة الرقابية المعتمدة: <strong>{catTemplate.regulatoryAuthority}</strong>
                         </span>
-                        <span style={{ fontSize: "0.775rem", color: "var(--color-gray-600)", lineHeight: 1.35, fontWeight: "normal" }}>
+                        <span style={{ fontSize: "0.775rem", color: "var(--color-text-secondary)", lineHeight: 1.35, fontWeight: "normal" }}>
                           {catTemplate.description}
                         </span>
                       </Button>
@@ -1310,7 +1313,7 @@ export function AdminCustomsJourneySection({
                           padding: "0.6rem 0.75rem",
                           borderRadius: "var(--radius-md)",
                           border: "1px solid var(--color-border)",
-                          backgroundColor: isChecked ? "#fefce8" : "#ffffff",
+                          backgroundColor: isChecked ? "var(--color-accent-subtle)" : "var(--color-surface)",
                           cursor: "pointer",
                         }}
                       >
@@ -1328,10 +1331,10 @@ export function AdminCustomsJourneySection({
                         />
                         <div style={{ flex: 1 }}>
                           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                            <strong style={{ fontSize: "0.85rem", color: "var(--color-black)" }}>{proc.name}</strong>
-                            <span style={{ fontSize: "10px", color: "var(--color-gray-500)" }}>{proc.authorityName}</span>
+                            <strong style={{ fontSize: "0.85rem", color: "var(--color-text-primary)" }}>{proc.name}</strong>
+                            <span style={{ fontSize: "10px", color: "var(--color-text-muted)" }}>{proc.authorityName}</span>
                           </div>
-                          <span style={{ fontSize: "0.75rem", color: "var(--color-gray-600)", display: "block" }}>
+                          <span style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", display: "block" }}>
                             {proc.purpose}
                           </span>
                         </div>
@@ -1442,7 +1445,7 @@ export function AdminCustomsJourneySection({
               {/* Rejection / Delay Reason if needed */}
               {(formStatus === "needs_correction" || formStatus === "blocked") && (
                 <div>
-                  <label style={{ display: "block", fontSize: "0.85rem", fontWeight: "var(--font-weight-bold)", marginBottom: "0.4rem", color: "#b91c1c" }}>
+                  <label style={{ display: "block", fontSize: "0.85rem", fontWeight: "var(--font-weight-bold)", marginBottom: "0.4rem", color: "var(--color-danger)" }}>
                     سبب التوقف أو الملاحظات المطلوبة:
                   </label>
                   <textarea
@@ -1487,9 +1490,9 @@ export function AdminCustomsJourneySection({
                 <div
                   style={{
                     padding: "0.85rem",
-                    backgroundColor: "#fffbeb",
+                    backgroundColor: "var(--color-warning-bg)",
                     borderRadius: "var(--radius-md)",
-                    border: "1px solid #fef3c7",
+                    border: "1px solid var(--color-warning-border)",
                   }}
                 >
                   <label
@@ -1497,7 +1500,7 @@ export function AdminCustomsJourneySection({
                       display: "block",
                       fontSize: "0.85rem",
                       fontWeight: "var(--font-weight-bold)",
-                      color: "#92400e",
+                      color: "var(--color-warning)",
                       marginBottom: "0.3rem",
                     }}
                   >
@@ -1510,7 +1513,7 @@ export function AdminCustomsJourneySection({
                     placeholder="أدخل رقم 46 إن وجد"
                     className="ship-input"
                   />
-                  <small style={{ color: "#b45309", display: "block", marginTop: "0.3rem", fontSize: "11px" }}>
+                  <small style={{ color: "var(--color-warning)", display: "block", marginTop: "0.3rem", fontSize: "11px" }}>
                     حقل استرشادي للمتابعة؛ المعنى والتوقيت الإلزامي بانتظار تأكيد خبير الجمارك ولا يعطل استكمال الإدراج.
                   </small>
                 </div>
@@ -1521,21 +1524,21 @@ export function AdminCustomsJourneySection({
                 <div
                   style={{
                     padding: "1rem",
-                    backgroundColor: "#f0fdf4",
+                    backgroundColor: "var(--color-success-bg)",
                     borderRadius: "var(--radius-md)",
-                    border: "1px solid #bbf7d0",
+                    border: "1px solid var(--color-success-border)",
                     display: "flex",
                     flexDirection: "column",
                     gap: "0.85rem",
                   }}
                 >
                   <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                    <DynamicIcon name="Coins" size={18} style={{ color: "#16a34a" }} />
-                    <strong style={{ fontSize: "0.9rem", color: "#166534" }}>
+                    <DynamicIcon name="Coins" size={18} style={{ color: "var(--color-success)" }} />
+                    <strong style={{ fontSize: "0.9rem", color: "var(--color-success)" }}>
                       تسوية الرسوم والضرائب الجمركية (المسددة من OUT)
                     </strong>
                   </div>
-                  <small style={{ color: "#15803d", fontSize: "11px" }}>
+                  <small style={{ color: "var(--color-success)", fontSize: "11px" }}>
                     تنبيه: الرسوم والضرائب الجمركية تسددها OUT لمصلحة الجمارك نيابة عن العميل ثم تحصّلها منه، وهي منفصلة تماماً عن أتعاب خدمة OUT المتفق عليها ({pricing?.final_price ? `${pricing.final_price.toLocaleString("ar-EG")} جنيه` : "قيد التسعير"}).
                   </small>
 
@@ -1608,8 +1611,8 @@ export function AdminCustomsJourneySection({
                     </div>
                   )}
 
-                  <div style={{ borderTop: "1px dashed #86efac", paddingTop: "0.75rem" }}>
-                    <label style={{ display: "block", fontSize: "0.85rem", fontWeight: "bold", color: "#166534", marginBottom: "0.4rem" }}>
+                  <div style={{ borderTop: "1px dashed var(--color-success-border)", paddingTop: "0.75rem" }}>
+                    <label style={{ display: "block", fontSize: "0.85rem", fontWeight: "bold", color: "var(--color-success)", marginBottom: "0.4rem" }}>
                       تحصيل مبالغ الرسوم من العميل:
                     </label>
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem" }}>
@@ -1660,8 +1663,8 @@ export function AdminCustomsJourneySection({
                   </div>
 
                   {formSettlementStatus === "customer_paid_direct" && (
-                    <div style={{ marginTop: "0.75rem", padding: "0.75rem", backgroundColor: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: "6px" }}>
-                      <label style={{ display: "block", fontSize: "0.75rem", fontWeight: "bold", color: "#166534", marginBottom: "0.25rem" }}>
+                    <div style={{ marginTop: "0.75rem", padding: "0.75rem", backgroundColor: "var(--color-success-bg)", border: "1px solid var(--color-success-border)", borderRadius: "6px" }}>
+                      <label style={{ display: "block", fontSize: "0.75rem", fontWeight: "bold", color: "var(--color-success)", marginBottom: "0.25rem" }}>
                         رقم إيصال أو مرجع سداد العميل المباشر للجمارك *:
                       </label>
                       <input
@@ -1681,11 +1684,11 @@ export function AdminCustomsJourneySection({
                 <div
                   style={{
                     padding: "0.75rem 1rem",
-                    backgroundColor: "#ecfdf5",
+                    backgroundColor: "var(--color-success-bg)",
                     borderRadius: "var(--radius-md)",
-                    border: "1px solid #a7f3d0",
+                    border: "1px solid var(--color-success-border)",
                     fontSize: "0.8rem",
-                    color: "#065f46",
+                    color: "var(--color-success)",
                   }}
                 >
                   <strong>تأكيد تشغيلي:</strong> استصدار إذن الإفراج النهائي يمثل استيفاء إجراءات التخليص الجمركي وخروج الشحنة من الدائرة الجمركية، وهو إجراء مستقل عن التسليم النهائي للعميل.

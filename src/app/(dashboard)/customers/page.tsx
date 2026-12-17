@@ -72,7 +72,7 @@ export default async function CustomersPage({
           <div className="customers-state-box">
             <div
               className="customers-state-box__icon"
-              style={{ color: "var(--color-black)", backgroundColor: "var(--color-yellow-light)" }}
+              style={{ color: "var(--color-warning)", backgroundColor: "var(--color-warning-bg)" }}
             >
               ⚠️
             </div>

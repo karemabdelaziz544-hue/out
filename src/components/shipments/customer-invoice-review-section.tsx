@@ -166,7 +166,7 @@ export function CustomerInvoiceReviewSection({
       <div
         style={{
           padding: "1.25rem",
-          backgroundColor: "var(--color-gray-50)",
+          backgroundColor: "var(--color-surface-raised)",
           borderRadius: "var(--radius-md)",
           border: "1px solid var(--color-border)",
         }}
@@ -175,7 +175,7 @@ export function CustomerInvoiceReviewSection({
           style={{
             fontSize: "var(--font-size-xs)",
             fontWeight: "var(--font-weight-semibold)",
-            color: "var(--color-gray-500)",
+            color: "var(--color-text-muted)",
             display: "block",
             marginBottom: "0.875rem",
           }}
@@ -199,8 +199,8 @@ export function CustomerInvoiceReviewSection({
                 width: "24px",
                 height: "24px",
                 borderRadius: "50%",
-                backgroundColor: "#10b981",
-                color: "#ffffff",
+                backgroundColor: "var(--color-success)",
+                color: "var(--color-text-inverse)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -213,7 +213,7 @@ export function CustomerInvoiceReviewSection({
               style={{
                 fontSize: "var(--font-size-xs)",
                 fontWeight: "var(--font-weight-medium)",
-                color: "var(--color-black)",
+                color: "var(--color-text-primary)",
               }}
             >
               تم إنشاء طلب التخليص
@@ -224,7 +224,7 @@ export function CustomerInvoiceReviewSection({
             style={{
               flex: 1,
               height: "2px",
-              backgroundColor: "#10b981",
+              backgroundColor: "var(--color-success)",
               minWidth: "20px",
             }}
           />
@@ -236,8 +236,8 @@ export function CustomerInvoiceReviewSection({
                 width: "24px",
                 height: "24px",
                 borderRadius: "50%",
-                backgroundColor: "#10b981",
-                color: "#ffffff",
+                backgroundColor: "var(--color-success)",
+                color: "var(--color-text-inverse)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -250,7 +250,7 @@ export function CustomerInvoiceReviewSection({
               style={{
                 fontSize: "var(--font-size-xs)",
                 fontWeight: "var(--font-weight-medium)",
-                color: "var(--color-black)",
+                color: "var(--color-text-primary)",
               }}
             >
               تمت الموافقة على التسعير
@@ -261,7 +261,7 @@ export function CustomerInvoiceReviewSection({
             style={{
               flex: 1,
               height: "2px",
-              backgroundColor: isApproved ? "#10b981" : "var(--color-gray-300)",
+              backgroundColor: isApproved ? "var(--color-success)" : "var(--color-border-strong)",
               minWidth: "20px",
             }}
           />
@@ -274,11 +274,11 @@ export function CustomerInvoiceReviewSection({
                 height: "24px",
                 borderRadius: "50%",
                 backgroundColor: isApproved
-                  ? "#10b981"
+                  ? "var(--color-success)"
                   : isRevisionRequired
-                  ? "#ef4444"
-                  : "#f59e0b",
-                color: "#ffffff",
+                  ? "var(--color-danger)"
+                  : "var(--color-warning)",
+                color: "var(--color-text-inverse)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -293,10 +293,10 @@ export function CustomerInvoiceReviewSection({
                 fontSize: "var(--font-size-xs)",
                 fontWeight: "var(--font-weight-bold)",
                 color: isApproved
-                  ? "#047857"
+                  ? "var(--color-success)"
                   : isRevisionRequired
-                  ? "#b91c1c"
-                  : "#b45309",
+                  ? "var(--color-danger)"
+                  : "var(--color-warning)",
               }}
             >
               {isApproved
@@ -311,7 +311,7 @@ export function CustomerInvoiceReviewSection({
             style={{
               flex: 1,
               height: "2px",
-              backgroundColor: "var(--color-gray-300)",
+              backgroundColor: "var(--color-border-strong)",
               minWidth: "20px",
             }}
           />
@@ -323,8 +323,8 @@ export function CustomerInvoiceReviewSection({
                 width: "24px",
                 height: "24px",
                 borderRadius: "50%",
-                backgroundColor: "var(--color-gray-200)",
-                color: "var(--color-gray-600)",
+                backgroundColor: "var(--color-surface-subtle)",
+                color: "var(--color-text-secondary)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -336,7 +336,7 @@ export function CustomerInvoiceReviewSection({
             <span
               style={{
                 fontSize: "var(--font-size-xs)",
-                color: "var(--color-gray-500)",
+                color: "var(--color-text-muted)",
               }}
             >
               الخطوة التالية (ACID)
@@ -350,10 +350,10 @@ export function CustomerInvoiceReviewSection({
         <div
           style={{
             padding: "0.75rem 1rem",
-            backgroundColor: "rgba(239, 68, 68, 0.1)",
-            border: "1px solid rgba(239, 68, 68, 0.3)",
+            backgroundColor: "var(--color-danger-bg)",
+            border: "1px solid var(--color-danger-border)",
             borderRadius: "var(--radius-md)",
-            color: "#b91c1c",
+            color: "var(--color-danger)",
             fontSize: "var(--font-size-sm)",
             display: "flex",
             alignItems: "center",
@@ -369,10 +369,10 @@ export function CustomerInvoiceReviewSection({
         <div
           style={{
             padding: "0.75rem 1rem",
-            backgroundColor: "rgba(16, 185, 129, 0.1)",
-            border: "1px solid rgba(16, 185, 129, 0.3)",
+            backgroundColor: "var(--color-success-bg)",
+            border: "1px solid var(--color-success-border)",
             borderRadius: "var(--radius-md)",
-            color: "#047857",
+            color: "var(--color-success)",
             fontSize: "var(--font-size-sm)",
             display: "flex",
             alignItems: "center",
@@ -390,8 +390,8 @@ export function CustomerInvoiceReviewSection({
       {isPendingReview && (
         <div
           style={{
-            border: "1px solid rgba(245, 158, 11, 0.3)",
-            backgroundColor: "rgba(245, 158, 11, 0.04)",
+            border: "1px solid var(--color-warning-border)",
+            backgroundColor: "var(--color-warning-bg)",
             borderRadius: "var(--radius-md)",
             padding: "1.5rem",
             display: "flex",
@@ -406,7 +406,7 @@ export function CustomerInvoiceReviewSection({
               justifyContent: "space-between",
               flexWrap: "wrap",
               gap: "0.75rem",
-              borderBottom: "1px solid rgba(245, 158, 11, 0.2)",
+              borderBottom: "1px solid var(--color-warning-border)",
               paddingBottom: "1rem",
             }}
           >
@@ -416,8 +416,9 @@ export function CustomerInvoiceReviewSection({
                   width: "42px",
                   height: "42px",
                   borderRadius: "var(--radius-sm)",
-                  backgroundColor: "rgba(245, 158, 11, 0.15)",
-                  color: "#b45309",
+                  backgroundColor: "var(--color-surface)",
+                  border: "1px solid var(--color-warning-border)",
+                  color: "var(--color-warning)",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -431,7 +432,7 @@ export function CustomerInvoiceReviewSection({
                     fontSize: "var(--font-size-base)",
                     fontWeight: "var(--font-weight-bold)",
                     margin: 0,
-                    color: "var(--color-black)",
+                    color: "var(--color-text-primary)",
                   }}
                 >
                   الفاتورة المبدئية — قيد المراجعة
@@ -439,7 +440,7 @@ export function CustomerInvoiceReviewSection({
                 <p
                   style={{
                     fontSize: "var(--font-size-xs)",
-                    color: "var(--color-gray-600)",
+                    color: "var(--color-text-secondary)",
                     margin: "0.25rem 0 0",
                   }}
                 >
@@ -455,8 +456,9 @@ export function CustomerInvoiceReviewSection({
                 gap: "0.375rem",
                 padding: "0.35rem 0.75rem",
                 borderRadius: "var(--radius-full)",
-                backgroundColor: "rgba(245, 158, 11, 0.15)",
-                color: "#b45309",
+                backgroundColor: "var(--color-surface)",
+                border: "1px solid var(--color-warning-border)",
+                color: "var(--color-warning)",
                 fontSize: "var(--font-size-xs)",
                 fontWeight: "var(--font-weight-bold)",
               }}
@@ -482,14 +484,14 @@ export function CustomerInvoiceReviewSection({
               }}
             >
               <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-                <DynamicIcon name="FileText" size={24} color="#d97706" />
+                <DynamicIcon name="FileText" size={24} style={{ color: "var(--color-warning)" }} />
                 <div>
                   <strong
                     dir="ltr"
                     className="ship-ltr"
                     style={{
                       fontSize: "var(--font-size-sm)",
-                      color: "var(--color-black)",
+                      color: "var(--color-text-primary)",
                       display: "block",
                     }}
                   >
@@ -498,7 +500,7 @@ export function CustomerInvoiceReviewSection({
                   <span
                     style={{
                       fontSize: "var(--font-size-xs)",
-                      color: "var(--color-gray-500)",
+                      color: "var(--color-text-muted)",
                     }}
                   >
                     {formatFileSize(preliminaryInvoice.file_size)} • تاريخ الرفع:{" "}
@@ -537,10 +539,11 @@ export function CustomerInvoiceReviewSection({
           <div
             style={{
               padding: "0.75rem",
-              backgroundColor: "rgba(245, 158, 11, 0.08)",
+              backgroundColor: "var(--color-surface)",
+              border: "1px solid var(--color-warning-border)",
               borderRadius: "var(--radius-sm)",
               fontSize: "var(--font-size-xs)",
-              color: "#92400e",
+              color: "var(--color-warning)",
               display: "flex",
               alignItems: "center",
               gap: "0.5rem",
@@ -558,8 +561,8 @@ export function CustomerInvoiceReviewSection({
       {isRevisionRequired && (
         <div
           style={{
-            border: "1px solid rgba(239, 68, 68, 0.35)",
-            backgroundColor: "rgba(239, 68, 68, 0.04)",
+            border: "1px solid var(--color-danger-border)",
+            backgroundColor: "var(--color-danger-bg)",
             borderRadius: "var(--radius-md)",
             padding: "1.5rem",
             display: "flex",
@@ -574,7 +577,7 @@ export function CustomerInvoiceReviewSection({
               justifyContent: "space-between",
               flexWrap: "wrap",
               gap: "0.75rem",
-              borderBottom: "1px solid rgba(239, 68, 68, 0.2)",
+              borderBottom: "1px solid var(--color-danger-border)",
               paddingBottom: "1rem",
             }}
           >
@@ -584,8 +587,9 @@ export function CustomerInvoiceReviewSection({
                   width: "42px",
                   height: "42px",
                   borderRadius: "var(--radius-sm)",
-                  backgroundColor: "rgba(239, 68, 68, 0.15)",
-                  color: "#b91c1c",
+                  backgroundColor: "var(--color-surface)",
+                  border: "1px solid var(--color-danger-border)",
+                  color: "var(--color-danger)",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -599,7 +603,7 @@ export function CustomerInvoiceReviewSection({
                     fontSize: "var(--font-size-base)",
                     fontWeight: "var(--font-weight-bold)",
                     margin: 0,
-                    color: "#b91c1c",
+                    color: "var(--color-danger)",
                   }}
                 >
                   مطلوب تعديل الفاتورة ⚠️
@@ -607,7 +611,7 @@ export function CustomerInvoiceReviewSection({
                 <p
                   style={{
                     fontSize: "var(--font-size-xs)",
-                    color: "var(--color-gray-600)",
+                    color: "var(--color-text-secondary)",
                     margin: "0.25rem 0 0",
                   }}
                 >
@@ -623,8 +627,9 @@ export function CustomerInvoiceReviewSection({
                 gap: "0.375rem",
                 padding: "0.35rem 0.75rem",
                 borderRadius: "var(--radius-full)",
-                backgroundColor: "rgba(239, 68, 68, 0.15)",
-                color: "#b91c1c",
+                backgroundColor: "var(--color-surface)",
+                border: "1px solid var(--color-danger-border)",
+                color: "var(--color-danger)",
                 fontSize: "var(--font-size-xs)",
                 fontWeight: "var(--font-weight-bold)",
               }}
@@ -638,8 +643,8 @@ export function CustomerInvoiceReviewSection({
           <div
             style={{
               padding: "1.25rem",
-              backgroundColor: "rgba(239, 68, 68, 0.08)",
-              border: "1px solid rgba(239, 68, 68, 0.25)",
+              backgroundColor: "var(--color-surface)",
+              border: "1px solid var(--color-danger-border)",
               borderRadius: "var(--radius-sm)",
             }}
           >
@@ -648,7 +653,7 @@ export function CustomerInvoiceReviewSection({
                 display: "block",
                 fontSize: "var(--font-size-xs)",
                 fontWeight: "var(--font-weight-bold)",
-                color: "#991b1b",
+                color: "var(--color-danger)",
                 marginBottom: "0.375rem",
               }}
             >
@@ -658,7 +663,7 @@ export function CustomerInvoiceReviewSection({
               style={{
                 margin: 0,
                 fontSize: "var(--font-size-sm)",
-                color: "#7f1d1d",
+                color: "var(--color-text-primary)",
                 lineHeight: "1.6",
                 fontWeight: "var(--font-weight-medium)",
               }}
@@ -684,12 +689,12 @@ export function CustomerInvoiceReviewSection({
               }}
             >
               <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-                <DynamicIcon name="FileText" size={24} color="#ef4444" />
+                <DynamicIcon name="FileText" size={24} style={{ color: "var(--color-danger)" }} />
                 <div>
                   <strong
                     style={{
                       fontSize: "var(--font-size-sm)",
-                      color: "var(--color-black)",
+                      color: "var(--color-text-primary)",
                       display: "block",
                     }}
                   >
@@ -701,7 +706,7 @@ export function CustomerInvoiceReviewSection({
                   <span
                     style={{
                       fontSize: "var(--font-size-xs)",
-                      color: "var(--color-gray-500)",
+                      color: "var(--color-text-muted)",
                     }}
                   >
                     {formatFileSize(preliminaryInvoice.file_size)}
@@ -743,8 +748,8 @@ export function CustomerInvoiceReviewSection({
       {isApproved && (
         <div
           style={{
-            border: "1px solid rgba(16, 185, 129, 0.35)",
-            backgroundColor: "rgba(16, 185, 129, 0.05)",
+            border: "1px solid var(--color-success-border)",
+            backgroundColor: "var(--color-success-bg)",
             borderRadius: "var(--radius-md)",
             padding: "1.5rem",
             display: "flex",
@@ -759,7 +764,7 @@ export function CustomerInvoiceReviewSection({
               justifyContent: "space-between",
               flexWrap: "wrap",
               gap: "0.75rem",
-              borderBottom: "1px solid rgba(16, 185, 129, 0.2)",
+              borderBottom: "1px solid var(--color-success-border)",
               paddingBottom: "1rem",
             }}
           >
@@ -769,8 +774,9 @@ export function CustomerInvoiceReviewSection({
                   width: "42px",
                   height: "42px",
                   borderRadius: "var(--radius-sm)",
-                  backgroundColor: "rgba(16, 185, 129, 0.15)",
-                  color: "#047857",
+                  backgroundColor: "var(--color-surface)",
+                  border: "1px solid var(--color-success-border)",
+                  color: "var(--color-success)",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -784,7 +790,7 @@ export function CustomerInvoiceReviewSection({
                     fontSize: "var(--font-size-base)",
                     fontWeight: "var(--font-weight-bold)",
                     margin: 0,
-                    color: "#047857",
+                    color: "var(--color-success)",
                   }}
                 >
                   تم اعتماد الفاتورة المبدئية ✅
@@ -792,7 +798,7 @@ export function CustomerInvoiceReviewSection({
                 <p
                   style={{
                     fontSize: "var(--font-size-xs)",
-                    color: "var(--color-gray-600)",
+                    color: "var(--color-text-secondary)",
                     margin: "0.25rem 0 0",
                   }}
                 >
@@ -808,8 +814,9 @@ export function CustomerInvoiceReviewSection({
                 gap: "0.375rem",
                 padding: "0.35rem 0.875rem",
                 borderRadius: "var(--radius-full)",
-                backgroundColor: "rgba(16, 185, 129, 0.15)",
-                color: "#047857",
+                backgroundColor: "var(--color-surface)",
+                border: "1px solid var(--color-success-border)",
+                color: "var(--color-success)",
                 fontSize: "var(--font-size-xs)",
                 fontWeight: "var(--font-weight-bold)",
               }}
@@ -835,14 +842,14 @@ export function CustomerInvoiceReviewSection({
               }}
             >
               <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-                <DynamicIcon name="FileCheck" size={24} color="#059669" />
+                <DynamicIcon name="FileCheck" size={24} style={{ color: "var(--color-success)" }} />
                 <div>
                   <strong
                     dir="ltr"
                     className="ship-ltr"
                     style={{
                       fontSize: "var(--font-size-sm)",
-                      color: "var(--color-black)",
+                      color: "var(--color-text-primary)",
                       display: "block",
                     }}
                   >
@@ -851,7 +858,7 @@ export function CustomerInvoiceReviewSection({
                   <span
                     style={{
                       fontSize: "var(--font-size-xs)",
-                      color: "var(--color-gray-500)",
+                      color: "var(--color-text-muted)",
                     }}
                   >
                     {formatFileSize(preliminaryInvoice.file_size)}
@@ -892,10 +899,11 @@ export function CustomerInvoiceReviewSection({
           <div
             style={{
               padding: "0.875rem",
-              backgroundColor: "rgba(16, 185, 129, 0.08)",
+              backgroundColor: "var(--color-surface)",
+              border: "1px solid var(--color-success-border)",
               borderRadius: "var(--radius-sm)",
               fontSize: "var(--font-size-xs)",
-              color: "#065f46",
+              color: "var(--color-success)",
               display: "flex",
               alignItems: "center",
               gap: "0.5rem",

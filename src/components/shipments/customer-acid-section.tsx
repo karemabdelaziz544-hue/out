@@ -99,19 +99,19 @@ export function CustomerAcidSection({
               height: "42px",
               borderRadius: "var(--radius-md)",
               backgroundColor: isIssued
-                ? "rgba(16, 185, 129, 0.12)"
+                ? "var(--color-success-bg)"
                 : isProcessing
-                ? "rgba(99, 102, 241, 0.12)"
+                ? "var(--color-purple-bg)"
                 : isFailed
-                ? "rgba(239, 68, 68, 0.1)"
-                : "rgba(245, 158, 11, 0.12)",
+                ? "var(--color-danger-bg)"
+                : "var(--color-warning-bg)",
               color: isIssued
-                ? "#047857"
+                ? "var(--color-success)"
                 : isProcessing
-                ? "#4338ca"
+                ? "var(--color-purple)"
                 : isFailed
-                ? "#b91c1c"
-                : "#b45309",
+                ? "var(--color-danger)"
+                : "var(--color-warning)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -137,7 +137,7 @@ export function CustomerAcidSection({
                   fontSize: "var(--font-size-lg)",
                   fontWeight: "var(--font-weight-bold)",
                   margin: 0,
-                  color: "var(--color-black)",
+                  color: "var(--color-text-primary)",
                 }}
               >
                 الرقم الجمركي المبدئي (ACID)
@@ -149,26 +149,26 @@ export function CustomerAcidSection({
                   fontSize: "var(--font-size-xs)",
                   fontWeight: "var(--font-weight-medium)",
                   backgroundColor: isIssued
-                    ? "rgba(16, 185, 129, 0.15)"
+                    ? "var(--color-success-bg)"
                     : isProcessing
-                    ? "rgba(99, 102, 241, 0.12)"
+                    ? "var(--color-purple-bg)"
                     : isFailed
-                    ? "rgba(239, 68, 68, 0.1)"
-                    : "rgba(245, 158, 11, 0.12)",
+                    ? "var(--color-danger-bg)"
+                    : "var(--color-warning-bg)",
                   color: isIssued
-                    ? "#065f46"
+                    ? "var(--color-success)"
                     : isProcessing
-                    ? "#4338ca"
+                    ? "var(--color-purple)"
                     : isFailed
-                    ? "#b91c1c"
-                    : "#b45309",
+                    ? "var(--color-danger)"
+                    : "var(--color-warning)",
                   border: isIssued
-                    ? "1px solid rgba(16, 185, 129, 0.3)"
+                    ? "1px solid var(--color-success-border)"
                     : isProcessing
-                    ? "1px solid rgba(99, 102, 241, 0.3)"
+                    ? "1px solid var(--color-purple-border)"
                     : isFailed
-                    ? "1px solid rgba(239, 68, 68, 0.3)"
-                    : "1px solid rgba(245, 158, 11, 0.3)",
+                    ? "1px solid var(--color-danger-border)"
+                    : "1px solid var(--color-warning-border)",
                 }}
               >
                 {ACID_STATUS_LABELS[currentStatus] || currentStatus}
@@ -177,7 +177,7 @@ export function CustomerAcidSection({
             <p
               style={{
                 fontSize: "var(--font-size-xs)",
-                color: "var(--color-gray-500)",
+                color: "var(--color-text-muted)",
                 margin: "0.25rem 0 0 0",
               }}
             >
@@ -191,7 +191,7 @@ export function CustomerAcidSection({
       <div
         style={{
           padding: "1rem 1.25rem",
-          backgroundColor: "var(--color-gray-50)",
+          backgroundColor: "var(--color-surface-raised)",
           borderRadius: "var(--radius-md)",
           border: "1px solid var(--color-border)",
         }}
@@ -200,7 +200,7 @@ export function CustomerAcidSection({
           style={{
             fontSize: "var(--font-size-xs)",
             fontWeight: "var(--font-weight-semibold)",
-            color: "var(--color-gray-500)",
+            color: "var(--color-text-muted)",
             display: "block",
             marginBottom: "0.875rem",
           }}
@@ -219,43 +219,43 @@ export function CustomerAcidSection({
         >
           {/* Step 1 */}
           <div style={{ display: "flex", alignItems: "center", gap: "0.375rem" }}>
-            <span style={{ color: "#10b981", fontWeight: "bold" }}>✓</span>
-            <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-black)" }}>
+            <span style={{ color: "var(--color-success)", fontWeight: "bold" }}>✓</span>
+            <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-primary)" }}>
               تم إنشاء الطلب
             </span>
           </div>
 
-          <span style={{ color: "var(--color-gray-300)" }}>←</span>
+          <span style={{ color: "var(--color-text-muted)" }}>←</span>
 
           {/* Step 2 */}
           <div style={{ display: "flex", alignItems: "center", gap: "0.375rem" }}>
-            <span style={{ color: "#10b981", fontWeight: "bold" }}>✓</span>
-            <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-black)" }}>
+            <span style={{ color: "var(--color-success)", fontWeight: "bold" }}>✓</span>
+            <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-primary)" }}>
               تم التسعير
             </span>
           </div>
 
-          <span style={{ color: "var(--color-gray-300)" }}>←</span>
+          <span style={{ color: "var(--color-text-muted)" }}>←</span>
 
           {/* Step 3 */}
           <div style={{ display: "flex", alignItems: "center", gap: "0.375rem" }}>
-            <span style={{ color: "#10b981", fontWeight: "bold" }}>✓</span>
-            <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-black)" }}>
+            <span style={{ color: "var(--color-success)", fontWeight: "bold" }}>✓</span>
+            <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-primary)" }}>
               تمت الموافقة على التسعير
             </span>
           </div>
 
-          <span style={{ color: "var(--color-gray-300)" }}>←</span>
+          <span style={{ color: "var(--color-text-muted)" }}>←</span>
 
           {/* Step 4 */}
           <div style={{ display: "flex", alignItems: "center", gap: "0.375rem" }}>
-            <span style={{ color: "#10b981", fontWeight: "bold" }}>✓</span>
-            <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-black)" }}>
+            <span style={{ color: "var(--color-success)", fontWeight: "bold" }}>✓</span>
+            <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-primary)" }}>
               تم اعتماد الفاتورة المبدئية
             </span>
           </div>
 
-          <span style={{ color: "var(--color-gray-300)" }}>←</span>
+          <span style={{ color: "var(--color-text-muted)" }}>←</span>
 
           {/* Step 5: ACID */}
           <div
@@ -264,32 +264,32 @@ export function CustomerAcidSection({
               alignItems: "center",
               gap: "0.375rem",
               padding: "0.25rem 0.5rem",
-              backgroundColor: isIssued ? "rgba(16, 185, 129, 0.15)" : "rgba(99, 102, 241, 0.12)",
+              backgroundColor: isIssued ? "var(--color-success-bg)" : "var(--color-purple-bg)",
               borderRadius: "var(--radius-sm)",
             }}
           >
             {isIssued ? (
-              <span style={{ color: "#10b981", fontWeight: "bold" }}>✓</span>
+              <span style={{ color: "var(--color-success)", fontWeight: "bold" }}>✓</span>
             ) : (
-              <span style={{ color: "#4338ca", fontWeight: "bold" }}>●</span>
+              <span style={{ color: "var(--color-purple)", fontWeight: "bold" }}>●</span>
             )}
             <span
               style={{
                 fontSize: "var(--font-size-xs)",
                 fontWeight: "var(--font-weight-bold)",
-                color: isIssued ? "#065f46" : "#4338ca",
+                color: isIssued ? "var(--color-success)" : "var(--color-purple)",
               }}
             >
               {isIssued ? "تم إصدار ACID" : "معالجة ACID"}
             </span>
           </div>
 
-          <span style={{ color: "var(--color-gray-300)" }}>←</span>
+          <span style={{ color: "var(--color-text-muted)" }}>←</span>
 
           {/* Step 6 */}
           <div style={{ display: "flex", alignItems: "center", gap: "0.375rem" }}>
-            <span style={{ color: "var(--color-gray-400)" }}>○</span>
-            <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-400)" }}>
+            <span style={{ color: "var(--color-text-muted)" }}>○</span>
+            <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-muted)" }}>
               المرحلة التالية
             </span>
           </div>
@@ -301,22 +301,22 @@ export function CustomerAcidSection({
         <div
           style={{
             padding: "1.25rem 1.5rem",
-            backgroundColor: "rgba(245, 158, 11, 0.05)",
-            border: "1px solid rgba(245, 158, 11, 0.25)",
+            backgroundColor: "var(--color-warning-bg)",
+            border: "1px solid var(--color-warning-border)",
             borderRadius: "var(--radius-md)",
             display: "flex",
             alignItems: "flex-start",
             gap: "0.75rem",
           }}
         >
-          <div style={{ color: "#b45309", marginTop: "0.125rem" }}>
+          <div style={{ color: "var(--color-warning)", marginTop: "0.125rem" }}>
             <DynamicIcon name="Clock" size={20} />
           </div>
           <div>
             <strong
               style={{
                 display: "block",
-                color: "#92400e",
+                color: "var(--color-warning)",
                 fontSize: "var(--font-size-sm)",
                 marginBottom: "0.25rem",
               }}
@@ -326,7 +326,7 @@ export function CustomerAcidSection({
             <p
               style={{
                 fontSize: "var(--font-size-sm)",
-                color: "var(--color-gray-700)",
+                color: "var(--color-text-secondary)",
                 margin: 0,
                 lineHeight: 1.5,
               }}
@@ -341,22 +341,22 @@ export function CustomerAcidSection({
         <div
           style={{
             padding: "1.25rem 1.5rem",
-            backgroundColor: "rgba(99, 102, 241, 0.05)",
-            border: "1px solid rgba(99, 102, 241, 0.25)",
+            backgroundColor: "var(--color-purple-bg)",
+            border: "1px solid var(--color-purple-border)",
             borderRadius: "var(--radius-md)",
             display: "flex",
             alignItems: "flex-start",
             gap: "0.75rem",
           }}
         >
-          <div style={{ color: "#4338ca", marginTop: "0.125rem" }}>
+          <div style={{ color: "var(--color-purple)", marginTop: "0.125rem" }}>
             <DynamicIcon name="Loader" size={20} />
           </div>
           <div>
             <strong
               style={{
                 display: "block",
-                color: "#3730a3",
+                color: "var(--color-purple)",
                 fontSize: "var(--font-size-sm)",
                 marginBottom: "0.25rem",
               }}
@@ -366,7 +366,7 @@ export function CustomerAcidSection({
             <p
               style={{
                 fontSize: "var(--font-size-sm)",
-                color: "var(--color-gray-700)",
+                color: "var(--color-text-secondary)",
                 margin: 0,
                 lineHeight: 1.5,
               }}
@@ -381,8 +381,8 @@ export function CustomerAcidSection({
         <div
           style={{
             padding: "1.5rem",
-            backgroundColor: "rgba(16, 185, 129, 0.06)",
-            border: "1px solid rgba(16, 185, 129, 0.35)",
+            backgroundColor: "var(--color-success-bg)",
+            border: "1px solid var(--color-success-border)",
             borderRadius: "var(--radius-md)",
             display: "flex",
             flexDirection: "column",
@@ -395,8 +395,8 @@ export function CustomerAcidSection({
                 width: "28px",
                 height: "28px",
                 borderRadius: "50%",
-                backgroundColor: "#10b981",
-                color: "#ffffff",
+                backgroundColor: "var(--color-success)",
+                color: "var(--color-text-inverse)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -409,13 +409,13 @@ export function CustomerAcidSection({
               <strong
                 style={{
                   display: "block",
-                  color: "#065f46",
+                  color: "var(--color-success)",
                   fontSize: "var(--font-size-base)",
                 }}
               >
                 تم إصدار ACID بنجاح ✅
               </strong>
-              <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-500)" }}>
+              <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-muted)" }}>
                 الرقم مسجل ومعتمد رسميًا لهذه الشحنة
               </span>
             </div>
@@ -425,9 +425,9 @@ export function CustomerAcidSection({
           <div
             style={{
               padding: "1.25rem 1.5rem",
-              backgroundColor: "#ffffff",
+              backgroundColor: "var(--color-surface)",
               borderRadius: "var(--radius-md)",
-              border: "1px solid rgba(16, 185, 129, 0.25)",
+              border: "1px solid var(--color-success-border)",
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
@@ -439,7 +439,7 @@ export function CustomerAcidSection({
               <span
                 style={{
                   fontSize: "var(--font-size-xs)",
-                  color: "var(--color-gray-500)",
+                  color: "var(--color-text-muted)",
                   display: "block",
                   marginBottom: "0.25rem",
                 }}
@@ -453,7 +453,7 @@ export function CustomerAcidSection({
                   fontFamily: "var(--font-family-mono)",
                   fontWeight: "var(--font-weight-bold)",
                   letterSpacing: "0.08em",
-                  color: acidRecord?.acid_number && !isValidAcidNumber(acidRecord.acid_number) ? "#991b1b" : "var(--color-black)",
+                  color: acidRecord?.acid_number && !isValidAcidNumber(acidRecord.acid_number) ? "var(--color-danger)" : "var(--color-text-primary)",
                 }}
               >
                 {acidRecord?.acid_number}
@@ -465,8 +465,8 @@ export function CustomerAcidSection({
                     marginInlineStart: "0.5rem",
                     fontSize: "var(--font-size-xs)",
                     fontWeight: 700,
-                    color: "#ffffff",
-                    backgroundColor: "#dc2626",
+                    color: "var(--color-text-inverse)",
+                    backgroundColor: "var(--color-danger)",
                     padding: "0.15rem 0.5rem",
                     borderRadius: "999px",
                   }}
@@ -490,7 +490,7 @@ export function CustomerAcidSection({
           </div>
 
           {acidRecord?.issued_at && (
-            <div style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-600)" }}>
+            <div style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-secondary)" }}>
               <span>تاريخ الإصدار: </span>
               <strong>{formatDateAr(acidRecord.issued_at)}</strong>
             </div>
@@ -502,22 +502,22 @@ export function CustomerAcidSection({
         <div
           style={{
             padding: "1.25rem 1.5rem",
-            backgroundColor: "rgba(239, 68, 68, 0.06)",
-            border: "1px solid rgba(239, 68, 68, 0.3)",
+            backgroundColor: "var(--color-danger-bg)",
+            border: "1px solid var(--color-danger-border)",
             borderRadius: "var(--radius-md)",
             display: "flex",
             alignItems: "flex-start",
             gap: "0.75rem",
           }}
         >
-          <div style={{ color: "#b91c1c", marginTop: "0.125rem" }}>
+          <div style={{ color: "var(--color-danger)", marginTop: "0.125rem" }}>
             <DynamicIcon name="AlertTriangle" size={20} />
           </div>
           <div>
             <strong
               style={{
                 display: "block",
-                color: "#991b1b",
+                color: "var(--color-danger)",
                 fontSize: "var(--font-size-sm)",
                 marginBottom: "0.25rem",
               }}
@@ -527,7 +527,7 @@ export function CustomerAcidSection({
             <p
               style={{
                 fontSize: "var(--font-size-sm)",
-                color: "var(--color-gray-700)",
+                color: "var(--color-text-secondary)",
                 margin: 0,
                 lineHeight: 1.5,
               }}

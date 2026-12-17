@@ -91,7 +91,7 @@ export function PricingHistoryTimeline({
             fontSize: "var(--font-size-lg)",
             fontWeight: "var(--font-weight-semibold)",
             margin: 0,
-            color: "var(--color-black)",
+            color: "var(--color-text-primary)",
           }}
         >
           سجل التسعير (Audit Timeline)
@@ -105,7 +105,7 @@ export function PricingHistoryTimeline({
           gap: "1.25rem",
           position: "relative",
           paddingInlineStart: "1rem",
-          borderInlineStart: "2px solid var(--color-gray-200)",
+          borderInlineStart: "2px solid var(--color-border)",
           marginInlineStart: "0.5rem",
         }}
       >
@@ -128,9 +128,9 @@ export function PricingHistoryTimeline({
                 width: "14px",
                 height: "14px",
                 borderRadius: "50%",
-                backgroundColor: "var(--color-yellow)",
+                backgroundColor: "var(--color-accent)",
                 border: "2px solid var(--color-surface)",
-                boxShadow: "0 0 0 1px var(--color-gray-300)",
+                boxShadow: "0 0 0 1px var(--color-border-strong)",
               }}
             />
 
@@ -138,13 +138,13 @@ export function PricingHistoryTimeline({
             <div
               style={{
                 fontSize: "var(--font-size-xs)",
-                color: "var(--color-gray-500)",
+                color: "var(--color-text-muted)",
                 fontWeight: "var(--font-weight-medium)",
               }}
             >
               {formatDateTime(item.performed_at)}
               {item.performed_by_name && (
-                <span style={{ marginInlineStart: "0.5rem", color: "var(--color-gray-600)" }}>
+                <span style={{ marginInlineStart: "0.5rem", color: "var(--color-text-secondary)" }}>
                   بواسطة: {item.performed_by_name}
                 </span>
               )}
@@ -159,10 +159,10 @@ export function PricingHistoryTimeline({
                 marginTop: "0.125rem",
               }}
             >
-              <span style={{ color: "var(--color-black)" }}>
+              <span style={{ color: "var(--color-text-primary)" }}>
                 {getActionIcon(item.action)}
               </span>
-              <strong style={{ fontSize: "var(--font-size-sm)", color: "var(--color-black)" }}>
+              <strong style={{ fontSize: "var(--font-size-sm)", color: "var(--color-text-primary)" }}>
                 {PRICING_ACTION_LABELS[item.action] || item.action}
               </strong>
             </div>
@@ -174,7 +174,7 @@ export function PricingHistoryTimeline({
                 <div
                   style={{
                     fontSize: "var(--font-size-sm)",
-                    color: "var(--color-gray-800)",
+                    color: "var(--color-text-primary)",
                     fontWeight: "var(--font-weight-semibold)",
                     marginTop: "0.125rem",
                   }}
@@ -188,7 +188,7 @@ export function PricingHistoryTimeline({
               <div
                 style={{
                   fontSize: "var(--font-size-sm)",
-                  color: "var(--color-gray-800)",
+                  color: "var(--color-text-primary)",
                   fontWeight: "var(--font-weight-semibold)",
                   marginTop: "0.125rem",
                 }}
@@ -201,7 +201,7 @@ export function PricingHistoryTimeline({
               <div
                 style={{
                   fontSize: "var(--font-size-sm)",
-                  color: "#047857",
+                  color: "var(--color-success)",
                   fontWeight: "var(--font-weight-semibold)",
                   marginTop: "0.125rem",
                 }}
@@ -218,7 +218,7 @@ export function PricingHistoryTimeline({
               <p
                 style={{
                   fontSize: "var(--font-size-xs)",
-                  color: "var(--color-gray-500)",
+                  color: "var(--color-text-muted)",
                   margin: "0.125rem 0 0",
                 }}
               >

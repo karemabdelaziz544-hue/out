@@ -303,9 +303,9 @@ export function AdminFinalDocumentsSection({
               height: "44px",
               borderRadius: "var(--radius-md)",
               backgroundColor: isAllApproved
-                ? "rgba(16, 185, 129, 0.12)"
-                : "rgba(245, 158, 11, 0.12)",
-              color: isAllApproved ? "#047857" : "#b45309",
+                ? "var(--color-success-bg)"
+                : "var(--color-warning-bg)",
+              color: isAllApproved ? "var(--color-success)" : "var(--color-warning)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -323,7 +323,7 @@ export function AdminFinalDocumentsSection({
                   fontSize: "var(--font-size-lg)",
                   fontWeight: "var(--font-weight-bold)",
                   margin: 0,
-                  color: "var(--color-black)",
+                  color: "var(--color-text-primary)",
                 }}
               >
                 مراجعة مستندات الشحنة النهائية
@@ -335,9 +335,9 @@ export function AdminFinalDocumentsSection({
                     borderRadius: "var(--radius-full)",
                     fontSize: "var(--font-size-xs)",
                     fontWeight: "var(--font-weight-medium)",
-                    backgroundColor: "rgba(16, 185, 129, 0.15)",
-                    color: "#065f46",
-                    border: "1px solid rgba(16, 185, 129, 0.35)",
+                    backgroundColor: "var(--color-success-bg)",
+                    color: "var(--color-success)",
+                    border: "1px solid var(--color-success-border)",
                   }}
                 >
                   اكتملت جميع المستندات ✅
@@ -347,7 +347,7 @@ export function AdminFinalDocumentsSection({
             <p
               style={{
                 fontSize: "var(--font-size-xs)",
-                color: "var(--color-gray-500)",
+                color: "var(--color-text-muted)",
                 margin: "0.25rem 0 0 0",
               }}
             >
@@ -365,8 +365,8 @@ export function AdminFinalDocumentsSection({
             padding: "0.5rem 1rem",
             borderRadius: "var(--radius-md)",
             backgroundColor: isAllApproved
-              ? "rgba(16, 185, 129, 0.1)"
-              : "var(--color-gray-50)",
+              ? "var(--color-success-bg)"
+              : "var(--color-surface-raised)",
             border: "1px solid var(--color-border)",
             fontSize: "var(--font-size-sm)",
           }}
@@ -386,15 +386,15 @@ export function AdminFinalDocumentsSection({
         <div
           style={{
             padding: "0.75rem 1rem",
-            backgroundColor: "var(--color-gray-50)",
+            backgroundColor: "var(--color-surface-raised)",
             border: "1px solid var(--color-border)",
             borderRadius: "var(--radius-sm)",
           }}
         >
-          <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-500)", display: "block" }}>
+          <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-muted)", display: "block" }}>
             مستندات مطلوبة
           </span>
-          <strong style={{ fontSize: "var(--font-size-lg)", color: "var(--color-black)" }}>
+          <strong style={{ fontSize: "var(--font-size-lg)", color: "var(--color-text-primary)" }}>
             4
           </strong>
         </div>
@@ -402,15 +402,15 @@ export function AdminFinalDocumentsSection({
         <div
           style={{
             padding: "0.75rem 1rem",
-            backgroundColor: "var(--color-gray-50)",
+            backgroundColor: "var(--color-surface-raised)",
             border: "1px solid var(--color-border)",
             borderRadius: "var(--radius-sm)",
           }}
         >
-          <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-500)", display: "block" }}>
+          <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-muted)", display: "block" }}>
             تم الرفع
           </span>
-          <strong style={{ fontSize: "var(--font-size-lg)", color: "var(--color-black)" }}>
+          <strong style={{ fontSize: "var(--font-size-lg)", color: "var(--color-text-primary)" }}>
             {uploadedCount}
           </strong>
         </div>
@@ -418,15 +418,15 @@ export function AdminFinalDocumentsSection({
         <div
           style={{
             padding: "0.75rem 1rem",
-            backgroundColor: "rgba(16, 185, 129, 0.05)",
-            border: "1px solid rgba(16, 185, 129, 0.25)",
+            backgroundColor: "var(--color-success-bg)",
+            border: "1px solid var(--color-success-border)",
             borderRadius: "var(--radius-sm)",
           }}
         >
-          <span style={{ fontSize: "var(--font-size-xs)", color: "#047857", display: "block" }}>
+          <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-success)", display: "block" }}>
             معتمدة
           </span>
-          <strong style={{ fontSize: "var(--font-size-lg)", color: "#065f46" }}>
+          <strong style={{ fontSize: "var(--font-size-lg)", color: "var(--color-success)" }}>
             {approvedCount}
           </strong>
         </div>
@@ -434,15 +434,15 @@ export function AdminFinalDocumentsSection({
         <div
           style={{
             padding: "0.75rem 1rem",
-            backgroundColor: "rgba(99, 102, 241, 0.05)",
-            border: "1px solid rgba(99, 102, 241, 0.25)",
+            backgroundColor: "var(--color-purple-bg)",
+            border: "1px solid var(--color-purple-border)",
             borderRadius: "var(--radius-sm)",
           }}
         >
-          <span style={{ fontSize: "var(--font-size-xs)", color: "#4338ca", display: "block" }}>
+          <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-purple)", display: "block" }}>
             قيد المراجعة
           </span>
-          <strong style={{ fontSize: "var(--font-size-lg)", color: "#3730a3" }}>
+          <strong style={{ fontSize: "var(--font-size-lg)", color: "var(--color-purple)" }}>
             {pendingCount}
           </strong>
         </div>
@@ -450,15 +450,15 @@ export function AdminFinalDocumentsSection({
         <div
           style={{
             padding: "0.75rem 1rem",
-            backgroundColor: "rgba(239, 68, 68, 0.05)",
-            border: "1px solid rgba(239, 68, 68, 0.25)",
+            backgroundColor: "var(--color-danger-bg)",
+            border: "1px solid var(--color-danger-border)",
             borderRadius: "var(--radius-sm)",
           }}
         >
-          <span style={{ fontSize: "var(--font-size-xs)", color: "#b91c1c", display: "block" }}>
+          <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-danger)", display: "block" }}>
             مطلوب تعديل
           </span>
-          <strong style={{ fontSize: "var(--font-size-lg)", color: "#991b1b" }}>
+          <strong style={{ fontSize: "var(--font-size-lg)", color: "var(--color-danger)" }}>
             {revisionCount}
           </strong>
         </div>
@@ -469,10 +469,10 @@ export function AdminFinalDocumentsSection({
         <div
           style={{
             padding: "0.75rem 1rem",
-            backgroundColor: "rgba(239, 68, 68, 0.1)",
-            border: "1px solid rgba(239, 68, 68, 0.3)",
+            backgroundColor: "var(--color-danger-bg)",
+            border: "1px solid var(--color-danger-border)",
             borderRadius: "var(--radius-md)",
-            color: "#b91c1c",
+            color: "var(--color-danger)",
             fontSize: "var(--font-size-sm)",
             display: "flex",
             alignItems: "center",
@@ -488,10 +488,10 @@ export function AdminFinalDocumentsSection({
         <div
           style={{
             padding: "0.75rem 1rem",
-            backgroundColor: "rgba(16, 185, 129, 0.1)",
-            border: "1px solid rgba(16, 185, 129, 0.3)",
+            backgroundColor: "var(--color-success-bg)",
+            border: "1px solid var(--color-success-border)",
             borderRadius: "var(--radius-md)",
-            color: "#047857",
+            color: "var(--color-success)",
             fontSize: "var(--font-size-sm)",
             display: "flex",
             alignItems: "center",
@@ -534,14 +534,14 @@ export function AdminFinalDocumentsSection({
                 padding: "1.25rem",
                 borderRadius: "var(--radius-md)",
                 backgroundColor: isDocApproved
-                  ? "rgba(16, 185, 129, 0.03)"
+                  ? "var(--color-success-bg)"
                   : isDocRevisionRequired
-                  ? "rgba(239, 68, 68, 0.03)"
-                  : "#ffffff",
+                  ? "var(--color-danger-bg)"
+                  : "var(--color-surface)",
                 border: isDocApproved
-                  ? "1px solid rgba(16, 185, 129, 0.35)"
+                  ? "1px solid var(--color-success-border)"
                   : isDocRevisionRequired
-                  ? "1px solid rgba(239, 68, 68, 0.35)"
+                  ? "1px solid var(--color-danger-border)"
                   : "1px solid var(--color-border)",
                 display: "flex",
                 flexDirection: "column",
@@ -564,7 +564,7 @@ export function AdminFinalDocumentsSection({
                     style={{
                       fontSize: "var(--font-size-base)",
                       fontWeight: "var(--font-weight-bold)",
-                      color: "var(--color-black)",
+                      color: "var(--color-text-primary)",
                       margin: 0,
                     }}
                   >
@@ -577,9 +577,9 @@ export function AdminFinalDocumentsSection({
                         padding: "0.15rem 0.5rem",
                         borderRadius: "var(--radius-full)",
                         fontSize: "var(--font-size-xs)",
-                        backgroundColor: "var(--color-gray-100)",
-                        color: "var(--color-gray-600)",
-                        border: "1px solid var(--color-gray-300)",
+                        backgroundColor: "var(--color-surface-subtle)",
+                        color: "var(--color-text-secondary)",
+                        border: "1px solid var(--color-border-strong)",
                       }}
                     >
                       لم يتم الرفع
@@ -593,9 +593,9 @@ export function AdminFinalDocumentsSection({
                         borderRadius: "var(--radius-full)",
                         fontSize: "var(--font-size-xs)",
                         fontWeight: "var(--font-weight-medium)",
-                        backgroundColor: "rgba(99, 102, 241, 0.12)",
-                        color: "#4338ca",
-                        border: "1px solid rgba(99, 102, 241, 0.3)",
+                        backgroundColor: "var(--color-purple-bg)",
+                        color: "var(--color-purple)",
+                        border: "1px solid var(--color-purple-border)",
                       }}
                     >
                       قيد المراجعة
@@ -609,9 +609,9 @@ export function AdminFinalDocumentsSection({
                         borderRadius: "var(--radius-full)",
                         fontSize: "var(--font-size-xs)",
                         fontWeight: "var(--font-weight-medium)",
-                        backgroundColor: "rgba(16, 185, 129, 0.15)",
-                        color: "#065f46",
-                        border: "1px solid rgba(16, 185, 129, 0.35)",
+                        backgroundColor: "var(--color-surface)",
+                        color: "var(--color-success)",
+                        border: "1px solid var(--color-success-border)",
                       }}
                     >
                       معتمد ✅
@@ -625,9 +625,9 @@ export function AdminFinalDocumentsSection({
                         borderRadius: "var(--radius-full)",
                         fontSize: "var(--font-size-xs)",
                         fontWeight: "var(--font-weight-medium)",
-                        backgroundColor: "rgba(239, 68, 68, 0.1)",
-                        color: "#b91c1c",
-                        border: "1px solid rgba(239, 68, 68, 0.3)",
+                        backgroundColor: "var(--color-surface)",
+                        color: "var(--color-danger)",
+                        border: "1px solid var(--color-danger-border)",
                       }}
                     >
                       مطلوب تعديل ⚠️
@@ -640,9 +640,9 @@ export function AdminFinalDocumentsSection({
                   <div
                     style={{
                       padding: "0.625rem 0.75rem",
-                      backgroundColor: "var(--color-gray-50)",
+                      backgroundColor: "var(--color-surface-raised)",
                       borderRadius: "var(--radius-sm)",
-                      border: "1px solid var(--color-gray-200)",
+                      border: "1px solid var(--color-border)",
                       fontSize: "var(--font-size-xs)",
                       display: "flex",
                       flexDirection: "column",
@@ -655,7 +655,7 @@ export function AdminFinalDocumentsSection({
                         dir="ltr"
                         className="ship-ltr"
                         style={{
-                          color: "var(--color-black)",
+                          color: "var(--color-text-primary)",
                           whiteSpace: "nowrap",
                           overflow: "hidden",
                           textOverflow: "ellipsis",
@@ -665,19 +665,19 @@ export function AdminFinalDocumentsSection({
                       </strong>
                     </div>
 
-                    <div style={{ color: "var(--color-gray-500)", fontSize: "11px" }}>
+                    <div style={{ color: "var(--color-text-muted)", fontSize: "11px" }}>
                       <span>{formatFileSize(doc.file_size)}</span> •{" "}
                       <span>تاريخ الرفع: {formatDateAr(doc.created_at)}</span>
                     </div>
 
                     {isUploadedByAdminOnBehalf && (
-                      <div style={{ color: "#1d4ed8", fontSize: "11px", fontWeight: 600 }}>
+                      <div style={{ color: "var(--color-info)", fontSize: "11px", fontWeight: 600 }}>
                         رفعها فريق OUT نيابة عن العميل
                       </div>
                     )}
 
                     {isDocApproved && doc.approved_at && (
-                      <div style={{ color: "#065f46", fontSize: "11px", marginTop: "0.25rem" }}>
+                      <div style={{ color: "var(--color-success)", fontSize: "11px", marginTop: "0.25rem" }}>
                         <span>تم الاعتماد في: {formatDateAr(doc.approved_at)}</span>
                       </div>
                     )}
@@ -686,7 +686,7 @@ export function AdminFinalDocumentsSection({
                   <p
                     style={{
                       fontSize: "var(--font-size-xs)",
-                      color: "var(--color-gray-400)",
+                      color: "var(--color-text-muted)",
                       margin: "0.5rem 0",
                     }}
                   >
@@ -700,11 +700,11 @@ export function AdminFinalDocumentsSection({
                     style={{
                       marginTop: "0.75rem",
                       padding: "0.625rem 0.75rem",
-                      backgroundColor: "rgba(239, 68, 68, 0.08)",
-                      border: "1px solid rgba(239, 68, 68, 0.25)",
+                      backgroundColor: "var(--color-surface)",
+                      border: "1px solid var(--color-danger-border)",
                       borderRadius: "var(--radius-sm)",
                       fontSize: "var(--font-size-xs)",
-                      color: "#b91c1c",
+                      color: "var(--color-danger)",
                     }}
                   >
                     <strong>ملاحظة التعديل المرسلة للعميل:</strong>
@@ -787,7 +787,7 @@ export function AdminFinalDocumentsSection({
                   <span
                     style={{
                       fontSize: "var(--font-size-xs)",
-                      color: "#065f46",
+                      color: "var(--color-success)",
                       display: "inline-flex",
                       alignItems: "center",
                       gap: "0.25rem",
@@ -875,7 +875,7 @@ export function AdminFinalDocumentsSection({
                 fontSize: "var(--font-size-sm)",
                 fontWeight: "var(--font-weight-semibold)",
                 margin: 0,
-                color: "var(--color-black)",
+                color: "var(--color-text-primary)",
               }}
             >
               سجل تدقيق مستندات الشحنة (Document Audit Trail)
@@ -893,7 +893,7 @@ export function AdminFinalDocumentsSection({
                   flexWrap: "wrap",
                   gap: "0.5rem",
                   padding: "0.625rem 0.875rem",
-                  backgroundColor: "var(--color-gray-50)",
+                  backgroundColor: "var(--color-surface-raised)",
                   borderRadius: "var(--radius-sm)",
                   fontSize: "var(--font-size-xs)",
                 }}
@@ -904,25 +904,25 @@ export function AdminFinalDocumentsSection({
                       fontWeight: "var(--font-weight-semibold)",
                       color:
                         item.action === "approved"
-                          ? "#047857"
+                          ? "var(--color-success)"
                           : item.action === "revision_requested"
-                          ? "#b91c1c"
-                          : "var(--color-black)",
+                          ? "var(--color-danger)"
+                          : "var(--color-text-primary)",
                     }}
                   >
                     {SHIPMENT_DOCUMENT_ACTION_LABELS[item.action] || item.action}
                   </span>
-                  <span style={{ color: "var(--color-gray-600)" }}>
+                  <span style={{ color: "var(--color-text-secondary)" }}>
                     ({FINAL_DOCUMENT_TYPE_LABELS[item.document_type as FinalShipmentDocumentType] || item.document_type})
                   </span>
                   {item.note && (
-                    <span style={{ color: "var(--color-gray-700)", fontStyle: "italic" }}>
+                    <span style={{ color: "var(--color-text-secondary)", fontStyle: "italic" }}>
                       — &ldquo;{item.note}&rdquo;
                     </span>
                   )}
                 </div>
 
-                <div style={{ color: "var(--color-gray-500)" }}>
+                <div style={{ color: "var(--color-text-muted)" }}>
                   <span>بواسطة: {item.performed_by_name || "المستخدم"}</span>
                   <span style={{ margin: "0 0.375rem" }}>•</span>
                   <span>{formatDateAr(item.performed_at)}</span>

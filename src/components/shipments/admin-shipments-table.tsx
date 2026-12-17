@@ -162,8 +162,8 @@ export function AdminShipmentsTable({
               width: "48px",
               height: "48px",
               borderRadius: "50%",
-              backgroundColor: "var(--color-gray-100)",
-              color: "var(--color-gray-500)",
+              backgroundColor: "var(--color-surface-subtle)",
+              color: "var(--color-text-muted)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -175,7 +175,7 @@ export function AdminShipmentsTable({
           <h2 style={{ fontSize: "var(--font-size-base)", fontWeight: "var(--font-weight-semibold)", margin: 0 }}>
             لا توجد شحنات مطابقة
           </h2>
-          <p style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-500)", margin: "0.375rem 0 0" }}>
+          <p style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-muted)", margin: "0.375rem 0 0" }}>
             جرّب تغيير عبارة البحث أو فلتر الحالة لرؤية المزيد من النتائج.
           </p>
         </div>
@@ -196,29 +196,29 @@ export function AdminShipmentsTable({
               <thead>
                 <tr
                   style={{
-                    backgroundColor: "var(--color-gray-50)",
+                    backgroundColor: "var(--color-surface-raised)",
                     borderBottom: "1px solid var(--color-border)",
                   }}
                 >
-                  <th style={{ width: "15%", color: "var(--color-gray-600)" }}>
+                  <th style={{ width: "15%", color: "var(--color-text-secondary)" }}>
                     الرقم المرجعي
                   </th>
-                  <th style={{ width: "15%", color: "var(--color-gray-600)" }}>
+                  <th style={{ width: "15%", color: "var(--color-text-secondary)" }}>
                     الشركة
                   </th>
-                  <th style={{ width: "15%", color: "var(--color-gray-600)" }}>
+                  <th style={{ width: "15%", color: "var(--color-text-secondary)" }}>
                     العميل
                   </th>
-                  <th style={{ width: "15%", color: "var(--color-gray-600)" }}>
+                  <th style={{ width: "15%", color: "var(--color-text-secondary)" }}>
                     وصف البضاعة
                   </th>
-                  <th style={{ width: "18%", color: "var(--color-gray-600)" }}>
+                  <th style={{ width: "18%", color: "var(--color-text-secondary)" }}>
                     الحالة والتسعير
                   </th>
-                  <th style={{ width: "10%", color: "var(--color-gray-600)" }}>
+                  <th style={{ width: "10%", color: "var(--color-text-secondary)" }}>
                     تاريخ الإنشاء
                   </th>
-                  <th style={{ width: "12%", color: "var(--color-gray-600)", textAlign: "center" }}>
+                  <th style={{ width: "12%", color: "var(--color-text-secondary)", textAlign: "center" }}>
                     الإجراءات
                   </th>
                 </tr>
@@ -239,7 +239,7 @@ export function AdminShipmentsTable({
                         title={shipment.reference_number || ""}
                         style={{
                           fontWeight: "var(--font-weight-semibold)",
-                          color: "var(--color-black)",
+                          color: "var(--color-text-primary)",
                           fontSize: "12px",
                         }}
                       >
@@ -250,7 +250,7 @@ export function AdminShipmentsTable({
                       <strong
                         className="table-cell-truncate"
                         title={shipment.company_name || ""}
-                        style={{ color: "var(--color-black)" }}
+                        style={{ color: "var(--color-text-primary)" }}
                       >
                         {shipment.company_name}
                       </strong>
@@ -260,14 +260,14 @@ export function AdminShipmentsTable({
                         <span
                           className="table-cell-truncate"
                           title={shipment.customer_name || ""}
-                          style={{ fontSize: "var(--font-size-xs)", fontWeight: "var(--font-weight-medium)" }}
+                          style={{ fontSize: "var(--font-size-xs)", fontWeight: "var(--font-weight-medium)", color: "var(--color-text-primary)" }}
                         >
                           {shipment.customer_name || "—"}
                         </span>
                         <span
                           className="table-cell-truncate"
                           title={shipment.customer_email || ""}
-                          style={{ fontSize: "11px", color: "var(--color-gray-500)" }}
+                          style={{ fontSize: "11px", color: "var(--color-text-muted)" }}
                           dir="ltr"
                         >
                           {shipment.customer_email || "—"}
@@ -280,7 +280,7 @@ export function AdminShipmentsTable({
                         title={shipment.goods_description || ""}
                         style={{
                           fontSize: "var(--font-size-xs)",
-                          color: "var(--color-gray-800)",
+                          color: "var(--color-text-primary)",
                         }}
                       >
                         {shipment.goods_description || "—"}
@@ -294,7 +294,7 @@ export function AdminShipmentsTable({
                             className="table-cell-truncate"
                             style={{
                               fontSize: "11px",
-                              color: "#047857",
+                              color: "var(--color-success)",
                               fontWeight: "var(--font-weight-semibold)",
                               maxWidth: "100%",
                             }}
@@ -316,7 +316,7 @@ export function AdminShipmentsTable({
                             className="table-cell-truncate"
                             style={{
                               fontSize: "11px",
-                              color: "#1d4ed8",
+                              color: "var(--color-info)",
                               fontWeight: "var(--font-weight-medium)",
                               maxWidth: "100%",
                             }}
@@ -329,7 +329,7 @@ export function AdminShipmentsTable({
                             className="table-cell-truncate"
                             style={{
                               fontSize: "11px",
-                              color: "var(--color-black)",
+                              color: "var(--color-text-primary)",
                               fontWeight: "var(--font-weight-semibold)",
                               maxWidth: "100%",
                             }}
@@ -347,9 +347,9 @@ export function AdminShipmentsTable({
                                   title={`ACID: ${shipment.acid.acid_number}`}
                                   style={{
                                     fontSize: "10px",
-                                    color: acidValid ? "#065f46" : "#991b1b",
-                                    backgroundColor: acidValid ? "rgba(16, 185, 129, 0.12)" : "rgba(239, 68, 68, 0.12)",
-                                    border: acidValid ? "none" : "1px solid rgba(239, 68, 68, 0.35)",
+                                    color: acidValid ? "var(--color-success)" : "var(--color-danger)",
+                                    backgroundColor: acidValid ? "var(--color-success-bg)" : "var(--color-danger-bg)",
+                                    border: acidValid ? "none" : "1px solid var(--color-danger-border)",
                                     padding: "0.1rem 0.35rem",
                                     borderRadius: "4px",
                                     fontWeight: "600",
@@ -364,8 +364,8 @@ export function AdminShipmentsTable({
                                   style={{
                                     fontSize: "10px",
                                     fontWeight: 700,
-                                    color: "#ffffff",
-                                    backgroundColor: "#dc2626",
+                                    color: "var(--color-text-inverse)",
+                                    backgroundColor: "var(--color-danger)",
                                     padding: "0.1rem 0.4rem",
                                     borderRadius: "4px",
                                     textDecoration: "none",
@@ -381,7 +381,7 @@ export function AdminShipmentsTable({
                         })()}
                       </div>
                     </td>
-                    <td style={{ fontSize: "11px", color: "var(--color-gray-500)" }}>
+                    <td style={{ fontSize: "11px", color: "var(--color-text-muted)" }}>
                       <span className="table-cell-truncate" title={formatDateAr(shipment.created_at)}>
                         {formatDateAr(shipment.created_at)}
                       </span>
@@ -412,7 +412,7 @@ export function AdminShipmentsTable({
                       fontFamily: "var(--font-family-mono)",
                       fontWeight: 700,
                       fontSize: "var(--font-size-sm)",
-                      color: "var(--color-black)",
+                      color: "var(--color-text-primary)",
                     }}
                   >
                     {shipment.reference_number}
@@ -439,7 +439,7 @@ export function AdminShipmentsTable({
                   </div>
                   {shipment.acid?.acid_number && !isValidAcidNumber(shipment.acid.acid_number) && (
                     <div style={{ gridColumn: "1 / -1", display: "flex", alignItems: "center", gap: "0.4rem", flexWrap: "wrap" }}>
-                      <span dir="ltr" style={{ fontFamily: "var(--font-family-mono)", color: "#991b1b", fontWeight: 700 }}>
+                      <span dir="ltr" style={{ fontFamily: "var(--font-family-mono)", color: "var(--color-danger)", fontWeight: 700 }}>
                         ACID: {shipment.acid.acid_number}
                       </span>
                       <Link
@@ -447,8 +447,8 @@ export function AdminShipmentsTable({
                         style={{
                           fontSize: "10px",
                           fontWeight: 700,
-                          color: "#ffffff",
-                          backgroundColor: "#dc2626",
+                          color: "var(--color-text-inverse)",
+                          backgroundColor: "var(--color-danger)",
                           padding: "0.15rem 0.45rem",
                           borderRadius: "4px",
                           textDecoration: "none",

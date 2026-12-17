@@ -263,9 +263,9 @@ export function StageWorkspaceModal({
               style={{
                 padding: "0.875rem 1rem",
                 borderRadius: "var(--radius-md)",
-                backgroundColor: feedback.type === "success" ? "#ecfdf5" : "#fef2f2",
-                color: feedback.type === "success" ? "#065f46" : "#991b1b",
-                border: `1px solid ${feedback.type === "success" ? "#a7f3d0" : "#fecaca"}`,
+                backgroundColor: feedback.type === "success" ? "var(--color-success-bg)" : "var(--color-danger-bg)",
+                color: feedback.type === "success" ? "var(--color-success)" : "var(--color-danger)",
+                border: `1px solid ${feedback.type === "success" ? "var(--color-success-border)" : "var(--color-danger-border)"}`,
                 fontSize: "var(--font-size-sm)",
                 display: "flex",
                 alignItems: "center",
@@ -291,28 +291,28 @@ export function StageWorkspaceModal({
             }}
           >
             <div>
-              <span style={{ color: "var(--color-gray-500)", display: "block" }}>تاريخ التفعيل / البدء</span>
-              <strong style={{ color: "var(--color-black)" }}>
+              <span style={{ color: "var(--color-text-muted)", display: "block" }}>تاريخ التفعيل / البدء</span>
+              <strong style={{ color: "var(--color-text-primary)" }}>
                 {stage.activated_at ? formatDateAr(stage.activated_at) : "قيد الانتظار"}
               </strong>
             </div>
 
             <div>
-              <span style={{ color: "var(--color-gray-500)", display: "block" }}>الوقت المستهدف (SLA)</span>
-              <strong style={{ color: "var(--color-black)" }}>
+              <span style={{ color: "var(--color-text-muted)", display: "block" }}>الوقت المستهدف (SLA)</span>
+              <strong style={{ color: "var(--color-text-primary)" }}>
                 {stageDef.targetDurationHours} ساعة عمل
               </strong>
             </div>
 
             <div>
-              <span style={{ color: "var(--color-gray-500)", display: "block" }}>حالة التوقيت والإنجاز</span>
+              <span style={{ color: "var(--color-text-muted)", display: "block" }}>حالة التوقيت والإنجاز</span>
               <strong
                 style={{
                   color: stage.is_overdue
-                    ? "#dc2626"
+                    ? "var(--color-danger)"
                     : stage.status === "completed"
-                      ? "#059669"
-                      : "var(--color-black)",
+                      ? "var(--color-success)"
+                      : "var(--color-text-primary)",
                 }}
               >
                 {stage.time_status_label || statusCfg.summaryText}
@@ -321,8 +321,8 @@ export function StageWorkspaceModal({
 
             {stage.completed_at && (
               <div>
-                <span style={{ color: "var(--color-gray-500)", display: "block" }}>تاريخ الاكتمال والتوثيق</span>
-                <strong style={{ color: "#059669" }}>
+                <span style={{ color: "var(--color-text-muted)", display: "block" }}>تاريخ الاكتمال والتوثيق</span>
+                <strong style={{ color: "var(--color-success)" }}>
                   {formatDateAr(stage.completed_at)}
                 </strong>
               </div>
@@ -335,16 +335,16 @@ export function StageWorkspaceModal({
               style={{
                 padding: "0.75rem 1rem",
                 borderRadius: "var(--radius-md)",
-                backgroundColor: "var(--color-yellow-light)",
-                border: "1px solid var(--color-yellow)",
-                color: "var(--color-black)",
+                backgroundColor: "var(--color-accent-subtle)",
+                border: "1px solid var(--color-accent-border)",
+                color: "var(--color-text-primary)",
                 fontSize: "var(--font-size-xs)",
                 display: "flex",
                 alignItems: "center",
                 gap: "0.5rem",
               }}
             >
-              <DynamicIcon name="Clock" size={16} style={{ color: "#b45309", flexShrink: 0 }} />
+              <DynamicIcon name="Clock" size={16} style={{ color: "var(--color-warning)", flexShrink: 0 }} />
               <div>
                 <strong>سبب الانتظار الحالي: </strong>
                 <span>{stage.waiting_reason}</span>
@@ -370,18 +370,18 @@ export function StageWorkspaceModal({
               }}
             >
               <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                <DynamicIcon name="CheckSquare" size={18} style={{ color: "var(--color-black)" }} />
+                <DynamicIcon name="CheckSquare" size={18} style={{ color: "var(--color-text-primary)" }} />
                 <h3 style={{ fontSize: "var(--font-size-sm)", fontWeight: "bold", margin: 0 }}>
                   قائمة التحقق وبنود التدقيق الإلزامية ({completedChecklistCount}/{totalChecklistCount})
                 </h3>
               </div>
 
               {incompleteRequiredCount > 0 ? (
-                <span style={{ fontSize: "11px", color: "#b45309", fontWeight: "bold" }}>
+                <span style={{ fontSize: "11px", color: "var(--color-warning)", fontWeight: "bold" }}>
                   متبقي {incompleteRequiredCount} بند إلزامي للاكتمال
                 </span>
               ) : (
-                <span style={{ fontSize: "11px", color: "#059669", fontWeight: "bold" }}>
+                <span style={{ fontSize: "11px", color: "var(--color-success)", fontWeight: "bold" }}>
                   كافة البنود الإلزامية مستوفاة ✓
                 </span>
               )}
@@ -397,8 +397,8 @@ export function StageWorkspaceModal({
                     justifyContent: "space-between",
                     padding: "0.625rem 0.875rem",
                     borderRadius: "var(--radius-sm)",
-                    backgroundColor: item.status === "completed" ? "var(--color-gray-50)" : "var(--color-surface)",
-                    border: `1px solid ${item.status === "completed" ? "var(--color-border)" : "var(--color-yellow)"}`,
+                    backgroundColor: item.status === "completed" ? "var(--color-surface-raised)" : "var(--color-surface)",
+                    border: `1px solid ${item.status === "completed" ? "var(--color-border)" : "var(--color-accent-border)"}`,
                     gap: "0.75rem",
                   }}
                 >
@@ -409,7 +409,7 @@ export function StageWorkspaceModal({
                       gap: "0.625rem",
                       cursor: "pointer",
                       fontSize: "var(--font-size-xs)",
-                      color: item.status === "completed" ? "var(--color-gray-600)" : "var(--color-black)",
+                      color: item.status === "completed" ? "var(--color-text-secondary)" : "var(--color-text-primary)",
                       textDecoration: item.status === "completed" ? "line-through" : "none",
                       flex: 1,
                     }}
@@ -423,12 +423,12 @@ export function StageWorkspaceModal({
                         width: "16px",
                         height: "16px",
                         cursor: "pointer",
-                        accentColor: "var(--color-black)",
+                        accentColor: "var(--color-accent)",
                       }}
                     />
                     <span>{item.label}</span>
                     {item.isRequired && (
-                      <span style={{ color: "#dc2626", fontWeight: "bold" }}>*</span>
+                      <span style={{ color: "var(--color-danger)", fontWeight: "bold" }}>*</span>
                     )}
                   </label>
 
@@ -437,8 +437,8 @@ export function StageWorkspaceModal({
                       fontSize: "10px",
                       padding: "0.15rem 0.4rem",
                       borderRadius: "var(--radius-xs)",
-                      backgroundColor: item.status === "completed" ? "#ecfdf5" : "var(--color-gray-100)",
-                      color: item.status === "completed" ? "#047857" : "var(--color-gray-600)",
+                      backgroundColor: item.status === "completed" ? "var(--color-success-bg)" : "var(--color-surface-subtle)",
+                      color: item.status === "completed" ? "var(--color-success)" : "var(--color-text-secondary)",
                       fontWeight: "bold",
                     }}
                   >
@@ -495,7 +495,7 @@ export function StageWorkspaceModal({
               </div>
 
               <div>
-                <label style={{ fontSize: "11px", color: "var(--color-gray-600)", display: "block", marginBottom: "0.25rem" }}>
+                <label style={{ fontSize: "11px", color: "var(--color-text-secondary)", display: "block", marginBottom: "0.25rem" }}>
                   الجهات العارضة والمسارات الإجرائية المطبقة
                 </label>
                 <div style={{ display: "flex", flexDirection: "column", gap: "0.35rem" }}>
@@ -522,7 +522,7 @@ export function StageWorkspaceModal({
                               setSelectedProcedures(selectedProcedures.filter((p) => p !== proc.id));
                             }
                           }}
-                          style={{ accentColor: "var(--color-black)" }}
+                          style={{ accentColor: "var(--color-accent)" }}
                         />
                         <span>{proc.name} ({proc.authorityName})</span>
                       </label>
@@ -548,8 +548,8 @@ export function StageWorkspaceModal({
               }}
             >
               <div>
-                <span style={{ color: "var(--color-gray-500)", display: "block" }}>حالة عرض السعر</span>
-                <strong style={{ color: "var(--color-black)" }}>
+                <span style={{ color: "var(--color-text-muted)", display: "block" }}>حالة عرض السعر</span>
+                <strong style={{ color: "var(--color-text-primary)" }}>
                   {pricing?.status === "customer_approved"
                     ? "معتمد نهائياً من العميل"
                     : pricing?.status === "proposed" || pricing?.status === "final_proposed"
@@ -561,8 +561,8 @@ export function StageWorkspaceModal({
               </div>
 
               <div>
-                <span style={{ color: "var(--color-gray-500)", display: "block" }}>السعر النهائي (أتعاب OUT)</span>
-                <strong style={{ color: "var(--color-black)", fontSize: "var(--font-size-sm)" }}>
+                <span style={{ color: "var(--color-text-muted)", display: "block" }}>السعر النهائي (أتعاب OUT)</span>
+                <strong style={{ color: "var(--color-text-primary)", fontSize: "var(--font-size-sm)" }}>
                   {pricing?.final_price ? `${pricing.final_price.toLocaleString("ar-EG")} ج.م` : "لم يعتمد بعد"}
                 </strong>
               </div>
@@ -583,16 +583,16 @@ export function StageWorkspaceModal({
               }}
             >
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-600)" }}>
+                <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-secondary)" }}>
                   رقم ACID المسجل على نافذة:
                 </span>
-                <strong dir="ltr" style={{ fontFamily: "var(--font-family-mono)", color: "#065f46" }}>
+                <strong dir="ltr" style={{ fontFamily: "var(--font-family-mono)", color: "var(--color-success)" }}>
                   {acid?.acid_number || referenceNumber || "غير مسجل"}
                 </strong>
               </div>
 
               <div style={{ fontSize: "var(--font-size-xs)" }}>
-                <span style={{ color: "var(--color-gray-600)", display: "block", marginBottom: "0.25rem" }}>
+                <span style={{ color: "var(--color-text-secondary)", display: "block", marginBottom: "0.25rem" }}>
                   حالة المستندات النهائية الأربعة:
                 </span>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: "0.5rem" }}>
@@ -618,7 +618,7 @@ export function StageWorkspaceModal({
                         style={{
                           fontSize: "10px",
                           fontWeight: "bold",
-                          color: doc.status === "approved" ? "#059669" : "#d97706",
+                          color: doc.status === "approved" ? "var(--color-success)" : "var(--color-warning)",
                         }}
                       >
                         {doc.status === "approved" ? "معتمد" : "معلق"}
@@ -670,7 +670,7 @@ export function StageWorkspaceModal({
                   placeholder="مرجع إضافي اختياري حسب مصلحة الجمارك"
                   className="ship-input"
                 />
-                <span style={{ fontSize: "11px", color: "var(--color-gray-500)", display: "block", marginTop: "0.25rem" }}>
+                <span style={{ fontSize: "11px", color: "var(--color-text-muted)", display: "block", marginTop: "0.25rem" }}>
                   المعنى الدقيق والتوقيت الإلزامي لـ «رقم 46» استرشادي ولا يعطل استكمال الإدراج.
                 </span>
               </div>
@@ -782,7 +782,7 @@ export function StageWorkspaceModal({
 
               {(stage.is_overdue || stage.status === "blocked" || stage.status === "needs_correction" || rejectionReason) && (
                 <div>
-                  <label style={{ fontSize: "var(--font-size-xs)", fontWeight: "bold", display: "block", marginBottom: "0.25rem", color: "#c2410c" }}>
+                  <label style={{ fontSize: "var(--font-size-xs)", fontWeight: "bold", display: "block", marginBottom: "0.25rem", color: "var(--color-orange)" }}>
                     سبب التعطيل أو التحفظ الجمركي
                   </label>
                   <input
@@ -804,17 +804,17 @@ export function StageWorkspaceModal({
               style={{
                 padding: "1rem",
                 borderRadius: "var(--radius-md)",
-                backgroundColor: "#fff7ed",
-                border: "1px solid #ffedd5",
+                backgroundColor: "var(--color-orange-bg)",
+                border: "1px solid var(--color-orange-border)",
               }}
             >
               {!showReopenPrompt ? (
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <div>
-                    <strong style={{ fontSize: "var(--font-size-xs)", color: "#c2410c", display: "block" }}>
+                    <strong style={{ fontSize: "var(--font-size-xs)", color: "var(--color-orange)", display: "block" }}>
                       المرحلة مكتملة وموثقة
                     </strong>
-                    <span style={{ fontSize: "11px", color: "var(--color-gray-600)" }}>
+                    <span style={{ fontSize: "11px", color: "var(--color-text-secondary)" }}>
                       هل طرأت ملاحظات جمركية أو تصحيحات تتطلب إعادة فتحها؟
                     </span>
                   </div>
@@ -829,7 +829,7 @@ export function StageWorkspaceModal({
                 </div>
               ) : (
                 <div className="ship-stack--xs">
-                  <label className="ship-label" style={{ color: "#c2410c" }}>
+                  <label className="ship-label" style={{ color: "var(--color-orange)" }}>
                     سبب إعادة فتح المرحلة للتصحيح (إلزامي):
                   </label>
                   <textarea

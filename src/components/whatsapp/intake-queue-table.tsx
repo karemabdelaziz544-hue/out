@@ -99,7 +99,7 @@ export function IntakeQueueTable({
             <Link
               key={tab.key}
               href={href}
-              className={`btn btn--sm ${isActive ? "btn--primary" : "btn--secondary"}`}
+              className={`btn btn--sm ${isActive ? "btn--active" : "btn--secondary"}`}
             >
               <span>{tab.label}</span>
               <span className="ship-ltr">({count})</span>

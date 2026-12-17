@@ -863,7 +863,7 @@ export function UnifiedStageModal({
                       key={cat}
                       className={`p-3 rounded-xl border cursor-pointer transition-all flex flex-col gap-1 ${
                         selectedCategory === cat
-                          ? "bg-[#FFF9E6] border-[#F5C500] shadow-sm"
+                          ? "bg-accent-subtle border-accent shadow-sm"
                           : "bg-white border-neutral-200 hover:border-neutral-300"
                       } ${!isCurrent ? "pointer-events-none opacity-80" : ""}`}
                     >
@@ -878,7 +878,7 @@ export function UnifiedStageModal({
                             setSelectedProcedures(getDefaultProceduresForCategory(cat));
                           }}
                           disabled={!isCurrent}
-                          className="accent-[#F5C500]"
+                          style={{ accentColor: "var(--color-accent)" }}
                         />
                         <span className="font-bold text-xs text-neutral-900">
                           {GOODS_CATEGORY_LABELS[cat]}
@@ -918,7 +918,8 @@ export function UnifiedStageModal({
                             }
                           }}
                           disabled={!isCurrent}
-                          className="mt-0.5 accent-[#F5C500]"
+                          className="mt-0.5"
+                          style={{ accentColor: "var(--color-accent)" }}
                         />
                         <div>
                           <span className="font-bold text-neutral-900 block">{proc.name}</span>
@@ -1200,14 +1201,14 @@ export function UnifiedStageModal({
               {isCompleted || (acid?.acid_number && acid.status === "issued") ? (
                 <div className="p-5 rounded-2xl bg-neutral-900 text-white space-y-3 border border-neutral-800">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-[#F5C500] uppercase tracking-wider">
+                    <span className="text-xs font-bold text-accent uppercase tracking-wider">
                       رقم ACID المعتمد من منصة نافذة
                     </span>
                     <span className="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full font-bold">
                       معتمد وصادر
                     </span>
                   </div>
-                  <div className="text-2xl font-mono font-black text-center py-2 bg-neutral-800 rounded-xl text-[#F5C500] tracking-wider">
+                  <div className="text-2xl font-mono font-black text-center py-2 bg-neutral-800 rounded-xl text-accent tracking-wider">
                     {acid?.acid_number || "—"}
                   </div>
                   {acid?.issued_at && (
@@ -1506,7 +1507,7 @@ export function UnifiedStageModal({
                   <div className="p-4 rounded-xl border border-neutral-200 bg-neutral-50/70 space-y-3">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-neutral-900 flex items-center gap-1.5">
-                        <DynamicIcon name="ShieldCheck" className="w-4 h-4 text-[#F5C500]" />
+                        <DynamicIcon name="ShieldCheck" className="w-4 h-4 text-accent" />
                         التحقق اليدوي من نظام CargoX (منصة نافذة)
                       </span>
                       <span className="text-[10px] text-neutral-500 font-medium">متابعة يدوية تشغيلية</span>
@@ -1549,7 +1550,8 @@ export function UnifiedStageModal({
                             type="checkbox"
                             checked={cargoxSupplierUpload}
                             onChange={(e) => setCargoxSupplierUpload(e.target.checked)}
-                            className="rounded border-neutral-300 text-neutral-900 focus:ring-[#F5C500]"
+                            className="rounded border-neutral-300 text-neutral-900"
+                            style={{ accentColor: "var(--color-accent)" }}
                           />
                           <span className="text-neutral-800 font-medium">1. تم رفع مستندات المورد على منصة CargoX</span>
                         </label>
@@ -1559,7 +1561,8 @@ export function UnifiedStageModal({
                             type="checkbox"
                             checked={cargoxAcidMatched}
                             onChange={(e) => setCargoxAcidMatched(e.target.checked)}
-                            className="rounded border-neutral-300 text-neutral-900 focus:ring-[#F5C500]"
+                            className="rounded border-neutral-300 text-neutral-900"
+                            style={{ accentColor: "var(--color-accent)" }}
                           />
                           <span className="text-neutral-800 font-medium">2. تم مطابقة رقم ACID وبيانات الشحنة مع مظروف CargoX</span>
                         </label>
@@ -1569,7 +1572,8 @@ export function UnifiedStageModal({
                             type="checkbox"
                             checked={cargoxDataConsistency}
                             onChange={(e) => setCargoxDataConsistency(e.target.checked)}
-                            className="rounded border-neutral-300 text-neutral-900 focus:ring-[#F5C500]"
+                            className="rounded border-neutral-300 text-neutral-900"
+                            style={{ accentColor: "var(--color-accent)" }}
                           />
                           <span className="text-neutral-800 font-medium">3. تم التحقق من تطابق كافة البيانات والقيم المرفوعة</span>
                         </label>
@@ -1678,7 +1682,7 @@ export function UnifiedStageModal({
               <div className="p-4 rounded-xl border border-neutral-200 bg-neutral-50/70 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-neutral-900 flex items-center gap-1.5">
-                    <DynamicIcon name="Receipt" className="w-4 h-4 text-[#F5C500]" />
+                    <DynamicIcon name="Receipt" className="w-4 h-4 text-accent" />
                     تسوية الرسوم الجمركية والضرائب (المرحلة 9)
                   </span>
                   <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
@@ -1773,7 +1777,8 @@ export function UnifiedStageModal({
                           id="chk_additional_disbursement"
                           checked={additionalDisbursementAuthorized}
                           onChange={(e) => setAdditionalDisbursementAuthorized(e.target.checked)}
-                          className="rounded border-neutral-300 text-[#F5C500] focus:ring-[#F5C500]"
+                          className="rounded border-neutral-300 text-accent"
+                          style={{ accentColor: "var(--color-accent)" }}
                         />
                         <label htmlFor="chk_additional_disbursement" className="text-xs font-bold text-neutral-800 cursor-pointer">
                           اعتماد تحميل الفارق الإضافي ({(parseFloat(amountPaidByOut) - parseFloat(dutiesAmount)).toLocaleString("ar-EG")} ج.م) كدين على العميل بمستند معتمد
@@ -1853,7 +1858,7 @@ export function UnifiedStageModal({
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-neutral-900 flex items-center gap-1.5">
-                    <DynamicIcon name="Truck" className="w-4 h-4 text-[#F5C500]" />
+                    <DynamicIcon name="Truck" className="w-4 h-4 text-accent" />
                     محطات الإفراج الجمركي والتسليم المستقلة (المرحلة 10)
                   </span>
                 </div>

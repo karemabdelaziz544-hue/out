@@ -261,19 +261,19 @@ export function AdminAcidSection({
               height: "42px",
               borderRadius: "var(--radius-md)",
               backgroundColor: isIssued
-                ? "rgba(16, 185, 129, 0.12)"
+                ? "var(--color-success-bg)"
                 : isProcessing
-                ? "rgba(99, 102, 241, 0.12)"
+                ? "var(--color-purple-bg)"
                 : isFailed
-                ? "rgba(239, 68, 68, 0.1)"
-                : "rgba(245, 158, 11, 0.12)",
+                ? "var(--color-danger-bg)"
+                : "var(--color-warning-bg)",
               color: isIssued
-                ? "#047857"
+                ? "var(--color-success)"
                 : isProcessing
-                ? "#4338ca"
+                ? "var(--color-purple)"
                 : isFailed
-                ? "#b91c1c"
-                : "#b45309",
+                ? "var(--color-danger)"
+                : "var(--color-warning)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -291,7 +291,7 @@ export function AdminAcidSection({
                   fontSize: "var(--font-size-lg)",
                   fontWeight: "var(--font-weight-bold)",
                   margin: 0,
-                  color: "var(--color-black)",
+                  color: "var(--color-text-primary)",
                 }}
               >
                 إدارة رقم ACID (ACID Workflow)
@@ -304,26 +304,26 @@ export function AdminAcidSection({
                     fontSize: "var(--font-size-xs)",
                     fontWeight: "var(--font-weight-medium)",
                     backgroundColor: isIssued
-                      ? "rgba(16, 185, 129, 0.15)"
+                      ? "var(--color-success-bg)"
                       : isProcessing
-                      ? "rgba(99, 102, 241, 0.12)"
+                      ? "var(--color-purple-bg)"
                       : isFailed
-                      ? "rgba(239, 68, 68, 0.1)"
-                      : "rgba(245, 158, 11, 0.12)",
+                      ? "var(--color-danger-bg)"
+                      : "var(--color-warning-bg)",
                     color: isIssued
-                      ? "#065f46"
+                      ? "var(--color-success)"
                       : isProcessing
-                      ? "#4338ca"
+                      ? "var(--color-purple)"
                       : isFailed
-                      ? "#b91c1c"
-                      : "#b45309",
+                      ? "var(--color-danger)"
+                      : "var(--color-warning)",
                     border: isIssued
-                      ? "1px solid rgba(16, 185, 129, 0.3)"
+                      ? "1px solid var(--color-success-border)"
                       : isProcessing
-                      ? "1px solid rgba(99, 102, 241, 0.3)"
+                      ? "1px solid var(--color-purple-border)"
                       : isFailed
-                      ? "1px solid rgba(239, 68, 68, 0.3)"
-                      : "1px solid rgba(245, 158, 11, 0.3)",
+                      ? "1px solid var(--color-danger-border)"
+                      : "1px solid var(--color-warning-border)",
                   }}
                 >
                   {ACID_STATUS_LABELS[currentStatus] || currentStatus}
@@ -333,7 +333,7 @@ export function AdminAcidSection({
             <p
               style={{
                 fontSize: "var(--font-size-xs)",
-                color: "var(--color-gray-500)",
+                color: "var(--color-text-muted)",
                 margin: "0.25rem 0 0 0",
               }}
             >
@@ -351,10 +351,10 @@ export function AdminAcidSection({
               gap: "0.375rem",
               padding: "0.375rem 0.75rem",
               borderRadius: "var(--radius-md)",
-              backgroundColor: "var(--color-gray-100)",
+              backgroundColor: "var(--color-surface-subtle)",
               fontSize: "var(--font-size-xs)",
-              color: "var(--color-gray-700)",
-              border: "1px solid var(--color-gray-300)",
+              color: "var(--color-text-secondary)",
+              border: "1px solid var(--color-border-strong)",
             }}
           >
             <DynamicIcon name="Lock" size={14} />
@@ -367,7 +367,7 @@ export function AdminAcidSection({
       <div
         style={{
           padding: "1rem 1.25rem",
-          backgroundColor: "var(--color-gray-50)",
+          backgroundColor: "var(--color-surface-raised)",
           borderRadius: "var(--radius-md)",
           border: "1px solid var(--color-border)",
         }}
@@ -376,7 +376,7 @@ export function AdminAcidSection({
           style={{
             fontSize: "var(--font-size-xs)",
             fontWeight: "var(--font-weight-semibold)",
-            color: "var(--color-gray-500)",
+            color: "var(--color-text-muted)",
             display: "block",
             marginBottom: "0.875rem",
           }}
@@ -395,43 +395,43 @@ export function AdminAcidSection({
         >
           {/* Step 1 */}
           <div style={{ display: "flex", alignItems: "center", gap: "0.375rem" }}>
-            <span style={{ color: "#10b981", fontWeight: "bold" }}>✓</span>
-            <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-black)" }}>
+            <span style={{ color: "var(--color-success)", fontWeight: "bold" }}>✓</span>
+            <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-primary)" }}>
               طلب التخليص
             </span>
           </div>
 
-          <span style={{ color: "var(--color-gray-300)" }}>←</span>
+          <span style={{ color: "var(--color-text-muted)" }}>←</span>
 
           {/* Step 2 */}
           <div style={{ display: "flex", alignItems: "center", gap: "0.375rem" }}>
-            <span style={{ color: "#10b981", fontWeight: "bold" }}>✓</span>
-            <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-black)" }}>
+            <span style={{ color: "var(--color-success)", fontWeight: "bold" }}>✓</span>
+            <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-primary)" }}>
               التسعير
             </span>
           </div>
 
-          <span style={{ color: "var(--color-gray-300)" }}>←</span>
+          <span style={{ color: "var(--color-text-muted)" }}>←</span>
 
           {/* Step 3 */}
           <div style={{ display: "flex", alignItems: "center", gap: "0.375rem" }}>
-            <span style={{ color: "#10b981", fontWeight: "bold" }}>✓</span>
-            <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-black)" }}>
+            <span style={{ color: "var(--color-success)", fontWeight: "bold" }}>✓</span>
+            <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-primary)" }}>
               موافقة العميل
             </span>
           </div>
 
-          <span style={{ color: "var(--color-gray-300)" }}>←</span>
+          <span style={{ color: "var(--color-text-muted)" }}>←</span>
 
           {/* Step 4 */}
           <div style={{ display: "flex", alignItems: "center", gap: "0.375rem" }}>
-            <span style={{ color: "#10b981", fontWeight: "bold" }}>✓</span>
-            <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-black)" }}>
+            <span style={{ color: "var(--color-success)", fontWeight: "bold" }}>✓</span>
+            <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-primary)" }}>
               اعتماد الفاتورة
             </span>
           </div>
 
-          <span style={{ color: "var(--color-gray-300)" }}>←</span>
+          <span style={{ color: "var(--color-text-muted)" }}>←</span>
 
           {/* Step 5: ACID */}
           <div
@@ -440,32 +440,32 @@ export function AdminAcidSection({
               alignItems: "center",
               gap: "0.375rem",
               padding: "0.25rem 0.5rem",
-              backgroundColor: isIssued ? "rgba(16, 185, 129, 0.15)" : "rgba(99, 102, 241, 0.12)",
+              backgroundColor: isIssued ? "var(--color-success-bg)" : "var(--color-purple-bg)",
               borderRadius: "var(--radius-sm)",
             }}
           >
             {isIssued ? (
-              <span style={{ color: "#10b981", fontWeight: "bold" }}>✓</span>
+              <span style={{ color: "var(--color-success)", fontWeight: "bold" }}>✓</span>
             ) : (
-              <span style={{ color: "#4338ca", fontWeight: "bold" }}>●</span>
+              <span style={{ color: "var(--color-purple)", fontWeight: "bold" }}>●</span>
             )}
             <span
               style={{
                 fontSize: "var(--font-size-xs)",
                 fontWeight: "var(--font-weight-bold)",
-                color: isIssued ? "#065f46" : "#4338ca",
+                color: isIssued ? "var(--color-success)" : "var(--color-purple)",
               }}
             >
               {isIssued ? "تم إصدار ACID" : "معالجة ACID"}
             </span>
           </div>
 
-          <span style={{ color: "var(--color-gray-300)" }}>←</span>
+          <span style={{ color: "var(--color-text-muted)" }}>←</span>
 
           {/* Step 6 */}
           <div style={{ display: "flex", alignItems: "center", gap: "0.375rem" }}>
-            <span style={{ color: "var(--color-gray-400)" }}>○</span>
-            <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-400)" }}>
+            <span style={{ color: "var(--color-text-muted)" }}>○</span>
+            <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-muted)" }}>
               المرحلة التالية
             </span>
           </div>
@@ -477,10 +477,10 @@ export function AdminAcidSection({
         <div
           style={{
             padding: "0.875rem 1rem",
-            backgroundColor: "rgba(239, 68, 68, 0.1)",
-            border: "1px solid rgba(239, 68, 68, 0.3)",
+            backgroundColor: "var(--color-danger-bg)",
+            border: "1px solid var(--color-danger-border)",
             borderRadius: "var(--radius-md)",
-            color: "#b91c1c",
+            color: "var(--color-danger)",
             fontSize: "var(--font-size-sm)",
             display: "flex",
             alignItems: "center",
@@ -496,10 +496,10 @@ export function AdminAcidSection({
         <div
           style={{
             padding: "0.875rem 1rem",
-            backgroundColor: "rgba(16, 185, 129, 0.1)",
-            border: "1px solid rgba(16, 185, 129, 0.3)",
+            backgroundColor: "var(--color-success-bg)",
+            border: "1px solid var(--color-success-border)",
             borderRadius: "var(--radius-md)",
-            color: "#047857",
+            color: "var(--color-success)",
             fontSize: "var(--font-size-sm)",
             display: "flex",
             alignItems: "center",
@@ -516,7 +516,7 @@ export function AdminAcidSection({
         <div
           style={{
             padding: "1.5rem",
-            backgroundColor: "var(--color-gray-50)",
+            backgroundColor: "var(--color-surface-raised)",
             borderRadius: "var(--radius-md)",
             border: "1px solid var(--color-border)",
             display: "flex",
@@ -527,7 +527,7 @@ export function AdminAcidSection({
           <div style={{ display: "flex", alignItems: "flex-start", gap: "0.75rem" }}>
             <div
               style={{
-                color: "#b45309",
+                color: "var(--color-warning)",
                 marginTop: "0.125rem",
               }}
             >
@@ -539,7 +539,7 @@ export function AdminAcidSection({
                   fontSize: "var(--font-size-base)",
                   fontWeight: "var(--font-weight-semibold)",
                   margin: "0 0 0.25rem 0",
-                  color: "var(--color-black)",
+                  color: "var(--color-text-primary)",
                 }}
               >
                 حالة ACID: بانتظار المعالجة
@@ -547,7 +547,7 @@ export function AdminAcidSection({
               <p
                 style={{
                   fontSize: "var(--font-size-sm)",
-                  color: "var(--color-gray-600)",
+                  color: "var(--color-text-secondary)",
                   margin: 0,
                   lineHeight: 1.5,
                 }}
@@ -575,145 +575,145 @@ export function AdminAcidSection({
 
       {/* State 2: PROCESSING */}
       {isProcessing && (
-        <div
-          style={{
-            padding: "1.5rem",
-            backgroundColor: "rgba(99, 102, 241, 0.04)",
-            borderRadius: "var(--radius-md)",
-            border: "1px solid rgba(99, 102, 241, 0.25)",
-            display: "flex",
-            flexDirection: "column",
-            gap: "1.25rem",
-          }}
-        >
           <div
             style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              flexWrap: "wrap",
-              gap: "0.75rem",
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-              <div
-                style={{
-                  width: "10px",
-                  height: "10px",
-                  borderRadius: "50%",
-                  backgroundColor: "#6366f1",
-                  boxShadow: "0 0 0 4px rgba(99, 102, 241, 0.2)",
-                }}
-              />
-              <span
-                style={{
-                  fontSize: "var(--font-size-base)",
-                  fontWeight: "var(--font-weight-bold)",
-                  color: "#4338ca",
-                }}
-              >
-                جاري معالجة واستخراج رقم ACID
-              </span>
-            </div>
-
-            <div style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-500)" }}>
-              {acid?.updated_by_name && (
-                <span>تم بدء المعالجة بواسطة: <strong>{acid.updated_by_name}</strong> • </span>
-              )}
-              {acid?.updated_at && (
-                <span>آخر تحديث: {formatDateAr(acid.updated_at)}</span>
-              )}
-            </div>
-          </div>
-
-          <p
-            style={{
-              fontSize: "var(--font-size-sm)",
-              color: "var(--color-gray-600)",
-              margin: 0,
-              lineHeight: 1.5,
-            }}
-          >
-            عند استلام رقم ACID الصادر، أدخل الرقم في الحقل أدناه لاعتماده وتثبيته في النظام والانتقال إلى المرحلة التالية.
-          </p>
-
-          {/* Issue Form */}
-          <form
-            noValidate
-            onSubmit={handleIssueAcid}
-            style={{
+              padding: "1.5rem",
+              backgroundColor: "var(--color-purple-bg)",
+              borderRadius: "var(--radius-md)",
+              border: "1px solid var(--color-purple-border)",
               display: "flex",
               flexDirection: "column",
-              gap: "1rem",
-              backgroundColor: "#ffffff",
-              padding: "1.25rem",
-              borderRadius: "var(--radius-md)",
-              border: "1px solid var(--color-border)",
+              gap: "1.25rem",
             }}
           >
-            <div>
-              <label
-                htmlFor="acid_number_input"
-                style={{
-                  display: "block",
-                  fontSize: "var(--font-size-sm)",
-                  fontWeight: "var(--font-weight-semibold)",
-                  color: "var(--color-black)",
-                  marginBottom: "0.375rem",
-                }}
-              >
-                رقم ACID الصادر <span style={{ color: "#ef4444" }}>*</span>
-              </label>
-              <input
-                id="acid_number_input"
-                type="text"
-                dir="ltr"
-                inputMode="numeric"
-                maxLength={19}
-                value={acidNumberInput}
-                onChange={(e) => {
-                  setAcidNumberInput(e.target.value);
-                  if (acidFieldError) setAcidFieldError(null);
-                }}
-                placeholder="مثال: 4612345678901234567"
-                disabled={isSubmittingIssue}
-                aria-invalid={Boolean(acidFieldError)}
-                className={acidFieldError ? "ship-input ship-input--mono ship-input--error" : "ship-input ship-input--mono"}
-              />
-              {acidFieldError && (
-                <p
-                  role="alert"
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                flexWrap: "wrap",
+                gap: "0.75rem",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                <div
                   style={{
-                    fontSize: "var(--font-size-xs)",
-                    color: "#dc2626",
-                    fontWeight: 600,
-                    marginTop: "0.375rem",
-                    marginBottom: 0,
+                    width: "10px",
+                    height: "10px",
+                    borderRadius: "50%",
+                    backgroundColor: "var(--color-purple)",
+                    boxShadow: "0 0 0 4px var(--color-purple-border)",
+                  }}
+                />
+                <span
+                  style={{
+                    fontSize: "var(--font-size-base)",
+                    fontWeight: "var(--font-weight-bold)",
+                    color: "var(--color-purple)",
                   }}
                 >
-                  {acidFieldError}
-                </p>
-              )}
-              <span
-                style={{
-                  fontSize: "var(--font-size-xs)",
-                  color: "var(--color-gray-500)",
-                  display: "block",
-                  marginTop: "0.25rem",
-                }}
-              >
-                تأكد من صحة الرقم بالكامل، حيث يتم قفل السجل تلقائياً بعد التسجيل.
-              </span>
+                  جاري معالجة واستخراج رقم ACID
+                </span>
+              </div>
+
+              <div style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-muted)" }}>
+                {acid?.updated_by_name && (
+                  <span>تم بدء المعالجة بواسطة: <strong>{acid.updated_by_name}</strong> • </span>
+                )}
+                {acid?.updated_at && (
+                  <span>آخر تحديث: {formatDateAr(acid.updated_at)}</span>
+                )}
+              </div>
             </div>
 
-            <div>
-              <label
-                htmlFor="issue_notes_input"
-                style={{
-                  display: "block",
-                  fontSize: "var(--font-size-xs)",
-                  fontWeight: "var(--font-weight-medium)",
-                  color: "var(--color-gray-700)",
+            <p
+              style={{
+                fontSize: "var(--font-size-sm)",
+                color: "var(--color-text-secondary)",
+                margin: 0,
+                lineHeight: 1.5,
+              }}
+            >
+              عند استلام رقم ACID الصادر، أدخل الرقم في الحقل أدناه لاعتماده وتثبيته في النظام والانتقال إلى المرحلة التالية.
+            </p>
+
+            {/* Issue Form */}
+            <form
+              noValidate
+              onSubmit={handleIssueAcid}
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: "1rem",
+                backgroundColor: "var(--color-surface)",
+                padding: "1.25rem",
+                borderRadius: "var(--radius-md)",
+                border: "1px solid var(--color-border)",
+              }}
+            >
+              <div>
+                <label
+                  htmlFor="acid_number_input"
+                  style={{
+                    display: "block",
+                    fontSize: "var(--font-size-sm)",
+                    fontWeight: "var(--font-weight-semibold)",
+                    color: "var(--color-text-primary)",
+                    marginBottom: "0.375rem",
+                  }}
+                >
+                  رقم ACID الصادر <span style={{ color: "var(--color-danger)" }}>*</span>
+                </label>
+                <input
+                  id="acid_number_input"
+                  type="text"
+                  dir="ltr"
+                  inputMode="numeric"
+                  maxLength={19}
+                  value={acidNumberInput}
+                  onChange={(e) => {
+                    setAcidNumberInput(e.target.value);
+                    if (acidFieldError) setAcidFieldError(null);
+                  }}
+                  placeholder="مثال: 4612345678901234567"
+                  disabled={isSubmittingIssue}
+                  aria-invalid={Boolean(acidFieldError)}
+                  className={acidFieldError ? "ship-input ship-input--mono ship-input--error" : "ship-input ship-input--mono"}
+                />
+                {acidFieldError && (
+                  <p
+                    role="alert"
+                    style={{
+                      fontSize: "var(--font-size-xs)",
+                      color: "var(--color-danger)",
+                      fontWeight: 600,
+                      marginTop: "0.375rem",
+                      marginBottom: 0,
+                    }}
+                  >
+                    {acidFieldError}
+                  </p>
+                )}
+                <span
+                  style={{
+                    fontSize: "var(--font-size-xs)",
+                    color: "var(--color-text-muted)",
+                    display: "block",
+                    marginTop: "0.25rem",
+                  }}
+                >
+                  تأكد من صحة الرقم بالكامل، حيث يتم قفل السجل تلقائياً بعد التسجيل.
+                </span>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="issue_notes_input"
+                  style={{
+                    display: "block",
+                    fontSize: "var(--font-size-xs)",
+                    fontWeight: "var(--font-weight-medium)",
+                    color: "var(--color-text-secondary)",
                   marginBottom: "0.375rem",
                 }}
               >
@@ -762,9 +762,9 @@ export function AdminAcidSection({
         <div
           style={{
             padding: "1.75rem",
-            backgroundColor: "rgba(16, 185, 129, 0.05)",
+            backgroundColor: "var(--color-success-bg)",
             borderRadius: "var(--radius-md)",
-            border: "1px solid rgba(16, 185, 129, 0.35)",
+            border: "1px solid var(--color-success-border)",
             display: "flex",
             flexDirection: "column",
             gap: "1.25rem",
@@ -785,8 +785,8 @@ export function AdminAcidSection({
                   width: "28px",
                   height: "28px",
                   borderRadius: "50%",
-                  backgroundColor: "#10b981",
-                  color: "#ffffff",
+                  backgroundColor: "var(--color-success)",
+                  color: "var(--color-text-inverse)",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -799,14 +799,14 @@ export function AdminAcidSection({
                 style={{
                   fontSize: "var(--font-size-lg)",
                   fontWeight: "var(--font-weight-bold)",
-                  color: "#065f46",
+                  color: "var(--color-success)",
                 }}
               >
                 تم إصدار ACID بنجاح ✅
               </span>
             </div>
 
-            <div style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-600)" }}>
+            <div style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-secondary)" }}>
               {acid?.issued_at && (
                 <span>تاريخ الإصدار: <strong>{formatDateAr(acid.issued_at)}</strong></span>
               )}
@@ -817,9 +817,9 @@ export function AdminAcidSection({
           <div
             style={{
               padding: "1.25rem 1.5rem",
-              backgroundColor: "#ffffff",
+              backgroundColor: "var(--color-surface)",
               borderRadius: "var(--radius-md)",
-              border: "1px solid rgba(16, 185, 129, 0.25)",
+              border: "1px solid var(--color-success-border)",
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
@@ -831,7 +831,7 @@ export function AdminAcidSection({
               <span
                 style={{
                   fontSize: "var(--font-size-xs)",
-                  color: "var(--color-gray-500)",
+                  color: "var(--color-text-muted)",
                   display: "block",
                   marginBottom: "0.25rem",
                 }}
@@ -845,7 +845,7 @@ export function AdminAcidSection({
                     fontFamily: "var(--font-family-mono)",
                     fontWeight: "var(--font-weight-bold)",
                     letterSpacing: "0.08em",
-                    color: acid?.acid_number && !isValidAcidNumber(acid.acid_number) ? "#991b1b" : "var(--color-black)",
+                    color: acid?.acid_number && !isValidAcidNumber(acid.acid_number) ? "var(--color-danger)" : "var(--color-text-primary)",
                   }}
                 >
                   {acid?.acid_number}
@@ -857,8 +857,8 @@ export function AdminAcidSection({
                       marginInlineStart: "0.5rem",
                       fontSize: "var(--font-size-xs)",
                       fontWeight: 700,
-                      color: "#ffffff",
-                      backgroundColor: "#dc2626",
+                      color: "var(--color-text-inverse)",
+                      backgroundColor: "var(--color-danger)",
                       padding: "0.15rem 0.5rem",
                       borderRadius: "999px",
                     }}
@@ -899,7 +899,7 @@ export function AdminAcidSection({
                 style={{
                   marginTop: "1rem",
                   padding: "1rem",
-                  backgroundColor: "#ffffff",
+                  backgroundColor: "var(--color-surface)",
                   borderRadius: "var(--radius-md)",
                   border: "1px solid var(--color-border)",
                   display: "flex",
@@ -926,7 +926,7 @@ export function AdminAcidSection({
                     className={acidFieldError ? "ship-input ship-input--mono ship-input--error" : "ship-input ship-input--mono"}
                   />
                   {acidFieldError && (
-                    <p role="alert" style={{ color: "#dc2626", fontSize: "var(--font-size-xs)", fontWeight: 600, marginTop: "0.25rem", marginBottom: 0 }}>
+                    <p role="alert" style={{ color: "var(--color-danger)", fontSize: "var(--font-size-xs)", fontWeight: 600, marginTop: "0.25rem", marginBottom: 0 }}>
                       {acidFieldError}
                     </p>
                   )}
@@ -964,26 +964,26 @@ export function AdminAcidSection({
               gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
               gap: "1rem",
               fontSize: "var(--font-size-xs)",
-              color: "var(--color-gray-600)",
+              color: "var(--color-text-secondary)",
             }}
           >
             <div>
-              <span style={{ color: "var(--color-gray-500)", display: "block" }}>
+              <span style={{ color: "var(--color-text-muted)", display: "block" }}>
                 مسجل بواسطة:
               </span>
               <strong>{acid?.updated_by_name || acid?.created_by_name || "مسؤول النظام"}</strong>
             </div>
 
             <div>
-              <span style={{ color: "var(--color-gray-500)", display: "block" }}>
+              <span style={{ color: "var(--color-text-muted)", display: "block" }}>
                 حالة القيد:
               </span>
-              <strong style={{ color: "#065f46" }}>مقفل ومحمي من التعديل المباشر</strong>
+              <strong style={{ color: "var(--color-success)" }}>مقفل ومحمي من التعديل المباشر</strong>
             </div>
 
             {acid?.notes && (
               <div style={{ gridColumn: "1 / -1" }}>
-                <span style={{ color: "var(--color-gray-500)", display: "block" }}>
+                <span style={{ color: "var(--color-text-muted)", display: "block" }}>
                   ملاحظات:
                 </span>
                 <span>{acid.notes}</span>
@@ -998,16 +998,16 @@ export function AdminAcidSection({
         <div
           style={{
             padding: "1.5rem",
-            backgroundColor: "rgba(239, 68, 68, 0.05)",
+            backgroundColor: "var(--color-danger-bg)",
             borderRadius: "var(--radius-md)",
-            border: "1px solid rgba(239, 68, 68, 0.3)",
+            border: "1px solid var(--color-danger-border)",
             display: "flex",
             flexDirection: "column",
             gap: "1rem",
           }}
         >
           <div style={{ display: "flex", alignItems: "flex-start", gap: "0.75rem" }}>
-            <div style={{ color: "#b91c1c", marginTop: "0.125rem" }}>
+            <div style={{ color: "var(--color-danger)", marginTop: "0.125rem" }}>
               <DynamicIcon name="AlertTriangle" size={22} />
             </div>
             <div>
@@ -1016,7 +1016,7 @@ export function AdminAcidSection({
                   fontSize: "var(--font-size-base)",
                   fontWeight: "var(--font-weight-bold)",
                   margin: "0 0 0.25rem 0",
-                  color: "#b91c1c",
+                  color: "var(--color-danger)",
                 }}
               >
                 فشل في معالجة ACID
@@ -1024,7 +1024,7 @@ export function AdminAcidSection({
               <p
                 style={{
                   fontSize: "var(--font-size-sm)",
-                  color: "var(--color-gray-700)",
+                  color: "var(--color-text-secondary)",
                   margin: 0,
                   lineHeight: 1.5,
                 }}
@@ -1034,7 +1034,7 @@ export function AdminAcidSection({
               <div
                 style={{
                   fontSize: "var(--font-size-xs)",
-                  color: "var(--color-gray-500)",
+                  color: "var(--color-text-muted)",
                   marginTop: "0.5rem",
                 }}
               >
@@ -1132,7 +1132,7 @@ export function AdminAcidSection({
                 fontSize: "var(--font-size-sm)",
                 fontWeight: "var(--font-weight-semibold)",
                 margin: 0,
-                color: "var(--color-black)",
+                color: "var(--color-text-primary)",
               }}
             >
               سجل التدقيق لمراحل ACID (Audit Trail)
@@ -1150,7 +1150,7 @@ export function AdminAcidSection({
                   flexWrap: "wrap",
                   gap: "0.5rem",
                   padding: "0.625rem 0.875rem",
-                  backgroundColor: "var(--color-gray-50)",
+                  backgroundColor: "var(--color-surface-raised)",
                   borderRadius: "var(--radius-sm)",
                   fontSize: "var(--font-size-xs)",
                 }}
@@ -1161,10 +1161,10 @@ export function AdminAcidSection({
                       fontWeight: "var(--font-weight-semibold)",
                       color:
                         item.action === "issued"
-                          ? "#047857"
+                          ? "var(--color-success)"
                           : item.action === "failed"
-                          ? "#b91c1c"
-                          : "var(--color-black)",
+                          ? "var(--color-danger)"
+                          : "var(--color-text-primary)",
                     }}
                   >
                     {ACID_ACTION_LABELS[item.action] || item.action}
@@ -1175,7 +1175,8 @@ export function AdminAcidSection({
                       style={{
                         fontFamily: "var(--font-family-mono)",
                         fontWeight: "bold",
-                        backgroundColor: "rgba(16, 185, 129, 0.12)",
+                        backgroundColor: "var(--color-success-bg)",
+                        color: "var(--color-success)",
                         padding: "0.1rem 0.375rem",
                         borderRadius: "4px",
                       }}
@@ -1184,13 +1185,13 @@ export function AdminAcidSection({
                     </span>
                   )}
                   {item.notes && (
-                    <span style={{ color: "var(--color-gray-600)" }}>
+                    <span style={{ color: "var(--color-text-secondary)" }}>
                       ({item.notes})
                     </span>
                   )}
                 </div>
 
-                <div style={{ color: "var(--color-gray-500)" }}>
+                <div style={{ color: "var(--color-text-muted)" }}>
                   <span>بواسطة: {item.performed_by_name || "النظام"}</span>
                   <span style={{ margin: "0 0.375rem" }}>•</span>
                   <span>{formatDateAr(item.performed_at)}</span>

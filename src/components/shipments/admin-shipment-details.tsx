@@ -723,12 +723,12 @@ export function AdminShipmentDetails({
           aria-label="إجراءات المرحلة الحالية"
         >
           {/* Subtle OUT brand accent bar */}
-          <div className="absolute top-0 right-0 left-0 h-1.5 bg-gradient-to-r from-[#F5C500] via-yellow-400 to-[#F5C500]" />
+          <div className="absolute top-0 right-0 left-0 h-1.5 bg-accent" />
 
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="space-y-3 min-w-0 flex-1">
               <div className="flex items-center gap-2.5 flex-wrap">
-                <span className="w-8 h-8 rounded-xl bg-[#F5C500] text-neutral-950 font-black text-sm flex items-center justify-center font-mono shadow-xs shrink-0">
+                <span className="w-8 h-8 rounded-xl bg-accent text-neutral-950 font-black text-sm flex items-center justify-center font-mono shadow-xs shrink-0">
                   {opAction.stageNumber}
                 </span>
                 <h2 className="text-lg sm:text-xl font-black text-white tracking-tight">
@@ -742,7 +742,7 @@ export function AdminShipmentDetails({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs pt-1">
                 <div className="p-3 bg-neutral-900/90 rounded-2xl border border-neutral-800/80">
                   <div className="text-[10px] font-bold text-neutral-400 mb-1 flex items-center gap-1.5">
-                    <DynamicIcon name="HelpCircle" size={13} className="text-[#F5C500]" />
+                    <DynamicIcon name="HelpCircle" size={13} className="text-accent" />
                     <span>سبب استمرار المرحلة الحالية</span>
                   </div>
                   <div className="text-neutral-200 font-medium leading-relaxed">
@@ -752,7 +752,7 @@ export function AdminShipmentDetails({
 
                 <div className="p-3 bg-neutral-900/90 rounded-2xl border border-neutral-800/80">
                   <div className="text-[10px] font-bold text-neutral-400 mb-1 flex items-center gap-1.5">
-                    <DynamicIcon name="ArrowRightCircle" size={13} className="text-[#F5C500]" />
+                    <DynamicIcon name="ArrowRightCircle" size={13} className="text-accent" />
                     <span>الإجراء والمطلوب تالياً</span>
                   </div>
                   <div className="text-neutral-200 font-medium leading-relaxed">
@@ -763,7 +763,7 @@ export function AdminShipmentDetails({
 
               {opAction.isBlocked && opAction.blockReason && (
                 <div className="p-3 bg-amber-950/40 border border-amber-800/80 rounded-2xl text-xs text-amber-200 flex items-center gap-2">
-                  <DynamicIcon name="AlertTriangle" size={14} className="text-[#F5C500] shrink-0" />
+                  <DynamicIcon name="AlertTriangle" size={14} className="text-accent shrink-0" />
                   <span>تنبيه تشغيلي: {opAction.blockReason}</span>
                 </div>
               )}

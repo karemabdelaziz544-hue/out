@@ -60,7 +60,7 @@ export function CollapsibleSection({
     switch (variant) {
       case "subtle":
         return {
-          backgroundColor: "var(--color-gray-50)",
+          backgroundColor: "var(--color-surface-raised)",
           border: "1px solid var(--color-border)",
           borderRadius: "var(--radius-md)",
           overflow: "hidden",
@@ -127,8 +127,8 @@ export function CollapsibleSection({
                 width: "36px",
                 height: "36px",
                 borderRadius: "var(--radius-sm)",
-                backgroundColor: open ? "var(--color-yellow-light)" : "var(--color-gray-100)",
-                color: open ? "var(--color-yellow-dark)" : "var(--color-gray-600)",
+                backgroundColor: open ? "var(--color-accent-subtle)" : "var(--color-surface-subtle)",
+                color: open ? "var(--color-warning)" : "var(--color-text-secondary)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -147,7 +147,7 @@ export function CollapsibleSection({
                 style={{
                   fontSize: "var(--font-size-base)",
                   fontWeight: "var(--font-weight-semibold)",
-                  color: "var(--color-black)",
+                  color: "var(--color-text-primary)",
                 }}
               >
                 {title}
@@ -159,7 +159,7 @@ export function CollapsibleSection({
               <p
                 style={{
                   fontSize: "var(--font-size-xs)",
-                  color: "var(--color-gray-500)",
+                  color: "var(--color-text-muted)",
                   margin: "0.2rem 0 0 0",
                 }}
               >
@@ -176,8 +176,8 @@ export function CollapsibleSection({
               width: "28px",
               height: "28px",
               borderRadius: "var(--radius-sm)",
-              backgroundColor: "var(--color-gray-100)",
-              color: "var(--color-gray-700)",
+              backgroundColor: "var(--color-surface-subtle)",
+              color: "var(--color-text-secondary)",
               transition: "transform 0.2s ease",
               transform: open ? "rotate(180deg)" : "rotate(0deg)",
               flexShrink: 0,

@@ -109,8 +109,8 @@ export function CreateShipmentForm({
             width: "56px",
             height: "56px",
             borderRadius: "50%",
-            backgroundColor: "var(--color-yellow-light)",
-            color: "var(--color-yellow-dark)",
+            backgroundColor: "var(--color-accent-subtle)",
+            color: "var(--color-warning)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -123,7 +123,7 @@ export function CreateShipmentForm({
           style={{
             fontSize: "var(--font-size-xl)",
             fontWeight: "var(--font-weight-bold)",
-            color: "var(--color-black)",
+            color: "var(--color-text-primary)",
             marginBottom: "0.75rem",
           }}
         >
@@ -132,7 +132,7 @@ export function CreateShipmentForm({
         <p
           style={{
             fontSize: "var(--font-size-base)",
-            color: "var(--color-gray-600)",
+            color: "var(--color-text-secondary)",
             lineHeight: 1.6,
             marginBottom: "1.75rem",
           }}
@@ -306,8 +306,8 @@ export function CreateShipmentForm({
               width: "44px",
               height: "44px",
               borderRadius: "var(--radius-md)",
-              backgroundColor: "var(--color-yellow-light)",
-              color: "var(--color-yellow-dark)",
+              backgroundColor: "var(--color-accent-subtle)",
+              color: "var(--color-warning)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -320,7 +320,7 @@ export function CreateShipmentForm({
               style={{
                 fontSize: "var(--font-size-2xl)",
                 fontWeight: "var(--font-weight-bold)",
-                color: "var(--color-black)",
+                color: "var(--color-text-primary)",
                 margin: 0,
               }}
             >
@@ -329,7 +329,7 @@ export function CreateShipmentForm({
             <p
               style={{
                 fontSize: "var(--font-size-sm)",
-                color: "var(--color-gray-600)",
+                color: "var(--color-text-secondary)",
                 margin: "0.25rem 0 0 0",
               }}
             >
@@ -343,7 +343,7 @@ export function CreateShipmentForm({
           style={{
             marginTop: "1rem",
             padding: "0.625rem 0.875rem",
-            backgroundColor: "var(--color-gray-50)",
+            backgroundColor: "var(--color-surface-raised)",
             borderRadius: "var(--radius-sm)",
             border: "1px solid var(--color-border)",
             display: "flex",
@@ -353,10 +353,10 @@ export function CreateShipmentForm({
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-            <span style={{ color: "var(--color-gray-500)" }}>الشركة التابعة:</span>
-            <strong style={{ color: "var(--color-black)" }}>{company.name}</strong>
+            <span style={{ color: "var(--color-text-muted)" }}>الشركة التابعة:</span>
+            <strong style={{ color: "var(--color-text-primary)" }}>{company.name}</strong>
           </div>
-          <span style={{ color: "var(--color-gray-500)" }}>
+          <span style={{ color: "var(--color-text-muted)" }}>
             رقم السجل: {company.commercial_registration_number || "—"}
           </span>
         </div>
@@ -393,10 +393,10 @@ export function CreateShipmentForm({
           style={{
             marginBottom: "1.25rem",
             padding: "0.875rem 1rem",
-            backgroundColor: "var(--color-yellow-light)",
-            border: "1px solid rgba(245, 197, 0, 0.4)",
+            backgroundColor: "var(--color-accent-subtle)",
+            border: "1px solid var(--color-accent-border)",
             borderRadius: "var(--radius-md)",
-            color: "var(--color-black)",
+            color: "var(--color-text-primary)",
             display: "flex",
             alignItems: "center",
             gap: "0.5rem",
@@ -429,8 +429,8 @@ export function CreateShipmentForm({
               width: "28px",
               height: "28px",
               borderRadius: "50%",
-              backgroundColor: "var(--color-black)",
-              color: "var(--color-white)",
+              backgroundColor: "var(--color-sidebar-surface)",
+              color: "var(--color-sidebar-text)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -441,10 +441,10 @@ export function CreateShipmentForm({
             1
           </div>
           <div>
-            <div style={{ fontSize: "var(--font-size-sm)", fontWeight: "var(--font-weight-semibold)", color: "var(--color-black)" }}>
+            <div style={{ fontSize: "var(--font-size-sm)", fontWeight: "var(--font-weight-semibold)", color: "var(--color-text-primary)" }}>
               بيانات الشحنة
             </div>
-            <div style={{ fontSize: "11px", color: "var(--color-gray-500)" }}>
+            <div style={{ fontSize: "11px", color: "var(--color-text-muted)" }}>
               المورد والمنشأ والميناء
             </div>
           </div>
@@ -458,8 +458,8 @@ export function CreateShipmentForm({
               width: "28px",
               height: "28px",
               borderRadius: "50%",
-              backgroundColor: (selectedFile || existingInvoice) ? "var(--color-black)" : "var(--color-gray-200)",
-              color: (selectedFile || existingInvoice) ? "var(--color-white)" : "var(--color-gray-600)",
+              backgroundColor: (selectedFile || existingInvoice) ? "var(--color-sidebar-surface)" : "var(--color-surface-subtle)",
+              color: (selectedFile || existingInvoice) ? "var(--color-sidebar-text)" : "var(--color-text-secondary)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -470,10 +470,10 @@ export function CreateShipmentForm({
             2
           </div>
           <div>
-            <div style={{ fontSize: "var(--font-size-sm)", fontWeight: "var(--font-weight-semibold)", color: "var(--color-black)" }}>
+            <div style={{ fontSize: "var(--font-size-sm)", fontWeight: "var(--font-weight-semibold)", color: "var(--color-text-primary)" }}>
               الفاتورة المبدئية
             </div>
-            <div style={{ fontSize: "11px", color: "var(--color-gray-500)" }}>
+            <div style={{ fontSize: "11px", color: "var(--color-text-muted)" }}>
               {(selectedFile || existingInvoice) ? "تم إرفاق الملف ✓" : "مطلوبة للتسعير"}
             </div>
           </div>
@@ -487,8 +487,8 @@ export function CreateShipmentForm({
               width: "28px",
               height: "28px",
               borderRadius: "50%",
-              backgroundColor: "var(--color-yellow)",
-              color: "var(--color-black)",
+              backgroundColor: "var(--color-accent)",
+              color: "var(--color-accent-ink)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -499,10 +499,10 @@ export function CreateShipmentForm({
             3
           </div>
           <div>
-            <div style={{ fontSize: "var(--font-size-sm)", fontWeight: "var(--font-weight-semibold)", color: "var(--color-black)" }}>
+            <div style={{ fontSize: "var(--font-size-sm)", fontWeight: "var(--font-weight-semibold)", color: "var(--color-text-primary)" }}>
               المراجعة والتسعير
             </div>
-            <div style={{ fontSize: "11px", color: "var(--color-gray-500)" }}>
+            <div style={{ fontSize: "11px", color: "var(--color-text-muted)" }}>
               تقديم عرض السعر
             </div>
           </div>
@@ -522,7 +522,7 @@ export function CreateShipmentForm({
             style={{
               fontSize: "var(--font-size-lg)",
               fontWeight: "var(--font-weight-semibold)",
-              color: "var(--color-black)",
+              color: "var(--color-text-primary)",
               marginBottom: "1.25rem",
               borderBottom: "1px solid var(--color-border)",
               paddingBottom: "0.75rem",
@@ -549,7 +549,7 @@ export function CreateShipmentForm({
                   marginBottom: "0.5rem",
                 }}
               >
-                نوع الشحنة <span style={{ color: "var(--color-yellow-dark)" }}>*</span>
+                نوع الشحنة <span style={{ color: "var(--color-warning)" }}>*</span>
               </label>
               <div className="ship-grid ship-grid--2">
                 <Button
@@ -598,7 +598,7 @@ export function CreateShipmentForm({
                 </Button>
               </div>
               {fieldErrors.goodsCategory && (
-                <p role="alert" style={{ marginTop: "0.375rem", marginBottom: 0, fontSize: "var(--font-size-xs)", color: "#dc2626", fontWeight: 600 }}>
+                <p role="alert" style={{ marginTop: "0.375rem", marginBottom: 0, fontSize: "var(--font-size-xs)", color: "var(--color-danger)", fontWeight: 600 }}>
                   {fieldErrors.goodsCategory}
                 </p>
               )}
@@ -615,7 +615,7 @@ export function CreateShipmentForm({
                   marginBottom: "0.375rem",
                 }}
               >
-                وصف مختصر للبضاعة <span style={{ color: "var(--color-yellow-dark)" }}>*</span>
+                وصف مختصر للبضاعة <span style={{ color: "var(--color-warning)" }}>*</span>
               </label>
               <textarea
                 id="goods_description"
@@ -632,7 +632,7 @@ export function CreateShipmentForm({
                 className={fieldErrors.goodsDescription ? "ship-textarea ship-textarea--error" : "ship-textarea"}
               />
               {fieldErrors.goodsDescription && (
-                <p role="alert" style={{ marginTop: "0.375rem", marginBottom: 0, fontSize: "var(--font-size-xs)", color: "#dc2626", fontWeight: 600 }}>
+                <p role="alert" style={{ marginTop: "0.375rem", marginBottom: 0, fontSize: "var(--font-size-xs)", color: "var(--color-danger)", fontWeight: 600 }}>
                   {fieldErrors.goodsDescription}
                 </p>
               )}
@@ -649,7 +649,7 @@ export function CreateShipmentForm({
                   marginBottom: "0.375rem",
                 }}
               >
-                اسم المورد <span style={{ color: "var(--color-yellow-dark)" }}>*</span>
+                اسم المورد <span style={{ color: "var(--color-warning)" }}>*</span>
               </label>
               <input
                 type="text"
@@ -666,7 +666,7 @@ export function CreateShipmentForm({
                 className={fieldErrors.supplierName ? "ship-input ship-input--error" : "ship-input"}
               />
               {fieldErrors.supplierName && (
-                <p role="alert" style={{ marginTop: "0.375rem", marginBottom: 0, fontSize: "var(--font-size-xs)", color: "#dc2626", fontWeight: 600 }}>
+                <p role="alert" style={{ marginTop: "0.375rem", marginBottom: 0, fontSize: "var(--font-size-xs)", color: "var(--color-danger)", fontWeight: 600 }}>
                   {fieldErrors.supplierName}
                 </p>
               )}
@@ -683,7 +683,7 @@ export function CreateShipmentForm({
                   marginBottom: "0.375rem",
                 }}
               >
-                بلد المنشأ <span style={{ color: "var(--color-yellow-dark)" }}>*</span>
+                بلد المنشأ <span style={{ color: "var(--color-warning)" }}>*</span>
               </label>
               <input
                 type="text"
@@ -700,7 +700,7 @@ export function CreateShipmentForm({
                 className={fieldErrors.countryOfOrigin ? "ship-input ship-input--error" : "ship-input"}
               />
               {fieldErrors.countryOfOrigin && (
-                <p role="alert" style={{ marginTop: "0.375rem", marginBottom: 0, fontSize: "var(--font-size-xs)", color: "#dc2626", fontWeight: 600 }}>
+                <p role="alert" style={{ marginTop: "0.375rem", marginBottom: 0, fontSize: "var(--font-size-xs)", color: "var(--color-danger)", fontWeight: 600 }}>
                   {fieldErrors.countryOfOrigin}
                 </p>
               )}
@@ -717,7 +717,7 @@ export function CreateShipmentForm({
                   marginBottom: "0.375rem",
                 }}
               >
-                ميناء الوصول <span style={{ color: "var(--color-yellow-dark)" }}>*</span>
+                ميناء الوصول <span style={{ color: "var(--color-warning)" }}>*</span>
               </label>
               <input
                 type="text"
@@ -734,7 +734,7 @@ export function CreateShipmentForm({
                 className={fieldErrors.portOfArrival ? "ship-input ship-input--error" : "ship-input"}
               />
               {fieldErrors.portOfArrival && (
-                <p role="alert" style={{ marginTop: "0.375rem", marginBottom: 0, fontSize: "var(--font-size-xs)", color: "#dc2626", fontWeight: 600 }}>
+                <p role="alert" style={{ marginTop: "0.375rem", marginBottom: 0, fontSize: "var(--font-size-xs)", color: "var(--color-danger)", fontWeight: 600 }}>
                   {fieldErrors.portOfArrival}
                 </p>
               )}
@@ -848,7 +848,7 @@ export function CreateShipmentForm({
           <div
             style={{
               padding: "1.25rem",
-              backgroundColor: "var(--color-gray-50)",
+              backgroundColor: "var(--color-surface-raised)",
               border: "1px solid var(--color-border)",
               borderRadius: "var(--radius-md)",
               marginBottom: "2rem",
@@ -863,13 +863,13 @@ export function CreateShipmentForm({
                   margin: 0,
                 }}
               >
-                الفاتورة المبدئية (Preliminary Invoice) <span style={{ color: "var(--color-yellow-dark)" }}>*</span>
+                الفاتورة المبدئية (Preliminary Invoice) <span style={{ color: "var(--color-warning)" }}>*</span>
               </h3>
             </div>
             <p
               style={{
                 fontSize: "var(--font-size-xs)",
-                color: "var(--color-gray-600)",
+                color: "var(--color-text-secondary)",
                 marginBottom: "1rem",
               }}
             >
@@ -905,7 +905,7 @@ export function CreateShipmentForm({
                     rel="noreferrer"
                     style={{
                       fontSize: "var(--font-size-xs)",
-                      color: "var(--color-black)",
+                      color: "var(--color-text-primary)",
                       textDecoration: "underline",
                     }}
                   >
@@ -933,17 +933,17 @@ export function CreateShipmentForm({
                 onClick={() => !isPending && fileInputRef.current?.click()}
                 style={{
                   border: isDragging
-                    ? "2px dashed var(--color-black)"
+                    ? "2px dashed var(--color-border-strong)"
                     : selectedFile
-                    ? "2px solid #10b981"
+                    ? "2px solid var(--color-success)"
                     : "2px dashed var(--color-border)",
                   borderRadius: "var(--radius-md)",
                   padding: "1.75rem 1.25rem",
                   textAlign: "center",
                   backgroundColor: isDragging
-                    ? "var(--color-yellow-light)"
+                    ? "var(--color-accent-subtle)"
                     : selectedFile
-                    ? "#f0fdf4"
+                    ? "var(--color-success-bg)"
                     : "var(--color-surface)",
                   cursor: isPending ? "not-allowed" : "pointer",
                   transition: "all 0.2s ease",
@@ -954,8 +954,8 @@ export function CreateShipmentForm({
                     width: "48px",
                     height: "48px",
                     borderRadius: "50%",
-                    backgroundColor: selectedFile ? "#dcfce7" : "var(--color-gray-100)",
-                    color: selectedFile ? "#16a34a" : "var(--color-gray-600)",
+                    backgroundColor: selectedFile ? "var(--color-success-bg)" : "var(--color-surface-subtle)",
+                    color: selectedFile ? "var(--color-success)" : "var(--color-text-secondary)",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
@@ -967,22 +967,22 @@ export function CreateShipmentForm({
 
                 {selectedFile ? (
                   <div>
-                    <div style={{ fontSize: "var(--font-size-sm)", fontWeight: "var(--font-weight-semibold)", color: "#166534" }}>
+                    <div style={{ fontSize: "var(--font-size-sm)", fontWeight: "var(--font-weight-semibold)", color: "var(--color-success)" }}>
                       تم تحديد الملف:{" "}
                       <span dir="ltr" className="ship-ltr">
                         {selectedFile.name}
                       </span>
                     </div>
-                    <div style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-600)", marginTop: "0.25rem" }}>
+                    <div style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-secondary)", marginTop: "0.25rem" }}>
                       الحجم: {(selectedFile.size / 1024 / 1024).toFixed(2)} ميجابايت • انقر أو اسحب لتغيير الملف
                     </div>
                   </div>
                 ) : (
                   <div>
-                    <div style={{ fontSize: "var(--font-size-sm)", fontWeight: "var(--font-weight-semibold)", color: "var(--color-black)" }}>
+                    <div style={{ fontSize: "var(--font-size-sm)", fontWeight: "var(--font-weight-semibold)", color: "var(--color-text-primary)" }}>
                       اسحب وأفلت ملف الفاتورة المبدئية هنا، أو انقر للاختيار
                     </div>
-                    <div style={{ fontSize: "var(--font-size-xs)", color: "var(--color-gray-500)", marginTop: "0.25rem" }}>
+                    <div style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-muted)", marginTop: "0.25rem" }}>
                       يدعم PDF و JPG و PNG و WebP (الحد الأقصى 20 ميجابايت)
                     </div>
                   </div>
@@ -994,7 +994,7 @@ export function CreateShipmentForm({
                   style={{
                     marginTop: "0.5rem",
                     fontSize: "var(--font-size-xs)",
-                    color: "#dc2626",
+                    color: "var(--color-danger)",
                     display: "flex",
                     alignItems: "center",
                     gap: "0.35rem",

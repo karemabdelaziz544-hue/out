@@ -33,7 +33,7 @@ export function DocumentsStats({ stats }: DocumentsStatsProps) {
       <div className="customers-stat-card">
         <div
           className="customers-stat-card__icon"
-          style={{ backgroundColor: "var(--color-gray-100)", color: "var(--color-gray-800)" }}
+          style={{ backgroundColor: "var(--color-surface-subtle)", color: "var(--color-text-primary)" }}
           aria-hidden="true"
         >
           <DynamicIcon name="Clock" size={22} />
@@ -50,7 +50,7 @@ export function DocumentsStats({ stats }: DocumentsStatsProps) {
       <div className="customers-stat-card">
         <div
           className="customers-stat-card__icon"
-          style={{ backgroundColor: "var(--color-yellow-light)", color: "var(--color-yellow-dark)" }}
+          style={{ backgroundColor: "var(--color-accent-subtle)", color: "var(--color-warning)" }}
           aria-hidden="true"
         >
           <DynamicIcon name="Check" size={22} />
@@ -67,7 +67,7 @@ export function DocumentsStats({ stats }: DocumentsStatsProps) {
       <div className="customers-stat-card">
         <div
           className="customers-stat-card__icon"
-          style={{ backgroundColor: "var(--color-gray-100)", color: "var(--color-gray-700)" }}
+          style={{ backgroundColor: "var(--color-surface-subtle)", color: "var(--color-text-secondary)" }}
           aria-hidden="true"
         >
           <DynamicIcon name="Users" size={22} />
