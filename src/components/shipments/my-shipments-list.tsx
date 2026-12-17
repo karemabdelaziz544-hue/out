@@ -45,9 +45,10 @@ export function MyShipmentsList({
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState<string>("");
 
-  const summary = summarizeCustomerShipments(shipments);
+  const visibleShipments = shipments.filter((s) => s.status !== "cancelled");
+  const summary = summarizeCustomerShipments(visibleShipments);
 
-  const filteredShipments = shipments.filter((s) => {
+  const filteredShipments = visibleShipments.filter((s) => {
     // Tab filter (matches /dashboard buckets 1-to-1)
     if (
       activeTab === "action_required" &&

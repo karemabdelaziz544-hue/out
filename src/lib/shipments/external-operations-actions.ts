@@ -13,6 +13,7 @@ import { requireRole } from "@/lib/auth/guards";
 import { getCurrentUser } from "@/lib/auth/session";
 import type { ExternalPlatform, ExternalOperationOutcome } from "@/types";
 import { validateAcidNumber } from "./acid-validation";
+import { CANCELLED_SHIPMENT_ERROR, isShipmentCancelled } from "./cancelled-guard";
 
 export interface CreateExternalOperationActionResult {
   success: boolean;
@@ -112,14 +113,18 @@ export async function recordExternalOperationAction(
     const supabase = await createClient();
 
     // 3. Verify shipment existence
-    const { data: shipment, error: shipErr } = await supabase
-      .from("shipments")
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: shipment, error: shipErr } = await (supabase.from("shipments") as any)
       .select("id, status")
       .eq("id", shipmentId)
       .single();
 
     if (shipErr || !shipment) {
       return { success: false, error: "الشحنة المحددة غير موجودة." };
+    }
+
+    if (isShipmentCancelled(shipment.status)) {
+      return { success: false, error: CANCELLED_SHIPMENT_ERROR };
     }
 
     // 4. Insert External Operation Record

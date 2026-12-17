@@ -28,13 +28,18 @@
 import React, { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Button } from "@/components/ui";
+import { Button, Modal } from "@/components/ui";
 import { DynamicIcon } from "@/components/ui/icon";
 import { ShipmentStatusBadge } from "./shipment-status-badge";
 import { DocumentPreviewModal } from "@/components/documents/document-preview-modal";
 import { TenStageTimeline } from "./ten-stage-timeline";
 import { AdminStageDetailModal } from "./admin-stage-detail-modal";
 import { buildAuthoritativeTenStageJourney } from "@/lib/shipments/canonical-journey-adapter";
+import { isShipmentCancelled } from "@/lib/shipments/cancelled-guard";
+import {
+  adminDeleteShipmentAction,
+  adminCancelShipmentAction,
+} from "@/lib/shipments/lifecycle-actions";
 import { GOODS_CATEGORY_LABELS } from "@/types/journey";
 import { FINAL_SHIPMENT_DOCUMENT_TYPES, matchFinalDocumentType } from "@/types/document";
 import { isValidAcidNumber } from "@/lib/shipments/acid-validation";
@@ -192,6 +197,146 @@ export function AdminShipmentDetails({
   const [copiedRef, setCopiedRef] = useState(false);
   const [selectedStage, setSelectedStage] = useState<AuthoritativeJourneyStage | null>(null);
   const [activeTab, setActiveTab] = useState<"documents" | "pricing" | "specs" | "activity">("documents");
+
+  // Admin Delete & Cancel modals state
+  const isCancelled = isShipmentCancelled(shipment.status);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [deleteConfirmRef, setDeleteConfirmRef] = useState("");
+  const [deleteReason, setDeleteReason] = useState("");
+  const [deleteModalFeedback, setDeleteModalFeedback] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+  const [deleteBlockers, setDeleteBlockers] = useState<string[]>([]);
+
+  const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
+  const [cancelReason, setCancelReason] = useState("");
+  const [cancelModalFeedback, setCancelModalFeedback] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+  const [lifecycleBusy, setLifecycleBusy] = useState<"delete" | "cancel" | null>(null);
+  const [lifecycleToast, setLifecycleToast] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+
+  const handleOpenDeleteModal = () => {
+    setDeleteConfirmRef("");
+    setDeleteReason("");
+    setDeleteModalFeedback(null);
+    setDeleteBlockers([]);
+    setIsDeleteModalOpen(true);
+  };
+
+  const handleOpenCancelModal = () => {
+    setCancelReason("");
+    setCancelModalFeedback(null);
+    setIsCancelModalOpen(true);
+  };
+
+  const handleAdminDeleteSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isPending || lifecycleBusy !== null) return;
+    setDeleteModalFeedback(null);
+    setDeleteBlockers([]);
+
+    if (deleteConfirmRef.trim() !== shipment.reference_number) {
+      setDeleteModalFeedback({
+        type: "error",
+        text: "يرجى كتابة الرقم المرجعي للشحنة مطابقًا تمامًا لتأكيد الحذف.",
+      });
+      return;
+    }
+    if (deleteReason.trim().length < 3) {
+      setDeleteModalFeedback({
+        type: "error",
+        text: "يرجى إدخال سبب الحذف (3 أحرف على الأقل).",
+      });
+      return;
+    }
+
+    const fd = new FormData();
+    fd.append("shipment_id", shipment.id);
+    fd.append("confirm_reference", deleteConfirmRef.trim());
+    fd.append("reason", deleteReason.trim());
+
+    setLifecycleBusy("delete");
+    startTransition(async () => {
+      try {
+        const res = await adminDeleteShipmentAction(fd);
+        if (res.success) {
+          setIsDeleteModalOpen(false);
+          router.push(
+            `/shipments?deleted=${encodeURIComponent(
+              res.referenceNumber || shipment.reference_number,
+            )}`,
+          );
+          router.refresh();
+        } else {
+          setDeleteBlockers(res.blockers || []);
+          setDeleteModalFeedback({
+            type: "error",
+            text: res.error || "تعذر حذف الشحنة.",
+          });
+        }
+      } catch (err) {
+        console.error("[admin-shipment-details] delete failed:", err);
+        setDeleteModalFeedback({
+          type: "error",
+          text: "حدث خطأ غير متوقع أثناء محاولة حذف الشحنة.",
+        });
+      } finally {
+        setLifecycleBusy(null);
+      }
+    });
+  };
+
+  const handleAdminCancelSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isPending || lifecycleBusy !== null) return;
+    setCancelModalFeedback(null);
+
+    if (cancelReason.trim().length < 3) {
+      setCancelModalFeedback({
+        type: "error",
+        text: "يرجى إدخال سبب الإلغاء (3 أحرف على الأقل).",
+      });
+      return;
+    }
+
+    const fd = new FormData();
+    fd.append("shipment_id", shipment.id);
+    fd.append("reason", cancelReason.trim());
+
+    setLifecycleBusy("cancel");
+    startTransition(async () => {
+      try {
+        const res = await adminCancelShipmentAction(fd);
+        if (res.success) {
+          setIsCancelModalOpen(false);
+          const msg = res.notificationWarning
+            ? `${res.message || "تم إلغاء الشحنة."} (${res.notificationWarning})`
+            : res.message || "تم إلغاء الشحنة بنجاح.";
+          setLifecycleToast({ type: "success", text: msg });
+          router.refresh();
+        } else {
+          setCancelModalFeedback({
+            type: "error",
+            text: res.error || "تعذر إلغاء الشحنة.",
+          });
+        }
+      } catch (err) {
+        console.error("[admin-shipment-details] cancel failed:", err);
+        setCancelModalFeedback({
+          type: "error",
+          text: "حدث خطأ غير متوقع أثناء محاولة إلغاء الشحنة.",
+        });
+      } finally {
+        setLifecycleBusy(null);
+      }
+    });
+  };
 
   const acidRecord = acid || shipment.acid || null;
   const hasInvalidStoredAcid = Boolean(
@@ -371,6 +516,24 @@ export function AdminShipmentDetails({
         </div>
       </div>
 
+      {/* ── Cancelled Shipment Notice ── */}
+      {isCancelled && (
+        <div className="ship-alert ship-alert--danger" role="alert">
+          <DynamicIcon name="XCircle" size={18} />
+          <div className="ship-stack ship-stack--xs">
+            <strong>هذه الشحنة ملغاة ولا يمكن تنفيذ أي إجراءات تشغيلية عليها</strong>
+            {shipment.cancellation_reason && (
+              <span>سبب الإلغاء: {shipment.cancellation_reason}</span>
+            )}
+            {shipment.cancelled_at && (
+              <span className="ship-muted">
+                تاريخ الإلغاء: {formatDateAr(shipment.cancelled_at)}
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* ── 1. Shipment Header (Section 3.A) ── */}
       <header className="bg-white border border-neutral-200/90 rounded-3xl p-6 sm:p-7 shadow-sm transition-all hover:shadow-md">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
@@ -493,7 +656,7 @@ export function AdminShipmentDetails({
                               aria-label="تعيين الكشاف"
                               className="ship-select"
                               value={scoutStage?.assigned_to || ""}
-                              disabled={isPending}
+                              disabled={isPending || isCancelled}
                               onChange={(e) => handleAssign("scout", e.target.value)}
                             >
                               <option value="">— غير معيّن —</option>
@@ -513,7 +676,7 @@ export function AdminShipmentDetails({
                               aria-label="تعيين المعاين"
                               className="ship-select"
                               value={inspectorStage?.assigned_to || ""}
-                              disabled={isPending}
+                              disabled={isPending || isCancelled}
                               onChange={(e) => handleAssign("inspector", e.target.value)}
                             >
                               <option value="">— غير معيّن —</option>
@@ -534,7 +697,7 @@ export function AdminShipmentDetails({
                                 aria-label="تعيين معاين سلامة الغذاء"
                                 className="ship-select"
                                 value={foodStage?.assigned_to || ""}
-                                disabled={isPending}
+                                disabled={isPending || isCancelled}
                                 onChange={(e) => handleAssign("food_inspector", e.target.value)}
                               >
                                 <option value="">— غير معيّن —</option>
@@ -594,21 +757,27 @@ export function AdminShipmentDetails({
 
               return (
                 <>
-                  <Button
-                    type="button"
-                    variant="primary"
-                    size="lg"
-                    onClick={() => setSelectedStage(targetStage)}
-                  >
-                    <span>
-                      {authoritativeJourney.isCompleted
-                        ? `عرض المرحلة النهائية (${lastStageObj.number})`
-                        : `إجراءات المرحلة الحالية (${currentStageObj.number})`}
-                    </span>
-                    <DynamicIcon name="ChevronLeft" size={16} />
-                  </Button>
+                  {!isCancelled && (
+                    <Button
+                      type="button"
+                      variant="primary"
+                      size="lg"
+                      onClick={() => setSelectedStage(targetStage)}
+                    >
+                      <span>
+                        {authoritativeJourney.isCompleted
+                          ? `عرض المرحلة النهائية (${lastStageObj.number})`
+                          : `إجراءات المرحلة الحالية (${currentStageObj.number})`}
+                      </span>
+                      <DynamicIcon name="ChevronLeft" size={16} />
+                    </Button>
+                  )}
 
-                  {authoritativeJourney.isCompleted ? (
+                  {isCancelled ? (
+                    <span className="ship-badge ship-badge--danger">
+                      شحنة ملغاة — السجلات محفوظة للقراءة فقط
+                    </span>
+                  ) : authoritativeJourney.isCompleted ? (
                     <span className="ship-muted ship-row ship-row--sm">
                       <DynamicIcon name="Check" size={14} />
                       <strong>الرحلة مكتملة — تم التسليم للعميل</strong>
@@ -617,6 +786,31 @@ export function AdminShipmentDetails({
                     <span className="ship-muted">
                       المرحلة النشطة: <strong>{currentStageObj.title}</strong>
                     </span>
+                  )}
+
+                  {currentUserRole === "admin" && !isCancelled && (
+                    <div className="ship-row ship-row--sm ship-row--wrap" style={{ paddingTop: "var(--space-1)" }}>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={handleOpenCancelModal}
+                        disabled={isPending || lifecycleBusy !== null}
+                      >
+                        <DynamicIcon name="Ban" size={14} />
+                        <span>إلغاء الشحنة</span>
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="danger"
+                        size="sm"
+                        onClick={handleOpenDeleteModal}
+                        disabled={isPending || lifecycleBusy !== null}
+                      >
+                        <DynamicIcon name="Trash2" size={14} />
+                        <span>حذف الشحنة</span>
+                      </Button>
+                    </div>
                   )}
                 </>
               );
@@ -1398,7 +1592,11 @@ export function AdminShipmentDetails({
                         <DynamicIcon name="History" className="w-4 h-4" />
                       </div>
                       <div>
-                        <strong className="text-neutral-900 block font-bold">{item.action}</strong>
+                        <strong className="text-neutral-900 block font-bold">
+                          {item.action === "shipment_cancelled"
+                            ? "إلغاء الشحنة"
+                            : item.action}
+                        </strong>
                         {item.note && (
                           <span className="text-neutral-500 text-[11px]">
                             {item.note}
@@ -1465,6 +1663,217 @@ export function AdminShipmentDetails({
           <span>تم نسخ رقم الشحنة بنجاح</span>
         </div>
       )}
+
+      {/* Lifecycle Action Feedback Toast */}
+      {lifecycleToast && (
+        <div
+          className={`ship-toast ${
+            lifecycleToast.type === "success"
+              ? "ship-toast--success"
+              : "ship-toast--error"
+          }`}
+          role="status"
+          aria-live="polite"
+        >
+          <DynamicIcon
+            name={lifecycleToast.type === "success" ? "CheckCircle" : "AlertTriangle"}
+            size={16}
+          />
+          <span>{lifecycleToast.text}</span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="btn--icon"
+            onClick={() => setLifecycleToast(null)}
+            aria-label="إغلاق التنبيه"
+          >
+            <DynamicIcon name="X" size={14} />
+          </Button>
+        </div>
+      )}
+
+      {/* ── 7. Admin Delete Shipment Modal ── */}
+      <Modal
+        isOpen={isDeleteModalOpen}
+        onClose={() => setIsDeleteModalOpen(false)}
+        size="md"
+        preventClose={lifecycleBusy === "delete"}
+        title="حذف الشحنة نهائيًا"
+        subtitle={
+          <span dir="ltr" className="ship-ltr">
+            {shipment.reference_number}
+          </span>
+        }
+        feedback={deleteModalFeedback}
+        footer={
+          <div className="ship-row ship-row--between ship-row--wrap ship-grow">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setIsDeleteModalOpen(false)}
+              disabled={lifecycleBusy === "delete"}
+            >
+              تراجع
+            </Button>
+            <Button
+              type="submit"
+              form="admin-delete-shipment-form"
+              variant="danger"
+              size="md"
+              isLoading={lifecycleBusy === "delete"}
+              disabled={
+                lifecycleBusy !== null ||
+                deleteConfirmRef.trim() !== shipment.reference_number ||
+                deleteReason.trim().length < 3
+              }
+            >
+              <DynamicIcon name="Trash2" size={15} />
+              <span>تأكيد الحذف النهائي</span>
+            </Button>
+          </div>
+        }
+      >
+        <div className="ship-alert ship-alert--danger">
+          <DynamicIcon name="AlertTriangle" size={16} />
+          <div className="ship-stack ship-stack--xs">
+            <strong>تحذير: الحذف النهائي لا يمكن التراجع عنه</strong>
+            <span>
+              يُسمح بالحذف فقط للشحنات التي في حالة «مسودة» ولا تحتوي على أي
+              مستندات مرفقة أو مراحل مكتملة أو سجلات تسعير أو قيود مالية.
+            </span>
+          </div>
+        </div>
+
+        {deleteBlockers.length > 0 && (
+          <div className="ship-box ship-box--warning">
+            <strong className="ship-label">موانع الحذف المكتشفة:</strong>
+            <ul className="ship-stack ship-stack--xs" style={{ margin: 0, paddingInlineStart: "var(--space-4)" }}>
+              {deleteBlockers.map((blocker) => (
+                <li key={blocker}>{blocker}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        <form
+          id="admin-delete-shipment-form"
+          noValidate
+          onSubmit={handleAdminDeleteSubmit}
+          className="ship-stack ship-stack--md"
+        >
+          <div className="ship-field">
+            <label htmlFor="delete-confirm-reference" className="ship-label">
+              اكتب الرقم المرجعي للشحنة للتأكيد (
+              <span dir="ltr" className="ship-ltr">
+                {shipment.reference_number}
+              </span>
+              ):
+            </label>
+            <input
+              id="delete-confirm-reference"
+              type="text"
+              dir="ltr"
+              className="ship-input ship-ltr"
+              placeholder={shipment.reference_number}
+              value={deleteConfirmRef}
+              onChange={(e) => setDeleteConfirmRef(e.target.value)}
+              disabled={lifecycleBusy === "delete"}
+              required
+            />
+          </div>
+
+          <div className="ship-field">
+            <label htmlFor="delete-shipment-reason" className="ship-label">
+              سبب الحذف (3 أحرف على الأقل):
+            </label>
+            <textarea
+              id="delete-shipment-reason"
+              className="ship-textarea"
+              rows={3}
+              placeholder="مثال: تم إنشاء الشحنة بالخطأ قبل رفع أي مستندات..."
+              value={deleteReason}
+              onChange={(e) => setDeleteReason(e.target.value)}
+              disabled={lifecycleBusy === "delete"}
+              required
+            />
+          </div>
+        </form>
+      </Modal>
+
+      {/* ── 8. Admin Cancel Shipment Modal ── */}
+      <Modal
+        isOpen={isCancelModalOpen}
+        onClose={() => setIsCancelModalOpen(false)}
+        size="md"
+        preventClose={lifecycleBusy === "cancel"}
+        title="إلغاء الشحنة"
+        subtitle={
+          <span dir="ltr" className="ship-ltr">
+            {shipment.reference_number}
+          </span>
+        }
+        feedback={cancelModalFeedback}
+        footer={
+          <div className="ship-row ship-row--between ship-row--wrap ship-grow">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setIsCancelModalOpen(false)}
+              disabled={lifecycleBusy === "cancel"}
+            >
+              تراجع
+            </Button>
+            <Button
+              type="submit"
+              form="admin-cancel-shipment-form"
+              variant="danger"
+              size="md"
+              isLoading={lifecycleBusy === "cancel"}
+              disabled={lifecycleBusy !== null || cancelReason.trim().length < 3}
+            >
+              <DynamicIcon name="Ban" size={15} />
+              <span>تأكيد إلغاء الشحنة</span>
+            </Button>
+          </div>
+        }
+      >
+        <div className="ship-box ship-box--warning">
+          <div className="ship-stack ship-stack--xs">
+            <strong>ملاحظة الإلغاء</strong>
+            <span>
+              سيتم تغيير حالة الشحنة إلى «ملغاة» مع الاحتفاظ بكافة المستندات
+              والمراحل والسجلات المالية المرتبطة بها، وإيقاف جميع الإجراءات
+              المستقبلية، وإرسال إشعار للعميل يتضمن سبب الإلغاء.
+            </span>
+          </div>
+        </div>
+
+        <form
+          id="admin-cancel-shipment-form"
+          noValidate
+          onSubmit={handleAdminCancelSubmit}
+          className="ship-stack ship-stack--md"
+        >
+          <div className="ship-field">
+            <label htmlFor="cancel-shipment-reason" className="ship-label">
+              سبب الإلغاء (3 أحرف على الأقل):
+            </label>
+            <textarea
+              id="cancel-shipment-reason"
+              className="ship-textarea"
+              rows={3}
+              placeholder="اكتب سبب إلغاء الشحنة بوضوح لإبلاغ العميل وحفظه في سجل التدقيق..."
+              value={cancelReason}
+              onChange={(e) => setCancelReason(e.target.value)}
+              disabled={lifecycleBusy === "cancel"}
+              required
+            />
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

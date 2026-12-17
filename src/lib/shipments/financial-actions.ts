@@ -70,6 +70,7 @@ import {
   validateStagePrerequisites,
   type StageStateSnapshot,
 } from "./workflow-rules";
+import { CANCELLED_SHIPMENT_ERROR, isShipmentCancelled } from "./cancelled-guard";
 import {
   getShipmentCustomsObligationsQuery,
   getShipmentFinancialSummaryQuery,
@@ -162,6 +163,17 @@ async function verifyAdminWriteAccessForShipment(
         success: false,
         code: "VALIDATION_ERROR",
         error: "الشحنة المحددة غير موجودة.",
+      },
+    };
+  }
+
+  if (isShipmentCancelled(shipment.status)) {
+    return {
+      authorized: false,
+      errorResult: {
+        success: false,
+        code: "VALIDATION_ERROR",
+        error: CANCELLED_SHIPMENT_ERROR,
       },
     };
   }

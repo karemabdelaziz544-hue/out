@@ -24,6 +24,7 @@ import {
   notifyAdmins,
   finalizeNotificationDispatch,
 } from "@/lib/notifications/queries";
+import { CANCELLED_SHIPMENT_ERROR, isShipmentCancelled } from "./cancelled-guard";
 
 export interface InvoiceReviewActionResult {
   success: boolean;
@@ -71,6 +72,10 @@ export async function adminApproveInvoiceAction(
 
     if (shipErr || !shipment) {
       return { success: false, error: "الشحنة غير موجودة." };
+    }
+
+    if (isShipmentCancelled(shipment.status)) {
+      return { success: false, error: CANCELLED_SHIPMENT_ERROR };
     }
 
     if (shipment.status === "invoice_approved") {
@@ -278,6 +283,10 @@ export async function adminRequestInvoiceRevisionAction(
       return { success: false, error: "الشحنة غير موجودة." };
     }
 
+    if (isShipmentCancelled(shipment.status)) {
+      return { success: false, error: CANCELLED_SHIPMENT_ERROR };
+    }
+
     if (shipment.status === "invoice_approved") {
       return {
         success: false,
@@ -452,6 +461,10 @@ export async function customerResubmitInvoiceAction(
 
     if (shipErr || !shipment) {
       return { success: false, error: "الشحنة غير موجودة." };
+    }
+
+    if (isShipmentCancelled(shipment.status)) {
+      return { success: false, error: CANCELLED_SHIPMENT_ERROR };
     }
 
     if (shipment.company_id !== company.id || shipment.customer_id !== currentUser.id) {

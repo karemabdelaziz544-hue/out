@@ -53,7 +53,7 @@ export default async function DashboardPage() {
     customersCountRes,
   ] = await Promise.all([
     getAdminShipments({ page: 1, pageSize: 5 }),
-    supabase.from("shipments").select("id", { count: "exact", head: true }),
+    supabase.from("shipments").select("id", { count: "exact", head: true }).neq("status", "cancelled"),
     supabase.from("shipments").select("id", { count: "exact", head: true }).eq("status", "awaiting_pricing"),
     supabase.from("shipments").select("id", { count: "exact", head: true }).eq("status", "awaiting_invoice_review"),
     supabase.from("shipments").select("id", { count: "exact", head: true }).eq("status", "acid_processing"),

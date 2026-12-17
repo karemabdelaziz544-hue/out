@@ -23,6 +23,7 @@ import {
 } from "@/lib/notifications/queries";
 import type { ShipmentStatus, GoodsCategory } from "@/types";
 import { GOODS_CATEGORIES } from "@/types/journey";
+import { CANCELLED_SHIPMENT_ERROR, isShipmentCancelled } from "./cancelled-guard";
 
 export interface ShipmentActionResult {
   success: boolean;
@@ -192,6 +193,13 @@ export async function createOrSaveShipmentAction(
 
       if (isStaffCreator && data.company_id !== targetCompany.id) {
         return { success: false, error: "الشركة المختارة لا تطابق شركة المسودة." };
+      }
+
+      if (isShipmentCancelled(data.status)) {
+        return {
+          success: false,
+          error: CANCELLED_SHIPMENT_ERROR,
+        };
       }
 
       if (data.status !== "draft") {

@@ -19,6 +19,7 @@ import { Shipment, ShipmentPricing, ShipmentAcid } from "@/types/shipment";
 import { ShipmentReadinessResult } from "@/types/readiness";
 import { Database } from "@/types/database";
 import { createNotification, finalizeNotificationDispatch } from "@/lib/notifications/queries";
+import { CANCELLED_SHIPMENT_ERROR, isShipmentCancelled } from "./cancelled-guard";
 
 export interface ReadinessActionResult {
   success: boolean;
@@ -71,6 +72,10 @@ export async function markShipmentReadyForExternalStageAction(
     }
 
     const shipment = shipmentRow as Shipment;
+
+    if (isShipmentCancelled(shipment.status)) {
+      return { success: false, error: CANCELLED_SHIPMENT_ERROR };
+    }
 
     // Idempotency check: if already in ready_for_external_stage, return success
     if (shipment.status === "ready_for_external_stage") {

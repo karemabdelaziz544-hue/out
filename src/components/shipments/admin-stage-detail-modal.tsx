@@ -65,6 +65,7 @@ import {
   assignShipmentStaffAction,
   type ShipmentAssignmentSlot,
 } from "@/lib/shipments/assignment-actions";
+import { isShipmentCancelled } from "@/lib/shipments/cancelled-guard";
 import type { AssignableStaffMember } from "@/lib/team/types";
 import type { UserRole } from "@/types";
 
@@ -149,7 +150,9 @@ function AdminStageDetailModalContent({
   const [approvingDocId, setApprovingDocId] = useState<string | null>(null);
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const slotFileInputRefs = useRef<Partial<Record<FinalShipmentDocumentType, HTMLInputElement | null>>>({});
-  const isActionBusy = isPending || busyAction !== null || approvingDocId !== null;
+  const isCancelled = isShipmentCancelled(shipment.status);
+  const isActionBusy =
+    isCancelled || isPending || busyAction !== null || approvingDocId !== null;
 
   // Stage 01: Classification state
   const [selectedCategory, setSelectedCategory] = useState<GoodsCategory>(
@@ -1119,6 +1122,19 @@ function AdminStageDetailModalContent({
         </div>
       }
     >
+      {/* Cancelled Notice */}
+      {isCancelled && (
+        <div className="ship-alert ship-alert--danger" role="alert">
+          <DynamicIcon name="XCircle" size={16} />
+          <span>
+            هذه الشحنة ملغاة؛ كافة إجراءات المراحل والتعديل مغلقة للقراءة فقط.
+            {shipment.cancellation_reason
+              ? ` السبب: ${shipment.cancellation_reason}`
+              : ""}
+          </span>
+        </div>
+      )}
+
       {/* Description & Requirements Banner */}
       <div className="ship-box">
         <strong className="ship-label">وصف المرحلة ومستهدفاتها:</strong>

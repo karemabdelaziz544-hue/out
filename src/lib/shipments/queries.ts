@@ -99,6 +99,7 @@ export async function getCustomerShipments(): Promise<Shipment[]> {
       shipment_acids (*)
     `)
     .eq("company_id", company.id)
+    .neq("status", "cancelled")
     .order("created_at", { ascending: false });
 
   if (error) {
@@ -350,6 +351,8 @@ export async function getAdminShipments({
     }
     if (status && status !== "all") {
       sortIndexQuery = sortIndexQuery.eq("status", status);
+    } else {
+      sortIndexQuery = sortIndexQuery.neq("status", "cancelled");
     }
     if (searchOrClause) {
       sortIndexQuery = sortIndexQuery.or(searchOrClause);
@@ -399,6 +402,8 @@ export async function getAdminShipments({
 
     if (status && status !== "all") {
       dbQuery = dbQuery.eq("status", status);
+    } else {
+      dbQuery = dbQuery.neq("status", "cancelled");
     }
 
     if (searchOrClause) {

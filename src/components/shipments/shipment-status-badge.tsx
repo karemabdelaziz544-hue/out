@@ -104,6 +104,12 @@ export function ShipmentStatusBadge({ status }: ShipmentStatusBadgeProps) {
     color = "var(--color-text-primary)";
     dotBg = "var(--color-text-primary)";
     border = "1px solid var(--color-border-strong)";
+  } else if (st === "cancelled") {
+    bg = "var(--color-danger-bg)";
+    color = "var(--color-danger)";
+    dotBg = "var(--color-danger)";
+    border = "1px solid var(--color-danger-border)";
+    icon = <DynamicIcon name="XCircle" size={12} />;
   } else if (st === "draft") {
     bg = "var(--color-surface-raised)";
     color = "var(--color-text-muted)";

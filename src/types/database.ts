@@ -152,7 +152,8 @@ export interface ShipmentRow {
     | "ready_for_external_stage"
     | "customs_in_progress"
     | "customs_cleared"
-    | "delivered";
+    | "delivered"
+    | "cancelled";
   supplier_name: string | null;
   country_of_origin: string | null;
   port_of_arrival: string | null;
@@ -166,6 +167,9 @@ export interface ShipmentRow {
   classification_notes?: string | null;
   classification_reviewed_at?: string | null;
   classification_reviewed_by?: string | null;
+  cancelled_at?: string | null;
+  cancelled_by?: string | null;
+  cancellation_reason?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -350,6 +354,24 @@ export type ShipmentStageHistoryInsert = Omit<
 export type ShipmentStageHistoryUpdate = Partial<
   Omit<ShipmentStageHistoryRow, "id">
 >;
+
+export interface ShipmentDeletionRow {
+  id: string;
+  shipment_id: string;
+  reference: string;
+  company_id: string | null;
+  customer_id: string | null;
+  deleted_by: string;
+  reason: string;
+  deleted_at: string;
+}
+
+export type ShipmentDeletionInsert = Omit<ShipmentDeletionRow, "id" | "deleted_at"> & {
+  id?: string;
+  deleted_at?: string;
+};
+
+export type ShipmentDeletionUpdate = Partial<Omit<ShipmentDeletionRow, "id">>;
 
 export interface NotificationRow {
   id: string; // uuid
@@ -612,6 +634,12 @@ export interface Database {
         Row: ShipmentFinancialInternalNoteRow;
         Insert: ShipmentFinancialInternalNoteInsert;
         Update: ShipmentFinancialInternalNoteUpdate;
+        Relationships: [];
+      };
+      shipment_deletions: {
+        Row: ShipmentDeletionRow;
+        Insert: ShipmentDeletionInsert;
+        Update: ShipmentDeletionUpdate;
         Relationships: [];
       };
       notifications: {

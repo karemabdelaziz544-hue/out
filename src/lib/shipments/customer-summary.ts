@@ -32,7 +32,8 @@ export interface CustomerShipmentsSummary {
 
 export function getCustomerShipmentBucket(
   status: string,
-): CustomerShipmentBucket {
+): CustomerShipmentBucket | null {
+  if (status === "cancelled") return null;
   if (status === "draft") return "draft";
   if (status === "ready_for_external_stage") return "ready_for_external";
   if (status === "delivered") return "delivered";
@@ -50,6 +51,7 @@ export function summarizeCustomerShipments(
 
   for (const s of shipments) {
     const bucket = getCustomerShipmentBucket(s.status);
+    if (!bucket) continue;
     if (bucket === "draft") draft++;
     else if (bucket === "ready_for_external") readyForExternal++;
     else if (bucket === "delivered") delivered++;
@@ -60,8 +62,10 @@ export function summarizeCustomerShipments(
     }
   }
 
+  const total = inProgress + readyForExternal + delivered + draft;
+
   return {
-    total: shipments.length,
+    total,
     inProgress,
     readyForExternal,
     delivered,

@@ -47,6 +47,7 @@ import {
   customerRequestNegotiationAction,
   customerApproveFinalPriceAction,
 } from "@/lib/shipments/pricing-actions";
+import { isShipmentCancelled } from "@/lib/shipments/cancelled-guard";
 import { customerResubmitInvoiceAction } from "@/lib/shipments/invoice-review-actions";
 import { customerUploadShipmentDocumentAction } from "@/lib/shipments/document-actions";
 import {
@@ -120,7 +121,8 @@ export function ShipmentDetailsView({
   >(null);
   const docFileInputRefs = useRef<Partial<Record<FinalShipmentDocumentType, HTMLInputElement | null>>>({});
 
-  const isActionBusy = isPending || busyAction !== null;
+  const isCancelled = isShipmentCancelled(shipment.status);
+  const isActionBusy = isCancelled || isPending || busyAction !== null;
 
   const handleCustomerApproveEstimate = () => {
     if (isActionBusy) return;
@@ -417,6 +419,24 @@ export function ShipmentDetailsView({
         </div>
       </div>
 
+      {/* ── Cancelled Shipment Notice ── */}
+      {isCancelled && (
+        <div className="ship-alert ship-alert--danger" role="alert">
+          <DynamicIcon name="XCircle" size={18} />
+          <div className="ship-stack ship-stack--xs">
+            <strong>تم إلغاء هذه الشحنة</strong>
+            {shipment.cancellation_reason && (
+              <span>سبب الإلغاء: {shipment.cancellation_reason}</span>
+            )}
+            {shipment.cancelled_at && (
+              <span className="ship-muted">
+                تاريخ الإلغاء: {formatDateAr(shipment.cancelled_at)}
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* ── 1. Shipment Header (Section 3.A) ── */}
       <header className="bg-white border border-neutral-200/90 rounded-3xl p-6 sm:p-7 shadow-sm transition-all hover:shadow-md">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
@@ -512,18 +532,24 @@ export function ShipmentDetailsView({
 
               return (
                 <>
-                  <Button
-                    type="button"
-                    variant="primary"
-                    size="md"
-                    onClick={() => setSelectedStation(targetStation)}
-                  >
-                    <span className="ship-badge-dot" aria-hidden="true" />
-                    <span>متابعة محطة الشحنة ({targetStation.number})</span>
-                    <DynamicIcon name="ChevronLeft" size={16} />
-                  </Button>
+                  {!isCancelled && (
+                    <Button
+                      type="button"
+                      variant="primary"
+                      size="md"
+                      onClick={() => setSelectedStation(targetStation)}
+                    >
+                      <span className="ship-badge-dot" aria-hidden="true" />
+                      <span>متابعة محطة الشحنة ({targetStation.number})</span>
+                      <DynamicIcon name="ChevronLeft" size={16} />
+                    </Button>
+                  )}
 
-                  {customerSevenStations.isCompleted ? (
+                  {isCancelled ? (
+                    <span className="ship-badge ship-badge--danger">
+                      تم إلغاء الشحنة
+                    </span>
+                  ) : customerSevenStations.isCompleted ? (
                     <span className="text-xs text-neutral-500">
                       <strong className="text-neutral-800">تم إتمام جميع محطات الشحنة</strong>
                     </span>
@@ -1575,7 +1601,11 @@ export function ShipmentDetailsView({
                         <DynamicIcon name="History" className="w-4 h-4" />
                       </div>
                       <div>
-                        <strong className="text-neutral-900 block font-bold">{item.action}</strong>
+                        <strong className="text-neutral-900 block font-bold">
+                          {item.action === "shipment_cancelled"
+                            ? "إلغاء الشحنة"
+                            : item.action}
+                        </strong>
                         {item.note && (
                           <span className="text-neutral-500 text-[11px]">
                             {item.note}

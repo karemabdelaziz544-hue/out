@@ -45,6 +45,7 @@ import {
   deriveStageChecklist,
   validateDerivedStageChecklist,
 } from "./stage-checklist";
+import { CANCELLED_SHIPMENT_ERROR, isShipmentCancelled } from "./cancelled-guard";
 import type { ShipmentFinancialSummary } from "@/types/financial";
 import {
   STAGE_WORKFLOW_RULES,
@@ -116,12 +117,16 @@ export async function updateShipmentClassificationAction(
     // Fetch previous classification
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { data: previousShipment, error: prevErr } = await (supabase.from("shipments") as any)
-      .select("goods_category, applicable_procedures")
+      .select("status, goods_category, applicable_procedures")
       .eq("id", shipmentId)
       .maybeSingle();
 
     if (prevErr || !previousShipment) {
       return { success: false, error: "تعذر العثور على بيانات الشحنة." };
+    }
+
+    if (isShipmentCancelled(previousShipment.status)) {
+      return { success: false, error: CANCELLED_SHIPMENT_ERROR };
     }
 
     const previousCategory = previousShipment.goods_category || "other";
@@ -376,6 +381,16 @@ export async function updateShipmentRegulatoryProcedureAction(
     }
 
     const supabase = await createClient();
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: shipStatusRow } = await (supabase.from("shipments") as any)
+      .select("status")
+      .eq("id", shipmentId)
+      .maybeSingle();
+
+    if (isShipmentCancelled(shipStatusRow?.status)) {
+      return { success: false, error: CANCELLED_SHIPMENT_ERROR };
+    }
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { data: existingProc, error: fetchErr } = await (supabase.from("shipment_regulatory_procedures") as any)
@@ -634,6 +649,10 @@ export async function updateCustomsStageAction(
 
     if (shipErr || !shipmentRow) {
       return { success: false, error: "لم يتم العثور على بيانات الشحنة." };
+    }
+
+    if (isShipmentCancelled(shipmentRow.status)) {
+      return { success: false, error: CANCELLED_SHIPMENT_ERROR };
     }
 
     // ─── Authoritative Financial Gate Enforcement for Stage 10 (Stage 9 sync runs after OCC check) ───
@@ -1606,6 +1625,16 @@ export async function reopenCustomsStageAction(
     const supabase = await createClient();
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: shipmentRow } = await (supabase.from("shipments") as any)
+      .select("id, status")
+      .eq("id", shipmentId)
+      .maybeSingle();
+
+    if (isShipmentCancelled(shipmentRow?.status)) {
+      return { success: false, error: CANCELLED_SHIPMENT_ERROR };
+    }
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { data: existingStage } = await (supabase.from("shipment_customs_stages") as any)
       .select("*")
       .eq("shipment_id", shipmentId)
@@ -1658,12 +1687,6 @@ export async function reopenCustomsStageAction(
 
     // If reopening stage_10_clearance_release (or any stage on a terminal shipment),
     // revert shipment status to customs_in_progress AND revoke terminal Form 46 exemption if present
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { data: shipmentRow } = await (supabase.from("shipments") as any)
-      .select("id, status")
-      .eq("id", shipmentId)
-      .maybeSingle();
-
     if (
       shipmentRow &&
       (shipmentRow.status === "customs_cleared" || shipmentRow.status === "delivered")
@@ -1776,6 +1799,16 @@ export async function updateStageChecklistItemAction(
     }
 
     const supabase = await createClient();
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: shipStatusRow } = await (supabase.from("shipments") as any)
+      .select("status")
+      .eq("id", shipmentId)
+      .maybeSingle();
+
+    if (isShipmentCancelled(shipStatusRow?.status)) {
+      return { success: false, error: CANCELLED_SHIPMENT_ERROR };
+    }
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { data: existingStage } = await (supabase.from("shipment_customs_stages") as any)

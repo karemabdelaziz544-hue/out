@@ -53,6 +53,19 @@ export function AdminShipmentsTable({
 
   const [prevQuery, setPrevQuery] = useState(currentQuery);
   const [searchTerm, setSearchTerm] = useState(currentQuery);
+  const [dismissedDeletedRef, setDismissedDeletedRef] = useState<string | null>(null);
+
+  const deletedRefParam = searchParams.get("deleted");
+  const activeDeletedRef =
+    deletedRefParam && deletedRefParam !== dismissedDeletedRef ? deletedRefParam : null;
+
+  const handleDismissDeletedBanner = () => {
+    setDismissedDeletedRef(deletedRefParam);
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("deleted");
+    const qs = params.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname);
+  };
 
   if (prevQuery !== currentQuery) {
     setPrevQuery(currentQuery);
@@ -180,6 +193,34 @@ export function AdminShipmentsTable({
 
   return (
     <div className="ship-list-page">
+      {activeDeletedRef && (
+        <div
+          className="ship-alert ship-alert--success ship-row ship-row--between ship-row--wrap"
+          role="status"
+          aria-live="polite"
+        >
+          <div className="ship-row ship-row--sm">
+            <DynamicIcon name="CheckCircle" size={16} />
+            <span>
+              تم حذف الشحنة{" "}
+              <strong dir="ltr" className="ship-ltr">
+                {activeDeletedRef}
+              </strong>{" "}
+              نهائيًا من السجلات بنجاح.
+            </span>
+          </div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={handleDismissDeletedBanner}
+            aria-label="إغلاق إشعار الحذف"
+          >
+            <DynamicIcon name="X" size={14} />
+          </Button>
+        </div>
+      )}
+
       {showHeader && (
         <div className="ship-list-header">
           <div className="ship-list-header__brand">
@@ -259,6 +300,7 @@ export function AdminShipmentsTable({
             <option value="delivered">تم التسليم</option>
             <option value="submitted">تم الإرسال</option>
             <option value="draft">مسودة</option>
+            <option value="cancelled">ملغاة</option>
           </select>
         </div>
       </div>

@@ -15,6 +15,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireRole } from "@/lib/auth/guards";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { recordShipmentActivityEvent } from "./activity-log";
+import { CANCELLED_SHIPMENT_ERROR, isShipmentCancelled } from "./cancelled-guard";
 
 export type ShipmentAssignmentSlot = "scout" | "inspector" | "food_inspector";
 
@@ -92,18 +93,23 @@ export async function assignShipmentStaffAction(
 
     const { data: shipmentRow, error: shipErr } = await admin
       .from("shipments")
-      .select("id, goods_category, reference_number")
+      .select("id, status, goods_category, reference_number")
       .eq("id", shipmentId)
       .maybeSingle();
 
     const shipment = shipmentRow as {
       id: string;
+      status: string;
       goods_category: string | null;
       reference_number: string | null;
     } | null;
 
     if (shipErr || !shipment) {
       return { success: false, error: "الشحنة غير موجودة." };
+    }
+
+    if (isShipmentCancelled(shipment.status)) {
+      return { success: false, error: CANCELLED_SHIPMENT_ERROR };
     }
 
     if (input.roleSlot === "food_inspector" && shipment.goods_category !== "food") {

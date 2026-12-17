@@ -21,6 +21,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createNotification, finalizeNotificationDispatch } from "@/lib/notifications/queries";
 import { validateAcidNumber } from "./acid-validation";
 import { correctIssuedAcidCore } from "./acid-correction";
+import { CANCELLED_SHIPMENT_ERROR, isShipmentCancelled } from "./cancelled-guard";
 
 export interface AcidActionResult {
   success: boolean;
@@ -59,6 +60,10 @@ export async function adminStartAcidProcessingAction(
 
     if (shipErr || !shipment) {
       return { success: false, error: "الشحنة غير موجودة." };
+    }
+
+    if (isShipmentCancelled(shipment.status)) {
+      return { success: false, error: CANCELLED_SHIPMENT_ERROR };
     }
 
     // 2. Fetch or initialize shipment_acids
@@ -194,6 +199,20 @@ export async function adminIssueAcidAction(
     const acidNumber = acidValidation.value;
 
     const supabase = await createClient();
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: shipCheck, error: shipCheckErr } = await (supabase.from("shipments") as any)
+      .select("id, status")
+      .eq("id", shipmentId)
+      .maybeSingle();
+
+    if (shipCheckErr || !shipCheck) {
+      return { success: false, error: "الشحنة غير موجودة." };
+    }
+
+    if (isShipmentCancelled(shipCheck.status)) {
+      return { success: false, error: CANCELLED_SHIPMENT_ERROR };
+    }
 
     // 1. Check uniqueness: ensure this ACID number is not already assigned to another shipment
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -423,6 +442,20 @@ export async function adminFailAcidAction(
 
     const supabase = await createClient();
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: shipCheck, error: shipCheckErr } = await (supabase.from("shipments") as any)
+      .select("id, status")
+      .eq("id", shipmentId)
+      .maybeSingle();
+
+    if (shipCheckErr || !shipCheck) {
+      return { success: false, error: "الشحنة غير موجودة." };
+    }
+
+    if (isShipmentCancelled(shipCheck.status)) {
+      return { success: false, error: CANCELLED_SHIPMENT_ERROR };
+    }
+
     // 1. Fetch existing shipment_acids
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { data: existingAcid, error: acidFetchErr } = await (supabase.from("shipment_acids") as any)
@@ -529,6 +562,17 @@ export async function adminCorrectAcidAction(
     const reasonRaw = formData.get("reason") as string | null;
 
     const supabase = await createClient();
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: shipCheck } = await (supabase.from("shipments") as any)
+      .select("id, status")
+      .eq("id", shipmentId)
+      .maybeSingle();
+
+    if (isShipmentCancelled(shipCheck?.status)) {
+      return { success: false, error: CANCELLED_SHIPMENT_ERROR };
+    }
+
     const res = await correctIssuedAcidCore(
       {
         actor: {

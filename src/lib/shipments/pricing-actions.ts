@@ -25,6 +25,7 @@ import {
   finalizeNotificationDispatch,
 } from "@/lib/notifications/queries";
 import { recordShipmentActivityEvent } from "./activity-log";
+import { CANCELLED_SHIPMENT_ERROR, isShipmentCancelled } from "./cancelled-guard";
 import type { PricingApprovalChannel, PricingApprovalType } from "@/types";
 
 export interface PricingActionResult {
@@ -96,6 +97,10 @@ export async function submitPriceEstimateAction(
 
     if (shipErr || !shipment) {
       return { success: false, error: "الشحنة غير موجودة." };
+    }
+
+    if (isShipmentCancelled(shipment.status)) {
+      return { success: false, error: CANCELLED_SHIPMENT_ERROR };
     }
 
     if (shipment.status !== "awaiting_pricing" && shipment.status !== "price_proposed") {
@@ -258,6 +263,10 @@ export async function customerApproveEstimateAction(
 
     if (shipErr || !shipment) {
       return { success: false, error: "الشحنة غير موجودة." };
+    }
+
+    if (isShipmentCancelled(shipment.status)) {
+      return { success: false, error: CANCELLED_SHIPMENT_ERROR };
     }
 
     if (
@@ -449,6 +458,10 @@ export async function customerRequestNegotiationAction(
       return { success: false, error: "الشحنة غير موجودة." };
     }
 
+    if (isShipmentCancelled(shipment.status)) {
+      return { success: false, error: CANCELLED_SHIPMENT_ERROR };
+    }
+
     if (
       shipment.company_id !== customerCompany.id ||
       (shipment.customer_id && shipment.customer_id !== currentUser.id)
@@ -600,6 +613,10 @@ export async function adminSetFinalPriceAction(
 
     if (shipErr || !shipment) {
       return { success: false, error: "الشحنة غير موجودة." };
+    }
+
+    if (isShipmentCancelled(shipment.status)) {
+      return { success: false, error: CANCELLED_SHIPMENT_ERROR };
     }
 
     if (["customs_cleared", "delivered"].includes(shipment.status)) {
@@ -838,6 +855,10 @@ export async function customerApproveFinalPriceAction(
       return { success: false, error: "الشحنة غير موجودة." };
     }
 
+    if (isShipmentCancelled(shipment.status)) {
+      return { success: false, error: CANCELLED_SHIPMENT_ERROR };
+    }
+
     if (
       shipment.company_id !== customerCompany.id ||
       (shipment.customer_id && shipment.customer_id !== currentUser.id)
@@ -1061,6 +1082,10 @@ export async function adminRecordCustomerPriceApprovalAction(
 
     if (shipErr || !shipment) {
       return { success: false, error: "الشحنة غير موجودة." };
+    }
+
+    if (isShipmentCancelled(shipment.status)) {
+      return { success: false, error: CANCELLED_SHIPMENT_ERROR };
     }
 
     const allowedStatuses = [

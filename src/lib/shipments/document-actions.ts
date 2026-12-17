@@ -33,6 +33,7 @@ import {
   type FinalShipmentDocumentType,
 } from "@/types";
 import { validateShipmentDocumentFile } from "./document-validation";
+import { CANCELLED_SHIPMENT_ERROR, isShipmentCancelled } from "./cancelled-guard";
 
 export interface ShipmentDocumentActionResult {
   success: boolean;
@@ -164,6 +165,10 @@ export async function customerUploadShipmentDocumentAction(
 
     if (shipErr || !shipment) {
       return { success: false, error: "الشحنة غير موجودة." };
+    }
+
+    if (isShipmentCancelled(shipment.status)) {
+      return { success: false, error: CANCELLED_SHIPMENT_ERROR };
     }
 
     if (shipment.company_id !== company.id) {
@@ -358,6 +363,16 @@ export async function adminApproveShipmentDocumentAction(
 
     const supabase = await createClient();
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: shipCheck } = await (supabase.from("shipments") as any)
+      .select("status")
+      .eq("id", shipmentId)
+      .maybeSingle();
+
+    if (isShipmentCancelled(shipCheck?.status)) {
+      return { success: false, error: CANCELLED_SHIPMENT_ERROR };
+    }
+
     // 1. Fetch document and ensure it belongs to this shipment
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { data: doc, error: docErr } = await (supabase.from("documents") as any)
@@ -492,6 +507,16 @@ export async function adminRequestShipmentDocumentRevisionAction(
     }
 
     const supabase = await createClient();
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: shipRevCheck } = await (supabase.from("shipments") as any)
+      .select("status")
+      .eq("id", shipmentId)
+      .maybeSingle();
+
+    if (isShipmentCancelled(shipRevCheck?.status)) {
+      return { success: false, error: CANCELLED_SHIPMENT_ERROR };
+    }
 
     // 1. Fetch document and verify
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -716,6 +741,10 @@ export async function adminUploadShipmentDocumentAction(
 
     if (shipErr || !shipment) {
       return { success: false, error: "الشحنة غير موجودة." };
+    }
+
+    if (isShipmentCancelled(shipment.status)) {
+      return { success: false, error: CANCELLED_SHIPMENT_ERROR };
     }
 
     if (!shipment.customer_id || !shipment.company_id) {

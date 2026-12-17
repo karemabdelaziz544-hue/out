@@ -21,7 +21,8 @@ export type ShipmentStatus =
   | "ready_for_external_stage"
   | "customs_in_progress"
   | "customs_cleared"
-  | "delivered";
+  | "delivered"
+  | "cancelled";
 
 export const SHIPMENT_STATUS_LABELS: Record<ShipmentStatus, string> = {
   draft: "مسودة",
@@ -41,6 +42,7 @@ export const SHIPMENT_STATUS_LABELS: Record<ShipmentStatus, string> = {
   customs_in_progress: "قيد التخليص الجمركي",
   customs_cleared: "تم الإفراج الجمركي",
   delivered: "تم التسليم للعميل",
+  cancelled: "ملغاة",
 };
 
 export interface Shipment {
@@ -65,6 +67,9 @@ export interface Shipment {
   classification_notes?: string | null;
   classification_reviewed_at?: string | null;
   classification_reviewed_by?: string | null;
+  cancelled_at?: string | null;
+  cancelled_by?: string | null;
+  cancellation_reason?: string | null;
   pricing?: ShipmentPricing | null;
   acid?: ShipmentAcid | null;
   created_at: string; // ISO 8601
