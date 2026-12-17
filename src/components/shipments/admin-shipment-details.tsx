@@ -200,9 +200,16 @@ export function AdminShipmentDetails({
 
   // Admin Delete & Cancel modals state
   const isCancelled = isShipmentCancelled(shipment.status);
+  const cancelledHistoryItem = isCancelled
+    ? [...stageHistory].reverse().find((h) => h.action === "shipment_cancelled") || null
+    : null;
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [deleteConfirmRef, setDeleteConfirmRef] = useState("");
   const [deleteReason, setDeleteReason] = useState("");
+  const hasDeleteRefMismatch =
+    deleteConfirmRef.length > 0 && deleteConfirmRef.trim() !== shipment.reference_number;
+  const hasDeleteReasonTooShort =
+    deleteReason.length > 0 && deleteReason.trim().length < 3;
   const [deleteModalFeedback, setDeleteModalFeedback] = useState<{
     type: "success" | "error";
     text: string;
@@ -211,6 +218,8 @@ export function AdminShipmentDetails({
 
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
+  const hasCancelReasonTooShort =
+    cancelReason.length > 0 && cancelReason.trim().length < 3;
   const [cancelModalFeedback, setCancelModalFeedback] = useState<{
     type: "success" | "error";
     text: string;
@@ -524,6 +533,17 @@ export function AdminShipmentDetails({
             <strong>هذه الشحنة ملغاة ولا يمكن تنفيذ أي إجراءات تشغيلية عليها</strong>
             {shipment.cancellation_reason && (
               <span>سبب الإلغاء: {shipment.cancellation_reason}</span>
+            )}
+            {(cancelledHistoryItem?.performed_by_name || cancelledHistoryItem?.performed_by_email) && (
+              <span>
+                بواسطة: {cancelledHistoryItem.performed_by_name || "مدير النظام"}
+                {cancelledHistoryItem.performed_by_email ? (
+                  <>
+                    {" "}
+                    (<span dir="ltr" className="ship-ltr">{cancelledHistoryItem.performed_by_email}</span>)
+                  </>
+                ) : null}
+              </span>
             )}
             {shipment.cancelled_at && (
               <span className="ship-muted">
@@ -1303,6 +1323,7 @@ export function AdminShipmentDetails({
                       type="button"
                       variant="ghost"
                       size="sm"
+                      disabled={isPending || isCancelled}
                       onClick={() => setIsEditingEstimate(!isEditingEstimate)}
                     >
                       {isEditingEstimate ? "إلغاء التعديل" : "تعديل"}
@@ -1310,7 +1331,8 @@ export function AdminShipmentDetails({
                   )}
                 </div>
 
-                <form noValidate onSubmit={handleAdminSubmitEstimate} className="space-y-3 pt-1">
+                <fieldset disabled={isCancelled} className="ship-fieldset-reset">
+                  <form noValidate onSubmit={handleAdminSubmitEstimate} className="space-y-3 pt-1">
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-bold text-neutral-700 mb-1">الحد الأدنى للتقدير:</label>
@@ -1364,7 +1386,8 @@ export function AdminShipmentDetails({
                     <DynamicIcon name="Send" size={15} />
                     <span>{isPending ? "جاري الإرسال..." : "حفظ وتقديم تقدير السعر للعميل"}</span>
                   </Button>
-                </form>
+                  </form>
+                </fieldset>
               </div>
 
               {/* Form 2: Negotiation Outcome & Final Price */}
@@ -1414,7 +1437,8 @@ export function AdminShipmentDetails({
                         )}
 
                         {!isFinalPriceLockedBySettlement && (
-                          <form noValidate onSubmit={handleAdminSetFinalPrice} className="space-y-3 pt-1">
+                          <fieldset disabled={isCancelled} className="ship-fieldset-reset">
+                            <form noValidate onSubmit={handleAdminSetFinalPrice} className="space-y-3 pt-1">
                             {(shipment.status === "negotiation" || pricing?.status === "negotiation_requested") && (
                               <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-900 font-medium">
                                 ⚠️ العميل طلب التفاوض على السعر. يرجى التواصل معه هاتفياً وتسجيل السعر المتفق عليه.
@@ -1462,7 +1486,8 @@ export function AdminShipmentDetails({
                                   : "تسجيل السعر النهائي وإرساله للعميل"}
                               </span>
                             </Button>
-                          </form>
+                            </form>
+                          </fieldset>
                         )}
                       </div>
                     );
@@ -1598,8 +1623,19 @@ export function AdminShipmentDetails({
                             : item.action}
                         </strong>
                         {item.note && (
-                          <span className="text-neutral-500 text-[11px]">
+                          <span className="text-neutral-500 text-[11px] block">
                             {item.note}
+                          </span>
+                        )}
+                        {(item.performed_by_name || item.performed_by_email) && (
+                          <span className="text-neutral-500 text-[11px] block">
+                            بواسطة: {item.performed_by_name || "الإدارة"}
+                            {item.performed_by_email ? (
+                              <>
+                                {" "}
+                                (<span dir="ltr" className="ship-ltr">{item.performed_by_email}</span>)
+                              </>
+                            ) : null}
                           </span>
                         )}
                       </div>
@@ -1775,13 +1811,30 @@ export function AdminShipmentDetails({
               id="delete-confirm-reference"
               type="text"
               dir="ltr"
-              className="ship-input ship-ltr"
+              className={
+                hasDeleteRefMismatch
+                  ? "ship-input ship-ltr ship-input--error"
+                  : "ship-input ship-ltr"
+              }
               placeholder={shipment.reference_number}
               value={deleteConfirmRef}
               onChange={(e) => setDeleteConfirmRef(e.target.value)}
               disabled={lifecycleBusy === "delete"}
+              aria-invalid={hasDeleteRefMismatch}
+              aria-describedby={
+                hasDeleteRefMismatch ? "delete-confirm-reference-error" : undefined
+              }
               required
             />
+            {hasDeleteRefMismatch && (
+              <p
+                id="delete-confirm-reference-error"
+                className="ship-error"
+                role="alert"
+              >
+                الرقم المرجعي غير مطابق لرقم الشحنة
+              </p>
+            )}
           </div>
 
           <div className="ship-field">
@@ -1790,14 +1843,31 @@ export function AdminShipmentDetails({
             </label>
             <textarea
               id="delete-shipment-reason"
-              className="ship-textarea"
+              className={
+                hasDeleteReasonTooShort
+                  ? "ship-textarea ship-textarea--error"
+                  : "ship-textarea"
+              }
               rows={3}
               placeholder="مثال: تم إنشاء الشحنة بالخطأ قبل رفع أي مستندات..."
               value={deleteReason}
               onChange={(e) => setDeleteReason(e.target.value)}
               disabled={lifecycleBusy === "delete"}
+              aria-invalid={hasDeleteReasonTooShort}
+              aria-describedby={
+                hasDeleteReasonTooShort ? "delete-shipment-reason-error" : undefined
+              }
               required
             />
+            {hasDeleteReasonTooShort && (
+              <p
+                id="delete-shipment-reason-error"
+                className="ship-error"
+                role="alert"
+              >
+                سبب الحذف يجب أن لا يقل عن 3 أحرف
+              </p>
+            )}
           </div>
         </form>
       </Modal>
@@ -1863,14 +1933,31 @@ export function AdminShipmentDetails({
             </label>
             <textarea
               id="cancel-shipment-reason"
-              className="ship-textarea"
+              className={
+                hasCancelReasonTooShort
+                  ? "ship-textarea ship-textarea--error"
+                  : "ship-textarea"
+              }
               rows={3}
               placeholder="اكتب سبب إلغاء الشحنة بوضوح لإبلاغ العميل وحفظه في سجل التدقيق..."
               value={cancelReason}
               onChange={(e) => setCancelReason(e.target.value)}
               disabled={lifecycleBusy === "cancel"}
+              aria-invalid={hasCancelReasonTooShort}
+              aria-describedby={
+                hasCancelReasonTooShort ? "cancel-shipment-reason-error" : undefined
+              }
               required
             />
+            {hasCancelReasonTooShort && (
+              <p
+                id="cancel-shipment-reason-error"
+                className="ship-error"
+                role="alert"
+              >
+                سبب الإلغاء يجب أن لا يقل عن 3 أحرف
+              </p>
+            )}
           </div>
         </form>
       </Modal>

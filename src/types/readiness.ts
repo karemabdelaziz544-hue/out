@@ -43,5 +43,6 @@ export interface ShipmentStageHistoryItem {
   note?: string | null;
   performed_by?: string | null;
   performed_by_name?: string | null;
+  performed_by_email?: string | null;
   performed_at: string;
 }

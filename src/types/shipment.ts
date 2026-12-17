@@ -187,6 +187,7 @@ export interface ShipmentPricingHistoryItem {
   currency: string;
   performed_by?: string | null;
   performed_by_name?: string | null;
+  performed_by_email?: string | null;
   performed_at: string;
   notes?: string | null;
   approval_type?: PricingApprovalType | null;

@@ -66,6 +66,7 @@ export function mergePricingIntoStageHistory(
         note: buildPricingActivityNote(ph),
         performed_by: ph.performed_by,
         performed_by_name: ph.performed_by_name ?? null,
+        performed_by_email: ph.performed_by_email ?? null,
         performed_at: ph.performed_at,
       });
     }

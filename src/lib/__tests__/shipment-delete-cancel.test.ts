@@ -38,6 +38,7 @@ function makeMockAdminDb(options: {
     obligations?: number;
     transactions?: number;
   };
+  actorProfile?: { full_name: string | null; email: string | null } | null;
 }) {
   const deletedTables: string[] = [];
   const insertedAudits: Array<{ table: string; payload: Record<string, unknown> }> = [];
@@ -56,6 +57,9 @@ function makeMockAdminDb(options: {
             maybeSingle() {
               if (table === "shipments") {
                 return Promise.resolve({ data: options.shipment ?? null, error: null });
+              }
+              if (table === "profiles") {
+                return Promise.resolve({ data: options.actorProfile ?? null, error: null });
               }
               return Promise.resolve({ data: null, error: null });
             },
@@ -250,7 +254,7 @@ describe("Shipment Delete and Cancel", () => {
       assert.equal(db.insertedAudits.length, 0);
     });
 
-    it("deletes dependent non-financial rows, deletes shipment, and writes shipment_deletions audit row", async () => {
+    it("deletes dependent non-financial rows, deletes shipment, and writes shipment_deletions audit row with admin identity", async () => {
       const db = makeMockAdminDb({
         shipment: {
           id: "s-clean",
@@ -265,6 +269,10 @@ describe("Shipment Delete and Cancel", () => {
           pricing: 0,
           obligations: 0,
           transactions: 0,
+        },
+        actorProfile: {
+          full_name: "أحمد المسؤول",
+          email: "ahmed.admin@out.example.com",
         },
       });
       const revalidated: string[] = [];
@@ -300,12 +308,14 @@ describe("Shipment Delete and Cancel", () => {
       assert.equal(db.insertedAudits[0].payload.reference, "OUT-LT-2026-0002");
       assert.equal(db.insertedAudits[0].payload.reason, "مسودة مكررة بالخطأ");
       assert.equal(db.insertedAudits[0].payload.deleted_by, "admin-1");
+      assert.equal(db.insertedAudits[0].payload.deleted_by_name, "أحمد المسؤول");
+      assert.equal(db.insertedAudits[0].payload.deleted_by_email, "ahmed.admin@out.example.com");
       assert.ok(revalidated.includes("/shipments"));
     });
   });
 
   describe("Section 2 & 3: Cancel Action, Activity Audit, Notification, Counters & Reports", () => {
-    it("cancels an active shipment preserving related rows, writes audit history, and notifies the customer with reference and reason", async () => {
+    it("cancels an active shipment preserving related rows, writes audit history with admin identity, and notifies the customer with reference and reason", async () => {
       const db = makeMockAdminDb({
         shipment: {
           id: "s-cancel",
@@ -313,6 +323,10 @@ describe("Shipment Delete and Cancel", () => {
           status: "awaiting_pricing",
           company_id: "comp-1",
           customer_id: "cust-1",
+        },
+        actorProfile: {
+          full_name: "سارة مديرة النظام",
+          email: "sara.admin@out.example.com",
         },
       });
       const activityCalls: Array<Record<string, unknown>> = [];
@@ -357,6 +371,8 @@ describe("Shipment Delete and Cancel", () => {
       assert.equal(activityCalls.length, 1);
       assert.equal(activityCalls[0].action, "shipment_cancelled");
       assert.match(String(activityCalls[0].note || ""), /ألغى العميل الاستيراد/);
+      assert.match(String(activityCalls[0].note || ""), /سارة مديرة النظام/);
+      assert.match(String(activityCalls[0].note || ""), /sara\.admin@out\.example\.com/);
 
       assert.equal(notifications.length, 1);
       assert.equal(notifications[0].userId, "cust-1");
@@ -415,6 +431,31 @@ describe("Shipment Delete and Cancel", () => {
       assert.match(migrationSrc, /CREATE TABLE IF NOT EXISTS public\.shipment_deletions/);
       assert.match(migrationSrc, /'cancelled'/);
       assert.match(migrationSrc, /AND s\.status <> 'cancelled'/);
+
+      const migration34Src = readRepoFile("supabase/migrations/0034_shipment_deletions_actor_identity.sql");
+      assert.match(migration34Src, /deleted_by_name/);
+      assert.match(migration34Src, /deleted_by_email/);
+    });
+
+    it("locks every form in cancelled stage modals, shows inline delete errors, and renders admin identity in activity UI", () => {
+      const stageModalSrc = readRepoFile("src/components/shipments/admin-stage-detail-modal.tsx");
+      const formCount = (stageModalSrc.match(/<form\b/g) || []).length;
+      const fieldsetCount = (stageModalSrc.match(/<fieldset disabled=\{isCancelled\}/g) || []).length;
+      assert.ok(formCount > 0);
+      assert.equal(fieldsetCount, formCount, "Every <form> inside AdminStageDetailModal must be inside <fieldset disabled={isCancelled}>");
+
+      const custModalSrc = readRepoFile("src/components/shipments/customer-stage-detail-modal.tsx");
+      assert.match(custModalSrc, /<fieldset disabled=\{isCancelled\}/);
+      assert.match(custModalSrc, /isShipmentCancelled/);
+
+      const detailsSrc = readRepoFile("src/components/shipments/admin-shipment-details.tsx");
+      assert.match(detailsSrc, /الرقم المرجعي غير مطابق لرقم الشحنة/);
+      assert.match(detailsSrc, /سبب الحذف يجب أن لا يقل عن 3 أحرف/);
+      assert.match(detailsSrc, /performed_by_email/);
+      assert.match(detailsSrc, /<fieldset disabled=\{isCancelled\}/);
+
+      const queriesSrc = readRepoFile("src/lib/shipments/queries.ts");
+      assert.match(queriesSrc, /profiles:performed_by \(\s*full_name,\s*email\s*\)/);
     });
   });
 });

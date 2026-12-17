@@ -28,6 +28,7 @@ import {
 } from "@/lib/shipments/invoice-review-actions";
 import { customerUploadShipmentDocumentAction } from "@/lib/shipments/document-actions";
 import { validateShipmentDocumentFile } from "@/lib/shipments/document-validation";
+import { isShipmentCancelled } from "@/lib/shipments/cancelled-guard";
 
 interface CustomerStageDetailModalProps {
   isOpen: boolean;
@@ -115,7 +116,9 @@ function CustomerStageDetailModalContent({
   // Dedicated per-slot refs (eliminates cross-slot contamination)
   const docFileInputRefs = useRef<Partial<Record<FinalShipmentDocumentType, HTMLInputElement | null>>>({});
 
-  const isWorking = isPending || busyAction !== null;
+  const isCancelled = isShipmentCancelled(shipment?.status);
+  const isBusy = isPending || busyAction !== null;
+  const isWorking = isCancelled || isBusy;
 
   const handleApproveEstimate = () => {
     if (!shipment?.id || !pricing || isWorking) return;
@@ -291,7 +294,7 @@ function CustomerStageDetailModalContent({
       onClose={onClose}
       size="md"
       isLoading={isLoading}
-      preventClose={isWorking}
+      preventClose={isBusy}
       badge={itemNumber}
       title={itemTitle}
       subtitle={
@@ -314,11 +317,23 @@ function CustomerStageDetailModalContent({
       }
       feedback={feedback}
       footer={
-        <Button type="button" variant="ghost" size="sm" onClick={onClose} disabled={isWorking}>
+        <Button type="button" variant="ghost" size="sm" onClick={onClose} disabled={isBusy}>
           إغلاق
         </Button>
       }
     >
+      {isCancelled && (
+        <div className="ship-alert ship-alert--danger" role="alert">
+          <DynamicIcon name="XCircle" size={16} />
+          <span>
+            هذه الشحنة ملغاة؛ كافة الإجراءات مغلقة للقراءة فقط.
+            {shipment?.cancellation_reason
+              ? ` السبب: ${shipment.cancellation_reason}`
+              : ""}
+          </span>
+        </div>
+      )}
+
       {/* Explanation Banner */}
       <div className="ship-box">
         <div className="ship-row ship-row--sm">
@@ -607,30 +622,32 @@ function CustomerStageDetailModalContent({
                         </div>
                       </div>
 
-                      <form noValidate onSubmit={(e) => handleResubmitInvoice(e, doc.id)} className="ship-stack ship-stack--sm">
-                        <label className="ship-label">
-                          اختيار ملف الفاتورة المحدثة (PDF أو صور، بحد أقصى 20 ميجابايت):
-                        </label>
-                        <input
-                          type="file"
-                          ref={invoiceFileInputRef}
-                          accept=".pdf,image/jpeg,image/png,image/webp"
-                          required
-                          onChange={(e) => setInvoiceFile(e.target.files?.[0] || null)}
-                          className="ship-input"
-                        />
-                        <Button
-                          type="submit"
-                          variant="primary"
-                          size="md"
-                          className="btn--full"
-                          disabled={!invoiceFile || isWorking}
-                          isLoading={busyAction === "resubmit_invoice"}
-                        >
-                          <DynamicIcon name="Upload" size={15} />
-                          <span>{busyAction === "resubmit_invoice" ? "جاري الرفع..." : "إعادة رفع الفاتورة المصححة"}</span>
-                        </Button>
-                      </form>
+                      <fieldset disabled={isCancelled} className="ship-fieldset-reset">
+                        <form noValidate onSubmit={(e) => handleResubmitInvoice(e, doc.id)} className="ship-stack ship-stack--sm">
+                          <label className="ship-label">
+                            اختيار ملف الفاتورة المحدثة (PDF أو صور، بحد أقصى 20 ميجابايت):
+                          </label>
+                          <input
+                            type="file"
+                            ref={invoiceFileInputRef}
+                            accept=".pdf,image/jpeg,image/png,image/webp"
+                            required
+                            onChange={(e) => setInvoiceFile(e.target.files?.[0] || null)}
+                            className="ship-input"
+                          />
+                          <Button
+                            type="submit"
+                            variant="primary"
+                            size="md"
+                            className="btn--full"
+                            disabled={!invoiceFile || isWorking}
+                            isLoading={busyAction === "resubmit_invoice"}
+                          >
+                            <DynamicIcon name="Upload" size={15} />
+                            <span>{busyAction === "resubmit_invoice" ? "جاري الرفع..." : "إعادة رفع الفاتورة المصححة"}</span>
+                          </Button>
+                        </form>
+                      </fieldset>
                     </div>
                   )}
                 </div>
@@ -718,6 +735,7 @@ function CustomerStageDetailModalContent({
                               aria-label={`اختيار ملف ${docLabel}`}
                               data-slot-type={docType}
                               accept=".pdf,image/jpeg,image/png,image/webp"
+                              disabled={isWorking}
                               className="hidden"
                               onChange={(e) => {
                                 const file = e.target.files?.[0];

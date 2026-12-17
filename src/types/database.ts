@@ -362,12 +362,19 @@ export interface ShipmentDeletionRow {
   company_id: string | null;
   customer_id: string | null;
   deleted_by: string;
+  deleted_by_name: string | null;
+  deleted_by_email: string | null;
   reason: string;
   deleted_at: string;
 }
 
-export type ShipmentDeletionInsert = Omit<ShipmentDeletionRow, "id" | "deleted_at"> & {
+export type ShipmentDeletionInsert = Omit<
+  ShipmentDeletionRow,
+  "id" | "deleted_at" | "deleted_by_name" | "deleted_by_email"
+> & {
   id?: string;
+  deleted_by_name?: string | null;
+  deleted_by_email?: string | null;
   deleted_at?: string;
 };
 

@@ -1607,8 +1607,19 @@ export function ShipmentDetailsView({
                             : item.action}
                         </strong>
                         {item.note && (
-                          <span className="text-neutral-500 text-[11px]">
+                          <span className="text-neutral-500 text-[11px] block">
                             {item.note}
+                          </span>
+                        )}
+                        {(item.performed_by_name || item.performed_by_email) && (
+                          <span className="text-neutral-500 text-[11px] block">
+                            بواسطة: {item.performed_by_name || "الإدارة"}
+                            {item.performed_by_email ? (
+                              <>
+                                {" "}
+                                (<span dir="ltr" className="ship-ltr">{item.performed_by_email}</span>)
+                              </>
+                            ) : null}
                           </span>
                         )}
                       </div>

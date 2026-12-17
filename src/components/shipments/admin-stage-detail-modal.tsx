@@ -1222,7 +1222,8 @@ function AdminStageDetailModalContent({
                 </div>
               </div>
 
-              <form noValidate onSubmit={handleUpdateClassification} className="flex flex-col gap-4">
+              <fieldset disabled={isCancelled} className="ship-fieldset-reset">
+                <form noValidate onSubmit={handleUpdateClassification} className="flex flex-col gap-4">
                 <div>
                   <label className="block text-xs font-bold text-neutral-800 mb-1.5">
                     تصنيف نوع البضاعة والمسار الرقابي:
@@ -1300,7 +1301,8 @@ function AdminStageDetailModalContent({
                 >
                   {isPending ? "جاري الحفظ..." : "حفظ تصنيف الشحنة ومساراتها"}
                 </Button>
-              </form>
+                </form>
+              </fieldset>
             </div>
           )}
 
@@ -1370,7 +1372,8 @@ function AdminStageDetailModalContent({
                 shipment.status === "price_agreed" ||
                 pricing?.status === "final_proposed") &&
                 pricing?.status !== "customer_approved" && (
-                  <form noValidate onSubmit={handleSetFinalPrice} className="p-4 bg-amber-50/70 border border-amber-200 rounded-xl space-y-3">
+                  <fieldset disabled={isCancelled} className="ship-fieldset-reset">
+                    <form noValidate onSubmit={handleSetFinalPrice} className="p-4 bg-amber-50/70 border border-amber-200 rounded-xl space-y-3">
                     <div className="flex items-start gap-2">
                       <DynamicIcon name="PhoneCall" className="w-4 h-4 text-amber-700 mt-0.5 shrink-0" />
                       <div>
@@ -1412,7 +1415,8 @@ function AdminStageDetailModalContent({
                       <DynamicIcon name="Check" size={15} />
                       <span>{isPending ? "جاري الحفظ..." : "تسجيل السعر النهائي وإرساله للعميل"}</span>
                     </Button>
-                  </form>
+                    </form>
+                  </fieldset>
                 )}
 
               {/* Action 2: Initial Estimate Submission / Edit */}
@@ -1420,23 +1424,25 @@ function AdminStageDetailModalContent({
                 shipment.status === "price_proposed" ||
                 isEditingEstimate ||
                 (!pricing?.estimated_min_price && pricing?.status !== "customer_approved")) && (
-                <form noValidate onSubmit={handleSubmitEstimate} className="p-4 bg-white border border-neutral-200 rounded-xl space-y-3 shadow-xs">
-                  <div className="flex items-center justify-between">
-                    <h4 className="text-xs font-bold text-neutral-900 flex items-center gap-1.5">
-                      <DynamicIcon name="DollarSign" className="w-4 h-4 text-accent" />
-                      <span>{pricing?.estimated_min_price ? "تعديل تقدير السعر المبدئي" : "تقديم التقدير المالي المبدئي"}</span>
-                    </h4>
-                    {pricing?.estimated_min_price && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setIsEditingEstimate(!isEditingEstimate)}
-                      >
-                        {isEditingEstimate ? "إلغاء التعديل" : "تعديل التقدير"}
-                      </Button>
-                    )}
-                  </div>
+                <fieldset disabled={isCancelled} className="ship-fieldset-reset">
+                  <form noValidate onSubmit={handleSubmitEstimate} className="p-4 bg-white border border-neutral-200 rounded-xl space-y-3 shadow-xs">
+                    <div className="flex items-center justify-between">
+                      <h4 className="text-xs font-bold text-neutral-900 flex items-center gap-1.5">
+                        <DynamicIcon name="DollarSign" className="w-4 h-4 text-accent" />
+                        <span>{pricing?.estimated_min_price ? "تعديل تقدير السعر المبدئي" : "تقديم التقدير المالي المبدئي"}</span>
+                      </h4>
+                      {pricing?.estimated_min_price && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          disabled={isActionBusy}
+                          onClick={() => setIsEditingEstimate(!isEditingEstimate)}
+                        >
+                          {isEditingEstimate ? "إلغاء التعديل" : "تعديل التقدير"}
+                        </Button>
+                      )}
+                    </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div>
@@ -1491,7 +1497,8 @@ function AdminStageDetailModalContent({
                     <DynamicIcon name="Send" size={15} />
                     <span>{isPending ? "جاري الإرسال..." : "حفظ وإرسال عرض السعر للعميل"}</span>
                   </Button>
-                </form>
+                  </form>
+                </fieldset>
               )}
 
               {onSelectTab && (
@@ -1565,6 +1572,7 @@ function AdminStageDetailModalContent({
                           type="button"
                           variant="primary"
                           size="sm"
+                          disabled={isActionBusy}
                           isLoading={isPending}
                           onClick={handleApproveInvoice}
                         >
@@ -1576,7 +1584,7 @@ function AdminStageDetailModalContent({
                           type="button"
                           variant="secondary"
                           size="sm"
-                          disabled={isPending}
+                          disabled={isActionBusy}
                           onClick={() => setShowInvoiceRevisionForm(!showInvoiceRevisionForm)}
                         >
                           طلب تعديل
@@ -1591,7 +1599,8 @@ function AdminStageDetailModalContent({
                 )}
 
                 {showInvoiceRevisionForm && (
-                  <form noValidate onSubmit={handleRequestInvoiceRevision} className="flex flex-col gap-2 pt-2 border-t">
+                  <fieldset disabled={isCancelled} className="ship-fieldset-reset">
+                    <form noValidate onSubmit={handleRequestInvoiceRevision} className="flex flex-col gap-2 pt-2 border-t">
                     <label className="text-xs font-bold text-neutral-800">سبب طلب التعديل:</label>
                     <textarea
                       value={invoiceRevisionNote}
@@ -1611,7 +1620,8 @@ function AdminStageDetailModalContent({
                         إرسال ملاحظات التعديل للعميل
                       </Button>
                     </div>
-                  </form>
+                    </form>
+                  </fieldset>
                 )}
               </div>
 
@@ -1654,7 +1664,8 @@ function AdminStageDetailModalContent({
                   </div>
                 )}
 
-                <form noValidate onSubmit={handleIssueAcid} className="flex flex-col gap-3 pt-2 border-t border-neutral-200">
+                <fieldset disabled={isCancelled} className="ship-fieldset-reset">
+                  <form noValidate onSubmit={handleIssueAcid} className="flex flex-col gap-3 pt-2 border-t border-neutral-200">
                   <div>
                     <label className="block text-xs font-bold text-neutral-800 mb-1">
                       {isAlreadyIssuedAcid
@@ -1720,7 +1731,8 @@ function AdminStageDetailModalContent({
                       </Button>
                     )}
                   </div>
-                </form>
+                  </form>
+                </fieldset>
               </div>
             </div>
           )}
@@ -1855,11 +1867,12 @@ function AdminStageDetailModalContent({
                         </div>
 
                         {currentUserRole === "admin" && (
-                          <form
-                            noValidate
-                            onSubmit={(e) => handleAdminUploadDocument(item.type, isApproved, e)}
-                            className="pt-2.5 border-t border-neutral-200/80 flex flex-col gap-2"
-                          >
+                          <fieldset disabled={isCancelled} className="ship-fieldset-reset">
+                            <form
+                              noValidate
+                              onSubmit={(e) => handleAdminUploadDocument(item.type, isApproved, e)}
+                              className="pt-2.5 border-t border-neutral-200/80 flex flex-col gap-2"
+                            >
                             <div className="flex flex-col sm:flex-row sm:items-center gap-2">
                               <input
                                 ref={(el) => {
@@ -1924,7 +1937,8 @@ function AdminStageDetailModalContent({
                                 className="ship-input"
                               />
                             )}
-                          </form>
+                            </form>
+                          </fieldset>
                         )}
                       </div>
                     );
@@ -1932,7 +1946,8 @@ function AdminStageDetailModalContent({
                 </div>
 
                 {revisionDocId && (
-                  <form noValidate onSubmit={handleRequestDocRevision} className="p-3.5 bg-neutral-50 rounded-xl border border-neutral-300 flex flex-col gap-2.5">
+                  <fieldset disabled={isCancelled} className="ship-fieldset-reset">
+                    <form noValidate onSubmit={handleRequestDocRevision} className="p-3.5 bg-neutral-50 rounded-xl border border-neutral-300 flex flex-col gap-2.5">
                     <label className="text-xs font-bold text-neutral-900">
                       سبب طلب تعديل المستند وإعادته للعميل:
                     </label>
@@ -1963,7 +1978,8 @@ function AdminStageDetailModalContent({
                         إرسال طلب التعديل
                       </Button>
                     </div>
-                  </form>
+                    </form>
+                  </fieldset>
                 )}
               </div>
 
@@ -1998,14 +2014,15 @@ function AdminStageDetailModalContent({
                     تسجيل وتأكيد رقم 46 الجمركي إلزامي (للمشرف فقط) قبل إتمام المرحلة 04 وفتح المرحلة 05 (الكشف الميداني).
                   </p>
 
-                  <form
-                    noValidate
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      handleSaveOrCompleteForm46("in_progress");
-                    }}
-                    className="flex flex-col gap-3"
-                  >
+                  <fieldset disabled={isCancelled} className="ship-fieldset-reset">
+                    <form
+                      noValidate
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        handleSaveOrCompleteForm46("in_progress");
+                      }}
+                      className="flex flex-col gap-3"
+                    >
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
                         <label
@@ -2082,7 +2099,8 @@ function AdminStageDetailModalContent({
                           : "تأكيد رقم 46 وإتمام المرحلة 04 (فتح المرحلة 05)"}
                       </Button>
                     </div>
-                  </form>
+                    </form>
+                  </fieldset>
                 </div>
               </div>
 
@@ -2115,7 +2133,8 @@ function AdminStageDetailModalContent({
                 </div>
 
                 {(stage.typeProceduresSubProcess?.isApplicable || (typeProcRecord && typeProcRecord.status !== "not_applicable")) && (
-                  <form noValidate onSubmit={handleUpdateTypeProcedures} className="flex flex-col gap-3 p-3.5 bg-neutral-50/60 rounded-xl border border-neutral-200">
+                  <fieldset disabled={isCancelled} className="ship-fieldset-reset">
+                    <form noValidate onSubmit={handleUpdateTypeProcedures} className="flex flex-col gap-3 p-3.5 bg-neutral-50/60 rounded-xl border border-neutral-200">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
                         <label className="block text-xs font-bold text-neutral-800 mb-1">
@@ -2198,7 +2217,8 @@ function AdminStageDetailModalContent({
                     >
                       حفظ وتحديث إجراءات نوع البضاعة
                     </Button>
-                  </form>
+                    </form>
+                  </fieldset>
                 )}
               </div>
             </div>
@@ -2208,10 +2228,11 @@ function AdminStageDetailModalContent({
               STAGE 05: الكشف الميداني (Field Scouting - stage_5_scouting only)
              ══════════════════════════════════════════════════════════════════ */}
           {stage.key === "05_scouting" && (
-            <form noValidate
-              onSubmit={(e) => handleUpdateOperationalStage("stage_5_scouting", e)}
-              className="flex flex-col gap-4"
-            >
+            <fieldset disabled={isCancelled} className="ship-fieldset-reset">
+              <form noValidate
+                onSubmit={(e) => handleUpdateOperationalStage("stage_5_scouting", e)}
+                className="flex flex-col gap-4"
+              >
               <div className="p-3.5 bg-neutral-50 rounded-xl border border-neutral-200/90 text-xs flex flex-col gap-2">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-neutral-950">الكشف الميداني في ساحة الوصول:</span>
@@ -2350,17 +2371,19 @@ function AdminStageDetailModalContent({
               >
                 حفظ وتحديث نتائج الكشف الميداني
               </Button>
-            </form>
+              </form>
+            </fieldset>
           )}
 
           {/* ══════════════════════════════════════════════════════════════════
               STAGE 06: المعاينة (Customs Inspection - stage_6_inspection only)
              ══════════════════════════════════════════════════════════════════ */}
           {stage.key === "06_inspection" && (
-            <form noValidate
-              onSubmit={(e) => handleUpdateOperationalStage("stage_6_inspection", e)}
-              className="flex flex-col gap-4"
-            >
+            <fieldset disabled={isCancelled} className="ship-fieldset-reset">
+              <form noValidate
+                onSubmit={(e) => handleUpdateOperationalStage("stage_6_inspection", e)}
+                className="flex flex-col gap-4"
+              >
               <div className="p-3.5 bg-neutral-50 rounded-xl border border-neutral-200/90 text-xs flex flex-col gap-2">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-neutral-950">المعاينة الجمركية الدقيقة:</span>
@@ -2532,17 +2555,19 @@ function AdminStageDetailModalContent({
               >
                 حفظ نتائج المعاينة الجمركية
               </Button>
-            </form>
+              </form>
+            </fieldset>
           )}
 
           {/* ══════════════════════════════════════════════════════════════════
               STAGE 07: إدراج البيانات
              ══════════════════════════════════════════════════════════════════ */}
           {stage.key === "07_data_entry" && (
-            <form noValidate
-              onSubmit={(e) => handleUpdateOperationalStage("stage_7_data_entry", e)}
-              className="flex flex-col gap-4"
-            >
+            <fieldset disabled={isCancelled} className="ship-fieldset-reset">
+              <form noValidate
+                onSubmit={(e) => handleUpdateOperationalStage("stage_7_data_entry", e)}
+                className="flex flex-col gap-4"
+              >
               <div>
                 <label className="block text-xs font-bold text-neutral-800 mb-1">
                   رقم مسودة / قيد البيان الجمركي:
@@ -2637,17 +2662,19 @@ function AdminStageDetailModalContent({
               >
                 حفظ وتحديث بيانات الإدراج الجمركي
               </Button>
-            </form>
+              </form>
+            </fieldset>
           )}
 
           {/* ══════════════════════════════════════════════════════════════════
               STAGE 08: التقييم الجمركي
              ══════════════════════════════════════════════════════════════════ */}
           {stage.key === "08_valuation" && (
-            <form noValidate
-              onSubmit={(e) => handleUpdateOperationalStage("stage_8_valuation", e)}
-              className="flex flex-col gap-3.5"
-            >
+            <fieldset disabled={isCancelled} className="ship-fieldset-reset">
+              <form noValidate
+                onSubmit={(e) => handleUpdateOperationalStage("stage_8_valuation", e)}
+                className="flex flex-col gap-3.5"
+              >
               <div>
                 <label className="block text-xs font-bold text-neutral-800 mb-1">
                   القيمة المقبولة للأغراض الجمركية (ج.م):
@@ -2711,19 +2738,21 @@ function AdminStageDetailModalContent({
               >
                 اعتماد التقييم الجمركي
               </Button>
-            </form>
+              </form>
+            </fieldset>
           )}
 
           {/* ══════════════════════════════════════════════════════════════════
               STAGE 09: تسوية المستحقات (Authoritative Financial Ledger Sync)
              ══════════════════════════════════════════════════════════════════ */}
           {stage.key === "09_settlement" && (
-            <form
-              id="stage-09-settlement-form"
-              noValidate
-              onSubmit={(e) => handleUpdateOperationalStage("stage_9_fees_payments", e)}
-              className="ship-stack"
-            >
+            <fieldset disabled={isCancelled} className="ship-fieldset-reset">
+              <form
+                id="stage-09-settlement-form"
+                noValidate
+                onSubmit={(e) => handleUpdateOperationalStage("stage_9_fees_payments", e)}
+                className="ship-stack"
+              >
               {/* Price re-approval / unconfirmed final price gate banner */}
               {isPriceReapprovalPendingForStage9 ? (
                 <div className="ship-alert ship-alert--accent" role="alert">
@@ -3021,17 +3050,19 @@ function AdminStageDetailModalContent({
               >
                 حفظ واعتماد تسوية المستحقات
               </Button>
-            </form>
+              </form>
+            </fieldset>
           )}
 
           {/* ══════════════════════════════════════════════════════════════════
               STAGE 10: الإفراج والخروج والتسليم
              ══════════════════════════════════════════════════════════════════ */}
           {stage.key === "10_clearance_release" && (
-            <form noValidate
-              onSubmit={(e) => handleUpdateOperationalStage("stage_10_clearance_release", e)}
-              className="flex flex-col gap-4"
-            >
+            <fieldset disabled={isCancelled} className="ship-fieldset-reset">
+              <form noValidate
+                onSubmit={(e) => handleUpdateOperationalStage("stage_10_clearance_release", e)}
+                className="flex flex-col gap-4"
+              >
               <div>
                 <label className="block text-xs font-bold text-neutral-800 mb-1">
                   رقم إذن الإفراج الجمركي النهائي (إلزامي للاكتمال):
@@ -3092,7 +3123,8 @@ function AdminStageDetailModalContent({
               >
                 {busyAction === "stage_save" ? "جاري الحفظ..." : "توثيق الإفراج والتسليم النهائي"}
               </Button>
-            </form>
+              </form>
+            </fieldset>
           )}
     </Modal>
   );

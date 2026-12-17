@@ -55,6 +55,43 @@ const NON_FINANCIAL_DEPENDENT_TABLES = [
   "shipment_acids",
 ] as const;
 
+async function resolveAdminActorProfile(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  admin: any,
+  adminUser: { id: string; fullName?: string | null; email?: string | null },
+): Promise<{ name: string | null; email: string | null }> {
+  let profileName = adminUser.fullName?.trim() || null;
+  let profileEmail = adminUser.email?.trim() || null;
+
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: profileRow } = await (admin.from("profiles") as any)
+      .select("full_name, email")
+      .eq("id", adminUser.id)
+      .maybeSingle();
+
+    if (profileRow) {
+      if (typeof profileRow.full_name === "string" && profileRow.full_name.trim()) {
+        profileName = profileRow.full_name.trim();
+      }
+      if (typeof profileRow.email === "string" && profileRow.email.trim()) {
+        profileEmail = profileRow.email.trim();
+      }
+    }
+  } catch {
+    // Fallback cleanly to session-derived actor identity
+  }
+
+  return { name: profileName, email: profileEmail };
+}
+
+function formatActorLabel(actor: { name: string | null; email: string | null }): string {
+  if (actor.name && actor.email) {
+    return `${actor.name} (${actor.email})`;
+  }
+  return actor.name || actor.email || "مدير النظام";
+}
+
 export async function adminDeleteShipmentAction(
   formData: FormData,
   deps?: ShipmentLifecycleActionDeps,
@@ -194,6 +231,7 @@ export async function adminDeleteShipmentAction(
       };
     }
 
+    const actorProfile = await resolveAdminActorProfile(admin, adminUser);
     const deletedAt = new Date().toISOString();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { error: auditErr } = await (admin.from("shipment_deletions") as any).insert({
@@ -202,6 +240,8 @@ export async function adminDeleteShipmentAction(
       company_id: shipment.company_id ?? null,
       customer_id: shipment.customer_id ?? null,
       deleted_by: adminUser.id,
+      deleted_by_name: actorProfile.name,
+      deleted_by_email: actorProfile.email,
       reason,
       deleted_at: deletedAt,
     });
@@ -309,13 +349,16 @@ export async function adminCancelShipmentAction(
       };
     }
 
+    const actorProfile = await resolveAdminActorProfile(admin, adminUser);
+    const actorLabel = formatActorLabel(actorProfile);
+
     const recordActivity =
       deps?.recordShipmentActivityEvent ?? recordShipmentActivityEvent;
     await recordActivity({
       supabase: admin,
       shipmentId: shipment.id,
       action: "shipment_cancelled",
-      note: `تم إلغاء الشحنة — السبب: ${reason}`,
+      note: `تم إلغاء الشحنة بواسطة ${actorLabel} — السبب: ${reason}`,
       performedBy: adminUser.id,
       useAdminClient: true,
     });

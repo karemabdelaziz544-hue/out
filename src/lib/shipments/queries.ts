@@ -598,7 +598,7 @@ export async function getShipmentPricingHistory(
   const { data, error } = await (supabase.from("shipment_pricing_history") as any)
     .select(`
       *,
-      profiles:performed_by ( full_name )
+      profiles:performed_by ( full_name, email )
     `)
     .eq("shipment_id", shipmentId)
     .order("performed_at", { ascending: true });
@@ -621,6 +621,7 @@ export async function getShipmentPricingHistory(
     currency: row.currency || "EGP",
     performed_by: row.performed_by,
     performed_by_name: row.profiles?.full_name || null,
+    performed_by_email: row.profiles?.email || null,
     performed_at: row.performed_at,
     notes: row.notes,
   }));
@@ -851,7 +852,7 @@ export async function getShipmentStageHistory(
     (supabase.from("shipment_stage_history") as any)
       .select(`
         *,
-        profiles:performed_by ( full_name )
+        profiles:performed_by ( full_name, email )
       `)
       .eq("shipment_id", shipmentId)
       .order("performed_at", { ascending: true }),
@@ -866,6 +867,7 @@ export async function getShipmentStageHistory(
     note: row.note,
     performed_by: row.performed_by,
     performed_by_name: row.profiles?.full_name || null,
+    performed_by_email: row.profiles?.email || null,
     performed_at: row.performed_at,
   }));
 
