@@ -64,7 +64,7 @@ export function CompanyStatusBanner({ company }: CompanyStatusBannerProps) {
     { label: "رقم السجل التجاري", value: company.commercial_registration_number },
     { label: "رقم البطاقة الضريبية", value: company.tax_card_number },
     { label: "رقم البطاقة الاستيرادية", value: company.import_card_number },
-    { label: "رقم القيمة المضافة", value: company.vat_number },
+    { label: "رقم شهادة القيمة المضافة", value: company.vat_number },
   ];
 
   const missingFields = coreFields.filter((f) => !f.value || !f.value.trim());

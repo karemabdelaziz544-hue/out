@@ -4,6 +4,11 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui";
 import { DynamicIcon } from "@/components/ui/icon";
+import {
+  countCompanyExpiryFilters,
+  matchesCompanyExpiryFilter,
+  type AdminExpiryFilter,
+} from "@/lib/company/expiry";
 import type {
   AdminCompanyExpiryRow,
   AdminCompanyPaperExpiry,
@@ -14,7 +19,7 @@ interface AdminCompanyExpiryViewProps {
   todayCairoIso: string;
 }
 
-type ExpiryFilter = "all" | "expired" | "expiring";
+type ExpiryFilter = AdminExpiryFilter;
 
 function StateChip({ state }: { state: "expired" | "expiring" | "valid" }) {
   if (state === "expired") {
@@ -117,14 +122,14 @@ export function AdminCompanyExpiryView({
   const [filter, setFilter] = useState<ExpiryFilter>("all");
   const [query, setQuery] = useState("");
 
-  const expiredCount = rows.filter((r) => r.overallState === "expired").length;
-  const expiringCount = rows.filter((r) => r.overallState === "expiring").length;
-  const validCount = rows.filter((r) => r.overallState === "valid").length;
+  const counts = countCompanyExpiryFilters(rows);
+  const expiredCount = counts.expired;
+  const expiringCount = counts.expiring;
+  const validCount = counts.valid;
 
   const normalizedQ = query.trim().toLowerCase();
   const filteredRows = rows.filter((r) => {
-    if (filter === "expired" && r.overallState !== "expired") return false;
-    if (filter === "expiring" && r.overallState !== "expiring") return false;
+    if (!matchesCompanyExpiryFilter(r, filter)) return false;
     if (normalizedQ) {
       return (
         r.name.toLowerCase().includes(normalizedQ) ||
@@ -174,7 +179,7 @@ export function AdminCompanyExpiryView({
                 color: "var(--color-text-secondary)",
               }}
             >
-              مراقبة تواريخ انتهاء السجل التجاري والبطاقة الضريبية والاستيرادية والقيمة المضافة (بتوقيت القاهرة:{" "}
+              مراقبة تواريخ انتهاء السجل التجاري والبطاقة الضريبية والبطاقة الاستيرادية وشهادة القيمة المضافة (بتوقيت القاهرة:{" "}
               <span dir="ltr" className="ship-ltr">
                 {todayCairoIso}
               </span>
@@ -306,7 +311,7 @@ export function AdminCompanyExpiryView({
                   <th>السجل التجاري</th>
                   <th>البطاقة الضريبية</th>
                   <th>البطاقة الاستيرادية</th>
-                  <th>القيمة المضافة</th>
+                  <th>شهادة القيمة المضافة</th>
                   <th>الحالة</th>
                 </tr>
               </thead>
@@ -385,7 +390,7 @@ export function AdminCompanyExpiryView({
                     <PaperDateCell paper={row.papers.import_card} />
                   </div>
                   <div>
-                    <div style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-muted)" }}>القيمة المضافة</div>
+                    <div style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-muted)" }}>شهادة القيمة المضافة</div>
                     <PaperDateCell paper={row.papers.vat} />
                   </div>
                 </div>

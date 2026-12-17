@@ -325,7 +325,7 @@ export function CompanyForm({ initialCompany }: CompanyFormProps) {
             {/* 5. VAT Number + Expiry */}
             <div className="input-group">
               <label htmlFor="company-vat" className="input-group__label">
-                رقم القيمة المضافة
+                رقم شهادة القيمة المضافة
               </label>
               <input
                 id="company-vat"
@@ -341,7 +341,7 @@ export function CompanyForm({ initialCompany }: CompanyFormProps) {
 
             <div className="input-group">
               <label htmlFor="company-vat-expiry" className="input-group__label">
-                تاريخ انتهاء القيمة المضافة
+                تاريخ انتهاء شهادة القيمة المضافة
               </label>
               <input
                 id="company-vat-expiry"

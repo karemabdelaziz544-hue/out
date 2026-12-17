@@ -44,7 +44,7 @@ export const COMPANY_DOCUMENT_TYPE_LABELS: Record<CompanyDocumentType, string> =
   commercial_registration: "السجل التجاري",
   tax_card: "البطاقة الضريبية",
   import_card: "البطاقة الاستيرادية",
-  vat: "القيمة المضافة",
+  vat: "شهادة القيمة المضافة",
 };
 
 export type CompanyDocumentStatus = "pending" | "approved";

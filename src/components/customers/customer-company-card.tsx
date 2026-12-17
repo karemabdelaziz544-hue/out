@@ -163,7 +163,7 @@ export function CustomerCompanyCard({ company }: CustomerCompanyCardProps) {
 
         {/* 5. VAT Number */}
         <div className="customer-details-field">
-          <span className="customer-details-field__label">رقم القيمة المضافة</span>
+          <span className="customer-details-field__label">رقم شهادة القيمة المضافة</span>
           <span
             className="customer-details-field__val"
             dir="ltr"

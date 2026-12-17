@@ -1,16 +1,20 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
 import { NextRequest } from "next/server";
 
 import {
   buildDocumentExpiryReminderText,
   buildExpiredPapersBlockMessage,
   classifyExpiryDays,
+  countCompanyExpiryFilters,
   diffCalendarDays,
   getCairoTodayIso,
   getCompanyExpiryAlerts,
   getExpiredCompanyPapers,
+  matchesCompanyExpiryFilter,
   parseOptionalIsoDate,
   resolveReminderThreshold,
 } from "../company/expiry";
@@ -22,7 +26,11 @@ import {
 import { createOrSaveShipmentAction } from "../shipments/actions";
 import { runDocumentExpiryReminders } from "../company/expiry-reminders";
 import { GET as cronGET, POST as cronPOST } from "../../app/api/cron/document-expiry/route";
-import type { Company, CompanyDocument } from "../../types";
+import {
+  COMPANY_DOCUMENT_TYPE_LABELS,
+  type Company,
+  type CompanyDocument,
+} from "../../types";
 
 type Row = Record<string, unknown>;
 
@@ -633,5 +641,140 @@ describe("Cron route /api/cron/document-expiry authentication", () => {
         process.env.CRON_SECRET = prevSecret;
       }
     }
+  });
+});
+
+describe("Admin expiry paper-level filtering and unified VAT paper name", () => {
+  it("matches a company with expired CRN and 19-day expiring VAT under both filters with accurate counts", () => {
+    const mixedCompany = {
+      id: "comp-mixed",
+      overallState: "expired" as const,
+      papers: {
+        commercial_registration: { state: "expired" as const },
+        tax_card: { state: "valid" as const },
+        import_card: { state: "missing" as const },
+        vat: { state: "expiring" as const },
+      },
+    };
+    const expiringOnlyCompany = {
+      id: "comp-expiring",
+      overallState: "expiring" as const,
+      papers: {
+        commercial_registration: { state: "valid" as const },
+        tax_card: { state: "expiring" as const },
+        import_card: { state: "missing" as const },
+        vat: { state: "missing" as const },
+      },
+    };
+    const validCompany = {
+      id: "comp-valid",
+      overallState: "valid" as const,
+      papers: {
+        commercial_registration: { state: "valid" as const },
+        tax_card: { state: "valid" as const },
+        import_card: { state: "valid" as const },
+        vat: { state: "valid" as const },
+      },
+    };
+
+    const allRows = [mixedCompany, expiringOnlyCompany, validCompany];
+    const counts = countCompanyExpiryFilters(allRows);
+    const expiredFiltered = allRows.filter((r) => matchesCompanyExpiryFilter(r, "expired"));
+    const expiringFiltered = allRows.filter((r) => matchesCompanyExpiryFilter(r, "expiring"));
+
+    assert.equal(counts.all, 3);
+    assert.equal(counts.expired, 1);
+    assert.equal(counts.expiring, 2);
+    assert.equal(counts.valid, 1);
+
+    assert.deepEqual(
+      expiredFiltered.map((r) => r.id),
+      ["comp-mixed"],
+    );
+    assert.deepEqual(
+      expiringFiltered.map((r) => r.id),
+      ["comp-mixed", "comp-expiring"],
+    );
+    assert.equal(counts.expired, expiredFiltered.length);
+    assert.equal(counts.expiring, expiringFiltered.length);
+  });
+
+  it("uses «شهادة القيمة المضافة» consistently across form, admin view, alerts, and reminders", async () => {
+    assert.equal(COMPANY_DOCUMENT_TYPE_LABELS.vat, "شهادة القيمة المضافة");
+
+    const repoRoot = process.cwd();
+    const formSrc = fs.readFileSync(
+      path.join(repoRoot, "src/components/company/company-form.tsx"),
+      "utf8",
+    );
+    const adminViewSrc = fs.readFileSync(
+      path.join(repoRoot, "src/components/company/admin-company-expiry-view.tsx"),
+      "utf8",
+    );
+
+    assert.match(formSrc, /رقم شهادة القيمة المضافة/);
+    assert.match(formSrc, /تاريخ انتهاء شهادة القيمة المضافة/);
+    assert.match(adminViewSrc, /<th>شهادة القيمة المضافة<\/th>/);
+    assert.match(adminViewSrc, /وشهادة القيمة المضافة/);
+
+    const company = makeBaseCompany({ vat_expiry: "2026-07-04" });
+    const alerts = getCompanyExpiryAlerts(company, [], "2026-06-15");
+    assert.equal(alerts[0]?.labelAr, "شهادة القيمة المضافة");
+
+    const db = createExpiryTestDb({
+      companies: [
+        {
+          id: "comp-vat-label",
+          name: "شركة الوفاء",
+          phone: "01001112223",
+          commercial_registration_expiry: null,
+          tax_card_expiry: null,
+          import_card_expiry: null,
+          vat_expiry: "2026-07-15", // 30 days left
+        },
+      ],
+      profiles: [
+        {
+          id: "cust-vat",
+          company_id: "comp-vat-label",
+          role: "customer",
+          phone: "01001112223",
+          is_active: true,
+        },
+      ],
+      whatsapp_conversations: [
+        {
+          id: "conv-vat",
+          wa_id: "201001112223",
+          wa_user_id: null,
+          window_expires_at: "2026-06-16T09:00:00Z",
+          updated_at: "2026-06-15T08:00:00Z",
+        },
+      ],
+    });
+
+    const capturedNotifs: Array<{ title: string; message: string }> = [];
+    const capturedWa: string[] = [];
+
+    await runDocumentExpiryReminders({
+      now: new Date("2026-06-15T09:00:00Z"),
+      admin: db,
+      createNotification: async (args) => {
+        capturedNotifs.push({ title: args.title, message: args.message });
+        return { ok: true, sentCount: 1 };
+      },
+      sendText: async (_target, body) => {
+        capturedWa.push(body);
+        return { waMessageId: "wamid-vat-1" };
+      },
+      sendTemplate: async () => ({ waMessageId: "wamid-vat-tpl" }),
+    });
+
+    assert.equal(capturedNotifs[0]?.title, "تنبيه تجديد شهادة القيمة المضافة");
+    assert.match(capturedNotifs[0]?.message ?? "", /^شهادة القيمة المضافة الخاص بشركة/);
+    assert.equal(
+      capturedWa[0],
+      "شهادة القيمة المضافة الخاص بشركة شركة الوفاء ينتهي بتاريخ 2026-07-15، باقي 30 يوم. يرجى تجديده.",
+    );
   });
 });

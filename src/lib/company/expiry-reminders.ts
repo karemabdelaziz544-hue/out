@@ -35,7 +35,7 @@ const UPLOADED_COMPANY_DOC_NAMES: Record<CompanyDocumentType, string> = {
   commercial_registration: "ملف السجل التجاري",
   tax_card: "ملف البطاقة الضريبية",
   import_card: "ملف البطاقة الاستيرادية",
-  vat: "ملف القيمة المضافة",
+  vat: "ملف شهادة القيمة المضافة",
 };
 
 export interface DocumentExpiryReminderItemResult {

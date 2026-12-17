@@ -240,7 +240,7 @@ const UPLOADED_DOC_LABELS: Record<CompanyDocumentType, string> = {
   commercial_registration: "ملف السجل التجاري",
   tax_card: "ملف البطاقة الضريبية",
   import_card: "ملف البطاقة الاستيرادية",
-  vat: "ملف القيمة المضافة",
+  vat: "ملف شهادة القيمة المضافة",
 };
 
 /**
@@ -311,4 +311,60 @@ export function buildDocumentExpiryReminderText(params: {
   }
 
   return `${docName} الخاص بشركة ${company} ينتهي بتاريخ ${dateStr}، باقي ${params.daysLeft} يوم. يرجى تجديده.`;
+}
+
+export type AdminExpiryFilter = "all" | "expired" | "expiring";
+
+/**
+ * Checks whether a company has at least one paper in the given state (`expired` or `expiring`).
+ */
+export function hasCompanyPaperInState(
+  papers: Record<string, { state: CompanyExpiryState }>,
+  state: "expired" | "expiring",
+): boolean {
+  return Object.values(papers).some((paper) => paper.state === state);
+}
+
+/**
+ * Filters company expiry rows by paper state rather than overall worst state:
+ * a company with an expired paper AND an expiring paper matches both filters.
+ */
+export function matchesCompanyExpiryFilter(
+  row: { papers: Record<string, { state: CompanyExpiryState }> },
+  filter: AdminExpiryFilter,
+): boolean {
+  if (filter === "all") return true;
+  return hasCompanyPaperInState(row.papers, filter);
+}
+
+/**
+ * Computes filter pill and header counts matching `matchesCompanyExpiryFilter`.
+ */
+export function countCompanyExpiryFilters<
+  T extends {
+    papers: Record<string, { state: CompanyExpiryState }>;
+    overallState: "expired" | "expiring" | "valid";
+  },
+>(rows: readonly T[]): {
+  all: number;
+  expired: number;
+  expiring: number;
+  valid: number;
+} {
+  let expired = 0;
+  let expiring = 0;
+  let valid = 0;
+
+  for (const row of rows) {
+    if (hasCompanyPaperInState(row.papers, "expired")) expired++;
+    if (hasCompanyPaperInState(row.papers, "expiring")) expiring++;
+    if (row.overallState === "valid") valid++;
+  }
+
+  return {
+    all: rows.length,
+    expired,
+    expiring,
+    valid,
+  };
 }
