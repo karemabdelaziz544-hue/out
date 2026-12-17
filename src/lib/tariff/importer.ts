@@ -7,7 +7,16 @@ import {
 } from "./normalize";
 import type { DutyRateType } from "../../types/tariff";
 
+export interface RawTariffTxEntry {
+  t?: string | null;
+  le?: string | null;
+  la?: string | null;
+  r?: string | number | null;
+  rn?: string | null;
+}
+
 export interface RawTariffJsonLine {
+  // Verbose field names
   code?: string;
   hs_code?: string;
   chapter?: string;
@@ -27,6 +36,16 @@ export interface RawTariffJsonLine {
   agreements?: unknown[];
   instructions?: unknown[];
   source_url?: string | null;
+
+  // Compact customs.gov.eg export keys (egypt-customs-tariff-8802-lines.json)
+  c?: string;
+  ch?: string;
+  d?: string;
+  s?: string;
+  dn?: number | string | null;
+  vn?: number | string | null;
+  tx?: RawTariffTxEntry[];
+  ix?: unknown[];
 }
 
 export interface NormalizedTariffLineRecord {
@@ -71,32 +90,32 @@ const VALID_RATE_TYPES = new Set<DutyRateType>(["ad_valorem", "specific", "disco
 
 function parseNullableNumber(raw: number | string | null | undefined): number | null {
   if (raw === null || raw === undefined) return null;
+  if (typeof raw === "number") return Number.isFinite(raw) ? raw : null;
   const s = normalizeDigits(String(raw)).trim();
   if (!s) return null;
   const n = Number(s.replace(/%/g, "").trim());
   return Number.isFinite(n) ? n : null;
 }
 
-function inferDutyRate(raw: RawTariffJsonLine): {
+function classifyRateText(
+  dutyText: string,
+  explicitPct: number | null,
+  explicitUnitText: string | null,
+): {
   duty_rate_type: DutyRateType;
   duty_rate_pct: number | null;
   duty_rate_text: string;
+  specific_unit_text: string | null;
 } {
-  const dutyText = (raw.duty_rate_text ?? raw.duty_rate ?? "").trim();
-  const normText = normalizeDigits(dutyText);
-  const explicitType = raw.duty_rate_type?.trim() as DutyRateType | undefined;
-  const explicitPct = parseNullableNumber(raw.duty_rate_pct);
+  const cleanText = dutyText.trim();
+  const normText = normalizeDigits(cleanText);
 
-  if (explicitType && VALID_RATE_TYPES.has(explicitType)) {
-    let pct = explicitPct;
-    if (pct === null && explicitType === "ad_valorem") {
-      const m = normText.match(/(\d+(?:\.\d+)?)/);
-      if (m) pct = Number(m[1]);
-    }
+  if (!cleanText && explicitPct === null) {
     return {
-      duty_rate_type: explicitType,
-      duty_rate_pct: pct,
-      duty_rate_text: dutyText,
+      duty_rate_type: "none",
+      duty_rate_pct: null,
+      duty_rate_text: "",
+      specific_unit_text: explicitUnitText,
     };
   }
 
@@ -104,44 +123,164 @@ function inferDutyRate(raw: RawTariffJsonLine): {
     return {
       duty_rate_type: "discount",
       duty_rate_pct: explicitPct,
-      duty_rate_text: dutyText,
+      duty_rate_text: cleanText,
+      specific_unit_text: explicitUnitText,
     };
   }
 
   if (
-    raw.specific_unit_text?.trim() ||
-    (/كجم|كيلو|طن|لتر|وحدة|قطعة|جنيه/.test(normText) && !/%/.test(normText))
+    explicitUnitText ||
+    (/كجم|كيلو|طن|لتر|وحدة|قطعة|جني[هة]/.test(normText) && !/%/.test(normText))
   ) {
     const m = normText.match(/(\d+(?:\.\d+)?)/);
     return {
       duty_rate_type: "specific",
       duty_rate_pct: explicitPct ?? (m ? Number(m[1]) : null),
-      duty_rate_text: dutyText,
+      duty_rate_text: cleanText,
+      specific_unit_text: explicitUnitText || cleanText || null,
     };
   }
 
-  if (explicitPct !== null || /%/.test(normText)) {
+  if (/^\d+(?:\.\d+)?%$/.test(normText) || /%/.test(normText) || explicitPct !== null) {
     const m = normText.match(/(\d+(?:\.\d+)?)/);
     const pct = explicitPct ?? (m ? Number(m[1]) : null);
     return {
       duty_rate_type: "ad_valorem",
       duty_rate_pct: pct,
-      duty_rate_text: dutyText || (pct !== null ? `${pct}%` : ""),
+      duty_rate_text: cleanText || (pct !== null ? `${pct}%` : ""),
+      specific_unit_text: explicitUnitText,
     };
   }
 
-  if (/معف|لا\s*يوجد|^-$|^—$|^$/.test(normText)) {
+  if (/معف|لا\s*يوجد|^-$|^—$/.test(normText)) {
     return {
       duty_rate_type: "none",
       duty_rate_pct: null,
-      duty_rate_text: dutyText,
+      duty_rate_text: cleanText,
+      specific_unit_text: explicitUnitText,
     };
   }
 
   return {
     duty_rate_type: "none",
     duty_rate_pct: explicitPct,
-    duty_rate_text: dutyText,
+    duty_rate_text: cleanText,
+    specific_unit_text: explicitUnitText,
+  };
+}
+
+function inferDutyAndTaxes(raw: RawTariffJsonLine): {
+  duty_rate_type: DutyRateType;
+  duty_rate_pct: number | null;
+  duty_rate_text: string;
+  specific_unit_text: string | null;
+  vat_rate_text: string | null;
+  vat_rate_pct: number | null;
+  schedule_tax_rate_text: string | null;
+  schedule_tax_note: string | null;
+  chamber_fee_text: string | null;
+  health_insurance_text: string | null;
+  agreements: unknown[];
+} {
+  if (Array.isArray(raw.tx)) {
+    const txs = raw.tx;
+    const mainDuty = txs.find((t) => t.t === "tax" && t.le === "Import Duty");
+    const vatEntry = txs.find((t) => t.t === "tax" && t.le === "VAT");
+    const tableEntry = txs.find(
+      (t) => t.t === "tax" && (t.le === "Table Tax" || t.la === "ضريبة الجدول"),
+    );
+    const chamberEntry = txs.find(
+      (t) => t.t === "tax" && String(t.le ?? "").includes("Chamber Fee"),
+    );
+    const healthEntry = txs.find(
+      (t) => t.t === "tax" && String(t.le ?? "").includes("Health Insurance"),
+    );
+
+    const agreements = txs.filter(
+      (t) =>
+        t.t === "agreement" ||
+        (t.t === "tax" && String(t.le ?? "").startsWith("Import Duty (")),
+    );
+
+    const dutyText = mainDuty?.r != null ? String(mainDuty.r).trim() : "";
+    const explicitPct = parseNullableNumber(raw.dn ?? raw.duty_rate_pct);
+    const explicitUnitText = raw.specific_unit_text
+      ? String(raw.specific_unit_text).trim()
+      : null;
+
+    const classified = !mainDuty && !dutyText
+      ? {
+          duty_rate_type: "none" as DutyRateType,
+          duty_rate_pct: null,
+          duty_rate_text: "",
+          specific_unit_text: explicitUnitText,
+        }
+      : classifyRateText(dutyText, explicitPct, explicitUnitText);
+
+    const vatText =
+      vatEntry?.r != null
+        ? String(vatEntry.r).trim()
+        : raw.vat_rate_text
+          ? String(raw.vat_rate_text).trim()
+          : null;
+    // Preserve numeric 0 (e.g. vn: 0.0 / VAT: "0%")
+    const rawVn = raw.vn !== undefined ? raw.vn : raw.vat_rate_pct;
+    const vatPct =
+      parseNullableNumber(rawVn) ?? (vatText !== null ? parseNullableNumber(vatText) : null);
+
+    return {
+      ...classified,
+      vat_rate_text: vatText,
+      vat_rate_pct: vatPct,
+      schedule_tax_rate_text: tableEntry?.r != null ? String(tableEntry.r).trim() : null,
+      schedule_tax_note: tableEntry?.rn != null ? String(tableEntry.rn).trim() : null,
+      chamber_fee_text: chamberEntry?.r != null ? String(chamberEntry.r).trim() : null,
+      health_insurance_text: healthEntry?.r != null ? String(healthEntry.r).trim() : null,
+      agreements,
+    };
+  }
+
+  // Fallback for verbose JSON objects
+  const dutyText = (raw.duty_rate_text ?? raw.duty_rate ?? "").trim();
+  const explicitType = raw.duty_rate_type?.trim() as DutyRateType | undefined;
+  const explicitPct = parseNullableNumber(raw.duty_rate_pct ?? raw.dn);
+  const explicitUnitText = raw.specific_unit_text ? String(raw.specific_unit_text).trim() : null;
+
+  let classified;
+  if (explicitType && VALID_RATE_TYPES.has(explicitType)) {
+    let pct = explicitPct;
+    if (pct === null && explicitType === "ad_valorem") {
+      const m = normalizeDigits(dutyText).match(/(\d+(?:\.\d+)?)/);
+      if (m) pct = Number(m[1]);
+    }
+    classified = {
+      duty_rate_type: explicitType,
+      duty_rate_pct: pct,
+      duty_rate_text: dutyText,
+      specific_unit_text: explicitUnitText,
+    };
+  } else {
+    classified = classifyRateText(dutyText, explicitPct, explicitUnitText);
+  }
+
+  const vatText = raw.vat_rate_text ? String(raw.vat_rate_text).trim() : null;
+  const rawVn = raw.vat_rate_pct !== undefined ? raw.vat_rate_pct : raw.vn;
+  const vatPct =
+    parseNullableNumber(rawVn) ?? (vatText !== null ? parseNullableNumber(vatText) : null);
+
+  return {
+    ...classified,
+    vat_rate_text: vatText,
+    vat_rate_pct: vatPct,
+    schedule_tax_rate_text: raw.schedule_tax_rate_text
+      ? String(raw.schedule_tax_rate_text).trim()
+      : null,
+    schedule_tax_note: raw.schedule_tax_note ? String(raw.schedule_tax_note).trim() : null,
+    chamber_fee_text: raw.chamber_fee_text ? String(raw.chamber_fee_text).trim() : null,
+    health_insurance_text: raw.health_insurance_text
+      ? String(raw.health_insurance_text).trim()
+      : null,
+    agreements: Array.isArray(raw.agreements) ? raw.agreements : [],
   };
 }
 
@@ -187,10 +326,14 @@ export function parseAndValidateTariffLines(
 
   for (let i = 0; i < rawLines.length; i++) {
     const raw = rawLines[i];
-    const rawCode = String(raw.code ?? raw.hs_code ?? "").trim();
-    const formattedCode = isValidHsCodeFormat(rawCode) ? normalizeDigits(rawCode) : normalizeHsCode(rawCode);
+    const rawCode = String(raw.code ?? raw.hs_code ?? raw.c ?? "").trim();
+    const formattedCode = isValidHsCodeFormat(rawCode)
+      ? normalizeDigits(rawCode)
+      : normalizeHsCode(rawCode);
     if (!formattedCode || !isValidHsCodeFormat(formattedCode)) {
-      throw new Error(`البند رقم ${i + 1} يحتوي على كود غير صالح: "${rawCode}" (المتوقع NN/NN/NN/NN/NN).`);
+      throw new Error(
+        `البند رقم ${i + 1} يحتوي على كود غير صالح: "${rawCode}" (المتوقع NN/NN/NN/NN/NN).`,
+      );
     }
 
     if (seenCodes.has(formattedCode)) {
@@ -198,51 +341,48 @@ export function parseAndValidateTariffLines(
     }
     seenCodes.add(formattedCode);
 
-    const descriptionAr = String(raw.description_ar ?? raw.description ?? "").trim();
+    const descriptionAr = String(
+      raw.description_ar ?? raw.description ?? raw.d ?? "",
+    ).trim();
     if (!descriptionAr) {
       throw new Error(`البند ${formattedCode} لا يحتوي على وصف عربي.`);
     }
 
-    const chapter = String(raw.chapter ?? formattedCode.slice(0, 2)).trim();
-    const duty = inferDutyRate(raw);
+    const chapter = String(raw.chapter ?? raw.ch ?? formattedCode.slice(0, 2)).trim();
+    const taxes = inferDutyAndTaxes(raw);
 
-    if (!duty.duty_rate_text.trim()) {
+    if (!taxes.duty_rate_text.trim()) {
       linesWithNoDutyEntry++;
-    } else if (duty.duty_rate_type !== "ad_valorem") {
-      linesWithNonPercentageDuty++;
-    }
-
-    if (duty.duty_rate_text.trim()) {
-      rateSet.add(duty.duty_rate_text.trim());
-    } else {
       rateSet.add("(بدون فئة)");
+    } else {
+      rateSet.add(taxes.duty_rate_text.trim());
+      if (taxes.duty_rate_type !== "ad_valorem") {
+        linesWithNonPercentageDuty++;
+      }
     }
 
-    const vatText = raw.vat_rate_text ? String(raw.vat_rate_text).trim() : null;
-    const vatPct =
-      parseNullableNumber(raw.vat_rate_pct) ??
-      (vatText ? parseNullableNumber(vatText) : null);
+    const instructions = Array.isArray(raw.instructions)
+      ? raw.instructions
+      : Array.isArray(raw.ix)
+        ? raw.ix
+        : [];
 
     normalized.push({
       code: formattedCode,
       chapter,
       description_ar: descriptionAr,
-      duty_rate_text: duty.duty_rate_text,
-      duty_rate_pct: duty.duty_rate_pct,
-      duty_rate_type: duty.duty_rate_type,
-      specific_unit_text: raw.specific_unit_text ? String(raw.specific_unit_text).trim() : null,
-      vat_rate_text: vatText,
-      vat_rate_pct: vatPct,
-      schedule_tax_rate_text: raw.schedule_tax_rate_text
-        ? String(raw.schedule_tax_rate_text).trim()
-        : null,
-      schedule_tax_note: raw.schedule_tax_note ? String(raw.schedule_tax_note).trim() : null,
-      chamber_fee_text: raw.chamber_fee_text ? String(raw.chamber_fee_text).trim() : null,
-      health_insurance_text: raw.health_insurance_text
-        ? String(raw.health_insurance_text).trim()
-        : null,
-      agreements: Array.isArray(raw.agreements) ? raw.agreements : [],
-      instructions: Array.isArray(raw.instructions) ? raw.instructions : [],
+      duty_rate_text: taxes.duty_rate_text,
+      duty_rate_pct: taxes.duty_rate_pct,
+      duty_rate_type: taxes.duty_rate_type,
+      specific_unit_text: taxes.specific_unit_text,
+      vat_rate_text: taxes.vat_rate_text,
+      vat_rate_pct: taxes.vat_rate_pct,
+      schedule_tax_rate_text: taxes.schedule_tax_rate_text,
+      schedule_tax_note: taxes.schedule_tax_note,
+      chamber_fee_text: taxes.chamber_fee_text,
+      health_insurance_text: taxes.health_insurance_text,
+      agreements: taxes.agreements,
+      instructions,
       search_text: buildTariffSearchText(formattedCode, descriptionAr),
       source_url: raw.source_url ? String(raw.source_url).trim() : null,
     });

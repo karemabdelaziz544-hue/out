@@ -278,4 +278,67 @@ describe("Tariff Arabic normalization and importer helpers", () => {
       { code: "84/71/30/00/00", oldRate: "5%", newRate: "2%" },
     ]);
   });
+
+  it("parses compact customs.gov.eg JSON lines (c/ch/d/dn/vn/tx/ix) preserving 0% VAT, specific duties, table tax, chamber/health levies, agreements, and missing duty", () => {
+    const parsed = parseAndValidateTariffLines([
+      {
+        c: "01/01/21/00/00",
+        ch: "01",
+        d: "خيول أصيلة للإنسال ، حية .",
+        dn: 5.0,
+        vn: 0.0,
+        tx: [
+          { t: "tax", le: "Import Duty", la: "ضريبة الوارد", r: "5%", rn: null },
+          { t: "tax", le: "VAT", la: "ضريبة قيمه مضافه", r: "0%", rn: null },
+          { t: "agreement", le: "MERCOSUR Agreement", la: "اتفاقية أمريكا اللاتينية الميركسور", r: "50% تخفيض", rn: null },
+        ],
+        ix: [{ c: "ق3034", t: "ترخيص بيطري" }],
+      },
+      {
+        c: "24/01/10/00/10",
+        ch: "24",
+        d: "تبغ غير مصنوع",
+        dn: 9,
+        vn: 14,
+        tx: [
+          { t: "tax", le: "Import Duty", la: "ضريبة الوارد", r: "9 جنية لكل كيلو جرام صافى", rn: null },
+          { t: "tax", le: "Table Tax", la: "ضريبة الجدول", r: "150%", rn: "من القيمة + ر.ض.جمركية" },
+          { t: "tax", le: "Tobacco Chamber Fee", la: "رسم محصلة لحساب غرفة دخان", r: "0.5%", rn: null },
+          { t: "tax", le: "Health Insurance Levy", la: "تامين صحى وزارة الصحة", r: "10%", rn: null },
+        ],
+      },
+      {
+        c: "27/10/19/00/00",
+        ch: "27",
+        d: "بند بدون ضريبة وارد محددة",
+        dn: null,
+        vn: null,
+        tx: [],
+      },
+    ]);
+
+    assert.equal(parsed.summary.totalLines, 3);
+    assert.equal(parsed.summary.linesWithNoDutyEntry, 1);
+    assert.equal(parsed.summary.linesWithNonPercentageDuty, 1);
+
+    const horse = parsed.lines[0];
+    assert.equal(horse.duty_rate_type, "ad_valorem");
+    assert.equal(horse.duty_rate_pct, 5);
+    assert.equal(horse.vat_rate_pct, 0);
+    assert.equal(horse.vat_rate_text, "0%");
+    assert.equal(horse.agreements.length, 1);
+    assert.equal(horse.instructions.length, 1);
+
+    const tobacco = parsed.lines[1];
+    assert.equal(tobacco.duty_rate_type, "specific");
+    assert.equal(tobacco.duty_rate_pct, 9);
+    assert.equal(tobacco.specific_unit_text, "9 جنية لكل كيلو جرام صافى");
+    assert.equal(tobacco.schedule_tax_rate_text, "150%");
+    assert.equal(tobacco.chamber_fee_text, "0.5%");
+    assert.equal(tobacco.health_insurance_text, "10%");
+
+    const missingDuty = parsed.lines[2];
+    assert.equal(missingDuty.duty_rate_type, "none");
+    assert.equal(missingDuty.duty_rate_pct, null);
+  });
 });

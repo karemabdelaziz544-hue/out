@@ -198,8 +198,8 @@ function computeLineLevyPiastres(
     };
   }
 
-  // Fixed EGP amount explicitly specified e.g. "50 ج.م" or "50 جنيه"
-  const egpMatch = trimmed.match(/(\d+(?:\.\d+)?)\s*(?:ج\.?م|جنيه|EGP)/i);
+  // Fixed EGP amount explicitly specified e.g. "50 ج.م" or "50 جنيه" / "50 جنية"
+  const egpMatch = trimmed.match(/(\d+(?:\.\d+)?)\s*(?:ج\.?م|جني[هة]|EGP)/i);
   if (egpMatch) {
     return {
       piastres: BigInt(toPiastres(egpMatch[1], { fieldName: "levy_fixed", allowNegative: false })),
