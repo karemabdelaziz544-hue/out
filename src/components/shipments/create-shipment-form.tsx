@@ -17,6 +17,8 @@ import { useRouter } from "next/navigation";
 import { DynamicIcon } from "@/components/ui/icon";
 import { Button, ShipmentFormSkeleton } from "@/components/ui";
 import { createOrSaveShipmentAction } from "@/lib/shipments/actions";
+import { saveDutyEstimateAction } from "@/lib/tariff/actions";
+import { DutyEstimateForm, type DraftDutyEstimatePayload } from "@/components/tariff";
 import { validateShipmentDocumentFile } from "@/lib/shipments/document-validation";
 import { validateNewShipmentForm, type NewShipmentField } from "@/lib/validation/forms";
 import type { StaffSelectableCompany } from "@/lib/company/queries";
@@ -115,6 +117,8 @@ export function CreateShipmentForm({
     initialDraft?.gross_weight ? String(initialDraft.gross_weight) : "",
   );
   const [notes, setNotes] = useState(initialDraft?.notes || "");
+  const [showOptionalDutyEstimate, setShowOptionalDutyEstimate] = useState(false);
+  const [draftDutyPayload, setDraftDutyPayload] = useState<DraftDutyEstimatePayload | null>(null);
 
   // File Upload State
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -333,7 +337,49 @@ export function CreateShipmentForm({
       try {
         const res = await createOrSaveShipmentAction(formData);
         if (res.success) {
-          setSuccessMessage(res.message || "تمت العملية بنجاح.");
+          let extraMsg = "";
+          if (
+            res.shipmentId &&
+            draftDutyPayload &&
+            Number(draftDutyPayload.goods_value) > 0 &&
+            (draftDutyPayload.tariff_line_id ||
+              draftDutyPayload.classification_status === "pending_review")
+          ) {
+            try {
+              const dutyFd = new FormData();
+              dutyFd.set("shipment_id", res.shipmentId);
+              dutyFd.set("classification_status", draftDutyPayload.classification_status);
+              if (draftDutyPayload.tariff_line_id) {
+                dutyFd.set("tariff_line_id", draftDutyPayload.tariff_line_id);
+              }
+              dutyFd.set("goods_value", draftDutyPayload.goods_value);
+              dutyFd.set("goods_currency", draftDutyPayload.goods_currency);
+              dutyFd.set("fx_rate", draftDutyPayload.fx_rate);
+              dutyFd.set("fx_rate_date", draftDutyPayload.fx_rate_date);
+              if (draftDutyPayload.freight_amount) {
+                dutyFd.set("freight_amount", draftDutyPayload.freight_amount);
+              }
+              if (draftDutyPayload.insurance_amount) {
+                dutyFd.set("insurance_amount", draftDutyPayload.insurance_amount);
+              }
+              if (draftDutyPayload.net_weight_kg) {
+                dutyFd.set("net_weight_kg", draftDutyPayload.net_weight_kg);
+              }
+              if (draftDutyPayload.origin_country) {
+                dutyFd.set("origin_country", draftDutyPayload.origin_country);
+              }
+              if (draftDutyPayload.notes) {
+                dutyFd.set("notes", draftDutyPayload.notes);
+              }
+              const dutyRes = await saveDutyEstimateAction(dutyFd);
+              if (dutyRes.success) {
+                extraMsg = " وحُفظ التقدير الجمركي بنجاح.";
+              }
+            } catch {
+              // Optional duty calculation must never fail shipment creation
+            }
+          }
+          setSuccessMessage((res.message || "تمت العملية بنجاح.") + extraMsg);
           setTimeout(() => {
             if (isStaffCreator) {
               if (res.shipmentId) {
@@ -854,6 +900,51 @@ export function CreateShipmentForm({
                 <p role="alert" style={{ marginTop: "0.375rem", marginBottom: 0, fontSize: "var(--font-size-xs)", color: "var(--color-danger)", fontWeight: 600 }}>
                   {fieldErrors.goodsDescription}
                 </p>
+              )}
+            </div>
+
+            {/* Optional Collapsible Duty Estimate Calculator */}
+            <div
+              style={{
+                gridColumn: "1 / -1",
+                border: "1px solid var(--color-border)",
+                borderRadius: "var(--radius-md)",
+                backgroundColor: "var(--color-surface-raised)",
+                padding: "var(--space-3) var(--space-4)",
+              }}
+              className="ship-stack ship-stack--sm"
+            >
+              <div className="ship-row ship-row--between ship-row--wrap">
+                <div className="ship-row" style={{ gap: "0.5rem" }}>
+                  <DynamicIcon name="Calculator" size={18} />
+                  <div>
+                    <strong style={{ fontSize: "var(--font-size-sm)" }}>
+                      التقدير الجمركي الاسترشادي (اختياري)
+                    </strong>
+                    <span className="ship-label-muted" style={{ display: "block" }}>
+                      يمكنك تقدير الجمارك وضريبة القيمة المضافة الآن أو تركه لاحقًا دون التأثير على حفظ أو إرسال الشحنة.
+                    </span>
+                  </div>
+                </div>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setShowOptionalDutyEstimate((v) => !v)}
+                >
+                  <DynamicIcon name={showOptionalDutyEstimate ? "ChevronRight" : "Calculator"} size={14} />
+                  <span>{showOptionalDutyEstimate ? "إخفاء الحاسبة" : "إضافة تقدير جمركي"}</span>
+                </Button>
+              </div>
+
+              {showOptionalDutyEstimate && (
+                <DutyEstimateForm
+                  mode="draft_embed"
+                  defaultFxDate={activeTodayIso}
+                  defaultOrigin={countryOfOrigin}
+                  defaultNetWeight={grossWeight}
+                  onDraftChange={setDraftDutyPayload}
+                />
               )}
             </div>
 

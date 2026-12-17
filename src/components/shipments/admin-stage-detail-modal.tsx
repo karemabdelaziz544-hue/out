@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { Button, Modal } from "@/components/ui";
 import { DynamicIcon } from "@/components/ui/icon";
 import { formatDateAr } from "@/lib/utils";
+import { getCairoTodayIso } from "@/lib/company/expiry";
+import { DutyEstimateCard, DutyEstimateForm } from "@/components/tariff";
 import type {
   AuthoritativeJourneyStage,
   GoodsCategory,
@@ -29,6 +31,7 @@ import type {
   ShipmentCustomsJourney,
   ShipmentDocumentReviewItem,
   FinalShipmentDocumentType,
+  ShipmentDutyEstimate,
 } from "@/types";
 import type {
   ShipmentCustomsObligation,
@@ -88,6 +91,7 @@ interface AdminStageDetailModalProps {
   financialTransactions?: ShipmentFinancialTransaction[];
   currentUserRole?: UserRole;
   assignableStaff?: AssignableStaffMember[];
+  dutyEstimate?: ShipmentDutyEstimate | null;
   isLoading?: boolean;
   onPreviewDocument?: (doc: DocumentItem) => void;
   onSelectTab?: (tab: "documents" | "pricing" | "specs" | "activity") => void;
@@ -139,6 +143,7 @@ function AdminStageDetailModalContent({
   financialTransactions = [],
   currentUserRole = "admin",
   assignableStaff = [],
+  dutyEstimate = null,
   isLoading = false,
   onPreviewDocument,
   onSelectTab,
@@ -175,6 +180,12 @@ function AdminStageDetailModalContent({
   const hasInvalidStoredAcid = Boolean(acid?.acid_number && !isValidAcidNumber(acid.acid_number));
   const [invoiceRevisionNote, setInvoiceRevisionNote] = useState("");
   const [showInvoiceRevisionForm, setShowInvoiceRevisionForm] = useState(false);
+
+  // Duty estimate state (Stage 02)
+  const [currentDutyEstimate, setCurrentDutyEstimate] = useState<ShipmentDutyEstimate | null>(dutyEstimate);
+  const [isEditingDutyEstimate, setIsEditingDutyEstimate] = useState(false);
+  const canEditDutyEstimate =
+    !isCancelled && (currentUserRole === "admin" || currentUserRole === "data_entry");
 
   // Stage 04: Document revision prompt & per-slot visible upload / approved replacement state
   const [revisionDocId, setRevisionDocId] = useState<string | null>(null);
@@ -1516,6 +1527,48 @@ function AdminStageDetailModalContent({
                   <DynamicIcon name="ChevronLeft" size={15} />
                 </Button>
               )}
+
+              {/* Duty Estimate Card & Staff Edit Form */}
+              <div className="ship-stack ship-stack--sm">
+                {currentDutyEstimate && !isEditingDutyEstimate && (
+                  <DutyEstimateCard
+                    estimate={currentDutyEstimate}
+                    canEdit={canEditDutyEstimate}
+                    onEditClick={() => setIsEditingDutyEstimate(true)}
+                  />
+                )}
+
+                {canEditDutyEstimate && (isEditingDutyEstimate || !currentDutyEstimate) && (
+                  isEditingDutyEstimate ? (
+                    <DutyEstimateForm
+                      mode={currentDutyEstimate ? "override" : "shipment"}
+                      shipmentId={shipment.id}
+                      initialEstimate={currentDutyEstimate}
+                      defaultFxDate={getCairoTodayIso()}
+                      defaultOrigin={shipment.country_of_origin || ""}
+                      defaultNetWeight={
+                        shipment.gross_weight != null ? String(shipment.gross_weight) : ""
+                      }
+                      onSaved={(saved) => {
+                        setCurrentDutyEstimate(saved);
+                        setIsEditingDutyEstimate(false);
+                        router.refresh();
+                      }}
+                      onCancel={() => setIsEditingDutyEstimate(false)}
+                    />
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setIsEditingDutyEstimate(true)}
+                    >
+                      <DynamicIcon name="Calculator" size={14} />
+                      <span>إضافة / تعديل التقدير الجمركي</span>
+                    </Button>
+                  )
+                )}
+              </div>
             </div>
           )}
 

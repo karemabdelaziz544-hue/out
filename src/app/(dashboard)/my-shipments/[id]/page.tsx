@@ -17,6 +17,7 @@ import {
   getShipmentCustomsObligationsQuery,
   getShipmentFinancialSummaryQuery,
 } from "@/lib/shipments/financial-queries";
+import { getCurrentDutyEstimateForShipment } from "@/lib/tariff/queries";
 import type { CustomerCustomsObligationItem } from "@/types/financial";
 import { ShipmentDetailsView } from "@/components/shipments";
 
@@ -55,6 +56,7 @@ export default async function CustomerShipmentDetailsPage({
     financialSummaryRes,
     financialStatementRes,
     customsObligationsRes,
+    dutyEstimate,
   ] = await Promise.all([
     getShipmentDocuments(shipment.id),
     getShipmentPricing(shipment.id),
@@ -66,6 +68,7 @@ export default async function CustomerShipmentDetailsPage({
     getShipmentFinancialSummaryQuery(shipment.id),
     getCustomerShipmentFinancialStatementQuery(shipment.id),
     getShipmentCustomsObligationsQuery(shipment.id),
+    getCurrentDutyEstimateForShipment(shipment.id),
   ]);
 
   const financialSummary =
@@ -109,6 +112,7 @@ export default async function CustomerShipmentDetailsPage({
         financialSummary={financialSummary}
         financialStatement={financialStatement}
         customsObligations={customsObligations}
+        dutyEstimate={dutyEstimate}
       />
     </div>
   );

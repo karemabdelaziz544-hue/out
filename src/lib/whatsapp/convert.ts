@@ -17,8 +17,18 @@ import {
   buildPasswordResetRedirectUrl,
   mintPasswordSetupLink,
 } from "./account";
-import { sendText } from "./client";
+import { sendTemplate, sendText } from "./client";
 import { validateEmailAddress } from "./phone";
+import { isConversationWindowOpen } from "./session";
+import { calculateEgyptianCustomsDuty } from "@/lib/tariff/calc";
+import { getCairoTodayIso } from "@/lib/company/expiry";
+import { recordShipmentActivityEvent } from "@/lib/shipments/activity-log";
+import {
+  buildDutyEstimateTemplateComponents,
+  getWhatsAppTemplateByKey,
+  isWhatsAppTemplateApproved,
+  renderDutyEstimateTemplateBody,
+} from "@/config/whatsapp-templates";
 import {
   mapIntakeDocTypeToShipmentDocument,
   WHATSAPP_INTAKE_DOCUMENT_TYPES,
@@ -319,6 +329,20 @@ export async function relinkIntakeToCustomerAction(
   }
 }
 
+export interface ConvertDutyEstimateInput {
+  tariffLineId: string;
+  goodsValueEgp: number | string;
+  netWeightKg?: number | string | null;
+  notes?: string | null;
+}
+
+export interface ConvertIntakeDeps {
+  sendText?: typeof sendText;
+  sendTemplate?: typeof sendTemplate;
+  isTemplateApproved?: typeof isWhatsAppTemplateApproved;
+  now?: () => Date;
+}
+
 /**
  * Core conversion implementation (also callable in integration tests with a verified operatorId).
  */
@@ -326,6 +350,10 @@ export async function convertIntakeDraftCore(
   draftId: string,
   operatorId: string,
   adminClient?: SupabaseClient,
+  options?: {
+    dutyEstimate?: ConvertDutyEstimateInput | null;
+    deps?: ConvertIntakeDeps;
+  },
 ): Promise<IntakeActionResult> {
   const admin = adminClient ?? createAdminClient();
 
@@ -432,17 +460,23 @@ export async function convertIntakeDraftCore(
       .eq("id", draft.id);
   }
 
-  // Resolve goods_category from the intake conversation's JSONB answers (no schema migration required)
+  // Resolve goods_category & 24h window from the intake conversation
   let resolvedGoodsCategory: "agricultural" | "industrial" | "food" | "other" = "other";
+  let conversationWindowRow: { window_expires_at: string | null } | null = null;
   if (draft.conversation_id) {
     const { data: convData } = await admin
       .from("whatsapp_conversations")
-      .select("answers")
+      .select("answers, window_expires_at")
       .eq("id", draft.conversation_id)
       .maybeSingle();
-    const rawCat = (
-      convData as { answers?: Record<string, unknown> } | null
-    )?.answers?.goods_category;
+    const typedConv = convData as {
+      answers?: Record<string, unknown>;
+      window_expires_at?: string | null;
+    } | null;
+    if (typedConv) {
+      conversationWindowRow = { window_expires_at: typedConv.window_expires_at ?? null };
+    }
+    const rawCat = typedConv?.answers?.goods_category;
     if (
       rawCat === "agricultural" ||
       rawCat === "industrial" ||
@@ -471,7 +505,7 @@ export async function convertIntakeDraftCore(
       gross_weight: draft.gross_weight,
       notes: draft.notes,
     })
-    .select("id")
+    .select("id, reference_number")
     .single();
 
   if (shipErr || !shipment?.id) {
@@ -486,6 +520,10 @@ export async function convertIntakeDraftCore(
   }
 
   const shipmentId = String(shipment.id);
+  const shipmentReference = String(
+    (shipment as { id: string; reference_number?: string | null }).reference_number ||
+      shipmentId,
+  );
 
   // 5. Copy intake documents into public.documents reusing the same storage paths & taxonomy
   const { data: intakeDocs } = await admin
@@ -556,16 +594,242 @@ export async function convertIntakeDraftCore(
       .eq("id", draft.conversation_id);
   }
 
+  // 7. Optional first duty estimate from intake review screen + WhatsApp notification
+  let estimateWarning: string | undefined;
+  const dutyInput = options?.dutyEstimate;
+  if (
+    dutyInput &&
+    dutyInput.tariffLineId?.trim() &&
+    Number(dutyInput.goodsValueEgp) > 0
+  ) {
+    const { data: lineRow } = await admin
+      .from("tariff_lines")
+      .select(
+        "id, import_id, code, description_ar, duty_rate_text, duty_rate_pct, duty_rate_type, specific_unit_text, vat_rate_pct, schedule_tax_rate_text, chamber_fee_text, health_insurance_text",
+      )
+      .eq("id", dutyInput.tariffLineId.trim())
+      .maybeSingle();
+
+    if (lineRow) {
+      const typedLine = lineRow as {
+        id: string;
+        import_id: string;
+        code: string;
+        description_ar: string;
+        duty_rate_text: string;
+        duty_rate_pct: number | null;
+        duty_rate_type: "ad_valorem" | "specific" | "discount" | "none";
+        specific_unit_text: string | null;
+        vat_rate_pct: number | null;
+        schedule_tax_rate_text: string | null;
+        chamber_fee_text: string | null;
+        health_insurance_text: string | null;
+      };
+
+      const calcRes = calculateEgyptianCustomsDuty({
+        goods_value: dutyInput.goodsValueEgp,
+        goods_currency: "EGP",
+        fx_rate: 1,
+        net_weight_kg: dutyInput.netWeightKg ?? draft.gross_weight,
+        duty_rate_type: typedLine.duty_rate_type,
+        duty_rate_pct: typedLine.duty_rate_pct,
+        duty_rate_text: typedLine.duty_rate_text,
+        specific_unit_text: typedLine.specific_unit_text,
+        vat_rate_pct: typedLine.vat_rate_pct,
+        schedule_tax_rate_text: typedLine.schedule_tax_rate_text,
+        chamber_fee_text: typedLine.chamber_fee_text,
+        health_insurance_text: typedLine.health_insurance_text,
+      });
+
+      if (!calcRes.ok) {
+        estimateWarning = `تم تحويل الشحنة ولكن تعذر حفظ التقدير الجمركي: ${calcRes.error}`;
+      } else {
+        const nowDate = options?.deps?.now?.() ?? new Date();
+        const todayCairo = getCairoTodayIso(nowDate);
+        const calc = calcRes.data;
+
+        const { data: savedEstimate, error: estErr } = await admin.rpc(
+          "save_shipment_duty_estimate",
+          {
+            p_payload: {
+              shipment_id: shipmentId,
+              company_id: companyId,
+              created_by: operatorId,
+              hs_code: typedLine.code,
+              hs_description_ar: typedLine.description_ar,
+              tariff_line_id: typedLine.id,
+              tariff_import_id: typedLine.import_id,
+              classification_status: "confirmed",
+              goods_value: calc.goods_value,
+              goods_currency: "EGP",
+              fx_rate: 1,
+              fx_rate_date: todayCairo,
+              freight_amount: 0,
+              insurance_amount: 0,
+              cif_egp: calc.cif_egp,
+              net_weight_kg: calc.net_weight_kg,
+              duty_rate_text: typedLine.duty_rate_text,
+              duty_amount: calc.duty_amount,
+              schedule_tax_rate_text: typedLine.schedule_tax_rate_text,
+              schedule_tax_amount: calc.schedule_tax_amount,
+              vat_rate_pct: calc.vat_rate_pct,
+              vat_amount: calc.vat_amount,
+              chamber_fee_amount: calc.chamber_fee_amount,
+              health_insurance_amount: calc.health_insurance_amount,
+              withholding_1pct_amount: calc.withholding_1pct_amount,
+              service_fees_min: calc.service_fees_min,
+              service_fees_max: calc.service_fees_max,
+              total_estimated_cash_at_release: calc.total_estimated_cash_at_release,
+              total_estimated_cost: calc.total_estimated_cost,
+              origin_country: draft.country_of_origin,
+              notes: dutyInput.notes?.trim() || null,
+            },
+          },
+        );
+
+        if (estErr || !savedEstimate) {
+          estimateWarning = `تم تحويل الشحنة ولكن تعذر حفظ التقدير الجمركي: ${estErr?.message || "خطأ غير متوقع"}`;
+        } else {
+          await recordShipmentActivityEvent({
+            supabase: admin,
+            shipmentId,
+            action: "duty_estimate_created",
+            note: `تم تسجيل التقدير الجمركي عند التحويل من واتساب (البند ${typedLine.code}) — إجمالي الكاش التقديري عند الإفراج: ${calc.total_estimated_cash_at_release.toLocaleString("ar-EG")} ج.م`,
+            performedBy: operatorId,
+          });
+
+          // Send WhatsApp summary (24h window open -> sendText, closed -> approved template or graceful skip)
+          const { data: contactRow } = draft.contact_id
+            ? await admin
+                .from("whatsapp_contacts")
+                .select("wa_id, wa_user_id")
+                .eq("id", draft.contact_id)
+                .maybeSingle()
+            : { data: null };
+
+          const typedContact = contactRow as {
+            wa_id: string | null;
+            wa_user_id: string | null;
+          } | null;
+
+          if (typedContact && (typedContact.wa_id || typedContact.wa_user_id)) {
+            const recipient = {
+              toWaId: typedContact.wa_id,
+              toUserId: typedContact.wa_user_id,
+            };
+            const dutyFormatted = calc.duty_amount.toLocaleString("en-US", {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
+            });
+            const cashFormatted = calc.total_estimated_cash_at_release.toLocaleString(
+              "en-US",
+              { minimumFractionDigits: 2, maximumFractionDigits: 2 },
+            );
+            const messageText = renderDutyEstimateTemplateBody({
+              shipment_reference: shipmentReference,
+              duty_total: dutyFormatted,
+              total_cash: cashFormatted,
+            });
+
+            const windowOpen = conversationWindowRow
+              ? isConversationWindowOpen(conversationWindowRow, nowDate.getTime())
+              : false;
+            const checkApproved =
+              options?.deps?.isTemplateApproved ?? isWhatsAppTemplateApproved;
+            const sendTextFn = options?.deps?.sendText ?? sendText;
+            const sendTemplateFn = options?.deps?.sendTemplate ?? sendTemplate;
+
+            if (windowOpen) {
+              try {
+                const sent = await sendTextFn(recipient, messageText);
+                if (draft.conversation_id) {
+                  await admin.from("whatsapp_messages").insert({
+                    conversation_id: draft.conversation_id,
+                    direction: "outbound",
+                    wa_message_id: sent.waMessageId,
+                    wa_id: typedContact.wa_id,
+                    from_wa_user_id: typedContact.wa_user_id,
+                    type: "text",
+                    body: messageText,
+                    status: "sent",
+                    error: null,
+                  });
+                }
+              } catch (waErr) {
+                console.error("[whatsapp/convert] duty estimate text send failed", {
+                  shipmentId,
+                  error: waErr instanceof Error ? waErr.message : String(waErr),
+                });
+              }
+            } else if (checkApproved("duty_estimate")) {
+              try {
+                const tpl = getWhatsAppTemplateByKey("duty_estimate");
+                const comps = buildDutyEstimateTemplateComponents({
+                  shipment_reference: shipmentReference,
+                  duty_total: dutyFormatted,
+                  total_cash: cashFormatted,
+                });
+                const sent = await sendTemplateFn(
+                  recipient,
+                  tpl?.metaName || "duty_estimate",
+                  tpl?.languageCode || "ar_EG",
+                  comps,
+                );
+                if (draft.conversation_id) {
+                  await admin.from("whatsapp_messages").insert({
+                    conversation_id: draft.conversation_id,
+                    direction: "outbound",
+                    wa_message_id: sent.waMessageId,
+                    wa_id: typedContact.wa_id,
+                    from_wa_user_id: typedContact.wa_user_id,
+                    type: "text",
+                    body: messageText,
+                    status: "sent",
+                    error: null,
+                  });
+                }
+              } catch (waErr) {
+                console.error("[whatsapp/convert] duty estimate template send failed", {
+                  shipmentId,
+                  error: waErr instanceof Error ? waErr.message : String(waErr),
+                });
+              }
+            } else {
+              // Template not approved yet: skip WhatsApp send gracefully and record in activity log
+              await recordShipmentActivityEvent({
+                supabase: admin,
+                shipmentId,
+                action: "duty_estimate_whatsapp_skipped",
+                note: "تم حفظ التقدير الجمركي وتخطي إرسال رسالة واتساب لأن نافذة 24 ساعة مغلقة وقالب duty_estimate غير معتمد بعد.",
+                performedBy: operatorId,
+              });
+            }
+          } else {
+            await recordShipmentActivityEvent({
+              supabase: admin,
+              shipmentId,
+              action: "duty_estimate_whatsapp_skipped",
+              note: "تم حفظ التقدير الجمركي وتخطي إرسال رسالة واتساب لعدم توفر معرف تواصل للعميل.",
+              performedBy: operatorId,
+            });
+          }
+        }
+      }
+    }
+  }
+
   return {
     success: true,
     shipmentId,
     message: "تم تحويل الطلب إلى شحنة وإرسالها للتسعير بنجاح.",
-    ...(draft.account_status === "failed"
-      ? {
-          warning:
-            "تنبيه: حالة حساب العميل ما زالت «فشل»، وقد لا يتمكن العميل من تسجيل الدخول بعد حتى يتم إعادة إرسال رابط تعيين كلمة المرور.",
-        }
-      : {}),
+    ...(estimateWarning
+      ? { warning: estimateWarning }
+      : draft.account_status === "failed"
+        ? {
+            warning:
+              "تنبيه: حالة حساب العميل ما زالت «فشل»، وقد لا يتمكن العميل من تسجيل الدخول بعد حتى يتم إعادة إرسال رابط تعيين كلمة المرور.",
+          }
+        : {}),
   };
 }
 
@@ -746,10 +1010,13 @@ export async function resendPasswordSetupLinkAction(
  */
 export async function convertIntakeToDraftShipmentAction(
   draftId: string,
+  dutyEstimate?: ConvertDutyEstimateInput | null,
 ): Promise<IntakeActionResult> {
   try {
     const operator = await requireRole(["admin"]);
-    const result = await convertIntakeDraftCore(draftId, operator.id);
+    const result = await convertIntakeDraftCore(draftId, operator.id, undefined, {
+      dutyEstimate,
+    });
 
     if (result.success) {
       revalidatePath("/intake");

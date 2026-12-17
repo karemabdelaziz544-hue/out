@@ -47,6 +47,7 @@ export const routes = {
   intake: "/intake",
   shipments: "/shipments",
   createShipment: "/shipments/new",
+  calculator: "/calculator",
   documents: "/documents",
   tasks: "/tasks",
   team: "/team",

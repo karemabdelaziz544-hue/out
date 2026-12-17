@@ -44,6 +44,8 @@ import { GOODS_CATEGORY_LABELS } from "@/types/journey";
 import { FINAL_SHIPMENT_DOCUMENT_TYPES, matchFinalDocumentType } from "@/types/document";
 import { isValidAcidNumber } from "@/lib/shipments/acid-validation";
 import { formatDateAr } from "@/lib/utils";
+import { getCairoTodayIso } from "@/lib/company/expiry";
+import { DutyEstimateCard, DutyEstimateForm } from "@/components/tariff";
 import {
   submitPriceEstimateAction,
   adminSetFinalPriceAction,
@@ -74,6 +76,7 @@ import type {
   ShipmentStageHistoryItem,
   ShipmentExternalOperation,
   ShipmentCustomsJourney,
+  ShipmentDutyEstimate,
 } from "@/types";
 
 interface AdminShipmentDetailsProps {
@@ -95,6 +98,7 @@ interface AdminShipmentDetailsProps {
   financialTransactions?: ShipmentFinancialTransaction[];
   currentUserRole?: UserRole;
   assignableStaff?: AssignableStaffMember[];
+  dutyEstimate?: ShipmentDutyEstimate | null;
 }
 
 export function AdminShipmentDetails({
@@ -115,9 +119,12 @@ export function AdminShipmentDetails({
   financialTransactions = [],
   currentUserRole = "admin",
   assignableStaff = [],
+  dutyEstimate = null,
 }: AdminShipmentDetailsProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const [currentDutyEstimate, setCurrentDutyEstimate] = useState<ShipmentDutyEstimate | null>(dutyEstimate);
+  const [showDutyEstimateForm, setShowDutyEstimateForm] = useState(false);
   const [assignmentFeedback, setAssignmentFeedback] = useState<{
     type: "success" | "error";
     text: string;
@@ -1022,6 +1029,65 @@ export function AdminShipmentDetails({
         />
       </section>
 
+      {/* ── 3.5. Customs Duty Estimate (Card & Staff Edit) ── */}
+      {(currentDutyEstimate ||
+        (!isShipmentCancelled(shipment.status) &&
+          (currentUserRole === "admin" || currentUserRole === "data_entry"))) && (
+        <div className="ship-stack ship-stack--sm">
+          {currentDutyEstimate && !showDutyEstimateForm && (
+            <DutyEstimateCard
+              estimate={currentDutyEstimate}
+              canEdit={
+                !isShipmentCancelled(shipment.status) &&
+                (currentUserRole === "admin" || currentUserRole === "data_entry")
+              }
+              onEditClick={() => setShowDutyEstimateForm(true)}
+            />
+          )}
+
+          {!isShipmentCancelled(shipment.status) &&
+            (currentUserRole === "admin" || currentUserRole === "data_entry") &&
+            (showDutyEstimateForm ? (
+              <DutyEstimateForm
+                mode={currentDutyEstimate ? "override" : "shipment"}
+                shipmentId={shipment.id}
+                initialEstimate={currentDutyEstimate}
+                defaultFxDate={getCairoTodayIso()}
+                defaultOrigin={shipment.country_of_origin || ""}
+                defaultNetWeight={
+                  shipment.gross_weight != null ? String(shipment.gross_weight) : ""
+                }
+                onSaved={(saved) => {
+                  setCurrentDutyEstimate(saved);
+                  setShowDutyEstimateForm(false);
+                  router.refresh();
+                }}
+                onCancel={() => setShowDutyEstimateForm(false)}
+              />
+            ) : !currentDutyEstimate ? (
+              <div className="ship-card ship-row ship-row--between ship-row--wrap">
+                <div>
+                  <strong style={{ fontSize: "var(--font-size-sm)" }}>
+                    التقدير الجمركي الاسترشادي
+                  </strong>
+                  <p className="ship-label-muted" style={{ margin: "0.2rem 0 0" }}>
+                    لم يتم تسجيل بند تعريفة أو تقدير جمركي لهذه الشحنة بعد.
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setShowDutyEstimateForm(true)}
+                >
+                  <DynamicIcon name="Calculator" size={14} />
+                  <span>إضافة تقدير جمركي</span>
+                </Button>
+              </div>
+            ) : null)}
+        </div>
+      )}
+
       {/* ── 4. Subordinate Information Hub (Sections 3.E, 3.F, 3.G) ── */}
       <section id="subordinate-info-hub" className="bg-white border border-neutral-200/90 rounded-3xl p-6 sm:p-7 shadow-sm space-y-6">
         {/* Modern Tab Bar */}
@@ -1039,7 +1105,7 @@ export function AdminShipmentDetails({
             </span>
           </Button>
 
-          {(pricing !== null || pricingHistory.length > 0) && (
+          {(pricing !== null || pricingHistory.length > 0 || currentDutyEstimate !== null) && (
             <Button
               type="button"
               variant={activeTab === "pricing" ? "primary" : "ghost"}
@@ -1673,6 +1739,7 @@ export function AdminShipmentDetails({
           financialTransactions={financialTransactions}
           currentUserRole={currentUserRole}
           assignableStaff={assignableStaff}
+          dutyEstimate={currentDutyEstimate}
           onPreviewDocument={(doc) => setPreviewDoc(doc)}
           onSelectTab={(tab) => {
             setSelectedStage(null);

@@ -67,6 +67,7 @@ import {
   CheckCheck,
   Sun,
   Moon,
+  Calculator,
   type LucideProps,
 } from "lucide-react";
 
@@ -131,6 +132,7 @@ export type IconName =
   | "CheckCheck"
   | "Sun"
   | "Moon"
+  | "Calculator"
   | string;
 
 const iconMap: Record<string, React.ComponentType<LucideProps>> = {
@@ -194,6 +196,7 @@ const iconMap: Record<string, React.ComponentType<LucideProps>> = {
   CheckCheck,
   Sun,
   Moon,
+  Calculator,
 };
 
 export interface DynamicIconProps extends LucideProps {

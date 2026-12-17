@@ -17,6 +17,7 @@ import React, { useState, useTransition } from "react";
 import { Button, Modal } from "@/components/ui";
 import { DynamicIcon } from "@/components/ui/icon";
 import { formatDateAr } from "@/lib/utils";
+import { DutyEstimateCard } from "@/components/tariff";
 import { isValidAcidNumber } from "@/lib/shipments/acid-validation";
 import type {
   UnifiedJourneyStage,
@@ -33,6 +34,7 @@ import type {
   ShipmentInvoiceReview,
   ShipmentAcid,
   FinalShipmentDocumentType,
+  ShipmentDutyEstimate,
 } from "@/types";
 import { FINAL_SHIPMENT_DOCUMENT_TYPES, FINAL_DOCUMENT_TYPE_LABELS, matchFinalDocumentType } from "@/types";
 import type { ShipmentFinancialSummary } from "@/types/financial";
@@ -58,6 +60,7 @@ interface CustomerUnifiedStageModalProps {
   documents?: DocumentItem[];
   journey?: ShipmentCustomsJourney | null;
   financialSummary?: ShipmentFinancialSummary | null;
+  dutyEstimate?: ShipmentDutyEstimate | null;
   isLoading?: boolean;
   onPreviewDocument?: (doc: DocumentItem) => void;
 }
@@ -74,6 +77,7 @@ export function CustomerUnifiedStageModal({
   documents = [],
   journey = null,
   financialSummary = null,
+  dutyEstimate = null,
   isLoading = false,
   onPreviewDocument,
 }: CustomerUnifiedStageModalProps) {
@@ -414,6 +418,8 @@ export function CustomerUnifiedStageModal({
                   </div>
                 </div>
               )}
+
+              {dutyEstimate && <DutyEstimateCard estimate={dutyEstimate} />}
             </div>
           )}
 

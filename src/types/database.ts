@@ -23,6 +23,7 @@ import type {
   ShipmentFinancialTransactionRow,
   ShipmentFinancialTransactionUpdate,
 } from "./financial";
+import type { DutyClassificationStatus, DutyRateType } from "./tariff";
 
 // ─── Database Row Types ───────────────────────────────────────────────────────
 
@@ -401,6 +402,105 @@ export type DocumentReminderInsert = Omit<DocumentReminderRow, "id" | "sent_at">
 
 export type DocumentReminderUpdate = Partial<Omit<DocumentReminderRow, "id">>;
 
+export interface TariffImportRow {
+  id: string;
+  source: string;
+  source_url: string | null;
+  lines_count: number;
+  imported_by: string | null;
+  imported_at: string;
+  notes: string | null;
+  file_checksum: string | null;
+  is_active: boolean;
+}
+
+export type TariffImportInsert = Omit<TariffImportRow, "id" | "imported_at"> & {
+  id?: string;
+  imported_at?: string;
+};
+
+export type TariffImportUpdate = Partial<Omit<TariffImportRow, "id">>;
+
+export interface TariffLineRow {
+  id: string;
+  import_id: string;
+  code: string;
+  chapter: string;
+  description_ar: string;
+  duty_rate_text: string;
+  duty_rate_pct: number | null;
+  duty_rate_type: DutyRateType;
+  specific_unit_text: string | null;
+  vat_rate_text: string | null;
+  vat_rate_pct: number | null;
+  schedule_tax_rate_text: string | null;
+  schedule_tax_note: string | null;
+  chamber_fee_text: string | null;
+  health_insurance_text: string | null;
+  agreements: unknown[];
+  instructions: unknown[];
+  search_text: string;
+  source_url: string | null;
+  updated_at: string;
+}
+
+export type TariffLineInsert = Omit<TariffLineRow, "id" | "updated_at"> & {
+  id?: string;
+  updated_at?: string;
+};
+
+export type TariffLineUpdate = Partial<Omit<TariffLineRow, "id">>;
+
+export interface ShipmentDutyEstimateRow {
+  id: string;
+  shipment_id: string | null;
+  company_id: string | null;
+  created_by: string | null;
+  hs_code: string | null;
+  hs_description_ar: string | null;
+  tariff_line_id: string | null;
+  tariff_import_id: string | null;
+  classification_status: DutyClassificationStatus;
+  goods_value: number;
+  goods_currency: string;
+  fx_rate: number;
+  fx_rate_date: string;
+  freight_amount: number | null;
+  insurance_amount: number | null;
+  cif_egp: number;
+  net_weight_kg: number | null;
+  duty_rate_text: string | null;
+  duty_amount: number;
+  schedule_tax_rate_text: string | null;
+  schedule_tax_amount: number;
+  vat_rate_pct: number;
+  vat_amount: number;
+  chamber_fee_amount: number;
+  health_insurance_amount: number;
+  withholding_1pct_amount: number;
+  service_fees_min: number;
+  service_fees_max: number;
+  total_estimated_cash_at_release: number;
+  total_estimated_cost: number;
+  origin_country: string | null;
+  notes: string | null;
+  is_current: boolean;
+  superseded_by: string | null;
+  created_at: string;
+}
+
+export type ShipmentDutyEstimateInsert = Omit<
+  ShipmentDutyEstimateRow,
+  "id" | "created_at"
+> & {
+  id?: string;
+  created_at?: string;
+};
+
+export type ShipmentDutyEstimateUpdate = Partial<
+  Omit<ShipmentDutyEstimateRow, "id">
+>;
+
 export interface NotificationRow {
   id: string; // uuid
   user_id: string; // uuid -> profiles(id)
@@ -674,6 +774,24 @@ export interface Database {
         Row: DocumentReminderRow;
         Insert: DocumentReminderInsert;
         Update: DocumentReminderUpdate;
+        Relationships: [];
+      };
+      tariff_imports: {
+        Row: TariffImportRow;
+        Insert: TariffImportInsert;
+        Update: TariffImportUpdate;
+        Relationships: [];
+      };
+      tariff_lines: {
+        Row: TariffLineRow;
+        Insert: TariffLineInsert;
+        Update: TariffLineUpdate;
+        Relationships: [];
+      };
+      shipment_duty_estimates: {
+        Row: ShipmentDutyEstimateRow;
+        Insert: ShipmentDutyEstimateInsert;
+        Update: ShipmentDutyEstimateUpdate;
         Relationships: [];
       };
       notifications: {

@@ -6,6 +6,7 @@ import { requireRole } from "@/lib/auth/guards";
 import { getAdminShipmentDetails } from "@/lib/shipments/queries";
 import { getContactWhatsAppThread } from "@/lib/whatsapp/queries";
 import { getAssignableStaff } from "@/lib/team/queries";
+import { getCurrentDutyEstimateForShipment } from "@/lib/tariff/queries";
 import { AdminShipmentDetails } from "@/components/shipments";
 import { ShipmentWhatsAppPanel } from "@/components/whatsapp/shipment-whatsapp-panel";
 import { ShipmentDetailsSkeleton } from "@/components/ui";
@@ -35,7 +36,7 @@ export default async function AdminShipmentDetailsPage({
 
   const { id } = await params;
 
-  const [details, whatsappThread, assignableStaff] = await Promise.all([
+  const [details, whatsappThread, assignableStaff, dutyEstimate] = await Promise.all([
     getAdminShipmentDetails(id),
     currentUser.role === "admin"
       ? getContactWhatsAppThread(id)
@@ -43,6 +44,7 @@ export default async function AdminShipmentDetailsPage({
     currentUser.role === "admin"
       ? getAssignableStaff()
       : Promise.resolve([]),
+    getCurrentDutyEstimateForShipment(id),
   ]);
 
   if (!details) {
@@ -71,6 +73,7 @@ export default async function AdminShipmentDetailsPage({
           financialTransactions={details.financialTransactions ?? []}
           currentUserRole={currentUser.role}
           assignableStaff={assignableStaff}
+          dutyEstimate={dutyEstimate}
         />
         {whatsappThread && (
           <ShipmentWhatsAppPanel shipmentId={id} thread={whatsappThread} />

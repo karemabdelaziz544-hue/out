@@ -17,6 +17,8 @@ import React, { useState, useTransition } from "react";
 import { Button, Modal } from "@/components/ui";
 import { DynamicIcon } from "@/components/ui/icon";
 import { formatDateAr } from "@/lib/utils";
+import { getCairoTodayIso } from "@/lib/company/expiry";
+import { DutyEstimateCard, DutyEstimateForm } from "@/components/tariff";
 import type {
   UnifiedJourneyStage,
   GoodsCategory,
@@ -43,6 +45,7 @@ import type {
   ShipmentPricingHistoryItem,
   ShipmentInvoiceReview,
   ShipmentAcid,
+  ShipmentDutyEstimate,
 } from "@/types";
 import { matchFinalDocumentType, FINAL_SHIPMENT_DOCUMENT_TYPES } from "@/types";
 
@@ -79,6 +82,8 @@ interface UnifiedStageModalProps {
   acid?: ShipmentAcid | null;
   documents?: DocumentItem[];
   journey?: ShipmentCustomsJourney | null;
+  dutyEstimate?: ShipmentDutyEstimate | null;
+  canEditDutyEstimate?: boolean;
   isLoading?: boolean;
   onPreviewDocument?: (doc: DocumentItem) => void;
 }
@@ -94,11 +99,15 @@ export function UnifiedStageModal({
   acid = null,
   documents = [],
   journey = null,
+  dutyEstimate = null,
+  canEditDutyEstimate = true,
   isLoading = false,
   onPreviewDocument,
 }: UnifiedStageModalProps) {
   const [isPending, startTransition] = useTransition();
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
+  const [activeDutyEstimate, setActiveDutyEstimate] = useState<ShipmentDutyEstimate | null>(dutyEstimate);
+  const [isEditingDutyEstimate, setIsEditingDutyEstimate] = useState(false);
 
   // ── Stage 01 States: Classification ──
   const [selectedCategory, setSelectedCategory] = useState<GoodsCategory>(
@@ -1075,6 +1084,49 @@ export function UnifiedStageModal({
                   </div>
                 </div>
               ) : null}
+
+              {/* Duty Estimate Card & Staff Edit Toggle */}
+              <div className="ship-stack ship-stack--sm" style={{ paddingTop: "var(--space-2)" }}>
+                {activeDutyEstimate && !isEditingDutyEstimate ? (
+                  <DutyEstimateCard
+                    estimate={activeDutyEstimate}
+                    canEdit={canEditDutyEstimate}
+                    onEditClick={() => setIsEditingDutyEstimate(true)}
+                  />
+                ) : null}
+
+                {canEditDutyEstimate && (isEditingDutyEstimate || !activeDutyEstimate) && (
+                  <div className="ship-stack ship-stack--sm">
+                    {!activeDutyEstimate && !isEditingDutyEstimate ? (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => setIsEditingDutyEstimate(true)}
+                      >
+                        <DynamicIcon name="Calculator" size={14} />
+                        <span>إضافة / تعديل التقدير الجمركي</span>
+                      </Button>
+                    ) : (
+                      <DutyEstimateForm
+                        mode={activeDutyEstimate ? "override" : "shipment"}
+                        shipmentId={shipment.id}
+                        initialEstimate={activeDutyEstimate}
+                        defaultFxDate={getCairoTodayIso()}
+                        defaultOrigin={shipment.country_of_origin || ""}
+                        defaultNetWeight={
+                          shipment.gross_weight != null ? String(shipment.gross_weight) : ""
+                        }
+                        onSaved={(saved) => {
+                          setActiveDutyEstimate(saved);
+                          setIsEditingDutyEstimate(false);
+                        }}
+                        onCancel={() => setIsEditingDutyEstimate(false)}
+                      />
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
           )}
 

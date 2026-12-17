@@ -67,6 +67,7 @@ export const ROUTE_ACCESS_RULES: RouteAccessRule[] = [
   { prefix: "/company", allowedRoles: ["customer"] },
 
   // Shared authenticated routes
+  { prefix: "/calculator", allowedRoles: ALL_AUTHENTICATED_ROLES },
   { prefix: "/dashboard", allowedRoles: ALL_AUTHENTICATED_ROLES },
   { prefix: "/notifications", allowedRoles: ALL_AUTHENTICATED_ROLES },
   { prefix: "/profile", allowedRoles: ALL_AUTHENTICATED_ROLES },

@@ -15,6 +15,7 @@ export * from "./external-operation";
 export * from "./journey";
 export * from "./financial";
 export * from "./task";
+export * from "./tariff";
 
 // Explicit re-exports for IDE language server resolution
 export type {

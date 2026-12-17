@@ -1,10 +1,13 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui";
 import { DynamicIcon } from "@/components/ui/icon";
+import { searchTariffLinesAction } from "@/lib/tariff/actions";
+import type { ExtractedInvoiceAmount } from "@/lib/tariff/invoice-amount";
+import type { TariffLineSearchResult } from "@/types";
 import {
   convertIntakeToDraftShipmentAction,
   relinkIntakeToCustomerAction,
@@ -23,6 +26,7 @@ import {
 
 interface IntakeDetailViewProps {
   detail: IntakeDetailPayload;
+  initialInvoiceAmount?: ExtractedInvoiceAmount | null;
 }
 
 function formatBytes(bytes: number | null): string {
@@ -47,7 +51,10 @@ function formatDate(iso: string): string {
   }
 }
 
-export function IntakeDetailView({ detail }: IntakeDetailViewProps) {
+export function IntakeDetailView({
+  detail,
+  initialInvoiceAmount = null,
+}: IntakeDetailViewProps) {
   const router = useRouter();
   const {
     draft,
@@ -88,6 +95,47 @@ export function IntakeDetailView({ detail }: IntakeDetailViewProps) {
   // Relink customer state
   const [showRelinkBox, setShowRelinkBox] = useState(false);
   const [selectedCustomerId, setSelectedCustomerId] = useState(draft.customer_id || "");
+
+  // Pre-conversion Tariff & Goods Value Estimate state
+  const [tariffSearchQuery, setTariffSearchQuery] = useState(draft.goods_description || "");
+  const [tariffSuggestions, setTariffSuggestions] = useState<TariffLineSearchResult[]>([]);
+  const [isSearchingTariff, startTariffSearchTransition] = useTransition();
+  const [selectedTariffLine, setSelectedTariffLine] = useState<TariffLineSearchResult | null>(null);
+  const [goodsValueEgp, setGoodsValueEgp] = useState(
+    initialInvoiceAmount?.amount != null &&
+      (!initialInvoiceAmount.currency || initialInvoiceAmount.currency === "EGP")
+      ? String(initialInvoiceAmount.amount)
+      : "",
+  );
+
+  useEffect(() => {
+    let active = true;
+    const initialDesc = (draft.goods_description || "").trim();
+    if (!initialDesc || isConverted) return;
+
+    searchTariffLinesAction(initialDesc).then((res) => {
+      if (active && res.success) {
+        setTariffSuggestions(res.lines);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [draft.goods_description, isConverted]);
+
+  function handleSearchTariff() {
+    const q = tariffSearchQuery.trim();
+    if (!q) {
+      setTariffSuggestions([]);
+      return;
+    }
+    startTariffSearchTransition(async () => {
+      const res = await searchTariffLinesAction(q);
+      if (res.success) {
+        setTariffSuggestions(res.lines);
+      }
+    });
+  }
 
   const phoneDisplay =
     contact?.phone_e164 ||
@@ -153,7 +201,15 @@ export function IntakeDetailView({ detail }: IntakeDetailViewProps) {
   function handleConvertToShipment() {
     setFeedback(null);
     startTransition(async () => {
-      const res = await convertIntakeToDraftShipmentAction(draft.id);
+      const dutyPayload =
+        selectedTariffLine && Number(goodsValueEgp) > 0
+          ? {
+              tariffLineId: selectedTariffLine.id,
+              goodsValueEgp,
+              netWeightKg: grossWeight || null,
+            }
+          : null;
+      const res = await convertIntakeToDraftShipmentAction(draft.id, dutyPayload);
       if (res.success && res.shipmentId) {
         router.push(`/shipments/${res.shipmentId}`);
       } else {
@@ -545,6 +601,144 @@ export function IntakeDetailView({ detail }: IntakeDetailViewProps) {
           />
         </div>
       </form>
+
+      {/* Pre-conversion Duty Estimate Assignment */}
+      {isAdmin && !isConverted && (
+        <div className="ship-card ship-stack ship-stack--md">
+          <div className="ship-row ship-row--between ship-row--wrap">
+            <div>
+              <h2 className="ship-section-title" style={{ margin: 0 }}>
+                اقتراح البند الجمركي والتقدير المبدئي عند التحويل (اختياري)
+              </h2>
+              <p className="ship-muted" style={{ margin: "0.2rem 0 0" }}>
+                يُستخرج الاقتراح من وصف البضاعة؛ عند الاختيار وإدخال القيمة بالجنيه يُنشأ التقدير تلقائيًا مع الشحنة.
+              </p>
+            </div>
+            {initialInvoiceAmount?.amount != null && (
+              <span className="ship-badge">
+                قيمة مقروءة من الفاتورة: {initialInvoiceAmount.amount.toLocaleString("ar-EG")}{" "}
+                {initialInvoiceAmount.currency || ""}
+              </span>
+            )}
+          </div>
+
+          <div className="ship-grid ship-grid--2">
+            <div className="ship-field">
+              <label htmlFor="intake-duty-value-egp" className="ship-label">
+                قيمة البضاعة التقديرية (جنيه مصري)
+              </label>
+              <input
+                id="intake-duty-value-egp"
+                type="number"
+                min="0"
+                step="0.01"
+                dir="ltr"
+                className="ship-input ship-ltr"
+                value={goodsValueEgp}
+                onChange={(e) => setGoodsValueEgp(e.target.value)}
+                placeholder="مثال: 250000"
+                disabled={isPending}
+              />
+            </div>
+
+            <div className="ship-field">
+              <label htmlFor="intake-tariff-search" className="ship-label">
+                البحث عن البند الجمركي
+              </label>
+              <div className="ship-row" style={{ gap: "0.5rem" }}>
+                <input
+                  id="intake-tariff-search"
+                  type="text"
+                  className="ship-input"
+                  value={tariffSearchQuery}
+                  onChange={(e) => setTariffSearchQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      handleSearchTariff();
+                    }
+                  }}
+                  placeholder="ابحث بالوصف أو كود البند..."
+                  disabled={isPending}
+                />
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="md"
+                  onClick={handleSearchTariff}
+                  isLoading={isSearchingTariff}
+                  disabled={isPending}
+                >
+                  بحث
+                </Button>
+              </div>
+            </div>
+          </div>
+
+          {selectedTariffLine && (
+            <div className="ship-box ship-box--accent ship-row ship-row--between ship-row--wrap">
+              <div>
+                <strong dir="ltr" className="ship-ltr">
+                  {selectedTariffLine.code}
+                </strong>{" "}
+                — {selectedTariffLine.description_ar} ({selectedTariffLine.duty_rate_text || "بدون فئة"})
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setSelectedTariffLine(null)}
+              >
+                إلغاء الاختيار
+              </Button>
+            </div>
+          )}
+
+          {tariffSuggestions.length > 0 && (
+            <div
+              style={{
+                maxHeight: "200px",
+                overflowY: "auto",
+                border: "1px solid var(--color-border)",
+                borderRadius: "var(--radius-md)",
+              }}
+            >
+              {tariffSuggestions.slice(0, 10).map((line) => {
+                const isSel = selectedTariffLine?.id === line.id;
+                return (
+                  <div
+                    key={line.id}
+                    className="ship-row ship-row--between ship-row--wrap"
+                    style={{
+                      padding: "0.55rem 0.75rem",
+                      borderBottom: "1px solid var(--color-border)",
+                      backgroundColor: isSel ? "var(--color-accent-subtle)" : "transparent",
+                    }}
+                  >
+                    <div style={{ flex: "1 1 240px" }}>
+                      <strong dir="ltr" className="ship-ltr" style={{ fontSize: "var(--font-size-xs)" }}>
+                        {line.code}
+                      </strong>{" "}
+                      <span className="ship-badge">{line.duty_rate_text || "بدون فئة"}</span>
+                      <div style={{ fontSize: "var(--font-size-xs)", marginTop: "0.15rem" }}>
+                        {line.description_ar}
+                      </div>
+                    </div>
+                    <Button
+                      type="button"
+                      variant={isSel ? "primary" : "secondary"}
+                      size="sm"
+                      onClick={() => setSelectedTariffLine(line)}
+                    >
+                      {isSel ? "مختار ✓" : "اختيار"}
+                    </Button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Attached Files with Preview & Type Re-labelling */}
       <div className="ship-card ship-stack ship-stack--md">

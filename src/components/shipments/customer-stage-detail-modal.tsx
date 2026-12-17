@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button, Modal } from "@/components/ui";
 import { DynamicIcon } from "@/components/ui/icon";
 import { formatDateAr } from "@/lib/utils";
+import { DutyEstimateCard } from "@/components/tariff";
 import { isValidAcidNumber } from "@/lib/shipments/acid-validation";
 import type { AuthoritativeJourneyStage, CustomerJourneyStation } from "@/types/journey";
 import type { DocumentItem, ShipmentPricing, ShipmentAcid, Shipment, FinalShipmentDocumentType } from "@/types";
@@ -39,6 +40,7 @@ interface CustomerStageDetailModalProps {
   documents: DocumentItem[];
   pricing?: ShipmentPricing | null;
   acid?: ShipmentAcid | null;
+  dutyEstimate?: import("@/types").ShipmentDutyEstimate | null;
   financialSummary?: ShipmentFinancialSummary | null;
   financialStatement?: CustomerShipmentFinancialStatementItem[];
   customsObligations?: CustomerCustomsObligationItem[];
@@ -96,6 +98,7 @@ function CustomerStageDetailModalContent({
   documents,
   pricing = null,
   acid = null,
+  dutyEstimate = null,
   financialSummary = null,
   financialStatement = [],
   customsObligations = [],
@@ -521,6 +524,10 @@ function CustomerStageDetailModalContent({
             <p className="ship-section-subtitle text-center">
               فريق العمل يقوم بدراسة بنود الشحنة لتقديم عرض السعر المبدئي.
             </p>
+          )}
+
+          {dutyEstimate && (
+            <DutyEstimateCard estimate={dutyEstimate} />
           )}
         </div>
       )}

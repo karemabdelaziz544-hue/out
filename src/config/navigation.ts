@@ -48,6 +48,12 @@ export const ROLE_NAVIGATION: RoleNavigation = {
       icon: "Package",
     },
     {
+      id: "calculator",
+      label: "حاسبة الجمارك",
+      href: routes.calculator,
+      icon: "Calculator",
+    },
+    {
       id: "my-documents",
       label: "مستنداتي",
       href: "/my-documents",
@@ -86,6 +92,12 @@ export const ROLE_NAVIGATION: RoleNavigation = {
       label: "الشحنات",
       href: routes.shipments,
       icon: "Package",
+    },
+    {
+      id: "calculator",
+      label: "حاسبة الجمارك",
+      href: routes.calculator,
+      icon: "Calculator",
     },
     {
       id: "intake",
@@ -152,6 +164,12 @@ export const ROLE_NAVIGATION: RoleNavigation = {
       icon: "Package",
     },
     {
+      id: "calculator",
+      label: "حاسبة الجمارك",
+      href: routes.calculator,
+      icon: "Calculator",
+    },
+    {
       id: "intake",
       label: "طلبات واتساب",
       href: routes.intake,
@@ -210,6 +228,12 @@ export const ROLE_NAVIGATION: RoleNavigation = {
       icon: "Package",
     },
     {
+      id: "calculator",
+      label: "حاسبة الجمارك",
+      href: routes.calculator,
+      icon: "Calculator",
+    },
+    {
       id: "documents",
       label: "المستندات",
       href: routes.documents,
@@ -238,6 +262,12 @@ export const ROLE_NAVIGATION: RoleNavigation = {
       icon: "Package",
     },
     {
+      id: "calculator",
+      label: "حاسبة الجمارك",
+      href: routes.calculator,
+      icon: "Calculator",
+    },
+    {
       id: "notifications",
       label: "الإشعارات",
       href: routes.notifications,
@@ -258,6 +288,12 @@ export const ROLE_NAVIGATION: RoleNavigation = {
       label: "الشحنات",
       href: routes.shipments,
       icon: "Package",
+    },
+    {
+      id: "calculator",
+      label: "حاسبة الجمارك",
+      href: routes.calculator,
+      icon: "Calculator",
     },
     {
       id: "documents",

@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/auth/guards";
 import { getWhatsAppIntakeDetail } from "@/lib/whatsapp/queries";
+import { tryExtractPreliminaryInvoiceAmount } from "@/lib/tariff/invoice-amount";
 import { IntakeDetailView } from "@/components/whatsapp/intake-detail-view";
 
 export const metadata: Metadata = {
@@ -23,7 +24,18 @@ async function IntakeDetailContent({ params }: IntakeDetailPageProps) {
     notFound();
   }
 
-  return <IntakeDetailView detail={detail} />;
+  const prelimDoc = detail.documents.find(
+    (d) =>
+      d.document_type === "preliminary_invoice" ||
+      d.document_type === "commercial_invoice" ||
+      (d.original_file_name || "").toLowerCase().includes("invoice"),
+  );
+
+  const initialInvoiceAmount = prelimDoc
+    ? await tryExtractPreliminaryInvoiceAmount(prelimDoc.storage_path, prelimDoc.mime_type)
+    : null;
+
+  return <IntakeDetailView detail={detail} initialInvoiceAmount={initialInvoiceAmount} />;
 }
 
 export default function IntakeDetailPage(props: IntakeDetailPageProps) {

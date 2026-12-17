@@ -42,6 +42,7 @@ import { GOODS_CATEGORY_LABELS } from "@/types/journey";
 import { isValidAcidNumber } from "@/lib/shipments/acid-validation";
 import { validateShipmentDocumentFile } from "@/lib/shipments/document-validation";
 import { formatDateAr } from "@/lib/utils";
+import { DutyEstimateCard } from "@/components/tariff";
 import {
   customerApproveEstimateAction,
   customerRequestNegotiationAction,
@@ -66,6 +67,7 @@ import type {
   ShipmentAcid,
   ShipmentStageHistoryItem,
   CustomerCustomsJourney,
+  ShipmentDutyEstimate,
 } from "@/types";
 import type { ShipmentCustomsJourney } from "@/types/journey";
 import {
@@ -92,6 +94,7 @@ interface ShipmentDetailsViewProps {
   financialSummary?: ShipmentFinancialSummary | null;
   financialStatement?: CustomerShipmentFinancialStatementItem[];
   customsObligations?: CustomerCustomsObligationItem[];
+  dutyEstimate?: ShipmentDutyEstimate | null;
 }
 
 export function ShipmentDetailsView({
@@ -107,6 +110,7 @@ export function ShipmentDetailsView({
   financialSummary = null,
   financialStatement = [],
   customsObligations = [],
+  dutyEstimate = null,
 }: ShipmentDetailsViewProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -716,6 +720,8 @@ export function ShipmentDetailsView({
           selectedStationNumber={selectedStation?.number}
         />
       </section>
+
+      {dutyEstimate && <DutyEstimateCard estimate={dutyEstimate} />}
 
       {/* ── 4. Subordinate Information Hub (Sections 3.E, 3.F, 3.G) ── */}
       <section className="ship-card ship-stack--md">
@@ -1652,6 +1658,7 @@ export function ShipmentDetailsView({
           financialSummary={financialSummary}
           financialStatement={financialStatement}
           customsObligations={customsObligations}
+          dutyEstimate={dutyEstimate}
           onPreviewDocument={(doc) => setPreviewDoc(doc)}
           onFeedback={(fb) => setClientActionFeedback(fb)}
           onActionClick={(tab) => {
