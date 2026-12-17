@@ -8,9 +8,13 @@ export interface Company {
   id: string; // uuid
   name: string;
   commercial_registration_number: string | null;
+  commercial_registration_expiry?: string | null;
   tax_card_number: string | null;
+  tax_card_expiry?: string | null;
   import_card_number: string | null;
+  import_card_expiry?: string | null;
   vat_number: string | null;
+  vat_expiry?: string | null;
   phone: string | null;
   email: string | null;
   address: string | null;
@@ -62,6 +66,7 @@ export interface CompanyDocument {
   status: CompanyDocumentStatus;
   uploaded_at: string; // ISO 8601
   updated_at: string; // ISO 8601
+  expires_at?: string | null; // YYYY-MM-DD
   approved_at: string | null;
   approved_by: string | null;
   created_at: string; // ISO 8601

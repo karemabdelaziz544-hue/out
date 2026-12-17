@@ -12,6 +12,7 @@ import { revalidatePath } from "next/cache";
 import { requireAuth, requireRole } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
 import { getCustomerCompany } from "@/lib/company/queries";
+import { parseOptionalIsoDate } from "@/lib/company/expiry";
 import type { CompanyDocumentType } from "@/types";
 import { COMPANY_DOCUMENT_TYPES } from "@/types";
 
@@ -64,6 +65,16 @@ export async function uploadCompanyDocumentAction(
 
     const file = formData.get("file") as File | null;
     const documentType = formData.get("document_type") as CompanyDocumentType | null;
+    const expiresAtParsed = parseOptionalIsoDate(
+      formData.get("expires_at"),
+      "تاريخ انتهاء المستند",
+    );
+    if (!expiresAtParsed.valid) {
+      return {
+        success: false,
+        error: expiresAtParsed.error,
+      };
+    }
 
     if (!documentType || !COMPANY_DOCUMENT_TYPES.includes(documentType)) {
       return {
@@ -140,6 +151,7 @@ export async function uploadCompanyDocumentAction(
           file_path: storagePath,
           mime_type: file.type,
           file_size: file.size,
+          expires_at: expiresAtParsed.value,
           status: "pending",
           uploaded_at: new Date().toISOString(),
           approved_at: null,
@@ -175,6 +187,7 @@ export async function uploadCompanyDocumentAction(
           file_path: storagePath,
           mime_type: file.type,
           file_size: file.size,
+          expires_at: expiresAtParsed.value,
           status: "pending",
           uploaded_at: new Date().toISOString(),
         })
@@ -194,6 +207,8 @@ export async function uploadCompanyDocumentAction(
     }
 
     revalidatePath("/company");
+    revalidatePath("/dashboard");
+    revalidatePath("/company-expiry");
     revalidatePath("/customers", "layout");
 
     return {
@@ -229,6 +244,16 @@ export async function replaceCompanyDocumentAction(
 
     const documentId = formData.get("document_id") as string | null;
     const file = formData.get("file") as File | null;
+    const expiresAtParsed = parseOptionalIsoDate(
+      formData.get("expires_at"),
+      "تاريخ انتهاء المستند",
+    );
+    if (!expiresAtParsed.valid) {
+      return {
+        success: false,
+        error: expiresAtParsed.error,
+      };
+    }
 
     if (!documentId) {
       return {
@@ -309,6 +334,7 @@ export async function replaceCompanyDocumentAction(
         file_path: newStoragePath,
         mime_type: file.type,
         file_size: file.size,
+        expires_at: expiresAtParsed.value,
         status: "pending",
         uploaded_at: new Date().toISOString(),
         approved_at: null,
@@ -331,6 +357,8 @@ export async function replaceCompanyDocumentAction(
     }
 
     revalidatePath("/company");
+    revalidatePath("/dashboard");
+    revalidatePath("/company-expiry");
     revalidatePath("/customers", "layout");
 
     return {

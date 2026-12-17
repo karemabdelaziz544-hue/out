@@ -57,6 +57,7 @@ export const routes = {
   myDocuments: "/my-documents",
   company: "/company",
   companyDocuments: "/company-documents",
+  companyExpiry: "/company-expiry",
   profile: "/profile",
   unauthorized: "/unauthorized",
 } as const;

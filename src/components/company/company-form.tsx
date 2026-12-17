@@ -26,13 +26,23 @@ export function CompanyForm({ initialCompany }: CompanyFormProps) {
   const [commercialRegNumber, setCommercialRegNumber] = useState(
     initialCompany?.commercial_registration_number || "",
   );
+  const [commercialRegExpiry, setCommercialRegExpiry] = useState(
+    initialCompany?.commercial_registration_expiry || "",
+  );
   const [taxCardNumber, setTaxCardNumber] = useState(
     initialCompany?.tax_card_number || "",
+  );
+  const [taxCardExpiry, setTaxCardExpiry] = useState(
+    initialCompany?.tax_card_expiry || "",
   );
   const [importCardNumber, setImportCardNumber] = useState(
     initialCompany?.import_card_number || "",
   );
+  const [importCardExpiry, setImportCardExpiry] = useState(
+    initialCompany?.import_card_expiry || "",
+  );
   const [vatNumber, setVatNumber] = useState(initialCompany?.vat_number || "");
+  const [vatExpiry, setVatExpiry] = useState(initialCompany?.vat_expiry || "");
   const [phone, setPhone] = useState(initialCompany?.phone || "");
   const [email, setEmail] = useState(initialCompany?.email || "");
   const [address, setAddress] = useState(initialCompany?.address || "");
@@ -66,9 +76,13 @@ export function CompanyForm({ initialCompany }: CompanyFormProps) {
     const formData = new FormData();
     formData.append("name", name);
     formData.append("commercial_registration_number", commercialRegNumber);
+    formData.append("commercial_registration_expiry", commercialRegExpiry);
     formData.append("tax_card_number", taxCardNumber);
+    formData.append("tax_card_expiry", taxCardExpiry);
     formData.append("import_card_number", importCardNumber);
+    formData.append("import_card_expiry", importCardExpiry);
     formData.append("vat_number", vatNumber);
+    formData.append("vat_expiry", vatExpiry);
     formData.append("phone", phone);
     formData.append("email", email);
     formData.append("address", address);
@@ -80,9 +94,13 @@ export function CompanyForm({ initialCompany }: CompanyFormProps) {
         if (res.company) {
           setName(res.company.name || "");
           setCommercialRegNumber(res.company.commercial_registration_number || "");
+          setCommercialRegExpiry(res.company.commercial_registration_expiry || "");
           setTaxCardNumber(res.company.tax_card_number || "");
+          setTaxCardExpiry(res.company.tax_card_expiry || "");
           setImportCardNumber(res.company.import_card_number || "");
+          setImportCardExpiry(res.company.import_card_expiry || "");
           setVatNumber(res.company.vat_number || "");
+          setVatExpiry(res.company.vat_expiry || "");
           setPhone(res.company.phone || "");
           setEmail(res.company.email || "");
           setAddress(res.company.address || "");
@@ -205,7 +223,7 @@ export function CompanyForm({ initialCompany }: CompanyFormProps) {
               />
             </div>
 
-            {/* 2. Commercial Registration Number */}
+            {/* 2. Commercial Registration Number + Expiry */}
             <div className="input-group">
               <label htmlFor="company-crn" className="input-group__label">
                 رقم السجل التجاري
@@ -222,7 +240,23 @@ export function CompanyForm({ initialCompany }: CompanyFormProps) {
               />
             </div>
 
-            {/* 3. Tax Card Number */}
+            <div className="input-group">
+              <label htmlFor="company-crn-expiry" className="input-group__label">
+                تاريخ انتهاء السجل التجاري
+              </label>
+              <input
+                id="company-crn-expiry"
+                name="commercial_registration_expiry"
+                type="date"
+                value={commercialRegExpiry}
+                onChange={(e) => setCommercialRegExpiry(e.target.value)}
+                className="input-group__input"
+                disabled={isPending}
+                style={{ direction: "ltr", textAlign: "right" }}
+              />
+            </div>
+
+            {/* 3. Tax Card Number + Expiry */}
             <div className="input-group">
               <label htmlFor="company-tax" className="input-group__label">
                 رقم البطاقة الضريبية
@@ -239,7 +273,23 @@ export function CompanyForm({ initialCompany }: CompanyFormProps) {
               />
             </div>
 
-            {/* 4. Import Card Number */}
+            <div className="input-group">
+              <label htmlFor="company-tax-expiry" className="input-group__label">
+                تاريخ انتهاء البطاقة الضريبية
+              </label>
+              <input
+                id="company-tax-expiry"
+                name="tax_card_expiry"
+                type="date"
+                value={taxCardExpiry}
+                onChange={(e) => setTaxCardExpiry(e.target.value)}
+                className="input-group__input"
+                disabled={isPending}
+                style={{ direction: "ltr", textAlign: "right" }}
+              />
+            </div>
+
+            {/* 4. Import Card Number + Expiry */}
             <div className="input-group">
               <label htmlFor="company-imp" className="input-group__label">
                 رقم البطاقة الاستيرادية
@@ -256,7 +306,23 @@ export function CompanyForm({ initialCompany }: CompanyFormProps) {
               />
             </div>
 
-            {/* 5. VAT Number */}
+            <div className="input-group">
+              <label htmlFor="company-imp-expiry" className="input-group__label">
+                تاريخ انتهاء البطاقة الاستيرادية
+              </label>
+              <input
+                id="company-imp-expiry"
+                name="import_card_expiry"
+                type="date"
+                value={importCardExpiry}
+                onChange={(e) => setImportCardExpiry(e.target.value)}
+                className="input-group__input"
+                disabled={isPending}
+                style={{ direction: "ltr", textAlign: "right" }}
+              />
+            </div>
+
+            {/* 5. VAT Number + Expiry */}
             <div className="input-group">
               <label htmlFor="company-vat" className="input-group__label">
                 رقم القيمة المضافة
@@ -270,6 +336,22 @@ export function CompanyForm({ initialCompany }: CompanyFormProps) {
                 placeholder="مثال: 100200300"
                 className="input-group__input"
                 disabled={isPending}
+              />
+            </div>
+
+            <div className="input-group">
+              <label htmlFor="company-vat-expiry" className="input-group__label">
+                تاريخ انتهاء القيمة المضافة
+              </label>
+              <input
+                id="company-vat-expiry"
+                name="vat_expiry"
+                type="date"
+                value={vatExpiry}
+                onChange={(e) => setVatExpiry(e.target.value)}
+                className="input-group__input"
+                disabled={isPending}
+                style={{ direction: "ltr", textAlign: "right" }}
               />
             </div>
 

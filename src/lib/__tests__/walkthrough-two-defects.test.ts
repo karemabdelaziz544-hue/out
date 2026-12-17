@@ -17,7 +17,10 @@ describe("Remaining Two Walkthrough Defects", () => {
       );
       assert.doesNotMatch(fnBlock, /\bgovernorate\b/);
       assert.match(fnBlock, /\.from\("companies"\)/);
-      assert.match(fnBlock, /\.select\("id, name, commercial_registration_number, tax_card_number, address"\)/);
+      assert.match(
+        fnBlock,
+        /\.select\(\s*"id, name, commercial_registration_number, commercial_registration_expiry, tax_card_number, tax_card_expiry, import_card_expiry, vat_expiry, address",?\s*\)/,
+      );
     });
 
     it("renders a required searchable company selector on /shipments/new for staff", () => {

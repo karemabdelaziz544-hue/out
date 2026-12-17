@@ -47,6 +47,7 @@ export const ROUTE_ACCESS_RULES: RouteAccessRule[] = [
   { prefix: "/team", allowedRoles: ["admin"] },
   { prefix: "/documents", allowedRoles: ["admin"] },
   { prefix: "/company-documents", allowedRoles: ["admin"] },
+  { prefix: "/company-expiry", allowedRoles: ["admin"] },
 
   // Admin, Manager & Data Entry routes
   { prefix: "/customers", allowedRoles: ["admin", "manager", "data_entry"] },

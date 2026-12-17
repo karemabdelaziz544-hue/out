@@ -20,12 +20,18 @@ import { createOrSaveShipmentAction } from "@/lib/shipments/actions";
 import { validateShipmentDocumentFile } from "@/lib/shipments/document-validation";
 import { validateNewShipmentForm, type NewShipmentField } from "@/lib/validation/forms";
 import type { StaffSelectableCompany } from "@/lib/company/queries";
+import {
+  buildExpiredPapersBlockMessage,
+  getCairoTodayIso,
+  getExpiredCompanyPapers,
+} from "@/lib/company/expiry";
 import type { Company, Shipment, DocumentItem } from "@/types";
 
 interface CreateShipmentFormProps {
   company?: Company | null;
   isStaffCreator?: boolean;
   selectableCompanies?: StaffSelectableCompany[];
+  todayCairoIso?: string;
   initialDraft?: Shipment | null;
   existingDocuments?: DocumentItem[];
   isLoading?: boolean;
@@ -35,6 +41,7 @@ export function CreateShipmentForm({
   company = null,
   isStaffCreator = false,
   selectableCompanies = [],
+  todayCairoIso,
   initialDraft,
   existingDocuments = [],
   isLoading = false,
@@ -67,6 +74,18 @@ export function CreateShipmentForm({
     isStaffCreator && selectedCompanyId
       ? selectableCompanies.find((c) => c.id === selectedCompanyId) || null
       : null;
+  const activeTodayIso = todayCairoIso || getCairoTodayIso();
+  const activeCompanyForExpiry = isStaffCreator ? selectedStaffCompany : company;
+  const expiredCompanyPapers = activeCompanyForExpiry
+    ? getExpiredCompanyPapers(activeCompanyForExpiry, activeTodayIso)
+    : [];
+  const hasExpiredCompanyPapers = expiredCompanyPapers.length > 0;
+  const expiredCompanyBlockMessage = hasExpiredCompanyPapers
+    ? buildExpiredPapersBlockMessage(expiredCompanyPapers, {
+        companyName: activeCompanyForExpiry?.name,
+        isAdmin: isStaffCreator,
+      })
+    : null;
 
   // Form Fields State
   const [goodsCategory, setGoodsCategory] = useState<"agricultural" | "industrial" | "">(
@@ -243,6 +262,10 @@ export function CreateShipmentForm({
 
   const handleAction = (actionType: "draft" | "submit") => {
     if (isFormBusy) return;
+    if (hasExpiredCompanyPapers && expiredCompanyBlockMessage) {
+      setErrorMessage(expiredCompanyBlockMessage);
+      return;
+    }
     setErrorMessage(null);
     setErrorSummaryList([]);
     setFieldErrors({});
@@ -516,6 +539,47 @@ export function CreateShipmentForm({
           </div>
         )}
       </div>
+
+      {/* Expired Company Documents Block Banner */}
+      {hasExpiredCompanyPapers && expiredCompanyBlockMessage && (
+        <div
+          role="alert"
+          style={{
+            marginBottom: "1.25rem",
+            padding: "1rem 1.25rem",
+            borderRadius: "var(--radius-lg)",
+            backgroundColor: "var(--color-danger-bg)",
+            border: "1px solid var(--color-danger-border)",
+            color: "var(--color-danger)",
+            display: "flex",
+            flexDirection: "column",
+            gap: "0.75rem",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "flex-start", gap: "0.5rem" }}>
+            <DynamicIcon name="AlertTriangle" size={18} />
+            <div style={{ display: "flex", flexDirection: "column", gap: "0.35rem" }}>
+              <strong style={{ fontSize: "var(--font-size-sm)" }}>
+                تم إيقاف إنشاء الشحنة مؤقتًا بسبب انتهاء صلاحية مستندات الشركة
+              </strong>
+              <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-primary)" }}>
+                {expiredCompanyBlockMessage}
+              </span>
+            </div>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
+            <Link href={isStaffCreator ? "/company-expiry" : "/company"} className="btn btn--secondary btn--sm">
+              <DynamicIcon name="Building2" size={14} />
+              <span>{isStaffCreator ? "مراجعة صلاحية الشركات" : "الانتقال إلى بيانات الشركة (/company)"}</span>
+            </Link>
+            {isStaffCreator && (
+              <Link href="/company" className="btn btn--ghost btn--sm">
+                صفحة بيانات الشركة (/company)
+              </Link>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Notifications */}
       {(errorMessage || errorSummaryList.length > 0) && (
@@ -1171,7 +1235,7 @@ export function CreateShipmentForm({
                 variant="primary"
                 size="lg"
                 isLoading={busyAction === "submit"}
-                disabled={isFormBusy}
+                disabled={isFormBusy || hasExpiredCompanyPapers}
                 onClick={() => handleAction("submit")}
               >
                 <DynamicIcon name="Send" size={16} />
@@ -1184,7 +1248,7 @@ export function CreateShipmentForm({
                 variant="secondary"
                 size="lg"
                 isLoading={busyAction === "draft"}
-                disabled={isFormBusy}
+                disabled={isFormBusy || hasExpiredCompanyPapers}
                 onClick={() => handleAction("draft")}
               >
                 <DynamicIcon name="Save" size={16} />

@@ -9,17 +9,22 @@ import {
   summarizeCustomerShipments,
 } from "@/lib/shipments/customer-summary";
 import { formatDateAr } from "@/lib/utils";
-import type { Shipment, Company } from "@/types";
+import { CompanyExpiryWarningStrip } from "@/components/company/company-expiry-warning-strip";
+import type { Shipment, Company, CompanyDocument } from "@/types";
 
 interface CustomerDashboardViewProps {
   displayName: string;
   company: Company | null;
+  companyDocuments?: CompanyDocument[];
+  todayCairoIso?: string;
   shipments: Shipment[];
 }
 
 export function CustomerDashboardView({
   displayName,
   company,
+  companyDocuments = [],
+  todayCairoIso = "",
   shipments,
 }: CustomerDashboardViewProps) {
   // Single reconciled source of truth shared with /my-shipments
@@ -139,6 +144,16 @@ export function CustomerDashboardView({
             إكمال بيانات الشركة ←
           </Link>
         </div>
+      )}
+
+      {/* ─── 2b. Company Document Expiry Warning Strip ──────────────────────────── */}
+      {company && todayCairoIso && (
+        <CompanyExpiryWarningStrip
+          company={company}
+          companyDocuments={companyDocuments}
+          todayIso={todayCairoIso}
+          showManageLink
+        />
       )}
 
       {/* ─── 3. Action-Required Attention Cards ───────────────────────────────── */}

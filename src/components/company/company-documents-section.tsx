@@ -292,6 +292,21 @@ export function CompanyDocumentsSection({
                           ? `تم الرفع: ${formatDateAr(doc!.uploaded_at)}`
                           : "مستند إلزامي للتخليص"}
                       </p>
+                      {doc?.expires_at && (
+                        <p
+                          style={{
+                            fontSize: "var(--font-size-xs)",
+                            color: "var(--color-text-secondary)",
+                            margin: 0,
+                            marginTop: "0.15rem",
+                          }}
+                        >
+                          تاريخ الانتهاء:{" "}
+                          <span dir="ltr" className="ship-ltr">
+                            {doc.expires_at}
+                          </span>
+                        </p>
+                      )}
                     </div>
                   </div>
 

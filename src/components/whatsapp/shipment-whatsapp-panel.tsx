@@ -11,7 +11,7 @@ import {
 import type { ContactWhatsAppThread } from "@/lib/whatsapp/queries";
 import {
   renderWhatsAppTemplateBody,
-  WHATSAPP_TEMPLATES,
+  SHIPMENT_WHATSAPP_TEMPLATES,
   type WhatsAppTemplateKey,
 } from "@/config/whatsapp-templates";
 
@@ -60,7 +60,7 @@ export function ShipmentWhatsAppPanel({
   } | null>(null);
   const [isTemplateOpen, setIsTemplateOpen] = useState(false);
   const [selectedTemplateKey, setSelectedTemplateKey] =
-    useState<WhatsAppTemplateKey>(WHATSAPP_TEMPLATES[0].key);
+    useState<WhatsAppTemplateKey>(SHIPMENT_WHATSAPP_TEMPLATES[0].key);
   const [selectedConversationId, setSelectedConversationId] =
     useState<string>("");
   const [templateError, setTemplateError] = useState<string | null>(null);
@@ -106,7 +106,7 @@ export function ShipmentWhatsAppPanel({
     setFeedback(null);
     setTemplateError(null);
     setSelectedConversationId(defaultTemplateConversation?.id ?? "");
-    setSelectedTemplateKey(WHATSAPP_TEMPLATES[0].key);
+    setSelectedTemplateKey(SHIPMENT_WHATSAPP_TEMPLATES[0].key);
     setIsTemplateOpen(true);
   }
 
@@ -555,7 +555,7 @@ export function ShipmentWhatsAppPanel({
                 <strong style={{ fontSize: "var(--font-size-xs)" }}>
                   القوالب المعتمدة المتاحة
                 </strong>
-                {WHATSAPP_TEMPLATES.map((tpl) => {
+                {SHIPMENT_WHATSAPP_TEMPLATES.map((tpl) => {
                   const isSelected = tpl.key === selectedTemplateKey;
                   const previewText = hasValidTemplateTarget
                     ? renderWhatsAppTemplateBody(tpl, {

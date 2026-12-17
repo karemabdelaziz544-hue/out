@@ -7,6 +7,7 @@ import path from "node:path";
 import {
   getWhatsAppTemplateByKey,
   renderWhatsAppTemplateBody,
+  SHIPMENT_WHATSAPP_TEMPLATES,
   WHATSAPP_TEMPLATES,
 } from "../../config/whatsapp-templates";
 import { sendTemplate, WhatsAppGraphError } from "../whatsapp/client";
@@ -102,7 +103,8 @@ function createInMemorySupabase() {
 
 describe("WhatsApp Template Registry, Payload & Send Action", () => {
   it("registers shipment_update (ar_EG) with named parameter shipment_number and renders preview text", () => {
-    assert.equal(WHATSAPP_TEMPLATES.length, 1);
+    assert.equal(SHIPMENT_WHATSAPP_TEMPLATES.length, 1);
+    assert.ok(WHATSAPP_TEMPLATES.some((t) => t.key === "document_expiry"));
     const tpl = getWhatsAppTemplateByKey("shipment_update");
     assert.ok(tpl);
     assert.equal(tpl.metaName, "shipment_update");

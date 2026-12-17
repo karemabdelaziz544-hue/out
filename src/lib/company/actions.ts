@@ -10,6 +10,7 @@
 import { revalidatePath } from "next/cache";
 import { requireAuth } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
+import { parseOptionalIsoDate } from "@/lib/company/expiry";
 import type { Company } from "@/types";
 
 export interface CompanyActionResult {
@@ -41,6 +42,35 @@ export async function saveCustomerCompanyAction(
     const phone = (formData.get("phone") as string)?.trim() || null;
     const email = (formData.get("email") as string)?.trim() || null;
     const address = (formData.get("address") as string)?.trim() || null;
+
+    const crnExpiry = parseOptionalIsoDate(
+      formData.get("commercial_registration_expiry"),
+      "تاريخ انتهاء السجل التجاري",
+    );
+    if (!crnExpiry.valid) {
+      return { success: false, error: crnExpiry.error };
+    }
+    const taxExpiry = parseOptionalIsoDate(
+      formData.get("tax_card_expiry"),
+      "تاريخ انتهاء البطاقة الضريبية",
+    );
+    if (!taxExpiry.valid) {
+      return { success: false, error: taxExpiry.error };
+    }
+    const impExpiry = parseOptionalIsoDate(
+      formData.get("import_card_expiry"),
+      "تاريخ انتهاء البطاقة الاستيرادية",
+    );
+    if (!impExpiry.valid) {
+      return { success: false, error: impExpiry.error };
+    }
+    const vatExpiry = parseOptionalIsoDate(
+      formData.get("vat_expiry"),
+      "تاريخ انتهاء شهادة القيمة المضافة",
+    );
+    if (!vatExpiry.valid) {
+      return { success: false, error: vatExpiry.error };
+    }
 
     // Validation
     if (!name || name.length === 0) {
@@ -82,9 +112,13 @@ export async function saveCustomerCompanyAction(
         .update({
           name,
           commercial_registration_number: crn,
+          commercial_registration_expiry: crnExpiry.value,
           tax_card_number: tax,
+          tax_card_expiry: taxExpiry.value,
           import_card_number: imp,
+          import_card_expiry: impExpiry.value,
           vat_number: vat,
+          vat_expiry: vatExpiry.value,
           phone,
           email,
           address,
@@ -129,11 +163,36 @@ export async function saveCustomerCompanyAction(
       }
 
       savedCompany = data as Company;
+
+      if (
+        crnExpiry.value ||
+        taxExpiry.value ||
+        impExpiry.value ||
+        vatExpiry.value
+      ) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const { data: updatedWithDates } = await (supabase.from("companies") as any)
+          .update({
+            commercial_registration_expiry: crnExpiry.value,
+            tax_card_expiry: taxExpiry.value,
+            import_card_expiry: impExpiry.value,
+            vat_expiry: vatExpiry.value,
+          })
+          .eq("id", savedCompany.id)
+          .select()
+          .maybeSingle();
+
+        if (updatedWithDates) {
+          savedCompany = updatedWithDates as Company;
+        }
+      }
     }
 
     revalidatePath("/company");
     revalidatePath("/dashboard");
     revalidatePath("/my-documents");
+    revalidatePath("/shipments/new");
+    revalidatePath("/company-expiry");
 
     return {
       success: true,

@@ -100,6 +100,12 @@ export const ROLE_NAVIGATION: RoleNavigation = {
       icon: "FileText",
     },
     {
+      id: "company-expiry",
+      label: "صلاحية الشركات",
+      href: routes.companyExpiry,
+      icon: "FileClock",
+    },
+    {
       id: "tasks",
       label: "المهام",
       href: routes.tasks,

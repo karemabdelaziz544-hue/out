@@ -15,6 +15,11 @@ import { requireAuth } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCustomerCompany } from "@/lib/company/queries";
+import {
+  buildExpiredPapersBlockMessage,
+  getCairoTodayIso,
+  getExpiredCompanyPapers,
+} from "@/lib/company/expiry";
 import { validateShipmentDocumentFile } from "@/lib/shipments/document-validation";
 import {
   createNotification,
@@ -48,6 +53,7 @@ export interface CreateOrSaveShipmentDeps {
   revalidatePath?: typeof revalidatePath;
   notifyAdmins?: typeof notifyAdmins;
   createNotification?: typeof createNotification;
+  now?: () => Date;
 }
 
 export async function createOrSaveShipmentAction(
@@ -76,7 +82,9 @@ export async function createOrSaveShipmentAction(
       const adminClient = (deps?.createAdminClient ?? createAdminClient)();
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const { data: foundCompany, error: companyErr } = await (adminClient.from("companies") as any)
-        .select("id, name")
+        .select(
+          "id, name, commercial_registration_expiry, tax_card_expiry, import_card_expiry, vat_expiry",
+        )
         .eq("id", companyIdInput)
         .maybeSingle();
 
@@ -84,6 +92,18 @@ export async function createOrSaveShipmentAction(
         return {
           success: false,
           error: "الشركة المختارة غير موجودة أو تعذر تحميل بياناتها.",
+        };
+      }
+
+      const todayCairoIso = getCairoTodayIso(deps?.now?.());
+      const expiredPapers = getExpiredCompanyPapers(foundCompany, todayCairoIso);
+      if (expiredPapers.length > 0) {
+        return {
+          success: false,
+          error: buildExpiredPapersBlockMessage(expiredPapers, {
+            companyName: foundCompany.name,
+            isAdmin: true,
+          }),
         };
       }
 
@@ -116,6 +136,17 @@ export async function createOrSaveShipmentAction(
           success: false,
           error:
             "يرجى استكمال بيانات الشركة أولًا قبل إنشاء طلب تخليص شحنة.",
+        };
+      }
+      const todayCairoIso = getCairoTodayIso(deps?.now?.());
+      const expiredPapers = getExpiredCompanyPapers(company, todayCairoIso);
+      if (expiredPapers.length > 0) {
+        return {
+          success: false,
+          error: buildExpiredPapersBlockMessage(expiredPapers, {
+            companyName: company.name,
+            isAdmin: false,
+          }),
         };
       }
       targetCompany = { id: company.id, name: company.name };

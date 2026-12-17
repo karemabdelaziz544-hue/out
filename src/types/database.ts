@@ -34,9 +34,13 @@ export interface CompanyRow {
   id: string; // uuid
   name: string;
   commercial_registration_number: string | null;
+  commercial_registration_expiry?: string | null;
   tax_card_number: string | null;
+  tax_card_expiry?: string | null;
   import_card_number: string | null;
+  import_card_expiry?: string | null;
   vat_number: string | null;
+  vat_expiry?: string | null;
   phone: string | null;
   email: string | null;
   address: string | null;
@@ -119,6 +123,7 @@ export interface CompanyDocumentRow {
   status: "pending" | "approved";
   uploaded_at: string;
   updated_at: string;
+  expires_at?: string | null;
   approved_at: string | null;
   approved_by: string | null;
   created_at: string;
@@ -379,6 +384,22 @@ export type ShipmentDeletionInsert = Omit<
 };
 
 export type ShipmentDeletionUpdate = Partial<Omit<ShipmentDeletionRow, "id">>;
+
+export interface DocumentReminderRow {
+  id: string;
+  company_id: string;
+  document_key: string;
+  expires_on: string;
+  threshold_days: number;
+  sent_at: string;
+}
+
+export type DocumentReminderInsert = Omit<DocumentReminderRow, "id" | "sent_at"> & {
+  id?: string;
+  sent_at?: string;
+};
+
+export type DocumentReminderUpdate = Partial<Omit<DocumentReminderRow, "id">>;
 
 export interface NotificationRow {
   id: string; // uuid
@@ -647,6 +668,12 @@ export interface Database {
         Row: ShipmentDeletionRow;
         Insert: ShipmentDeletionInsert;
         Update: ShipmentDeletionUpdate;
+        Relationships: [];
+      };
+      document_reminders: {
+        Row: DocumentReminderRow;
+        Insert: DocumentReminderInsert;
+        Update: DocumentReminderUpdate;
         Relationships: [];
       };
       notifications: {

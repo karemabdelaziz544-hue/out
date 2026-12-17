@@ -2,6 +2,8 @@ import { connection } from "next/server";
 import { requireAuth } from "@/lib/auth/guards";
 import { getRoleLabel } from "@/lib/utils";
 import { getCustomerCompany } from "@/lib/company/queries";
+import { getCustomerCompanyDocuments } from "@/lib/company-documents/queries";
+import { getCairoTodayIso } from "@/lib/company/expiry";
 import { getCustomerShipments, getAdminShipments } from "@/lib/shipments/queries";
 import { createClient } from "@/lib/supabase/server";
 import { CustomerDashboardView, AdminDashboardView } from "@/components/dashboard";
@@ -23,16 +25,20 @@ export default async function DashboardPage() {
 
   // ─── 1. Customer View ────────────────────────────────────────────────────────
   if (currentUser.role === "customer") {
-    const [company, shipments] = await Promise.all([
+    const [company, companyDocuments, shipments] = await Promise.all([
       getCustomerCompany(),
+      getCustomerCompanyDocuments(),
       getCustomerShipments(),
     ]);
+    const todayCairoIso = getCairoTodayIso();
 
     return (
       <div className="dashboard-content">
         <CustomerDashboardView
           displayName={displayName}
           company={company}
+          companyDocuments={companyDocuments}
+          todayCairoIso={todayCairoIso}
           shipments={shipments}
         />
       </div>

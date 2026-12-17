@@ -6,6 +6,7 @@ import {
   getCustomerCompany,
   getSelectableCompaniesForStaff,
 } from "@/lib/company/queries";
+import { getCairoTodayIso } from "@/lib/company/expiry";
 import { getShipmentById, getShipmentDocuments } from "@/lib/shipments/queries";
 import { CreateShipmentForm } from "@/components/shipments";
 import { DynamicIcon } from "@/components/ui/icon";
@@ -34,6 +35,7 @@ export default async function CreateShipmentPage({
     currentUser.role === "admin" || currentUser.role === "data_entry";
 
   const { draftId } = await searchParams;
+  const todayCairoIso = getCairoTodayIso();
 
   let initialDraft: Shipment | null = null;
   let existingDocuments: DocumentItem[] = [];
@@ -123,6 +125,7 @@ export default async function CreateShipmentPage({
         <CreateShipmentForm
           isStaffCreator
           selectableCompanies={selectableCompanies}
+          todayCairoIso={todayCairoIso}
           initialDraft={initialDraft}
           existingDocuments={existingDocuments}
         />
@@ -136,6 +139,7 @@ export default async function CreateShipmentPage({
     <div className="dashboard-content">
       <CreateShipmentForm
         company={company}
+        todayCairoIso={todayCairoIso}
         initialDraft={initialDraft}
         existingDocuments={existingDocuments}
       />

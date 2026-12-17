@@ -13,9 +13,11 @@ import { requireAuth } from "@/lib/auth/guards";
 import { routes } from "@/config/app";
 import { getCustomerCompany } from "@/lib/company/queries";
 import { getCustomerCompanyDocumentsSummary } from "@/lib/company-documents/queries";
+import { getCairoTodayIso } from "@/lib/company/expiry";
 import {
   CompanyHeader,
   CompanyStatusBanner,
+  CompanyExpiryWarningStrip,
   CompanyForm,
   CompanyDocumentsSection,
 } from "@/components/company";
@@ -42,6 +44,10 @@ export default async function CompanyPage() {
 
   // 4. Fetch the company documents summary
   const docsSummary = await getCustomerCompanyDocumentsSummary();
+  const uploadedDocs = Object.values(docsSummary.documents).filter(
+    (d): d is NonNullable<typeof d> => d !== null,
+  );
+  const todayCairoIso = getCairoTodayIso();
 
   return (
     <div className="customers-container">
@@ -50,6 +56,13 @@ export default async function CompanyPage() {
 
       {/* 2. Company Completion Status Banner */}
       <CompanyStatusBanner company={company} />
+
+      {/* 2b. Expiry Warning Strip */}
+      <CompanyExpiryWarningStrip
+        company={company}
+        companyDocuments={uploadedDocs}
+        todayIso={todayCairoIso}
+      />
 
       {/* 3. Company Information Form */}
       <CompanyForm initialCompany={company} />

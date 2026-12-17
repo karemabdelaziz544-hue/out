@@ -35,6 +35,9 @@ export function CompanyDocumentUploadModal({
   onSuccess,
 }: CompanyDocumentUploadModalProps) {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [expiresAt, setExpiresAt] = useState<string>(
+    existingDocument?.expires_at || "",
+  );
   const [isDragging, setIsDragging] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -96,6 +99,9 @@ export function CompanyDocumentUploadModal({
 
     const formData = new FormData();
     formData.append("file", selectedFile);
+    if (expiresAt.trim()) {
+      formData.append("expires_at", expiresAt.trim());
+    }
 
     try {
       let res;
@@ -356,6 +362,23 @@ export function CompanyDocumentUploadModal({
                 </p>
               </div>
             )}
+          </div>
+
+          {/* Optional Document Expiry Date */}
+          <div className="input-group" style={{ marginTop: "1rem" }}>
+            <label htmlFor="company-doc-expires-at" className="input-group__label">
+              تاريخ الانتهاء (اختياري)
+            </label>
+            <input
+              id="company-doc-expires-at"
+              name="expires_at"
+              type="date"
+              value={expiresAt}
+              onChange={(e) => setExpiresAt(e.target.value)}
+              disabled={isSubmitting}
+              className="input-group__input"
+              style={{ direction: "ltr", textAlign: "right" }}
+            />
           </div>
 
           {/* Action Buttons */}
