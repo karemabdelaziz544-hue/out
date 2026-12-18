@@ -9,6 +9,7 @@ import {
   renderDutyEstimateTemplateBody,
 } from "../../../config/whatsapp-templates";
 import { extractAmountFromInvoiceText } from "../invoice-amount";
+import { calculateEgyptianCustomsDuty } from "../calc";
 import { saveDutyEstimateAction } from "../actions";
 import { convertIntakeDraftCore } from "../../whatsapp/convert";
 
@@ -223,9 +224,33 @@ describe("Duty estimate template, server action, and WhatsApp intake conversion"
     fd.set("shipment_id", shipId);
     fd.set("tariff_line_id", lineId);
     fd.set("classification_status", "confirmed");
-    fd.set("goods_value", "1000000");
-    fd.set("goods_currency", "EGP");
-    fd.set("fx_rate", "1");
+    fd.set("goods_value", "25000");
+    fd.set("goods_currency", "USD");
+    fd.set("fx_rate", "50");
+
+    const ownerUser = {
+      id: "cust-1",
+      companyId,
+      email: "cust@example.com",
+      fullName: "Cust",
+      phone: null,
+      role: "customer" as const,
+      isActive: true,
+    };
+
+    // Missing origin must fail with Arabic validation message
+    const missingOriginRes = await saveDutyEstimateAction(fd, {
+      requireAuth: async () => ownerUser,
+      getCustomerCompany: async () => ({ id: companyId } as never),
+      createClient: async () => db,
+      revalidatePath: () => {},
+      recordShipmentActivityEvent: async () => ({ ok: true }),
+    });
+    assert.equal(missingOriginRes.success, false);
+    assert.match(missingOriginRes.error || "", /بلد المنشأ/);
+
+    fd.set("origin_country", "الصين");
+    fd.set("origin_country_code", "CN");
 
     // Cross-company customer must be denied
     const denied = await saveDutyEstimateAction(fd, {
@@ -249,17 +274,19 @@ describe("Duty estimate template, server action, and WhatsApp intake conversion"
     assert.equal(denied.success, false);
     assert.equal(db.tables.shipment_duty_estimates.length, 0);
 
-    // Owning customer succeeds and server recomputes 100,000 duty / 264,000 cash
+    // Owning customer succeeds and server matches pure client calc.ts bit-for-bit
+    const clientPreview = calculateEgyptianCustomsDuty({
+      goods_value: "25000",
+      goods_currency: "USD",
+      fx_rate: "50",
+      duty_rate_type: "ad_valorem",
+      duty_rate_pct: 10,
+      vat_rate_pct: 14,
+    });
+    assert.equal(clientPreview.ok, true);
+
     const saved = await saveDutyEstimateAction(fd, {
-      requireAuth: async () => ({
-        id: "cust-1",
-        companyId,
-        email: "cust@example.com",
-        fullName: "Cust",
-        phone: null,
-        role: "customer",
-        isActive: true,
-      }),
+      requireAuth: async () => ownerUser,
       getCustomerCompany: async () => ({ id: companyId } as never),
       createClient: async () => db,
       revalidatePath: () => {},
@@ -269,8 +296,25 @@ describe("Duty estimate template, server action, and WhatsApp intake conversion"
       },
     });
     assert.equal(saved.success, true);
-    assert.equal(saved.estimate?.duty_amount, 100_000);
-    assert.equal(saved.estimate?.total_estimated_cash_at_release, 264_000);
+    if (clientPreview.ok && saved.estimate) {
+      assert.equal(saved.estimate.cif_egp, clientPreview.data.cif_egp);
+      assert.equal(saved.estimate.duty_amount, clientPreview.data.duty_amount);
+      assert.equal(saved.estimate.vat_amount, clientPreview.data.vat_amount);
+      assert.equal(
+        saved.estimate.withholding_1pct_amount,
+        clientPreview.data.withholding_1pct_amount,
+      );
+      assert.equal(
+        saved.estimate.total_estimated_cash_at_release,
+        clientPreview.data.total_estimated_cash_at_release,
+      );
+      assert.equal(
+        saved.estimate.total_estimated_cost,
+        clientPreview.data.total_estimated_cost,
+      );
+      assert.equal(saved.estimate.origin_country, "الصين");
+      assert.equal(saved.estimate.origin_country_code, "CN");
+    }
     assert.deepEqual(activityCalls, ["duty_estimate_saved"]);
   });
 

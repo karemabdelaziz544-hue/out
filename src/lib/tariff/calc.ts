@@ -23,6 +23,24 @@ export const DEFAULT_GENERAL_VAT_PCT = 14;
 export const DEFAULT_SERVICE_FEES_MIN = 250;
 export const DEFAULT_SERVICE_FEES_MAX = 10000;
 
+/**
+ * Returns true ONLY when the tariff line duty or unit rate is priced
+ * per kilogram or per litre (specific rate). Percentage-based lines do not
+ * require net weight.
+ */
+export function requiresNetWeightOrVolume(
+  line: {
+    duty_rate_type?: DutyRateType | null;
+    duty_rate_text?: string | null;
+    specific_unit_text?: string | null;
+  } | null | undefined,
+): boolean {
+  if (!line) return false;
+  if (line.duty_rate_type === "specific") return true;
+  const combined = `${line.specific_unit_text || ""} ${line.duty_rate_text || ""}`;
+  return /(?:لكل\s*(?:كيلو|كجم|لتر)|\/\s*(?:كجم|كيلو|لتر))/i.test(combined);
+}
+
 const B0 = BigInt(0);
 const B1 = BigInt(1);
 const B2 = BigInt(2);

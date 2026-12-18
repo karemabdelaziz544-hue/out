@@ -21,6 +21,7 @@ import { sendTemplate, sendText } from "./client";
 import { validateEmailAddress } from "./phone";
 import { isConversationWindowOpen } from "./session";
 import { calculateEgyptianCustomsDuty } from "@/lib/tariff/calc";
+import { findCountryByNameOrCode } from "@/config/countries";
 import { getCairoTodayIso } from "@/lib/company/expiry";
 import { recordShipmentActivityEvent } from "@/lib/shipments/activity-log";
 import {
@@ -681,7 +682,11 @@ export async function convertIntakeDraftCore(
               service_fees_max: calc.service_fees_max,
               total_estimated_cash_at_release: calc.total_estimated_cash_at_release,
               total_estimated_cost: calc.total_estimated_cost,
-              origin_country: draft.country_of_origin,
+              origin_country:
+                findCountryByNameOrCode(draft.country_of_origin)?.nameAr ??
+                draft.country_of_origin,
+              origin_country_code:
+                findCountryByNameOrCode(draft.country_of_origin)?.code ?? null,
               notes: dutyInput.notes?.trim() || null,
             },
           },

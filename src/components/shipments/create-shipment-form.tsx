@@ -368,6 +368,9 @@ export function CreateShipmentForm({
               if (draftDutyPayload.origin_country) {
                 dutyFd.set("origin_country", draftDutyPayload.origin_country);
               }
+              if (draftDutyPayload.origin_country_code) {
+                dutyFd.set("origin_country_code", draftDutyPayload.origin_country_code);
+              }
               if (draftDutyPayload.notes) {
                 dutyFd.set("notes", draftDutyPayload.notes);
               }

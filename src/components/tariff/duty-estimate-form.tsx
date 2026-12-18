@@ -1,14 +1,19 @@
 "use client";
 
-import React, { useState, useTransition } from "react";
+import React, { useEffect, useMemo, useState, useTransition } from "react";
 import { Button } from "@/components/ui";
 import { DynamicIcon } from "@/components/ui/icon";
 import {
   overrideDutyEstimateAction,
-  previewDutyEstimateAction,
   saveDutyEstimateAction,
   searchTariffLinesAction,
 } from "@/lib/tariff/actions";
+import {
+  calculateEgyptianCustomsDuty,
+  requiresNetWeightOrVolume,
+} from "@/lib/tariff/calc";
+import { findCountryByCode, findCountryByNameOrCode } from "@/config/countries";
+import { CountryOriginSelect } from "./country-origin-select";
 import { DutyEstimateCard, type DutyEstimateCardData } from "./duty-estimate-card";
 import type {
   DutyEstimateWarning,
@@ -27,6 +32,7 @@ export interface DraftDutyEstimatePayload {
   insurance_amount: string;
   net_weight_kg: string;
   origin_country: string;
+  origin_country_code: string;
   notes: string;
 }
 
@@ -40,6 +46,14 @@ interface DutyEstimateFormProps {
   onSaved?: (estimate: ShipmentDutyEstimate) => void;
   onDraftChange?: (payload: DraftDutyEstimatePayload | null) => void;
   onCancel?: () => void;
+}
+
+interface FieldErrors {
+  tariffLine?: string;
+  goodsValue?: string;
+  fxRate?: string;
+  origin?: string;
+  netWeight?: string;
 }
 
 export function DutyEstimateForm({
@@ -56,37 +70,51 @@ export function DutyEstimateForm({
   const [isSearching, startSearchTransition] = useTransition();
   const [isSubmitting, startSubmitTransition] = useTransition();
 
+  const initialMatchedOrigin = useMemo(
+    () =>
+      findCountryByCode(initialEstimate?.origin_country_code) ||
+      findCountryByNameOrCode(initialEstimate?.origin_country) ||
+      findCountryByNameOrCode(defaultOrigin),
+    [initialEstimate?.origin_country_code, initialEstimate?.origin_country, defaultOrigin],
+  );
+
+  const initialLine: TariffLineSearchResult | null = useMemo(() => {
+    if (initialEstimate?.tariff_line) {
+      return initialEstimate.tariff_line;
+    }
+    if (initialEstimate?.tariff_line_id && initialEstimate.hs_code) {
+      return {
+        id: initialEstimate.tariff_line_id,
+        import_id: initialEstimate.tariff_import_id || "",
+        code: initialEstimate.hs_code,
+        chapter: initialEstimate.hs_code.slice(0, 2),
+        description_ar: initialEstimate.hs_description_ar || "",
+        duty_rate_text: initialEstimate.duty_rate_text || "",
+        duty_rate_pct: null,
+        duty_rate_type: "ad_valorem",
+        specific_unit_text: null,
+        vat_rate_text: `${initialEstimate.vat_rate_pct}%`,
+        vat_rate_pct: initialEstimate.vat_rate_pct,
+        schedule_tax_rate_text: initialEstimate.schedule_tax_rate_text,
+        schedule_tax_note: null,
+        chamber_fee_text: null,
+        health_insurance_text: null,
+      };
+    }
+    return null;
+  }, [initialEstimate]);
+
   const [searchQuery, setSearchQuery] = useState(
     initialEstimate?.hs_code || initialEstimate?.hs_description_ar || "",
   );
   const [searchResults, setSearchResults] = useState<TariffLineSearchResult[]>([]);
   const [searchMessage, setSearchMessage] = useState<string | null>(null);
 
-  const [selectedLine, setSelectedLine] = useState<TariffLineSearchResult | null>(
-    initialEstimate?.tariff_line_id && initialEstimate.hs_code
-      ? {
-          id: initialEstimate.tariff_line_id,
-          import_id: initialEstimate.tariff_import_id || "",
-          code: initialEstimate.hs_code,
-          chapter: initialEstimate.hs_code.slice(0, 2),
-          description_ar: initialEstimate.hs_description_ar || "",
-          duty_rate_text: initialEstimate.duty_rate_text || "",
-          duty_rate_pct: null,
-          duty_rate_type: "ad_valorem",
-          specific_unit_text: null,
-          vat_rate_text: `${initialEstimate.vat_rate_pct}%`,
-          vat_rate_pct: initialEstimate.vat_rate_pct,
-          schedule_tax_rate_text: initialEstimate.schedule_tax_rate_text,
-          schedule_tax_note: null,
-          chamber_fee_text: null,
-          health_insurance_text: null,
-        }
-      : null,
-  );
-
+  const [selectedLine, setSelectedLine] = useState<TariffLineSearchResult | null>(initialLine);
   const [unknownClassification, setUnknownClassification] = useState(
     initialEstimate?.classification_status === "pending_review",
   );
+
   const [goodsValue, setGoodsValue] = useState(
     initialEstimate?.goods_value != null ? String(initialEstimate.goods_value) : "",
   );
@@ -110,17 +138,184 @@ export function DutyEstimateForm({
       ? String(initialEstimate.net_weight_kg)
       : defaultNetWeight,
   );
-  const [originCountry, setOriginCountry] = useState(
-    initialEstimate?.origin_country || defaultOrigin,
+  const [originCountryName, setOriginCountryName] = useState(
+    initialMatchedOrigin?.nameAr || initialEstimate?.origin_country || "",
+  );
+  const [originCountryCode, setOriginCountryCode] = useState(
+    initialMatchedOrigin?.code || initialEstimate?.origin_country_code || "",
   );
   const [notes, setNotes] = useState(initialEstimate?.notes || "");
 
+  const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
   const [feedback, setFeedback] = useState<{
     type: "success" | "error";
     text: string;
   } | null>(null);
-  const [previewData, setPreviewData] = useState<DutyEstimateCardData | null>(null);
-  const [previewWarnings, setPreviewWarnings] = useState<DutyEstimateWarning[]>([]);
+
+  // Debounced input snapshot so numeric edits recompute automatically without UI stutter
+  const [debouncedKeyInput, setDebouncedKeyInput] = useState({
+    goodsValue,
+    fxRate,
+    freightAmount,
+    insuranceAmount,
+    netWeightKg,
+  });
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedKeyInput({
+        goodsValue,
+        fxRate,
+        freightAmount,
+        insuranceAmount,
+        netWeightKg,
+      });
+    }, 140);
+    return () => clearTimeout(timer);
+  }, [goodsValue, fxRate, freightAmount, insuranceAmount, netWeightKg]);
+
+  const needsWeight =
+    !unknownClassification && requiresNetWeightOrVolume(selectedLine);
+
+  function computeFieldErrors(requireOrigin: boolean): FieldErrors {
+    const errs: FieldErrors = {};
+    if (!unknownClassification && !selectedLine?.id) {
+      errs.tariffLine = "يرجى اختيار بند التعريفة الجمركية أو تفعيل خيار «مش عارف الصنف».";
+    }
+    const gNum = Number(goodsValue.trim());
+    if (!goodsValue.trim() || !Number.isFinite(gNum) || gNum <= 0) {
+      errs.goodsValue = "يرجى إدخال قيمة البضاعة (رقم أكبر من صفر).";
+    }
+    if (goodsCurrency !== "EGP") {
+      const fNum = Number(fxRate.trim());
+      if (!fxRate.trim() || !Number.isFinite(fNum) || fNum <= 0) {
+        errs.fxRate = "يرجى إدخال سعر صرف صالح أكبر من صفر.";
+      }
+    }
+    if (requireOrigin && (!originCountryName.trim() || !originCountryCode.trim())) {
+      errs.origin = "يرجى اختيار بلد المنشأ من القائمة.";
+    }
+    if (needsWeight) {
+      const wNum = Number(netWeightKg.trim());
+      if (!netWeightKg.trim() || !Number.isFinite(wNum) || wNum <= 0) {
+        errs.netWeight =
+          "هذا البند مُسعّر بالكيلوجرام أو اللتر؛ يرجى إدخال الوزن الصافي لحساب الرسم النوعي.";
+      }
+    }
+    return errs;
+  }
+
+  const visibleErrors: FieldErrors = useMemo(() => {
+    if (!hasAttemptedSubmit) return {};
+    return computeFieldErrors(mode !== "standalone");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    hasAttemptedSubmit,
+    unknownClassification,
+    selectedLine?.id,
+    goodsValue,
+    goodsCurrency,
+    fxRate,
+    originCountryName,
+    originCountryCode,
+    netWeightKg,
+    needsWeight,
+    mode,
+  ]);
+
+  // Live automatic calculation via pure calc.ts (recomputed whenever debounced inputs or selected line change)
+  const liveCalcState: {
+    card: DutyEstimateCardData | null;
+    warnings: DutyEstimateWarning[];
+    error: string | null;
+  } = useMemo(() => {
+    const hasClassification = unknownClassification || Boolean(selectedLine);
+    const valNum = Number(debouncedKeyInput.goodsValue.trim());
+    if (!hasClassification || !debouncedKeyInput.goodsValue.trim() || !Number.isFinite(valNum) || valNum <= 0) {
+      return { card: null, warnings: [], error: null };
+    }
+
+    const effectiveFx = goodsCurrency === "EGP" ? "1" : debouncedKeyInput.fxRate.trim();
+    const fxNum = Number(effectiveFx);
+    if (!effectiveFx || !Number.isFinite(fxNum) || fxNum <= 0) {
+      return { card: null, warnings: [], error: null };
+    }
+
+    const res = calculateEgyptianCustomsDuty({
+      goods_value: debouncedKeyInput.goodsValue.trim(),
+      goods_currency: goodsCurrency,
+      fx_rate: effectiveFx,
+      freight_amount: debouncedKeyInput.freightAmount.trim() || "0",
+      insurance_amount: debouncedKeyInput.insuranceAmount.trim() || "0",
+      net_weight_kg: debouncedKeyInput.netWeightKg.trim() || null,
+      duty_rate_type: unknownClassification ? "none" : selectedLine!.duty_rate_type,
+      duty_rate_pct: unknownClassification ? null : selectedLine!.duty_rate_pct,
+      duty_rate_text: unknownClassification ? null : selectedLine!.duty_rate_text,
+      specific_unit_text: unknownClassification ? null : selectedLine!.specific_unit_text,
+      vat_rate_pct: unknownClassification ? null : selectedLine!.vat_rate_pct,
+      schedule_tax_rate_text: unknownClassification
+        ? null
+        : selectedLine!.schedule_tax_rate_text,
+      chamber_fee_text: unknownClassification ? null : selectedLine!.chamber_fee_text,
+      health_insurance_text: unknownClassification
+        ? null
+        : selectedLine!.health_insurance_text,
+    });
+
+    if (!res.ok) {
+      return { card: null, warnings: [], error: res.error };
+    }
+
+    const c = res.data;
+    return {
+      error: null,
+      warnings: c.warnings,
+      card: {
+        hs_code: selectedLine?.code ?? null,
+        hs_description_ar:
+          selectedLine?.description_ar ??
+          (unknownClassification ? "قيد المراجعة والتصنيف الجمركي" : null),
+        classification_status: unknownClassification ? "pending_review" : "confirmed",
+        goods_value: c.goods_value,
+        goods_currency: c.goods_currency,
+        fx_rate: c.fx_rate,
+        fx_rate_date: fxRateDate,
+        freight_amount: c.freight_amount,
+        insurance_amount: c.insurance_amount,
+        cif_egp: c.cif_egp,
+        net_weight_kg: c.net_weight_kg,
+        duty_rate_text: selectedLine?.duty_rate_text ?? null,
+        duty_amount: c.duty_amount,
+        schedule_tax_rate_text: selectedLine?.schedule_tax_rate_text ?? null,
+        schedule_tax_note: selectedLine?.schedule_tax_note ?? null,
+        schedule_tax_amount: c.schedule_tax_amount,
+        vat_rate_text: selectedLine?.vat_rate_text ?? null,
+        vat_rate_pct: c.vat_rate_pct,
+        vat_amount: c.vat_amount,
+        chamber_fee_text: selectedLine?.chamber_fee_text ?? null,
+        chamber_fee_amount: c.chamber_fee_amount,
+        health_insurance_text: selectedLine?.health_insurance_text ?? null,
+        health_insurance_amount: c.health_insurance_amount,
+        withholding_1pct_amount: c.withholding_1pct_amount,
+        service_fees_min: c.service_fees_min,
+        service_fees_max: c.service_fees_max,
+        total_estimated_cash_at_release: c.total_estimated_cash_at_release,
+        total_estimated_cost: c.total_estimated_cost,
+        origin_country: originCountryName || null,
+        origin_country_code: originCountryCode || null,
+        notes: notes || null,
+      },
+    };
+  }, [
+    unknownClassification,
+    selectedLine,
+    debouncedKeyInput,
+    goodsCurrency,
+    fxRateDate,
+    originCountryName,
+    originCountryCode,
+    notes,
+  ]);
 
   function notifyDraft(
     overrides?: Partial<DraftDutyEstimatePayload> & { clear?: boolean },
@@ -158,14 +353,15 @@ export function DutyEstimateForm({
       freight_amount: overrides?.freight_amount ?? freightAmount,
       insurance_amount: overrides?.insurance_amount ?? insuranceAmount,
       net_weight_kg: overrides?.net_weight_kg ?? netWeightKg,
-      origin_country: overrides?.origin_country ?? originCountry,
+      origin_country: overrides?.origin_country ?? originCountryName,
+      origin_country_code: overrides?.origin_country_code ?? originCountryCode,
       notes: overrides?.notes ?? notes,
     });
   }
 
-  function runSearch() {
+  function runSearch(overrideQuery?: string) {
     setSearchMessage(null);
-    const trimmed = searchQuery.trim();
+    const trimmed = (overrideQuery ?? searchQuery).trim();
     if (!trimmed) {
       setSearchResults([]);
       setSearchMessage("اكتب وصف السلعة بالعربية أو كود البند الجمركي للبحث.");
@@ -201,33 +397,30 @@ export function DutyEstimateForm({
     if (freightAmount.trim()) fd.set("freight_amount", freightAmount);
     if (insuranceAmount.trim()) fd.set("insurance_amount", insuranceAmount);
     if (netWeightKg.trim()) fd.set("net_weight_kg", netWeightKg);
-    if (originCountry.trim()) fd.set("origin_country", originCountry);
+    if (originCountryName.trim()) fd.set("origin_country", originCountryName.trim());
+    if (originCountryCode.trim()) fd.set("origin_country_code", originCountryCode.trim());
     if (notes.trim()) fd.set("notes", notes);
     return fd;
   }
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (mode === "draft_embed") return;
+    if (mode === "draft_embed" || mode === "standalone") return;
 
+    setHasAttemptedSubmit(true);
     setFeedback(null);
+
+    const validation = computeFieldErrors(true);
+    if (Object.keys(validation).length > 0) {
+      setFeedback({
+        type: "error",
+        text: "يرجى استكمال الحقول الإلزامية المحددة قبل حفظ التقدير الجمركي.",
+      });
+      return;
+    }
+
     const fd = buildFormData();
-
     startSubmitTransition(async () => {
-      if (mode === "standalone") {
-        const res = await previewDutyEstimateAction(fd);
-        if (res.success && res.preview) {
-          setPreviewData(res.preview);
-          setPreviewWarnings(res.warnings || []);
-        } else {
-          setFeedback({
-            type: "error",
-            text: res.error || "تعذر حساب التقدير الجمركي.",
-          });
-        }
-        return;
-      }
-
       const actionFn =
         mode === "override" ? overrideDutyEstimateAction : saveDutyEstimateAction;
       const res = await actionFn(fd);
@@ -236,7 +429,6 @@ export function DutyEstimateForm({
           type: "success",
           text: res.message || "تم حفظ التقدير الجمركي بنجاح.",
         });
-        setPreviewWarnings(res.warnings || []);
         onSaved?.(res.estimate);
       } else {
         setFeedback({
@@ -276,19 +468,22 @@ export function DutyEstimateForm({
         </div>
       )}
 
-      {/* Tariff Classification Search & "مش عارف الصنف" toggle */}
+      {/* 1. Tariff Classification Search & Immediate Rates Snapshot */}
       <div
         style={{
           padding: "var(--space-3) var(--space-4)",
           borderRadius: "var(--radius-md)",
-          border: "1px solid var(--color-border)",
+          border: `1px solid ${
+            visibleErrors.tariffLine ? "var(--color-danger)" : "var(--color-border)"
+          }`,
           backgroundColor: "var(--color-surface-raised)",
         }}
         className="ship-stack ship-stack--sm"
       >
         <div className="ship-row ship-row--between ship-row--wrap">
           <strong style={{ fontSize: "var(--font-size-sm)" }}>
-            1. التصنيف الجمركي (البند / الوصف)
+            1. التصنيف الجمركي (البند / الوصف){" "}
+            <span style={{ color: "var(--color-danger)" }}>*</span>
           </strong>
           <label
             style={{
@@ -344,7 +539,7 @@ export function DutyEstimateForm({
                 type="button"
                 variant="secondary"
                 size="md"
-                onClick={runSearch}
+                onClick={() => runSearch()}
                 isLoading={isSearching}
                 disabled={isSubmitting}
               >
@@ -356,34 +551,89 @@ export function DutyEstimateForm({
             {selectedLine && (
               <div
                 style={{
-                  padding: "var(--space-2) var(--space-3)",
+                  padding: "var(--space-3)",
                   borderRadius: "var(--radius-sm)",
                   backgroundColor: "var(--color-accent-subtle)",
                   border: "1px solid var(--color-accent-border)",
                   fontSize: "var(--font-size-xs)",
                 }}
-                className="ship-row ship-row--between ship-row--wrap"
+                className="ship-stack ship-stack--sm"
               >
-                <div>
-                  <strong dir="ltr" className="ship-ltr">
-                    {selectedLine.code}
-                  </strong>{" "}
-                  — {selectedLine.description_ar}{" "}
-                  <span style={{ color: "var(--color-text-secondary)" }}>
-                    ({selectedLine.duty_rate_text || "بدون فئة"})
-                  </span>
+                <div className="ship-row ship-row--between ship-row--wrap">
+                  <div>
+                    <strong dir="ltr" className="ship-ltr">
+                      {selectedLine.code}
+                    </strong>{" "}
+                    — {selectedLine.description_ar}
+                  </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setSelectedLine(null);
+                      notifyDraft({ tariff_line_id: null });
+                    }}
+                  >
+                    تغيير
+                  </Button>
                 </div>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    setSelectedLine(null);
-                    notifyDraft({ tariff_line_id: null });
-                  }}
-                >
-                  تغيير
-                </Button>
+
+                {/* Printed tariff rates immediately visible upon picking a line */}
+                <div className="ship-grid ship-grid--3">
+                  <div
+                    style={{
+                      padding: "0.4rem 0.6rem",
+                      borderRadius: "var(--radius-sm)",
+                      backgroundColor: "var(--color-surface)",
+                      border: "1px solid var(--color-border)",
+                    }}
+                  >
+                    <span className="ship-label-muted" style={{ display: "block" }}>
+                      ضريبة الوارد المطبوعة
+                    </span>
+                    <strong>{selectedLine.duty_rate_text || "غير محددة"}</strong>
+                  </div>
+                  <div
+                    style={{
+                      padding: "0.4rem 0.6rem",
+                      borderRadius: "var(--radius-sm)",
+                      backgroundColor: "var(--color-surface)",
+                      border: "1px solid var(--color-border)",
+                    }}
+                  >
+                    <span className="ship-label-muted" style={{ display: "block" }}>
+                      ضريبة القيمة المضافة
+                    </span>
+                    <strong>
+                      {selectedLine.vat_rate_text ||
+                        (selectedLine.vat_rate_pct != null
+                          ? `${selectedLine.vat_rate_pct}%`
+                          : "14% (السعر العام)")}
+                    </strong>
+                  </div>
+                  <div
+                    style={{
+                      padding: "0.4rem 0.6rem",
+                      borderRadius: "var(--radius-sm)",
+                      backgroundColor: "var(--color-surface)",
+                      border: "1px solid var(--color-border)",
+                    }}
+                  >
+                    <span className="ship-label-muted" style={{ display: "block" }}>
+                      ضريبة الجدول / الرسوم الإضافية
+                    </span>
+                    <strong>
+                      {selectedLine.schedule_tax_rate_text || "لا يوجد"}
+                      {selectedLine.chamber_fee_text
+                        ? ` • غرفة: ${selectedLine.chamber_fee_text}`
+                        : ""}
+                      {selectedLine.health_insurance_text
+                        ? ` • تأمين صحي: ${selectedLine.health_insurance_text}`
+                        : ""}
+                    </strong>
+                  </div>
+                </div>
               </div>
             )}
 
@@ -418,24 +668,36 @@ export function DutyEstimateForm({
                       className="ship-row ship-row--between ship-row--wrap"
                     >
                       <div style={{ flex: "1 1 240px" }}>
-                        <div className="ship-row" style={{ gap: "0.5rem" }}>
+                        <div className="ship-row ship-row--wrap" style={{ gap: "0.45rem" }}>
                           <strong
                             dir="ltr"
                             className="ship-ltr"
-                            style={{ fontFamily: "var(--font-family-mono)", fontSize: "var(--font-size-xs)" }}
+                            style={{
+                              fontFamily: "var(--font-family-mono)",
+                              fontSize: "var(--font-size-xs)",
+                            }}
                           >
                             {line.code}
                           </strong>
                           <span className="ship-badge">
-                            {line.duty_rate_text || "بدون فئة"}
+                            وارد: {line.duty_rate_text || "بدون فئة"}
                           </span>
-                          {line.vat_rate_pct != null && (
+                          <span className="ship-label-muted">
+                            ق.م: {line.vat_rate_text || (line.vat_rate_pct != null ? `${line.vat_rate_pct}%` : "14%")}
+                          </span>
+                          {line.schedule_tax_rate_text && (
                             <span className="ship-label-muted">
-                              ق.م: {line.vat_rate_pct}%
+                              جدول: {line.schedule_tax_rate_text}
                             </span>
                           )}
                         </div>
-                        <div style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-primary)", marginTop: "0.2rem" }}>
+                        <div
+                          style={{
+                            fontSize: "var(--font-size-xs)",
+                            color: "var(--color-text-primary)",
+                            marginTop: "0.2rem",
+                          }}
+                        >
                           {line.description_ar}
                         </div>
                       </div>
@@ -466,21 +728,40 @@ export function DutyEstimateForm({
             تحديد البند الجمركي من فريق التخليص.
           </p>
         )}
+
+        {visibleErrors.tariffLine && (
+          <p
+            role="alert"
+            style={{
+              margin: 0,
+              fontSize: "var(--font-size-xs)",
+              color: "var(--color-danger)",
+              fontWeight: 600,
+            }}
+          >
+            {visibleErrors.tariffLine}
+          </p>
+        )}
       </div>
 
-      {/* Valuation & Logistics Inputs */}
+      {/* 2. Valuation, FX Rate, Origin & Optional Logistics Inputs */}
       <div className="ship-grid ship-grid--3">
         <div className="ship-field">
           <label className="ship-label" htmlFor={`goods-val-${mode}`}>
-            قيمة البضاعة
+            قيمة البضاعة <span style={{ color: "var(--color-danger)" }}>*</span>
           </label>
           <input
             id={`goods-val-${mode}`}
             type="number"
             min="0"
             step="0.01"
-            className="ship-input ship-ltr"
+            className={
+              visibleErrors.goodsValue
+                ? "ship-input ship-input--error ship-ltr"
+                : "ship-input ship-ltr"
+            }
             dir="ltr"
+            aria-invalid={Boolean(visibleErrors.goodsValue)}
             value={goodsValue}
             onChange={(e) => {
               setGoodsValue(e.target.value);
@@ -489,6 +770,20 @@ export function DutyEstimateForm({
             placeholder="مثال: 25000"
             disabled={isSubmitting}
           />
+          {visibleErrors.goodsValue && (
+            <p
+              role="alert"
+              style={{
+                marginTop: "0.3rem",
+                marginBottom: 0,
+                fontSize: "var(--font-size-xs)",
+                color: "var(--color-danger)",
+                fontWeight: 600,
+              }}
+            >
+              {visibleErrors.goodsValue}
+            </p>
+          )}
         </div>
 
         <div className="ship-field">
@@ -502,9 +797,10 @@ export function DutyEstimateForm({
             onChange={(e) => {
               const nextCurr = e.target.value;
               setGoodsCurrency(nextCurr);
-              if (nextCurr === "EGP") setFxRate("1");
-              else if (fxRate === "1") setFxRate("50");
-              notifyDraft({ goods_currency: nextCurr });
+              const nextFx =
+                nextCurr === "EGP" ? "1" : fxRate === "1" ? "50" : fxRate;
+              setFxRate(nextFx);
+              notifyDraft({ goods_currency: nextCurr, fx_rate: nextFx });
             }}
             disabled={isSubmitting}
           >
@@ -519,15 +815,23 @@ export function DutyEstimateForm({
 
         <div className="ship-field">
           <label className="ship-label" htmlFor={`fx-rate-${mode}`}>
-            سعر الصرف (بالجنيه)
+            سعر الصرف (بالجنيه){" "}
+            {goodsCurrency !== "EGP" && (
+              <span style={{ color: "var(--color-danger)" }}>*</span>
+            )}
           </label>
           <input
             id={`fx-rate-${mode}`}
             type="number"
             min="0.000001"
             step="0.0001"
-            className="ship-input ship-ltr"
+            className={
+              visibleErrors.fxRate
+                ? "ship-input ship-input--error ship-ltr"
+                : "ship-input ship-ltr"
+            }
             dir="ltr"
+            aria-invalid={Boolean(visibleErrors.fxRate)}
             value={goodsCurrency === "EGP" ? "1" : fxRate}
             onChange={(e) => {
               setFxRate(e.target.value);
@@ -535,6 +839,20 @@ export function DutyEstimateForm({
             }}
             disabled={goodsCurrency === "EGP" || isSubmitting}
           />
+          {visibleErrors.fxRate && (
+            <p
+              role="alert"
+              style={{
+                marginTop: "0.3rem",
+                marginBottom: 0,
+                fontSize: "var(--font-size-xs)",
+                color: "var(--color-danger)",
+                fontWeight: 600,
+              }}
+            >
+              {visibleErrors.fxRate}
+            </p>
+          )}
         </div>
 
         <div className="ship-field">
@@ -599,15 +917,27 @@ export function DutyEstimateForm({
 
         <div className="ship-field">
           <label className="ship-label" htmlFor={`net-weight-${mode}`}>
-            الوزن الصافي (كجم — مطلوب للرسم النوعي)
+            {needsWeight ? (
+              <>
+                الوزن الصافي (كجم / لتر){" "}
+                <span style={{ color: "var(--color-danger)" }}>*</span>
+              </>
+            ) : (
+              "الوزن الصافي (اختياري)"
+            )}
           </label>
           <input
             id={`net-weight-${mode}`}
             type="number"
             min="0"
             step="0.001"
-            className="ship-input ship-ltr"
+            className={
+              visibleErrors.netWeight
+                ? "ship-input ship-input--error ship-ltr"
+                : "ship-input ship-ltr"
+            }
             dir="ltr"
+            aria-invalid={Boolean(visibleErrors.netWeight)}
             value={netWeightKg}
             onChange={(e) => {
               setNetWeightKg(e.target.value);
@@ -616,25 +946,40 @@ export function DutyEstimateForm({
             placeholder="مثال: 500"
             disabled={isSubmitting}
           />
+          {visibleErrors.netWeight && (
+            <p
+              role="alert"
+              style={{
+                marginTop: "0.3rem",
+                marginBottom: 0,
+                fontSize: "var(--font-size-xs)",
+                color: "var(--color-danger)",
+                fontWeight: 600,
+              }}
+            >
+              {visibleErrors.netWeight}
+            </p>
+          )}
         </div>
 
-        <div className="ship-field">
-          <label className="ship-label" htmlFor={`origin-${mode}`}>
-            بلد المنشأ
-          </label>
-          <input
-            id={`origin-${mode}`}
-            type="text"
-            className="ship-input"
-            value={originCountry}
-            onChange={(e) => {
-              setOriginCountry(e.target.value);
-              notifyDraft({ origin_country: e.target.value });
-            }}
-            placeholder="مثال: الصين"
-            disabled={isSubmitting}
-          />
-        </div>
+        <CountryOriginSelect
+          id={`origin-country-${mode}`}
+          valueCode={originCountryCode}
+          valueName={originCountryName}
+          required={mode !== "standalone"}
+          error={visibleErrors.origin || null}
+          disabled={isSubmitting}
+          onChange={(country) => {
+            const nextName = country?.nameAr || "";
+            const nextCode = country?.code || "";
+            setOriginCountryName(nextName);
+            setOriginCountryCode(nextCode);
+            notifyDraft({
+              origin_country: nextName,
+              origin_country_code: nextCode,
+            });
+          }}
+        />
       </div>
 
       <div className="ship-field">
@@ -655,10 +1000,27 @@ export function DutyEstimateForm({
         />
       </div>
 
+      {liveCalcState.error && (
+        <div
+          role="alert"
+          style={{
+            padding: "var(--space-2) var(--space-3)",
+            borderRadius: "var(--radius-sm)",
+            backgroundColor: "var(--color-warning-bg)",
+            border: "1px solid var(--color-warning-border)",
+            color: "var(--color-warning)",
+            fontSize: "var(--font-size-xs)",
+            fontWeight: 600,
+          }}
+        >
+          {liveCalcState.error}
+        </div>
+      )}
+
       {mode === "draft_embed" ? (
         <div className="ship-row ship-row--between ship-row--wrap">
           <span className="ship-label-muted">
-            سيُحسب التقدير ويُحفظ تلقائيًا عند إنشاء أو حفظ الشحنة (اختياري بالكامل).
+            يُحدَّث التقدير تلقائيًا وتُحفظ نتيجته عند حفظ أو إرسال الشحنة (اختياري بالكامل).
           </span>
           <Button
             type="button"
@@ -671,12 +1033,18 @@ export function DutyEstimateForm({
               setFreightAmount("");
               setInsuranceAmount("");
               setNotes("");
+              setOriginCountryName("");
+              setOriginCountryCode("");
               notifyDraft({ clear: true });
             }}
           >
             مسح بيانات التقدير
           </Button>
         </div>
+      ) : mode === "standalone" ? (
+        <p className="ship-label-muted" style={{ margin: 0 }}>
+          يتم التحديث والحساب تلقائيًا فور اختيار البند وإدخال قيمة البضاعة وسعر الصرف دون الحاجة لأي خطوة إضافية.
+        </p>
       ) : (
         <div className="ship-row ship-row--wrap" style={{ gap: "0.75rem" }}>
           <Button
@@ -688,11 +1056,7 @@ export function DutyEstimateForm({
           >
             <DynamicIcon name="Calculator" size={16} />
             <span>
-              {mode === "standalone"
-                ? "احسب التقدير الجمركي"
-                : mode === "override"
-                  ? "اعتماد وتحديث التقدير"
-                  : "حفظ التقدير الجمركي"}
+              {mode === "override" ? "اعتماد وتحديث التقدير" : "حفظ التقدير الجمركي"}
             </span>
           </Button>
           {onCancel && (
@@ -712,7 +1076,17 @@ export function DutyEstimateForm({
   );
 
   if (mode === "draft_embed") {
-    return fieldsBody;
+    return (
+      <div className="ship-stack ship-stack--md">
+        {fieldsBody}
+        {liveCalcState.card && (
+          <DutyEstimateCard
+            estimate={liveCalcState.card}
+            warnings={liveCalcState.warnings}
+          />
+        )}
+      </div>
+    );
   }
 
   return (
@@ -721,8 +1095,11 @@ export function DutyEstimateForm({
         {fieldsBody}
       </form>
 
-      {mode === "standalone" && previewData && (
-        <DutyEstimateCard estimate={previewData} warnings={previewWarnings} />
+      {liveCalcState.card && (
+        <DutyEstimateCard
+          estimate={liveCalcState.card}
+          warnings={liveCalcState.warnings}
+        />
       )}
     </div>
   );

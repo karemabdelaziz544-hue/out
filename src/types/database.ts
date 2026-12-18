@@ -483,6 +483,7 @@ export interface ShipmentDutyEstimateRow {
   total_estimated_cash_at_release: number;
   total_estimated_cost: number;
   origin_country: string | null;
+  origin_country_code: string | null;
   notes: string | null;
   is_current: boolean;
   superseded_by: string | null;

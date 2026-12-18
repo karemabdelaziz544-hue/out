@@ -19,10 +19,14 @@ export interface DutyEstimateCardData {
   duty_rate_text: string | null;
   duty_amount: number;
   schedule_tax_rate_text: string | null;
+  schedule_tax_note?: string | null;
   schedule_tax_amount: number;
+  vat_rate_text?: string | null;
   vat_rate_pct: number;
   vat_amount: number;
+  chamber_fee_text?: string | null;
   chamber_fee_amount: number;
+  health_insurance_text?: string | null;
   health_insurance_amount: number;
   withholding_1pct_amount: number;
   service_fees_min: number;
@@ -30,6 +34,7 @@ export interface DutyEstimateCardData {
   total_estimated_cash_at_release: number;
   total_estimated_cost: number;
   origin_country: string | null;
+  origin_country_code?: string | null;
   notes?: string | null;
 }
 
@@ -63,6 +68,23 @@ export function DutyEstimateCard({
   title = "التقدير الجمركي الاسترشادي",
 }: DutyEstimateCardProps) {
   const isPendingReview = estimate.classification_status === "pending_review";
+  const linkedLine = "tariff_line" in estimate ? estimate.tariff_line : null;
+  const scheduleNote =
+    ("schedule_tax_note" in estimate ? estimate.schedule_tax_note : null) ??
+    linkedLine?.schedule_tax_note ??
+    null;
+  const vatRateText =
+    ("vat_rate_text" in estimate ? estimate.vat_rate_text : null) ??
+    linkedLine?.vat_rate_text ??
+    null;
+  const chamberText =
+    ("chamber_fee_text" in estimate ? estimate.chamber_fee_text : null) ??
+    linkedLine?.chamber_fee_text ??
+    null;
+  const healthText =
+    ("health_insurance_text" in estimate ? estimate.health_insurance_text : null) ??
+    linkedLine?.health_insurance_text ??
+    null;
 
   return (
     <section
@@ -142,7 +164,13 @@ export function DutyEstimateCard({
               {estimate.hs_code}
             </strong>
           ) : (
-            <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-warning)", fontWeight: 700 }}>
+            <span
+              style={{
+                fontSize: "var(--font-size-xs)",
+                color: "var(--color-warning)",
+                fontWeight: 700,
+              }}
+            >
               قيد التحديد الجمركي
             </span>
           )}
@@ -216,16 +244,30 @@ export function DutyEstimateCard({
         </div>
       </div>
 
-      {(estimate.origin_country || estimate.net_weight_kg != null) && (
-        <div className="ship-row ship-row--wrap" style={{ gap: "1rem", fontSize: "var(--font-size-xs)", color: "var(--color-text-secondary)" }}>
-          {estimate.origin_country && (
+      {(estimate.origin_country || estimate.origin_country_code || estimate.net_weight_kg != null) && (
+        <div
+          className="ship-row ship-row--wrap"
+          style={{ gap: "1rem", fontSize: "var(--font-size-xs)", color: "var(--color-text-secondary)" }}
+        >
+          {(estimate.origin_country || estimate.origin_country_code) && (
             <span>
-              بلد المنشأ: <strong style={{ color: "var(--color-text-primary)" }}>{estimate.origin_country}</strong>
+              بلد المنشأ:{" "}
+              <strong style={{ color: "var(--color-text-primary)" }}>
+                {estimate.origin_country || "—"}
+                {estimate.origin_country_code ? (
+                  <span dir="ltr" className="ship-ltr" style={{ marginInlineStart: "0.35rem" }}>
+                    ({estimate.origin_country_code})
+                  </span>
+                ) : null}
+              </strong>
             </span>
           )}
           {estimate.net_weight_kg != null && (
             <span>
-              الوزن الصافي: <strong style={{ color: "var(--color-text-primary)" }}>{estimate.net_weight_kg} كجم</strong>
+              الوزن الصافي:{" "}
+              <strong style={{ color: "var(--color-text-primary)" }}>
+                {estimate.net_weight_kg} كجم
+              </strong>
             </span>
           )}
         </div>
@@ -258,7 +300,7 @@ export function DutyEstimateCard({
         <div style={{ padding: "var(--space-3) var(--space-4)" }} className="ship-stack ship-stack--sm">
           <div className="ship-row ship-row--between">
             <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-secondary)" }}>
-              رسم الوارد الجمركي {estimate.duty_rate_text ? `(${estimate.duty_rate_text})` : ""}
+              رسم الوارد الجمركي ({estimate.duty_rate_text || "غير محدد"})
             </span>
             <strong dir="ltr" className="ship-ltr" style={{ fontSize: "var(--font-size-sm)" }}>
               {fmtEgp(estimate.duty_amount)}
@@ -268,7 +310,8 @@ export function DutyEstimateCard({
           {(estimate.schedule_tax_amount > 0 || estimate.schedule_tax_rate_text) && (
             <div className="ship-row ship-row--between">
               <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-secondary)" }}>
-                ضريبة الجدول {estimate.schedule_tax_rate_text ? `(${estimate.schedule_tax_rate_text})` : ""}
+                ضريبة الجدول ({estimate.schedule_tax_rate_text || "0%"}
+                {scheduleNote ? ` — ${scheduleNote}` : ""})
               </span>
               <strong dir="ltr" className="ship-ltr" style={{ fontSize: "var(--font-size-sm)" }}>
                 {fmtEgp(estimate.schedule_tax_amount)}
@@ -278,17 +321,17 @@ export function DutyEstimateCard({
 
           <div className="ship-row ship-row--between">
             <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-secondary)" }}>
-              ضريبة القيمة المضافة ({estimate.vat_rate_pct}%)
+              ضريبة القيمة المضافة ({vatRateText || `${estimate.vat_rate_pct}%`})
             </span>
             <strong dir="ltr" className="ship-ltr" style={{ fontSize: "var(--font-size-sm)" }}>
               {fmtEgp(estimate.vat_amount)}
             </strong>
           </div>
 
-          {estimate.chamber_fee_amount > 0 && (
+          {(estimate.chamber_fee_amount > 0 || chamberText) && (
             <div className="ship-row ship-row--between">
               <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-secondary)" }}>
-                رسم الغرفة التجارية
+                رسم الغرفة التجارية {chamberText ? `(${chamberText})` : ""}
               </span>
               <strong dir="ltr" className="ship-ltr" style={{ fontSize: "var(--font-size-sm)" }}>
                 {fmtEgp(estimate.chamber_fee_amount)}
@@ -296,10 +339,10 @@ export function DutyEstimateCard({
             </div>
           )}
 
-          {estimate.health_insurance_amount > 0 && (
+          {(estimate.health_insurance_amount > 0 || healthText) && (
             <div className="ship-row ship-row--between">
               <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-secondary)" }}>
-                مساهمة التأمين الصحي الشامل
+                مساهمة التأمين الصحي الشامل {healthText ? `(${healthText})` : ""}
               </span>
               <strong dir="ltr" className="ship-ltr" style={{ fontSize: "var(--font-size-sm)" }}>
                 {fmtEgp(estimate.health_insurance_amount)}
@@ -317,7 +360,11 @@ export function DutyEstimateCard({
             <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-muted)" }}>
               خصم من المنبع 1% أرباح تجارية (رصيد ضريبي يُخصم من ضريبة دخلك)
             </span>
-            <strong dir="ltr" className="ship-ltr" style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-secondary)" }}>
+            <strong
+              dir="ltr"
+              className="ship-ltr"
+              style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-secondary)" }}
+            >
               {fmtEgp(estimate.withholding_1pct_amount)}
             </strong>
           </div>
@@ -376,7 +423,14 @@ export function DutyEstimateCard({
           >
             {fmtEgp(estimate.total_estimated_cost)}
           </strong>
-          <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-muted)", display: "block", marginTop: "0.25rem" }}>
+          <span
+            style={{
+              fontSize: "var(--font-size-xs)",
+              color: "var(--color-text-muted)",
+              display: "block",
+              marginTop: "0.25rem",
+            }}
+          >
             + نطاق رسوم ثابتة ومصاريف إدارية:{" "}
             <span dir="ltr" className="ship-ltr">
               {estimate.service_fees_min.toLocaleString("ar-EG")} –{" "}

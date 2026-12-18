@@ -1,6 +1,15 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { calculateEgyptianCustomsDuty } from "../calc";
+import {
+  calculateEgyptianCustomsDuty,
+  requiresNetWeightOrVolume,
+} from "../calc";
+import {
+  COUNTRIES_AR,
+  filterCountriesByQuery,
+  findCountryByCode,
+  findCountryByNameOrCode,
+} from "../../../config/countries";
 import {
   buildTariffSearchText,
   isValidHsCodeFormat,
@@ -340,5 +349,32 @@ describe("Tariff Arabic normalization and importer helpers", () => {
     const missingDuty = parsed.lines[2];
     assert.equal(missingDuty.duty_rate_type, "none");
     assert.equal(missingDuty.duty_rate_pct, null);
+  });
+
+  it("provides full Arabic country catalog with Arabic + ISO search and detects per-kg/litre weight requirement", () => {
+    assert.ok(COUNTRIES_AR.length >= 240);
+    assert.equal(findCountryByCode("cn")?.nameAr, "الصين");
+    assert.equal(findCountryByNameOrCode("الصين")?.code, "CN");
+    assert.equal(filterCountriesByQuery("صين")[0]?.code, "CN");
+    assert.equal(filterCountriesByQuery("DE")[0]?.code, "DE");
+
+    assert.equal(
+      requiresNetWeightOrVolume({ duty_rate_type: "ad_valorem", duty_rate_text: "10%" }),
+      false,
+    );
+    assert.equal(
+      requiresNetWeightOrVolume({
+        duty_rate_type: "specific",
+        duty_rate_text: "9 جنية لكل كيلو جرام صافى",
+      }),
+      true,
+    );
+    assert.equal(
+      requiresNetWeightOrVolume({
+        duty_rate_type: "none",
+        specific_unit_text: "15 جنية لكل لتر سائل",
+      }),
+      true,
+    );
   });
 });

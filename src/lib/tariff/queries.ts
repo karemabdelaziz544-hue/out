@@ -47,6 +47,7 @@ function mapEstimateRow(raw: Record<string, unknown>): ShipmentDutyEstimate {
     total_estimated_cash_at_release: Number(raw.total_estimated_cash_at_release ?? 0),
     total_estimated_cost: Number(raw.total_estimated_cost ?? 0),
     origin_country: raw.origin_country ? String(raw.origin_country) : null,
+    origin_country_code: raw.origin_country_code ? String(raw.origin_country_code) : null,
     notes: raw.notes ? String(raw.notes) : null,
     is_current: Boolean(raw.is_current),
     superseded_by: raw.superseded_by ? String(raw.superseded_by) : null,
@@ -77,7 +78,21 @@ export async function getCurrentDutyEstimateForShipment(
     return null;
   }
 
-  return mapEstimateRow(data as Record<string, unknown>);
+  const mapped = mapEstimateRow(data as Record<string, unknown>);
+  if (mapped.tariff_line_id) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: lineData } = await (db.from("tariff_lines") as any)
+      .select(
+        "id, import_id, code, chapter, description_ar, duty_rate_text, duty_rate_pct, duty_rate_type, specific_unit_text, vat_rate_text, vat_rate_pct, schedule_tax_rate_text, schedule_tax_note, chamber_fee_text, health_insurance_text",
+      )
+      .eq("id", mapped.tariff_line_id)
+      .maybeSingle();
+    if (lineData) {
+      mapped.tariff_line = lineData as TariffLineSearchResult;
+    }
+  }
+
+  return mapped;
 }
 
 export async function getDutyEstimateHistoryForShipment(

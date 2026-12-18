@@ -24,6 +24,7 @@ import { routes } from "@/config/app";
 import { calculateEgyptianCustomsDuty, type DutyCalcOutput } from "./calc";
 import { normalizeArabicForTariffSearch } from "./normalize";
 import { searchTariffLinesWithClient } from "./queries";
+import { findCountryByCode, findCountryByNameOrCode } from "@/config/countries";
 import type {
   DutyEstimateWarning,
   DutyRateType,
@@ -50,6 +51,7 @@ export interface DutyEstimateActionResult {
     schedule_tax_rate_text: string | null;
     fx_rate_date: string;
     origin_country: string | null;
+    origin_country_code: string | null;
     notes: string | null;
   };
   warnings?: DutyEstimateWarning[];
@@ -110,6 +112,12 @@ const saveDutyEstimateSchema = z.object({
   origin_country: z
     .union([z.string(), z.null(), z.undefined()])
     .transform((v) => (v ? String(v).trim() || null : null)),
+  origin_country_code: z
+    .union([z.string(), z.null(), z.undefined()])
+    .transform((v) => {
+      const s = v ? String(v).trim().toUpperCase() : "";
+      return /^[A-Z]{2}$/.test(s) ? s : null;
+    }),
   notes: z
     .union([z.string(), z.null(), z.undefined()])
     .transform((v) => (v ? String(v).trim() || null : null)),
@@ -194,6 +202,7 @@ async function computeFromFormData(
     insurance_amount: formData.get("insurance_amount") ?? null,
     net_weight_kg: formData.get("net_weight_kg") ?? null,
     origin_country: formData.get("origin_country") ?? null,
+    origin_country_code: formData.get("origin_country_code") ?? null,
     notes: formData.get("notes") ?? null,
   };
 
@@ -209,6 +218,20 @@ async function computeFromFormData(
   const input = parsed.data;
   if (requireShipmentId && !input.shipment_id) {
     return { ok: false as const, error: "معرف الشحنة مطلوب لحفظ التقدير." };
+  }
+
+  // Canonicalize country name + ISO code from our catalog
+  const matchedCountry =
+    findCountryByCode(input.origin_country_code) ||
+    findCountryByNameOrCode(input.origin_country);
+  const resolvedOriginName = matchedCountry?.nameAr ?? input.origin_country;
+  const resolvedOriginCode = matchedCountry?.code ?? input.origin_country_code;
+
+  if (requireShipmentId && (!resolvedOriginName || !resolvedOriginCode)) {
+    return {
+      ok: false as const,
+      error: "يرجى اختيار بلد المنشأ من القائمة قبل حفظ التقدير الجمركي.",
+    };
   }
 
   const effectiveFxRate = input.goods_currency === "EGP" ? 1 : input.fx_rate;
@@ -263,7 +286,12 @@ async function computeFromFormData(
 
   return {
     ok: true as const,
-    input: { ...input, fx_rate: effectiveFxRate },
+    input: {
+      ...input,
+      fx_rate: effectiveFxRate,
+      origin_country: resolvedOriginName,
+      origin_country_code: resolvedOriginCode,
+    },
     line,
     calc: calcResult.data,
   };
@@ -302,6 +330,7 @@ export async function previewDutyEstimateAction(
         schedule_tax_rate_text: computed.line?.schedule_tax_rate_text ?? null,
         fx_rate_date: computed.input.fx_rate_date,
         origin_country: computed.input.origin_country,
+        origin_country_code: computed.input.origin_country_code,
         notes: computed.input.notes,
       },
     };
@@ -403,6 +432,7 @@ async function persistShipmentDutyEstimate(
       total_estimated_cash_at_release: calc.total_estimated_cash_at_release,
       total_estimated_cost: calc.total_estimated_cost,
       origin_country: input.origin_country,
+      origin_country_code: input.origin_country_code,
       notes: input.notes,
     };
 
