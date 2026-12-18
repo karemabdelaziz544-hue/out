@@ -5,6 +5,7 @@
  */
 
 export * from "./button";
+export * from "./choice-card-group";
 export * from "./input";
 export * from "./badge";
 export * from "./card";

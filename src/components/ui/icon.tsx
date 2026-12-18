@@ -68,6 +68,12 @@ import {
   Sun,
   Moon,
   Calculator,
+  Sprout,
+  Factory,
+  PackagePlus,
+  UploadCloud,
+  Send,
+  Save,
   type LucideProps,
 } from "lucide-react";
 
@@ -133,6 +139,12 @@ export type IconName =
   | "Sun"
   | "Moon"
   | "Calculator"
+  | "Sprout"
+  | "Factory"
+  | "PackagePlus"
+  | "UploadCloud"
+  | "Send"
+  | "Save"
   | string;
 
 const iconMap: Record<string, React.ComponentType<LucideProps>> = {
@@ -197,6 +209,12 @@ const iconMap: Record<string, React.ComponentType<LucideProps>> = {
   Sun,
   Moon,
   Calculator,
+  Sprout,
+  Factory,
+  PackagePlus,
+  UploadCloud,
+  Send,
+  Save,
 };
 
 export interface DynamicIconProps extends LucideProps {

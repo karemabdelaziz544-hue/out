@@ -11,12 +11,23 @@
  *  - Guard against customers with no linked company
  */
 
-import React, { useState, useTransition, useRef } from "react";
+import React, { useEffect, useState, useTransition, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DynamicIcon } from "@/components/ui/icon";
-import { Button, ShipmentFormSkeleton } from "@/components/ui";
+import {
+  Button,
+  ChoiceCardGroup,
+  ShipmentFormSkeleton,
+  type ChoiceCardOption,
+} from "@/components/ui";
 import { createOrSaveShipmentAction } from "@/lib/shipments/actions";
+import {
+  clearPersistedGoodsCategory,
+  readPersistedGoodsCategory,
+  writePersistedGoodsCategory,
+  type SelectableShipmentCategory,
+} from "@/lib/shipments/new-shipment-draft-storage";
 import { saveDutyEstimateAction } from "@/lib/tariff/actions";
 import { DutyEstimateForm, type DraftDutyEstimatePayload } from "@/components/tariff";
 import { validateShipmentDocumentFile } from "@/lib/shipments/document-validation";
@@ -38,6 +49,23 @@ interface CreateShipmentFormProps {
   existingDocuments?: DocumentItem[];
   isLoading?: boolean;
 }
+
+const SHIPMENT_GOODS_CATEGORY_OPTIONS: ReadonlyArray<
+  ChoiceCardOption<SelectableShipmentCategory>
+> = [
+  {
+    value: "agricultural",
+    title: "شحنة زراعية",
+    description: "محاصيل، حبوب، أغذية، منتجات زراعية",
+    icon: "Sprout",
+  },
+  {
+    value: "industrial",
+    title: "شحنة صناعية",
+    description: "آلات، مستلزمات إنتاج، قطع غيار، بضائع مصنعة",
+    icon: "Factory",
+  },
+];
 
 export function CreateShipmentForm({
   company = null,
@@ -90,11 +118,29 @@ export function CreateShipmentForm({
     : null;
 
   // Form Fields State
-  const [goodsCategory, setGoodsCategory] = useState<"agricultural" | "industrial" | "">(
+  const initialDraftGoodsCategory: SelectableShipmentCategory | "" =
     initialDraft?.goods_category === "agricultural" || initialDraft?.goods_category === "industrial"
       ? initialDraft.goods_category
-      : "",
+      : "";
+  const [goodsCategory, setGoodsCategory] = useState<SelectableShipmentCategory | "">(
+    initialDraftGoodsCategory,
   );
+
+  // Preserve shipment type selection across client re-renders and browser back-button restores
+  useEffect(() => {
+    const syncPersistedCategory = () => {
+      if (initialDraftGoodsCategory) return;
+      const restored = readPersistedGoodsCategory(initialDraft?.id);
+      if (restored) {
+        setGoodsCategory(restored);
+      }
+    };
+    syncPersistedCategory();
+    window.addEventListener("pageshow", syncPersistedCategory);
+    return () => {
+      window.removeEventListener("pageshow", syncPersistedCategory);
+    };
+  }, [initialDraft?.id, initialDraftGoodsCategory]);
   const [supplierName, setSupplierName] = useState(
     initialDraft?.supplier_name || "",
   );
@@ -382,6 +428,7 @@ export function CreateShipmentForm({
               // Optional duty calculation must never fail shipment creation
             }
           }
+          clearPersistedGoodsCategory(initialDraft?.id);
           setSuccessMessage((res.message || "تمت العملية بنجاح.") + extraMsg);
           setTimeout(() => {
             if (isStaffCreator) {
@@ -809,67 +856,21 @@ export function CreateShipmentForm({
           >
             {/* Goods Category (Agricultural / Industrial) */}
             <div style={{ gridColumn: "1 / -1" }}>
-              <label
-                style={{
-                  display: "block",
-                  fontSize: "var(--font-size-sm)",
-                  fontWeight: "var(--font-weight-medium)",
-                  marginBottom: "0.5rem",
+              <ChoiceCardGroup
+                id="goods_category"
+                name="goods_category"
+                label="نوع الشحنة"
+                required
+                options={SHIPMENT_GOODS_CATEGORY_OPTIONS}
+                value={goodsCategory}
+                disabled={isFormBusy}
+                error={fieldErrors.goodsCategory || null}
+                onChange={(nextCategory) => {
+                  setGoodsCategory(nextCategory);
+                  writePersistedGoodsCategory(nextCategory, initialDraft?.id);
+                  clearFieldError("goodsCategory");
                 }}
-              >
-                نوع الشحنة <span style={{ color: "var(--color-warning)" }}>*</span>
-              </label>
-              <div className="ship-grid ship-grid--2">
-                <Button
-                  type="button"
-                  variant={goodsCategory === "agricultural" ? "accent" : "secondary"}
-                  size="lg"
-                  fullWidth
-                  onClick={() => {
-                    setGoodsCategory("agricultural");
-                    clearFieldError("goodsCategory");
-                  }}
-                  disabled={isPending}
-                  style={{ justifyContent: "flex-start", height: "auto", padding: "0.875rem 1rem", textAlign: "start" }}
-                >
-                  <DynamicIcon name="Sprout" size={20} />
-                  <div>
-                    <div className="text-sm font-semibold text-neutral-950">
-                      شحنة زراعية
-                    </div>
-                    <div className="text-xs text-neutral-600 font-normal">
-                      محاصيل، حبوب، أغذية، منتجات زراعية
-                    </div>
-                  </div>
-                </Button>
-                <Button
-                  type="button"
-                  variant={goodsCategory === "industrial" ? "accent" : "secondary"}
-                  size="lg"
-                  fullWidth
-                  onClick={() => {
-                    setGoodsCategory("industrial");
-                    clearFieldError("goodsCategory");
-                  }}
-                  disabled={isPending}
-                  style={{ justifyContent: "flex-start", height: "auto", padding: "0.875rem 1rem", textAlign: "start" }}
-                >
-                  <DynamicIcon name="Factory" size={20} />
-                  <div>
-                    <div className="text-sm font-semibold text-neutral-950">
-                      شحنة صناعية
-                    </div>
-                    <div className="text-xs text-neutral-600 font-normal">
-                      آلات، مستلزمات إنتاج، قطع غيار، بضائع مصنعة
-                    </div>
-                  </div>
-                </Button>
-              </div>
-              {fieldErrors.goodsCategory && (
-                <p role="alert" style={{ marginTop: "0.375rem", marginBottom: 0, fontSize: "var(--font-size-xs)", color: "var(--color-danger)", fontWeight: 600 }}>
-                  {fieldErrors.goodsCategory}
-                </p>
-              )}
+              />
             </div>
 
             {/* Goods Description */}
