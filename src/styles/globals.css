@@ -6997,6 +6997,17 @@ html[data-theme="dark"] .leaflet-control-attribution a {
 
 :root {
   --landing-container: 1160px;
+  --landing-surface-raised: var(--color-surface-subtle);
+}
+
+html[data-theme="dark"] {
+  --landing-surface-raised: var(--color-surface-raised);
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) {
+    --landing-surface-raised: var(--color-surface-raised);
+  }
 }
 
 .landing-page {
@@ -7678,6 +7689,7 @@ html[data-theme="dark"] .leaflet-control-attribution a {
 
 .landing-marquee {
   width: 100%;
+  direction: ltr;
   overflow: hidden;
   -webkit-mask-image: linear-gradient(
     90deg,
@@ -7958,7 +7970,7 @@ html[data-theme="dark"] .leaflet-control-attribution a {
 }
 
 .landing-service-card {
-  background-color: var(--color-surface-raised);
+  background-color: var(--landing-surface-raised);
   border: none;
   border-radius: calc(var(--radius-2xl) + var(--radius-md));
   padding: var(--space-8);
@@ -8283,7 +8295,7 @@ html[data-theme="dark"] .leaflet-control-attribution a {
 
 /* Customs Calculator Band & Card */
 .landing-calc-band {
-  background-color: var(--color-surface-raised);
+  background-color: var(--landing-surface-raised);
   border: none;
 }
 

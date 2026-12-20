@@ -45,14 +45,23 @@ describe("OUT landing page Catalis Part B — ports image marquee and assets", (
     assert.match(html, /id="ports"/);
     assert.match(html, /نعمل في موانئ/);
     assert.doesNotMatch(html, /landing-chip/);
+    assert.match(html, /<div class="landing-marquee" dir="ltr">/);
+    assert.doesNotMatch(html, /data-reveal/);
 
     const totalItems = (html.match(/<figure class="landing-marquee__item"/g) || []).length;
     assert.equal(totalItems, 12, "Expected 6 unique + 6 duplicate marquee items");
 
-    const groups = html.match(/<div class="landing-marquee__group"[^>]*>/g) || [];
-    assert.equal(groups.length, 2, "Expected 2 marquee groups");
-    assert.doesNotMatch(groups[0], /aria-hidden="true"/);
-    assert.match(groups[1], /aria-hidden="true"/);
+    const groupParts = html.split('<div class="landing-marquee__group"');
+    assert.equal(groupParts.length, 3, "Expected 2 marquee groups");
+    const firstGroup = groupParts[1];
+    const duplicateGroup = groupParts[2];
+    assert.doesNotMatch(firstGroup.slice(0, 40), /aria-hidden="true"/);
+    assert.match(duplicateGroup.slice(0, 40), /aria-hidden="true"/);
+
+    assert.equal((firstGroup.match(/loading="eager"/g) || []).length, 6);
+    assert.equal((firstGroup.match(/loading="lazy"/g) || []).length, 0);
+    assert.equal((duplicateGroup.match(/loading="lazy"/g) || []).length, 6);
+    assert.equal((duplicateGroup.match(/loading="eager"/g) || []).length, 0);
 
     for (const item of landingPortImages) {
       assert.equal(
@@ -66,9 +75,16 @@ describe("OUT landing page Catalis Part B — ports image marquee and assets", (
       );
     }
 
-    assert.equal((html.match(/loading="lazy"/g) || []).length, 12);
     assert.equal((html.match(/dir="rtl"/g) || []).length, 12);
     assert.doesNotMatch(html, /_next\/image/);
+
+    const css = readFile("src/styles/globals.css");
+    const viewportRule = css.match(/\.landing-marquee\s*\{([^}]*)\}/);
+    const trackRule = css.match(/\.landing-marquee__track\s*\{([^}]*)\}/);
+    assert.ok(viewportRule, "Missing .landing-marquee rule");
+    assert.ok(trackRule, "Missing .landing-marquee__track rule");
+    assert.match(viewportRule[1], /direction:\s*ltr;/);
+    assert.match(trackRule[1], /direction:\s*ltr;/);
   });
 
   it("stores all 6 real JPEG files (>100 KB) and README.md with Pexels credits", () => {
@@ -139,6 +155,27 @@ describe("OUT landing page Catalis Part B — service cards, calculator band, an
     assert.ok(wordmarkRule, "Missing .landing-footer__wordmark rule");
     assert.match(wordmarkRule[1], /opacity:\s*1;/);
     assert.match(wordmarkRule[1], /color:\s*var\(--color-text-primary\);/);
+
+    const marketingBlock = css.slice(css.indexOf("/* ─── Marketing landing ─── */"));
+    assert.match(
+      marketingBlock,
+      /:root\s*\{[^}]*--landing-surface-raised:\s*var\(--color-surface-subtle\);/,
+    );
+    assert.match(
+      marketingBlock,
+      /html\[data-theme="dark"\]\s*\{[^}]*--landing-surface-raised:\s*var\(--color-surface-raised\);/,
+    );
+    assert.match(
+      marketingBlock,
+      /\.landing-service-card\s*\{[^}]*background-color:\s*var\(--landing-surface-raised\);/,
+    );
+    assert.match(
+      marketingBlock,
+      /\.landing-calc-band\s*\{[^}]*background-color:\s*var\(--landing-surface-raised\);/,
+    );
+    assert.match(css, /--color-surface-subtle:\s*var\(--color-gray-100\);/);
+    assert.match(css, /--color-gray-100:\s*#f3f3f3;/);
+    assert.match(css, /html\[data-theme="dark"\]\s*\{[\s\S]*?--color-surface-raised:\s*#1c1c1c;/);
   });
 });
 
@@ -171,7 +208,6 @@ describe("OUT landing page Catalis Part B — motion system and noscript fallbac
       ["faq", FaqSection],
       ["final-cta", FinalCtaSection],
       ["footer", SiteFooter],
-      ["ports", PortsMarquee],
     ] as const;
 
     for (const [name, Comp] of components) {
