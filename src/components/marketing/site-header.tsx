@@ -1,0 +1,201 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { Menu, X } from "lucide-react";
+import { landingHeaderCopy } from "@/config/landing";
+
+const MOBILE_MENU_ID = "landing-mobile-menu";
+
+export function SiteHeader() {
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const wasOpenRef = useRef(false);
+
+  // Track scroll position for subtle scrolled shadow state
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 8);
+    };
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+    };
+  }, []);
+
+  // Body scroll lock, Escape, outside click, resize close, and focus restoration
+  useEffect(() => {
+    if (!isMenuOpen) {
+      if (wasOpenRef.current) {
+        wasOpenRef.current = false;
+        menuButtonRef.current?.focus();
+      }
+      return;
+    }
+
+    wasOpenRef.current = true;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    // Move keyboard focus to the first link inside the opened panel
+    const firstLink = panelRef.current?.querySelector<HTMLAnchorElement>("a");
+    firstLink?.focus();
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsMenuOpen(false);
+      }
+    };
+
+    const handlePointerDown = (event: MouseEvent | TouchEvent) => {
+      const target = event.target as Node | null;
+      if (!target) return;
+      if (
+        !panelRef.current?.contains(target) &&
+        !headerRef.current?.contains(target)
+      ) {
+        setIsMenuOpen(false);
+      }
+    };
+
+    const handleResize = () => {
+      if (window.innerWidth >= 900) {
+        setIsMenuOpen(false);
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("touchstart", handlePointerDown, { passive: true });
+    window.addEventListener("resize", handleResize);
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("touchstart", handlePointerDown);
+      window.removeEventListener("resize", handleResize);
+    };
+  }, [isMenuOpen]);
+
+  const closeMenu = () => setIsMenuOpen(false);
+
+  return (
+    <>
+      <header
+        ref={headerRef}
+        className={
+          isScrolled ? "landing-header landing-header--scrolled" : "landing-header"
+        }
+      >
+        <div className="landing-container landing-header__inner">
+          {/* Start side (right in RTL): OUT wordmark + tagline */}
+          <Link
+            href="/"
+            className="landing-brand"
+            aria-label={landingHeaderCopy.homeAriaLabel}
+          >
+            <span className="landing-brand__name" dir="ltr">
+              {landingHeaderCopy.brandName}
+            </span>
+            <span className="landing-brand__tagline">
+              {landingHeaderCopy.tagline}
+            </span>
+          </Link>
+
+          {/* Center: Desktop navigation */}
+          <nav
+            className="landing-nav"
+            aria-label={landingHeaderCopy.navAriaLabel}
+          >
+            {landingHeaderCopy.navLinks.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="landing-nav__link"
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+
+          {/* End side (left in RTL): Primary CTA, login link, mobile menu toggle */}
+          <div className="landing-header__actions">
+            <Link
+              href={landingHeaderCopy.loginLink.href}
+              className="landing-header__login"
+            >
+              {landingHeaderCopy.loginLink.label}
+            </Link>
+
+            <Link
+              href={landingHeaderCopy.primaryCta.href}
+              className="landing-cta landing-cta--primary landing-cta--header"
+            >
+              {landingHeaderCopy.primaryCta.label}
+            </Link>
+
+            <button
+              ref={menuButtonRef}
+              type="button"
+              className="landing-menu-btn"
+              aria-expanded={isMenuOpen}
+              aria-controls={MOBILE_MENU_ID}
+              aria-label={
+                isMenuOpen
+                  ? landingHeaderCopy.closeMenuLabel
+                  : landingHeaderCopy.openMenuLabel
+              }
+              onClick={() => setIsMenuOpen((prev) => !prev)}
+            >
+              {isMenuOpen ? (
+                <X size={20} strokeWidth={2} aria-hidden="true" />
+              ) : (
+                <Menu size={20} strokeWidth={2} aria-hidden="true" />
+              )}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {isMenuOpen && (
+        <>
+          <div
+            className="landing-mobile-menu__backdrop"
+            aria-hidden="true"
+            onClick={closeMenu}
+          />
+          <div
+            id={MOBILE_MENU_ID}
+            ref={panelRef}
+            className="landing-mobile-menu__panel"
+            role="navigation"
+            aria-label={landingHeaderCopy.mobileNavAriaLabel}
+          >
+            {landingHeaderCopy.navLinks.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="landing-mobile-menu__link"
+                onClick={closeMenu}
+              >
+                {item.label}
+              </Link>
+            ))}
+            <Link
+              href={landingHeaderCopy.loginLink.href}
+              className="landing-mobile-menu__link"
+              onClick={closeMenu}
+            >
+              {landingHeaderCopy.loginLink.label}
+            </Link>
+          </div>
+        </>
+      )}
+    </>
+  );
+}

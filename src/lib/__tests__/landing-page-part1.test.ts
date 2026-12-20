@@ -1,0 +1,180 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+
+import {
+  landingContact,
+  landingHeaderCopy,
+  landingHeroCopy,
+  landingMetadata,
+  landingPorts,
+} from "@/config/landing";
+import { SiteHeader } from "@/components/marketing/site-header";
+import { LandingHero } from "@/components/marketing/landing-hero";
+import { PortsStrip } from "@/components/marketing/ports-strip";
+
+const REPO_ROOT = process.cwd();
+
+function readFile(rel: string): string {
+  return fs.readFileSync(path.join(REPO_ROOT, rel), "utf8");
+}
+
+describe("OUT landing page Part 1 — config and copy", () => {
+  it("exports the exact ports, contact placeholders (no email), hero copy, and metadata", () => {
+    assert.deepEqual(
+      [...landingPorts],
+      ["الإسكندرية", "الدخيلة", "دمياط", "بورسعيد", "السخنة"],
+    );
+
+    assert.equal(landingContact.phone, "01000000000");
+    assert.equal(landingContact.phoneIntl, "+201000000000");
+    assert.equal(landingContact.whatsapp, "201000000000");
+    assert.equal("email" in landingContact, false);
+
+    assert.equal(landingHeroCopy.eyebrow, "تخليص جمركي في الموانئ المصرية");
+    assert.equal(
+      landingHeroCopy.title,
+      "شحنتك من الميناء لباب المصنع، على عشر مراحل واضحة",
+    );
+    assert.equal(
+      landingHeroCopy.lead,
+      "تسعير معتمد، رقم ACID، مستندات الشحنة ونموذج 46، كشف ميداني، تقييم جمركي، وتسوية مالية. كل مرحلة لها مسؤول وحالة تعرفها في أي وقت.",
+    );
+    assert.equal(landingHeroCopy.primaryCta.href, "/register");
+    assert.equal(landingHeroCopy.secondaryCta.href, "/track");
+
+    assert.equal(
+      landingMetadata.title,
+      "OUT | تخليص جمركي ولوجستيات في الموانئ المصرية",
+    );
+    assert.match(landingMetadata.description, /عشر مراحل واضحة/);
+
+    assert.deepEqual(
+      landingHeaderCopy.navLinks.map((l) => l.href),
+      ["#services", "#how-it-works", "#ports", "#faq", "/track"],
+    );
+  });
+
+  it("contains zero email addresses in landing config or marketing components", () => {
+    const files = [
+      "src/config/landing.ts",
+      "src/components/marketing/site-header.tsx",
+      "src/components/marketing/landing-hero.tsx",
+      "src/components/marketing/ports-strip.tsx",
+      "src/app/page.tsx",
+    ];
+    for (const rel of files) {
+      const content = readFile(rel);
+      assert.doesNotMatch(
+        content,
+        /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/,
+        `Unexpected email address in ${rel}`,
+      );
+    }
+  });
+});
+
+describe("OUT landing page Part 1 — rendered components", () => {
+  it("renders SiteHeader with OUT wordmark, hash/track nav links, CTAs, and accessible mobile menu trigger", () => {
+    const html = renderToStaticMarkup(React.createElement(SiteHeader));
+    assert.match(html, /class="landing-header"/);
+    assert.match(html, />OUT</);
+    assert.match(html, /لوجستيات وتخليص جمركي/);
+    assert.match(html, /href="#services"/);
+    assert.match(html, /href="#how-it-works"/);
+    assert.match(html, /href="#ports"/);
+    assert.match(html, /href="#faq"/);
+    assert.match(html, /href="\/track"/);
+    assert.match(html, /href="\/register"[^>]*>اطلب تسعيرة</);
+    assert.match(html, /href="\/login"[^>]*>دخول العملاء</);
+    assert.match(html, /aria-expanded="false"/);
+    assert.match(html, /aria-controls="landing-mobile-menu"/);
+  });
+
+  it("renders LandingHero with eyebrow, h1 title, lead, and both CTAs", () => {
+    const html = renderToStaticMarkup(React.createElement(LandingHero));
+    assert.match(html, /landing-eyebrow/);
+    assert.match(html, /تخليص جمركي في الموانئ المصرية/);
+    assert.match(
+      html,
+      /<h1[^>]*>شحنتك من الميناء لباب المصنع، على عشر مراحل واضحة<\/h1>/,
+    );
+    assert.match(html, /تسعير معتمد، رقم ACID/);
+    assert.match(html, /href="\/register"[^>]*>اطلب تسعيرة لشحنتك</);
+    assert.match(html, /href="\/track"[^>]*>تتبع شحنتك</);
+    assert.match(html, /landing-fade-up--1/);
+    assert.match(html, /landing-fade-up--2/);
+    assert.match(html, /landing-fade-up--3/);
+  });
+
+  it("renders PortsStrip with id=ports and all 5 Egyptian port chips", () => {
+    const html = renderToStaticMarkup(React.createElement(PortsStrip));
+    assert.match(html, /id="ports"/);
+    assert.match(html, /نعمل في موانئ/);
+    for (const port of landingPorts) {
+      assert.ok(
+        html.includes(`class="landing-chip">${port}</span>`),
+        `Missing port chip for ${port}`,
+      );
+    }
+  });
+});
+
+describe("OUT landing page Part 1 — route and CSS invariants", () => {
+  it("keeps signed-in redirect, instant=false, robots index:false, and placeholder comment in src/app/page.tsx", () => {
+    const src = readFile("src/app/page.tsx");
+    assert.match(src, /export const instant = false;/);
+    assert.match(src, /if \(user\) \{\s*redirect\(routes\.dashboard\);\s*\}/);
+    assert.match(src, /index:\s*false/);
+    assert.match(src, /follow:\s*false/);
+    assert.match(src, /Part 2 sections/);
+    assert.match(src, /<SiteHeader\s*\/>/);
+    assert.match(src, /<LandingHero\s*\/>/);
+    assert.match(src, /<PortsStrip\s*\/>/);
+  });
+
+  it("defines the Marketing landing CSS block with tokens only, logical RTL properties, and reduced-motion support", () => {
+    const css = readFile("src/styles/globals.css");
+    const marker = "/* ─── Marketing landing ─── */";
+    const idx = css.indexOf(marker);
+    assert.ok(idx > 0, "Missing /* ─── Marketing landing ─── */ marker in globals.css");
+    const block = css.slice(idx);
+
+    const requiredSelectors = [
+      "--landing-container: 1160px;",
+      ".landing-container",
+      ".landing-header",
+      ".landing-header--scrolled",
+      ".landing-nav",
+      ".landing-nav__link",
+      ".landing-hero",
+      ".landing-eyebrow",
+      ".landing-hero__title",
+      ".landing-hero__lead",
+      ".landing-hero__actions",
+      ".landing-ports",
+      ".landing-ports__label",
+      ".landing-chip",
+    ];
+    for (const sel of requiredSelectors) {
+      assert.ok(block.includes(sel), `Missing ${sel} in landing CSS block`);
+    }
+
+    // No hardcoded hex or rgb/rgba colors
+    assert.doesNotMatch(block, /#[0-9a-fA-F]{3,8}\b/);
+    assert.doesNotMatch(block, /\brgba?\s*\(/);
+
+    // No physical left/right layout properties
+    assert.doesNotMatch(
+      block,
+      /\b(margin-left|margin-right|padding-left|padding-right|left|right)\s*:/,
+    );
+
+    // No letter-spacing on Arabic hero/lead/chip classes
+    assert.match(block, /\.landing-hero__title\s*\{[\s\S]*?letter-spacing:\s*0;/);
+    assert.match(block, /prefers-reduced-motion:\s*reduce/);
+  });
+});
