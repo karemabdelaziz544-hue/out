@@ -1,5 +1,6 @@
 import { Plus } from "lucide-react";
 import { landingFaqCopy } from "@/config/landing";
+import { LandingBadge } from "@/components/marketing/landing-badge";
 
 export function FaqSection() {
   return (
@@ -9,10 +10,18 @@ export function FaqSection() {
       aria-labelledby="landing-faq-title"
     >
       <div className="landing-container">
-        <div className="landing-section__head landing-faq__head">
-          <span className="landing-eyebrow">{landingFaqCopy.eyebrow}</span>
+        <div className="landing-section__head">
+          <LandingBadge>{landingFaqCopy.eyebrow}</LandingBadge>
           <h2 id="landing-faq-title" className="landing-section__title">
             {landingFaqCopy.title}
+            {landingFaqCopy.titleTail && (
+              <>
+                {" "}
+                <span className="landing-section__title-tail">
+                  {landingFaqCopy.titleTail}
+                </span>
+              </>
+            )}
           </h2>
         </div>
 

@@ -49,7 +49,11 @@ describe("OUT landing page Part 2 — Services section", () => {
   it("renders all 6 service cards with exact titles/bodies and no Read More buttons", () => {
     const html = renderToStaticMarkup(React.createElement(ServicesSection));
     assert.match(html, /id="services"/);
-    assert.match(html, /كل ما تحتاجه الشحنة في مكان واحد/);
+    assert.match(html, /كل ما تحتاجه الشحنة/);
+    assert.match(
+      html,
+      /<span class="landing-section__title-tail">في مكان واحد<\/span>/,
+    );
     assert.equal(
       (html.match(/class="landing-service-card"/g) || []).length,
       6,

@@ -1,21 +1,17 @@
 import Link from "next/link";
-import { Ship } from "lucide-react";
-import { landingHeroCopy } from "@/config/landing";
+import { Check } from "lucide-react";
+import { landingHeroCardsCopy, landingHeroCopy } from "@/config/landing";
+import { LandingBadge } from "@/components/marketing/landing-badge";
 
 export function LandingHero() {
+  const { summaryCard, stationsCard, calculatorCard, srDescription } =
+    landingHeroCardsCopy;
+
   return (
-    <section className="landing-container">
-      <div className="landing-hero">
+    <section className="landing-band landing-hero">
+      <div className="landing-container landing-hero__inner">
         <div className="landing-fade-up landing-fade-up--1">
-          <span className="landing-eyebrow">
-            <Ship
-              size={16}
-              strokeWidth={1.75}
-              className="landing-eyebrow__icon"
-              aria-hidden="true"
-            />
-            <span>{landingHeroCopy.eyebrow}</span>
-          </span>
+          <LandingBadge>{landingHeroCopy.eyebrow}</LandingBadge>
         </div>
 
         <h1 className="landing-hero__title landing-fade-up landing-fade-up--2">
@@ -34,10 +30,74 @@ export function LandingHero() {
             </Link>
             <Link
               href={landingHeroCopy.secondaryCta.href}
-              className="landing-cta landing-cta--secondary"
+              className="landing-cta landing-cta--hero-secondary"
             >
               {landingHeroCopy.secondaryCta.label}
             </Link>
+          </div>
+        </div>
+
+        <p className="landing-sr-only">{srDescription}</p>
+
+        <div className="landing-hero__cards" aria-hidden="true">
+          {/* Card 1 (start side): Shipment summary */}
+          <div className="landing-hero-card landing-hero-card--start">
+            <div className="landing-hero-card__title">{summaryCard.title}</div>
+            <div className="landing-hero-card__row landing-hero-card__ref" dir="ltr">
+              {summaryCard.reference}
+            </div>
+            <div className="landing-hero-card__row">{summaryCard.port}</div>
+            <div className="landing-hero-card__track">
+              <span className="landing-hero-card__fill" />
+            </div>
+            <div className="landing-hero-card__stage">{summaryCard.stageLabel}</div>
+          </div>
+
+          {/* Card 2 (middle): Shipment stations */}
+          <div className="landing-hero-card landing-hero-card--middle">
+            <div className="landing-hero-card__title">{stationsCard.title}</div>
+            <ul className="landing-hero-card__stations">
+              {stationsCard.rows.map((row, index) => {
+                const isActive = index === stationsCard.rows.length - 1;
+                return (
+                  <li
+                    key={row.key}
+                    className={
+                      isActive
+                        ? "landing-hero-card__station-row landing-hero-card__station-row--active"
+                        : "landing-hero-card__station-row"
+                    }
+                  >
+                    <span className="landing-hero-card__dot" />
+                    <span className="landing-hero-card__station-label">
+                      {row.label}
+                    </span>
+                    {!isActive && (
+                      <Check
+                        size={14}
+                        strokeWidth={2.25}
+                        className="landing-hero-card__check"
+                      />
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+
+          {/* Card 3 (end side): Customs calculator */}
+          <div className="landing-hero-card landing-hero-card--end">
+            <div className="landing-hero-card__title">{calculatorCard.title}</div>
+            <div className="landing-hero-card__calc-rows">
+              {calculatorCard.rows.map((row) => (
+                <div key={row} className="landing-hero-card__row">
+                  {row}
+                </div>
+              ))}
+            </div>
+            <div className="landing-hero-card__strip">
+              {calculatorCard.footerStrip}
+            </div>
           </div>
         </div>
       </div>

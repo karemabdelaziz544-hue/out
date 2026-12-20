@@ -1,19 +1,28 @@
 import Link from "next/link";
 import { landingFinalCtaCopy } from "@/config/landing";
+import { LandingBadge } from "@/components/marketing/landing-badge";
 
 export function FinalCtaSection() {
   return (
     <section
-      className="landing-final-cta"
+      className="landing-band landing-final-cta"
       aria-labelledby="landing-final-cta-title"
     >
       <div className="landing-final-cta__inner">
-        <span className="landing-eyebrow">{landingFinalCtaCopy.eyebrow}</span>
+        <LandingBadge>{landingFinalCtaCopy.eyebrow}</LandingBadge>
         <h2
           id="landing-final-cta-title"
           className="landing-section__title"
         >
           {landingFinalCtaCopy.title}
+          {landingFinalCtaCopy.titleTail && (
+            <>
+              {" "}
+              <span className="landing-section__title-tail">
+                {landingFinalCtaCopy.titleTail}
+              </span>
+            </>
+          )}
         </h2>
         <p className="landing-section__lead">{landingFinalCtaCopy.lead}</p>
         <div className="landing-final-cta__actions">

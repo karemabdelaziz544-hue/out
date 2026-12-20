@@ -92,73 +92,68 @@ export function SiteHeader() {
           isScrolled ? "landing-header landing-header--scrolled" : "landing-header"
         }
       >
-        <div className="landing-container landing-header__inner">
-          {/* Start side (right in RTL): OUT wordmark + tagline */}
+        {/* Start side (right in RTL): circular OUT mark */}
+        <Link
+          href="/"
+          className="landing-brand"
+          aria-label={landingHeaderCopy.homeAriaLabel}
+        >
+          <span className="landing-brand__name" dir="ltr">
+            {landingHeaderCopy.brandName}
+          </span>
+        </Link>
+
+        {/* Center: Desktop navigation */}
+        <nav
+          className="landing-nav"
+          aria-label={landingHeaderCopy.navAriaLabel}
+        >
+          {landingHeaderCopy.navLinks.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className="landing-nav__link"
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+
+        {/* End side (left in RTL): Login link (lg+), Primary CTA, mobile menu toggle */}
+        <div className="landing-header__actions">
           <Link
-            href="/"
-            className="landing-brand"
-            aria-label={landingHeaderCopy.homeAriaLabel}
+            href={landingHeaderCopy.loginLink.href}
+            className="landing-header__login"
           >
-            <span className="landing-brand__name" dir="ltr">
-              {landingHeaderCopy.brandName}
-            </span>
-            <span className="landing-brand__tagline">
-              {landingHeaderCopy.tagline}
-            </span>
+            {landingHeaderCopy.loginLink.label}
           </Link>
 
-          {/* Center: Desktop navigation */}
-          <nav
-            className="landing-nav"
-            aria-label={landingHeaderCopy.navAriaLabel}
+          <Link
+            href={landingHeaderCopy.primaryCta.href}
+            className="landing-cta landing-cta--primary landing-cta--header"
           >
-            {landingHeaderCopy.navLinks.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="landing-nav__link"
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
+            {landingHeaderCopy.primaryCta.label}
+          </Link>
 
-          {/* End side (left in RTL): Primary CTA, login link, mobile menu toggle */}
-          <div className="landing-header__actions">
-            <Link
-              href={landingHeaderCopy.loginLink.href}
-              className="landing-header__login"
-            >
-              {landingHeaderCopy.loginLink.label}
-            </Link>
-
-            <Link
-              href={landingHeaderCopy.primaryCta.href}
-              className="landing-cta landing-cta--primary landing-cta--header"
-            >
-              {landingHeaderCopy.primaryCta.label}
-            </Link>
-
-            <button
-              ref={menuButtonRef}
-              type="button"
-              className="landing-menu-btn"
-              aria-expanded={isMenuOpen}
-              aria-controls={MOBILE_MENU_ID}
-              aria-label={
-                isMenuOpen
-                  ? landingHeaderCopy.closeMenuLabel
-                  : landingHeaderCopy.openMenuLabel
-              }
-              onClick={() => setIsMenuOpen((prev) => !prev)}
-            >
-              {isMenuOpen ? (
-                <X size={20} strokeWidth={2} aria-hidden="true" />
-              ) : (
-                <Menu size={20} strokeWidth={2} aria-hidden="true" />
-              )}
-            </button>
-          </div>
+          <button
+            ref={menuButtonRef}
+            type="button"
+            className="landing-menu-btn"
+            aria-expanded={isMenuOpen}
+            aria-controls={MOBILE_MENU_ID}
+            aria-label={
+              isMenuOpen
+                ? landingHeaderCopy.closeMenuLabel
+                : landingHeaderCopy.openMenuLabel
+            }
+            onClick={() => setIsMenuOpen((prev) => !prev)}
+          >
+            {isMenuOpen ? (
+              <X size={20} strokeWidth={2} aria-hidden="true" />
+            ) : (
+              <Menu size={20} strokeWidth={2} aria-hidden="true" />
+            )}
+          </button>
         </div>
       </header>
 

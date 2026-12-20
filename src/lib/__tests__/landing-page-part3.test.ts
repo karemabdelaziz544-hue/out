@@ -87,7 +87,7 @@ describe("OUT landing page Part 3 — FAQ section", () => {
 describe("OUT landing page Part 3 — Final CTA section", () => {
   it("renders black CTA band with /register and /track pill links", () => {
     const html = renderToStaticMarkup(React.createElement(FinalCtaSection));
-    assert.match(html, /class="landing-final-cta"/);
+    assert.match(html, /class="landing-band landing-final-cta"/);
     assert.ok(html.includes(landingFinalCtaCopy.title));
     assert.match(html, /href="\/register"[^>]*>اطلب تسعيرة</);
     assert.match(html, /href="\/track"[^>]*>تتبع شحنتك</);
@@ -200,18 +200,15 @@ describe("OUT landing page Part 3 — page composition and CSS polish", () => {
     assert.ok(marketingIdx > 0, "Missing Marketing landing marker");
     const marketingBlock = css.slice(marketingIdx);
 
-    // Section 0 item 1: hero title balance & clamp
+    // Catalis Part A: hero title balance & clamp, band class
+    assert.match(marketingBlock, /\.landing-band\s*\{/);
     assert.match(
       marketingBlock,
-      /\.landing-hero\s*\{[^}]*max-width:\s*1040px;/,
+      /\.landing-hero__title\s*\{[^}]*font-size:\s*clamp\(2\.5rem,\s*4\.6vw,\s*4rem\);/,
     );
     assert.match(
       marketingBlock,
-      /\.landing-hero__title\s*\{[^}]*font-size:\s*clamp\(2rem,\s*3\.6vw,\s*3\.5rem\);/,
-    );
-    assert.match(
-      marketingBlock,
-      /\.landing-hero__title\s*\{[^}]*max-width:\s*1040px;/,
+      /\.landing-hero__title\s*\{[^}]*max-width:\s*900px;/,
     );
     assert.match(
       marketingBlock,
@@ -235,7 +232,7 @@ describe("OUT landing page Part 3 — page composition and CSS polish", () => {
     for (const selector of [
       "prefers-reduced-motion: no-preference",
       "scroll-behavior: smooth;",
-      "scroll-margin-top: calc(var(--space-20) + var(--space-2));",
+      "scroll-margin-top: calc(var(--space-24) + var(--space-4));",
       ".landing-skip-link",
       ".landing-whatsapp",
       ".landing-step",

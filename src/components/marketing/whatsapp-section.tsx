@@ -9,6 +9,7 @@ import {
   landingWhatsappCopy,
   type LandingWhatsappStepIcon,
 } from "@/config/landing";
+import { LandingBadge } from "@/components/marketing/landing-badge";
 
 function renderStepIcon(icon: LandingWhatsappStepIcon) {
   switch (icon) {
@@ -33,19 +34,20 @@ export function WhatsappSection() {
       <div className="landing-container">
         <div className="landing-whatsapp">
           <div className="landing-whatsapp__content">
-            <span className="landing-eyebrow">
-              <MessageCircle
-                size={14}
-                className="landing-eyebrow__icon"
-                aria-hidden="true"
-              />
-              {landingWhatsappCopy.eyebrow}
-            </span>
+            <LandingBadge>{landingWhatsappCopy.eyebrow}</LandingBadge>
             <h2
               id="landing-whatsapp-title"
               className="landing-section__title"
             >
               {landingWhatsappCopy.title}
+              {landingWhatsappCopy.titleTail && (
+                <>
+                  {" "}
+                  <span className="landing-section__title-tail">
+                    {landingWhatsappCopy.titleTail}
+                  </span>
+                </>
+              )}
             </h2>
             <p className="landing-section__lead">{landingWhatsappCopy.lead}</p>
             {/* Placeholder WhatsApp number — update landingContact.whatsapp in src/config/landing.ts before going live */}

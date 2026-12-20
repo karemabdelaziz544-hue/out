@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { landingPortalCopy } from "@/config/landing";
+import { LandingBadge } from "@/components/marketing/landing-badge";
 
 export function PortalSection() {
   return (
@@ -12,9 +13,17 @@ export function PortalSection() {
       <div className="landing-container">
         <div className="landing-portal">
           <div className="landing-portal__content">
-            <span className="landing-eyebrow">{landingPortalCopy.eyebrow}</span>
+            <LandingBadge>{landingPortalCopy.eyebrow}</LandingBadge>
             <h2 id="landing-portal-title" className="landing-section__title">
               {landingPortalCopy.title}
+              {landingPortalCopy.titleTail && (
+                <>
+                  {" "}
+                  <span className="landing-section__title-tail">
+                    {landingPortalCopy.titleTail}
+                  </span>
+                </>
+              )}
             </h2>
             <p className="landing-section__lead">{landingPortalCopy.lead}</p>
 

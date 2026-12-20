@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { landingCalculatorCopy } from "@/config/landing";
+import { LandingBadge } from "@/components/marketing/landing-badge";
 
 export function CalculatorSection() {
   return (
@@ -11,11 +12,17 @@ export function CalculatorSection() {
       <div className="landing-container">
         <div className="landing-calc">
           <div className="landing-calc__content">
-            <span className="landing-eyebrow">
-              {landingCalculatorCopy.eyebrow}
-            </span>
+            <LandingBadge>{landingCalculatorCopy.eyebrow}</LandingBadge>
             <h2 id="landing-calculator-title" className="landing-section__title">
               {landingCalculatorCopy.title}
+              {landingCalculatorCopy.titleTail && (
+                <>
+                  {" "}
+                  <span className="landing-section__title-tail">
+                    {landingCalculatorCopy.titleTail}
+                  </span>
+                </>
+              )}
             </h2>
             <p className="landing-section__lead">{landingCalculatorCopy.lead}</p>
 

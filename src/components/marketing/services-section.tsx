@@ -9,6 +9,7 @@ import {
   type LucideProps,
 } from "lucide-react";
 import { landingServicesCopy, type LandingServiceIcon } from "@/config/landing";
+import { LandingBadge } from "@/components/marketing/landing-badge";
 
 const SERVICE_ICONS: Record<LandingServiceIcon, ComponentType<LucideProps>> = {
   Package,
@@ -28,9 +29,17 @@ export function ServicesSection() {
     >
       <div className="landing-container">
         <div className="landing-section__head">
-          <span className="landing-eyebrow">{landingServicesCopy.eyebrow}</span>
+          <LandingBadge>{landingServicesCopy.eyebrow}</LandingBadge>
           <h2 id="landing-services-title" className="landing-section__title">
             {landingServicesCopy.title}
+            {landingServicesCopy.titleTail && (
+              <>
+                {" "}
+                <span className="landing-section__title-tail">
+                  {landingServicesCopy.titleTail}
+                </span>
+              </>
+            )}
           </h2>
           <p className="landing-section__lead">{landingServicesCopy.lead}</p>
         </div>

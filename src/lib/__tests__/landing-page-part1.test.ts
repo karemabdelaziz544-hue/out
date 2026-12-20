@@ -78,11 +78,13 @@ describe("OUT landing page Part 1 — config and copy", () => {
 });
 
 describe("OUT landing page Part 1 — rendered components", () => {
-  it("renders SiteHeader with OUT wordmark, hash/track nav links, CTAs, and accessible mobile menu trigger", () => {
+  it("renders SiteHeader with circular OUT mark (no tagline), nav links, CTAs, and accessible mobile menu trigger", () => {
     const html = renderToStaticMarkup(React.createElement(SiteHeader));
     assert.match(html, /class="landing-header"/);
+    assert.match(html, /class="landing-brand"/);
     assert.match(html, />OUT</);
-    assert.match(html, /لوجستيات وتخليص جمركي/);
+    assert.doesNotMatch(html, /landing-brand__tagline/);
+    assert.doesNotMatch(html, /لوجستيات وتخليص جمركي/);
     assert.match(html, /href="#services"/);
     assert.match(html, /href="#how-it-works"/);
     assert.match(html, /href="#ports"/);
@@ -94,9 +96,11 @@ describe("OUT landing page Part 1 — rendered components", () => {
     assert.match(html, /aria-controls="landing-mobile-menu"/);
   });
 
-  it("renders LandingHero with eyebrow, h1 title, lead, and both CTAs", () => {
+  it("renders LandingHero band with star badge, h1 title, lead, both CTAs, and 3 decorative cards", () => {
     const html = renderToStaticMarkup(React.createElement(LandingHero));
-    assert.match(html, /landing-eyebrow/);
+    assert.match(html, /class="landing-band landing-hero"/);
+    assert.match(html, /class="landing-badge"/);
+    assert.match(html, /landing-badge__icon/);
     assert.match(html, /تخليص جمركي في الموانئ المصرية/);
     assert.match(
       html,
@@ -108,6 +112,7 @@ describe("OUT landing page Part 1 — rendered components", () => {
     assert.match(html, /landing-fade-up--1/);
     assert.match(html, /landing-fade-up--2/);
     assert.match(html, /landing-fade-up--3/);
+    assert.match(html, /landing-hero__cards/);
   });
 
   it("renders PortsStrip with id=ports and all 5 Egyptian port chips", () => {
@@ -146,15 +151,17 @@ describe("OUT landing page Part 1 — route and CSS invariants", () => {
     const requiredSelectors = [
       "--landing-container: 1160px;",
       ".landing-container",
+      ".landing-band",
       ".landing-header",
       ".landing-header--scrolled",
       ".landing-nav",
       ".landing-nav__link",
       ".landing-hero",
-      ".landing-eyebrow",
+      ".landing-badge",
       ".landing-hero__title",
       ".landing-hero__lead",
       ".landing-hero__actions",
+      ".landing-hero__cards",
       ".landing-ports",
       ".landing-ports__label",
       ".landing-chip",

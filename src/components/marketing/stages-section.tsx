@@ -1,17 +1,26 @@
 import { landingStagesCopy } from "@/config/landing";
+import { LandingBadge } from "@/components/marketing/landing-badge";
 
 export function StagesSection() {
   return (
     <section
       id="how-it-works"
-      className="landing-stages"
+      className="landing-band landing-stages"
       aria-labelledby="landing-stages-title"
     >
       <div className="landing-container">
         <div className="landing-section__head">
-          <span className="landing-eyebrow">{landingStagesCopy.eyebrow}</span>
+          <LandingBadge>{landingStagesCopy.eyebrow}</LandingBadge>
           <h2 id="landing-stages-title" className="landing-section__title">
             {landingStagesCopy.title}
+            {landingStagesCopy.titleTail && (
+              <>
+                {" "}
+                <span className="landing-section__title-tail">
+                  {landingStagesCopy.titleTail}
+                </span>
+              </>
+            )}
           </h2>
           <p className="landing-section__lead">{landingStagesCopy.lead}</p>
         </div>

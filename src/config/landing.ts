@@ -78,6 +78,34 @@ export const landingHeroCopy = {
   },
 } as const;
 
+export const landingHeroCardsCopy = {
+  srDescription:
+    "معاينة توضيحية لواجهة المنصة: ملخص الشحنة، محطات الشحنة، وحاسبة الجمارك.",
+  summaryCard: {
+    title: "ملخص شحنة",
+    reference: "OUT-2026-000083",
+    port: "ميناء الإسكندرية",
+    progressPercent: 50,
+    stageLabel: "المرحلة 05 — الكشف الميداني",
+  },
+  stationsCard: {
+    title: "محطات الشحنة",
+    rows: CUSTOMER_STATIONS_CONFIG.slice(0, 5).map((station) => ({
+      key: station.key,
+      label: station.title,
+    })),
+  },
+  calculatorCard: {
+    title: "حاسبة الجمارك",
+    rows: [
+      "بند التعريفة 8471",
+      "القيمة 250,000 ج.م",
+      "بلد المنشأ الصين",
+    ],
+    footerStrip: "تقدير فوري للرسوم",
+  },
+} as const;
+
 export const landingPortsCopy = {
   label: "نعمل في موانئ",
   sectionAriaLabel: "الموانئ المصرية التي نعمل بها",
@@ -100,11 +128,13 @@ export interface LandingServiceItem {
 export const landingServicesCopy: {
   eyebrow: string;
   title: string;
+  titleTail?: string;
   lead: string;
   items: ReadonlyArray<LandingServiceItem>;
 } = {
   eyebrow: "خدماتنا",
-  title: "كل ما تحتاجه الشحنة في مكان واحد",
+  title: "كل ما تحتاجه الشحنة",
+  titleTail: "في مكان واحد",
   lead: "من أول طلب التسعير لحد الإفراج النهائي، الخدمات كلها متصلة بنفس الملف ونفس الفريق.",
   items: [
     {
@@ -163,11 +193,13 @@ export interface LandingStageItem {
 export const landingStagesCopy: {
   eyebrow: string;
   title: string;
+  titleTail?: string;
   lead: string;
   stages: ReadonlyArray<LandingStageItem>;
 } = {
   eyebrow: "كيف نعمل",
-  title: "عشر مراحل، كل واحدة لها مسؤول وحالة",
+  title: "عشر مراحل، كل واحدة لها",
+  titleTail: "مسؤول وحالة",
   lead: "نفس المراحل اللي بتشوفها على المنصة، مكتوبة هنا بالترتيب.",
   stages: AUTHORITATIVE_STAGES_CONFIG.map((stage) => {
     const dbKey = STAGE_KEY_TO_DB_KEY[stage.key];
@@ -189,6 +221,7 @@ export interface LandingPortalStationItem {
 export const landingPortalCopy: {
   eyebrow: string;
   title: string;
+  titleTail?: string;
   lead: string;
   points: ReadonlyArray<string>;
   primaryCta: { label: string; href: string };
@@ -198,7 +231,8 @@ export const landingPortalCopy: {
   stations: ReadonlyArray<LandingPortalStationItem>;
 } = {
   eyebrow: "بوابة العميل",
-  title: "بوابة العميل: سبع محطات بدل عشر مراحل",
+  title: "بوابة العميل",
+  titleTail: "سبع محطات بدل عشر مراحل",
   lead: "بتدخل بحسابك، تعتمد السعر، ترفع المستندات، وتتابع شحنتك في سبع محطات مجمعة.",
   points: [
     "اعتماد عرض السعر إلكترونياً",
@@ -222,9 +256,20 @@ export const landingPortalCopy: {
   })),
 };
 
-export const landingCalculatorCopy = {
+export const landingCalculatorCopy: {
+  eyebrow: string;
+  title: string;
+  titleTail?: string;
+  lead: string;
+  primaryCta: { label: string; href: string };
+  secondaryCta: { label: string; href: string };
+  previewFields: ReadonlyArray<{ id: string; label: string }>;
+  previewPlaceholder: string;
+  previewNote: string;
+} = {
   eyebrow: "حاسبة الجمارك",
-  title: "اعرف التكلفة قبل ما تشحن",
+  title: "اعرف التكلفة",
+  titleTail: "قبل ما تشحن",
   lead: "الحاسبة بتحسب الرسوم والضرائب التقديرية حسب بند التعريفة وبلد المنشأ وقيمة البضاعة.",
   primaryCta: {
     label: "جرّب الحاسبة في حسابك",
@@ -241,7 +286,7 @@ export const landingCalculatorCopy = {
   ],
   previewPlaceholder: "—",
   previewNote: "الحاسبة الكاملة متاحة داخل بوابة العميل.",
-} as const;
+};
 
 export type LandingWhatsappStepIcon =
   | "MessageSquare"
@@ -258,12 +303,14 @@ export interface LandingWhatsappStepItem {
 export const landingWhatsappCopy: {
   eyebrow: string;
   title: string;
+  titleTail?: string;
   lead: string;
   ctaLabel: string;
   steps: ReadonlyArray<LandingWhatsappStepItem>;
 } = {
   eyebrow: "واتساب",
-  title: "ابدأ شحنتك برسالة على واتساب",
+  title: "شحنك على واتساب",
+  titleTail: "من أول رسالة",
   lead: "لو مستعجل أو عايز تبدأ بسرعة، ابعت لنا تفاصيل شحنتك ومستنداتك على واتساب، وفريقنا يفتح الملف ويرد عليك في نفس المحادثة.",
   ctaLabel: "ابدأ محادثة على واتساب",
   steps: [
@@ -299,10 +346,12 @@ const formattedPortsList = landingPorts.join("، ");
 export const landingFaqCopy: {
   eyebrow: string;
   title: string;
+  titleTail?: string;
   items: ReadonlyArray<LandingFaqItem>;
 } = {
   eyebrow: "الأسئلة الشائعة",
-  title: "إجابات سريعة قبل ما تبدأ",
+  title: "أسئلة بتتكرر",
+  titleTail: "قبل الشحن",
   items: [
     {
       id: "faq-acid",
@@ -342,7 +391,14 @@ export const landingFaqCopy: {
   ],
 };
 
-export const landingFinalCtaCopy = {
+export const landingFinalCtaCopy: {
+  eyebrow: string;
+  title: string;
+  titleTail?: string;
+  lead: string;
+  primaryCta: { label: string; href: string };
+  secondaryCta: { label: string; href: string };
+} = {
   eyebrow: "جاهز تبدأ؟",
   title: "ابدأ شحنتك القادمة بخطوات واضحة",
   lead: "اطلب تسعيرة الآن أو تابع شحنتك الحالية مباشرة من منصة OUT.",
@@ -354,7 +410,7 @@ export const landingFinalCtaCopy = {
     label: "تتبع شحنتك",
     href: "/track",
   },
-} as const;
+};
 
 export interface LandingFooterLink {
   label: string;
