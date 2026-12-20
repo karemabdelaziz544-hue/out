@@ -32,16 +32,18 @@ function readFile(rel: string): string {
 }
 
 describe("OUT landing page Catalis Part A — bands and floating pill header", () => {
-  it("applies .landing-band only to Hero, Stages, and Final CTA sections", () => {
+  it("applies .landing-band to Hero, Stages, Calculator, and Final CTA sections only", () => {
     const heroHtml = renderToStaticMarkup(React.createElement(LandingHero));
     const stagesHtml = renderToStaticMarkup(React.createElement(StagesSection));
+    const calcHtml = renderToStaticMarkup(React.createElement(CalculatorSection));
     const finalCtaHtml = renderToStaticMarkup(React.createElement(FinalCtaSection));
 
     assert.match(heroHtml, /^<section class="landing-band landing-hero"/);
     assert.match(stagesHtml, /class="landing-band landing-stages"/);
+    assert.match(calcHtml, /class="landing-band landing-calc-band landing-section"/);
     assert.match(finalCtaHtml, /^<section class="landing-band landing-final-cta"/);
 
-    for (const Comp of [ServicesSection, PortalSection, CalculatorSection, WhatsappSection, FaqSection]) {
+    for (const Comp of [ServicesSection, PortalSection, WhatsappSection, FaqSection]) {
       const html = renderToStaticMarkup(React.createElement(Comp));
       assert.doesNotMatch(html, /landing-band/);
     }
@@ -167,7 +169,7 @@ describe("OUT landing page Catalis Part A — star badges and two-tone headings"
 
     assert.doesNotMatch(block, /#[0-9a-fA-F]{3,8}\b/);
     assert.doesNotMatch(block, /\brgba?\s*\(/);
-    assert.doesNotMatch(block, /--color-gray-(?!300\b)/);
+    assert.doesNotMatch(block, /--color-gray-(?!(?:300|900)\b)/);
     assert.doesNotMatch(block, /--color-sidebar-/);
     assert.doesNotMatch(
       block,

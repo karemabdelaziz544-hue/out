@@ -11,7 +11,7 @@ export function LandingHero() {
     <section className="landing-band landing-hero">
       <div className="landing-container landing-hero__inner">
         <div className="landing-fade-up landing-fade-up--1">
-          <LandingBadge>{landingHeroCopy.eyebrow}</LandingBadge>
+          <LandingBadge reveal={false}>{landingHeroCopy.eyebrow}</LandingBadge>
         </div>
 
         <h1 className="landing-hero__title landing-fade-up landing-fade-up--2">

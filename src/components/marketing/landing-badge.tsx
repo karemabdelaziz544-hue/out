@@ -3,11 +3,12 @@ import { Star } from "lucide-react";
 
 interface LandingBadgeProps {
   children: ReactNode;
+  reveal?: boolean;
 }
 
-export function LandingBadge({ children }: LandingBadgeProps) {
+export function LandingBadge({ children, reveal = true }: LandingBadgeProps) {
   return (
-    <span className="landing-badge">
+    <span className="landing-badge" {...(reveal ? { "data-reveal": "badge" } : {})}>
       <Star
         size={14}
         strokeWidth={1.75}

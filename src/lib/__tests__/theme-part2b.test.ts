@@ -48,10 +48,11 @@ const IMMUTABLE_BRAND_TOKENS = new Set([
   "--color-black",
   "--color-white",
   "--color-gray-300",
+  "--color-gray-900",
 ]);
 
 const DISALLOWED_MARKETING_CSS_COLOR_PATTERN =
-  /\[#|#[0-9a-fA-F]{3,8}\b|\brgba?\s*\(|--color-gray-(?!300\b)|--color-yellow(?:-(?:light|dark|hover))?\b/;
+  /\[#|#[0-9a-fA-F]{3,8}\b|\brgba?\s*\(|--color-gray-(?!(?:300|900)\b)|--color-yellow(?:-(?:light|dark|hover))?\b/;
 
 const PART_2B_TOKENS = [
   "--color-text-muted:",

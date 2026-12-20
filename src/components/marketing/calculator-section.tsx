@@ -6,11 +6,11 @@ export function CalculatorSection() {
   return (
     <section
       id="calculator"
-      className="landing-section"
+      className="landing-band landing-calc-band landing-section"
       aria-labelledby="landing-calculator-title"
     >
       <div className="landing-container">
-        <div className="landing-calc">
+        <div className="landing-calc" data-reveal="">
           <div className="landing-calc__content">
             <LandingBadge>{landingCalculatorCopy.eyebrow}</LandingBadge>
             <h2 id="landing-calculator-title" className="landing-section__title">

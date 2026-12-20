@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import {
   FileCheck,
   MessageCircle,
@@ -10,6 +11,8 @@ import {
   type LandingWhatsappStepIcon,
 } from "@/config/landing";
 import { LandingBadge } from "@/components/marketing/landing-badge";
+
+type RevealStyle = CSSProperties & { "--reveal-delay"?: string };
 
 function renderStepIcon(icon: LandingWhatsappStepIcon) {
   switch (icon) {
@@ -33,7 +36,7 @@ export function WhatsappSection() {
     >
       <div className="landing-container">
         <div className="landing-whatsapp">
-          <div className="landing-whatsapp__content">
+          <div className="landing-whatsapp__content" data-reveal="">
             <LandingBadge>{landingWhatsappCopy.eyebrow}</LandingBadge>
             <h2
               id="landing-whatsapp-title"
@@ -63,8 +66,13 @@ export function WhatsappSection() {
           </div>
 
           <ol className="landing-whatsapp__steps">
-            {landingWhatsappCopy.steps.map((step) => (
-              <li key={step.number} className="landing-step">
+            {landingWhatsappCopy.steps.map((step, index) => (
+              <li
+                key={step.number}
+                className="landing-step"
+                data-reveal=""
+                style={{ "--reveal-delay": `${Math.min(index * 70, 280)}ms` } as RevealStyle}
+              >
                 <span className="landing-step__icon">
                   {renderStepIcon(step.icon)}
                 </span>

@@ -8,7 +8,7 @@ export function FinalCtaSection() {
       className="landing-band landing-final-cta"
       aria-labelledby="landing-final-cta-title"
     >
-      <div className="landing-final-cta__inner">
+      <div className="landing-final-cta__inner" data-reveal="">
         <LandingBadge>{landingFinalCtaCopy.eyebrow}</LandingBadge>
         <h2
           id="landing-final-cta-title"

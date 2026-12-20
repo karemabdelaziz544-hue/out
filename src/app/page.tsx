@@ -6,7 +6,8 @@ import { landingHeaderCopy, landingMetadata } from "@/config/landing";
 import { getAuthUser } from "@/lib/auth/session";
 import { SiteHeader } from "@/components/marketing/site-header";
 import { LandingHero } from "@/components/marketing/landing-hero";
-import { PortsStrip } from "@/components/marketing/ports-strip";
+import { PortsMarquee } from "@/components/marketing/ports-marquee";
+import { RevealObserver } from "@/components/marketing/reveal-observer";
 import { ServicesSection } from "@/components/marketing/services-section";
 import { StagesSection } from "@/components/marketing/stages-section";
 import { PortalSection } from "@/components/marketing/portal-section";
@@ -43,13 +44,17 @@ export default async function RootPage() {
 
   return (
     <div className="landing-page">
+      <noscript>
+        <style>{`[data-reveal]{opacity:1;transform:none}`}</style>
+      </noscript>
+      <RevealObserver />
       <a href="#main" className="landing-skip-link">
         {landingHeaderCopy.skipToContentLabel}
       </a>
       <SiteHeader />
       <main id="main" className="landing-main">
         <LandingHero />
-        <PortsStrip />
+        <PortsMarquee />
         {/* Part 2 sections */}
         <ServicesSection />
         <StagesSection />

@@ -151,7 +151,7 @@ describe("OUT landing page Part 2 — page composition and CSS invariants", () =
     const pageSrc = readFile("src/app/page.tsx");
     assert.match(
       pageSrc,
-      /<SiteHeader\s*\/>[\s\S]*?<LandingHero\s*\/>[\s\S]*?<PortsStrip\s*\/>[\s\S]*?<ServicesSection\s*\/>[\s\S]*?<StagesSection\s*\/>[\s\S]*?<PortalSection\s*\/>[\s\S]*?<CalculatorSection\s*\/>[\s\S]*?Part 3 sections/,
+      /<SiteHeader\s*\/>[\s\S]*?<LandingHero\s*\/>[\s\S]*?<PortsMarquee\s*\/>[\s\S]*?<ServicesSection\s*\/>[\s\S]*?<StagesSection\s*\/>[\s\S]*?<PortalSection\s*\/>[\s\S]*?<CalculatorSection\s*\/>[\s\S]*?Part 3 sections/,
     );
 
     const fullHtml = renderToStaticMarkup(
@@ -206,7 +206,7 @@ describe("OUT landing page Part 2 — page composition and CSS invariants", () =
 
     assert.doesNotMatch(block, /#[0-9a-fA-F]{3,8}\b/);
     assert.doesNotMatch(block, /\brgba?\s*\(/);
-    assert.doesNotMatch(block, /--color-gray-(?!300\b)/);
+    assert.doesNotMatch(block, /--color-gray-(?!(?:300|900)\b)/);
     assert.doesNotMatch(
       block,
       /\b(margin-left|margin-right|padding-left|padding-right|left|right)\s*:/,

@@ -7189,7 +7189,12 @@ html[data-theme="dark"] .leaflet-control-attribution a {
   transition:
     background-color var(--transition-fast),
     border-color var(--transition-fast),
-    color var(--transition-fast);
+    color var(--transition-fast),
+    transform var(--transition-base);
+}
+
+.landing-cta:hover {
+  transform: translateY(-1px);
 }
 
 .landing-cta--primary {
@@ -7363,7 +7368,7 @@ html[data-theme="dark"] .leaflet-control-attribution a {
   white-space: nowrap;
 }
 
-.landing-band .landing-badge {
+:is(.landing-hero, .landing-stages, .landing-final-cta) .landing-badge {
   background-color: color-mix(in srgb, var(--color-white) 12%, transparent);
   border-color: color-mix(in srgb, var(--color-white) 18%, transparent);
   color: var(--color-white);
@@ -7479,10 +7484,33 @@ html[data-theme="dark"] .leaflet-control-attribution a {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+  transition: scale var(--transition-base);
+}
+
+.landing-hero-card:hover {
+  scale: 1.015;
 }
 
 .landing-hero-card--start {
   transform: rotate(-3deg);
+}
+
+@keyframes landing-float {
+  0% {
+    transform: translateY(calc(-1 * var(--space-10)));
+  }
+  100% {
+    transform: translateY(calc(-1 * var(--space-10) - 6px));
+  }
+}
+
+@keyframes landing-float-mobile {
+  0% {
+    transform: translateY(0);
+  }
+  100% {
+    transform: translateY(-6px);
+  }
 }
 
 .landing-hero-card--middle {
@@ -7490,6 +7518,7 @@ html[data-theme="dark"] .leaflet-control-attribution a {
   width: min(330px, 100%);
   min-height: 230px;
   transform: translateY(calc(-1 * var(--space-10)));
+  animation: landing-float 6s ease-in-out infinite alternate;
   z-index: 2;
 }
 
@@ -7511,6 +7540,7 @@ html[data-theme="dark"] .leaflet-control-attribution a {
   .landing-hero-card--middle {
     min-height: auto;
     transform: none;
+    animation: landing-float-mobile 6s ease-in-out infinite alternate;
   }
 }
 
@@ -7621,52 +7651,168 @@ html[data-theme="dark"] .leaflet-control-attribution a {
   letter-spacing: 0;
 }
 
-/* Ports Strip */
+/* Ports Image Marquee (Duotone Black + Yellow) */
 .landing-ports {
   width: 100%;
   margin-block-start: var(--space-4);
-  border-block: 1px solid var(--color-border);
-  background-color: var(--color-surface-raised);
-  padding-block: var(--space-6);
+  padding-block: var(--space-8);
 }
 
-.landing-ports__row {
+.landing-ports__caption {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: var(--space-3);
-}
-
-.landing-ports__label {
-  display: inline-flex;
-  align-items: center;
   gap: var(--space-2);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
+  margin: 0 0 var(--space-5);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
   color: var(--color-text-muted);
   letter-spacing: 0;
 }
 
-.landing-ports__icon {
-  color: var(--color-text-accent);
+.landing-ports__icon,
+.landing-marquee__caption-icon {
+  color: var(--color-accent);
   flex-shrink: 0;
 }
 
-.landing-chip {
-  display: inline-flex;
+.landing-marquee {
+  width: 100%;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent,
+    var(--color-black) 6%,
+    var(--color-black) 94%,
+    transparent
+  );
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    var(--color-black) 6%,
+    var(--color-black) 94%,
+    transparent
+  );
+}
+
+.landing-marquee__track {
+  display: flex;
+  width: max-content;
+  direction: ltr;
+  animation: landing-marquee 48s linear infinite;
+}
+
+.landing-marquee:hover .landing-marquee__track,
+.landing-marquee:focus-within .landing-marquee__track {
+  animation-play-state: paused;
+}
+
+.landing-marquee__group {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-4);
+  padding-inline-end: var(--space-4);
+  flex-shrink: 0;
+}
+
+@keyframes landing-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.landing-marquee__item {
+  position: relative;
+  width: 320px;
+  height: 200px;
+  flex-shrink: 0;
+  margin: 0;
+  border-radius: var(--radius-2xl);
+  overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(160deg, var(--color-gray-900), var(--color-black));
+}
+
+@media (max-width: 639px) {
+  .landing-marquee__item {
+    width: 240px;
+    height: 150px;
+  }
+}
+
+.landing-marquee__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: grayscale(1) contrast(1.15) brightness(0.95);
+  transition: transform var(--transition-slow);
+}
+
+.landing-marquee__item::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: var(--color-accent);
+  mix-blend-mode: multiply;
+  opacity: 0.85;
+  pointer-events: none;
+  z-index: 1;
+  transition: opacity var(--transition-slow);
+}
+
+.landing-marquee__item:hover::after {
+  opacity: 0.55;
+}
+
+.landing-marquee__item:hover .landing-marquee__img {
+  transform: scale(1.03);
+}
+
+.landing-marquee__caption {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 2;
+  padding: var(--space-3);
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--color-black) 80%, transparent),
+    transparent
+  );
+  color: var(--color-white);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  display: flex;
   align-items: center;
-  justify-content: center;
-  padding-block: var(--space-2);
-  padding-inline: var(--space-4);
-  border-radius: var(--radius-full);
-  border: 1px solid var(--color-border);
-  background-color: var(--color-surface);
-  color: var(--color-text-primary);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
+  gap: var(--space-2);
   letter-spacing: 0;
-  white-space: nowrap;
+}
+
+/* Scroll Reveal Motion System */
+[data-reveal] {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 600ms cubic-bezier(0.22, 0.61, 0.36, 1),
+    transform 600ms cubic-bezier(0.22, 0.61, 0.36, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+[data-reveal="badge"] {
+  transform: scale(0.96);
+  transition:
+    opacity 400ms cubic-bezier(0.22, 0.61, 0.36, 1),
+    transform 400ms cubic-bezier(0.22, 0.61, 0.36, 1);
+  transition-delay: 0ms;
+}
+
+[data-reveal].is-visible {
+  opacity: 1;
+  transform: none;
 }
 
 /* Pure CSS Entrance Animation */
@@ -7698,10 +7844,39 @@ html[data-theme="dark"] .leaflet-control-attribution a {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .landing-fade-up {
+  .landing-fade-up,
+  .landing-hero-card--middle {
     animation: none;
+  }
+
+  .landing-fade-up {
     opacity: 1;
     transform: none;
+  }
+
+  [data-reveal] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .landing-marquee {
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .landing-marquee__track {
+    animation: none;
+  }
+
+  .landing-marquee__group[aria-hidden="true"] {
+    display: none;
+  }
+
+  .landing-marquee__item {
+    scroll-snap-align: start;
   }
 }
 
@@ -7742,11 +7917,11 @@ html[data-theme="dark"] .leaflet-control-attribution a {
   color: var(--color-text-muted);
 }
 
-.landing-band .landing-section__title {
+:is(.landing-hero, .landing-stages, .landing-final-cta) .landing-section__title {
   color: var(--color-white);
 }
 
-.landing-band .landing-section__title-tail {
+:is(.landing-hero, .landing-stages, .landing-final-cta) .landing-section__title-tail {
   color: var(--color-gray-300);
 }
 
@@ -7759,7 +7934,7 @@ html[data-theme="dark"] .leaflet-control-attribution a {
   color: var(--color-text-secondary);
 }
 
-.landing-band .landing-section__lead {
+:is(.landing-hero, .landing-stages, .landing-final-cta) .landing-section__lead {
   color: var(--color-gray-300);
 }
 
@@ -7783,23 +7958,24 @@ html[data-theme="dark"] .leaflet-control-attribution a {
 }
 
 .landing-service-card {
-  background-color: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
-  padding: var(--space-6);
+  background-color: var(--color-surface-raised);
+  border: none;
+  border-radius: calc(var(--radius-2xl) + var(--radius-md));
+  padding: var(--space-8);
+  min-height: 300px;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
   box-shadow: none;
   min-width: 0;
   transition:
-    border-color var(--transition-base),
-    transform var(--transition-base);
+    transform 200ms ease,
+    box-shadow 200ms ease;
 }
 
 .landing-service-card:hover {
-  border-color: var(--color-border-strong);
-  transform: translateY(-2px);
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-md);
 }
 
 .landing-service-card__icon {
@@ -7816,7 +7992,7 @@ html[data-theme="dark"] .leaflet-control-attribution a {
 
 .landing-service-card__title {
   margin: 0;
-  font-size: var(--font-size-md);
+  font-size: var(--font-size-lg);
   font-weight: var(--font-weight-semibold);
   line-height: var(--line-height-snug);
   letter-spacing: 0;
@@ -7826,9 +8002,42 @@ html[data-theme="dark"] .leaflet-control-attribution a {
 .landing-service-card__body {
   margin: 0;
   font-size: var(--font-size-base);
-  line-height: 1.7;
+  line-height: 1.75;
   letter-spacing: 0;
   color: var(--color-text-secondary);
+}
+
+.landing-service-card__link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  min-height: calc(var(--space-8) + var(--space-1));
+  padding-block: var(--space-2);
+  padding-inline: var(--space-4);
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1;
+  color: var(--color-text-primary);
+  text-decoration: none;
+  letter-spacing: 0;
+  margin-block-start: auto;
+  transition:
+    background-color var(--transition-fast),
+    transform var(--transition-base);
+}
+
+.landing-service-card__link:hover {
+  background-color: var(--color-hover-overlay);
+  transform: translateY(-1px);
+}
+
+.landing-service-card__link:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--color-ring-accent-soft);
 }
 
 /* Ten Stages Band — permanently dark in both light and dark themes */
@@ -7990,6 +8199,11 @@ html[data-theme="dark"] .leaflet-control-attribution a {
   flex-direction: column;
   gap: var(--space-2);
   min-width: 0;
+  transition: transform var(--transition-base);
+}
+
+.landing-portal__mock:hover {
+  transform: scale(1.015);
 }
 
 .landing-portal__mock-header {
@@ -8067,7 +8281,12 @@ html[data-theme="dark"] .leaflet-control-attribution a {
   border: 1px dashed var(--color-border-strong);
 }
 
-/* Customs Calculator Card */
+/* Customs Calculator Band & Card */
+.landing-calc-band {
+  background-color: var(--color-surface-raised);
+  border: none;
+}
+
 .landing-calc {
   max-width: 1000px;
   margin-inline: auto;
@@ -8522,7 +8741,7 @@ html[data-theme="dark"] .leaflet-control-attribution a {
   line-height: 0.8;
   letter-spacing: 0.04em;
   color: var(--color-text-primary);
-  opacity: 0.06;
+  opacity: 1;
   margin-block-end: -0.18em;
   user-select: none;
   pointer-events: none;

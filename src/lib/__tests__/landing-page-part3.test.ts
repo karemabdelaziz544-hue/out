@@ -148,7 +148,7 @@ describe("OUT landing page Part 3 — page composition and CSS polish", () => {
     assert.match(pageSrc, /href="#main"/);
     assert.match(
       pageSrc,
-      /<a href="#main" className="landing-skip-link">[\s\S]*?<SiteHeader\s*\/>[\s\S]*?<main id="main" className="landing-main">[\s\S]*?<LandingHero\s*\/>[\s\S]*?<PortsStrip\s*\/>[\s\S]*?<ServicesSection\s*\/>[\s\S]*?<StagesSection\s*\/>[\s\S]*?<PortalSection\s*\/>[\s\S]*?<CalculatorSection\s*\/>[\s\S]*?<WhatsappSection\s*\/>[\s\S]*?<FaqSection\s*\/>[\s\S]*?<FinalCtaSection\s*\/>[\s\S]*?<\/main>[\s\S]*?<SiteFooter\s*\/>/,
+      /<a href="#main" className="landing-skip-link">[\s\S]*?<SiteHeader\s*\/>[\s\S]*?<main id="main" className="landing-main">[\s\S]*?<LandingHero\s*\/>[\s\S]*?<PortsMarquee\s*\/>[\s\S]*?<ServicesSection\s*\/>[\s\S]*?<StagesSection\s*\/>[\s\S]*?<PortalSection\s*\/>[\s\S]*?<CalculatorSection\s*\/>[\s\S]*?<WhatsappSection\s*\/>[\s\S]*?<FaqSection\s*\/>[\s\S]*?<FinalCtaSection\s*\/>[\s\S]*?<\/main>[\s\S]*?<SiteFooter\s*\/>/,
     );
 
     const fullHtml = renderToStaticMarkup(
@@ -253,7 +253,7 @@ describe("OUT landing page Part 3 — page composition and CSS polish", () => {
     assert.match(part3Block, /--color-brand-glow/);
     assert.doesNotMatch(part3Block, /#[0-9a-fA-F]{3,8}\b/);
     assert.doesNotMatch(part3Block, /\brgba?\s*\(/);
-    assert.doesNotMatch(part3Block, /--color-gray-(?!300\b)/);
+    assert.doesNotMatch(part3Block, /--color-gray-(?!(?:300|900)\b)/);
     assert.doesNotMatch(
       part3Block,
       /\b(margin-left|margin-right|padding-left|padding-right|left|right)\s*:/,

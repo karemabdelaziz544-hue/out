@@ -138,7 +138,7 @@ describe("OUT landing page Part 1 — route and CSS invariants", () => {
     assert.match(src, /Part 2 sections/);
     assert.match(src, /<SiteHeader\s*\/>/);
     assert.match(src, /<LandingHero\s*\/>/);
-    assert.match(src, /<PortsStrip\s*\/>/);
+    assert.match(src, /<PortsMarquee\s*\/>/);
   });
 
   it("defines the Marketing landing CSS block with tokens only, logical RTL properties, and reduced-motion support", () => {
@@ -163,8 +163,8 @@ describe("OUT landing page Part 1 — route and CSS invariants", () => {
       ".landing-hero__actions",
       ".landing-hero__cards",
       ".landing-ports",
-      ".landing-ports__label",
-      ".landing-chip",
+      ".landing-ports__caption",
+      ".landing-marquee",
     ];
     for (const sel of requiredSelectors) {
       assert.ok(block.includes(sel), `Missing ${sel} in landing CSS block`);

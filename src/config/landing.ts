@@ -111,6 +111,20 @@ export const landingPortsCopy = {
   sectionAriaLabel: "الموانئ المصرية التي نعمل بها",
 } as const;
 
+export interface LandingPortImageItem {
+  src: string;
+  label: string;
+}
+
+export const landingPortImages: ReadonlyArray<LandingPortImageItem> = [
+  { src: "/marketing/ports/01.jpg", label: "محطة حاويات" },
+  { src: "/marketing/ports/02.jpg", label: "أوناش الميناء" },
+  { src: "/marketing/ports/03.jpg", label: "الشحن البحري" },
+  { src: "/marketing/ports/04.jpg", label: "ساحة الحاويات" },
+  { src: "/marketing/ports/05.jpg", label: "الرصيف" },
+  { src: "/marketing/ports/06.jpg", label: "غروب في الميناء" },
+];
+
 export type LandingServiceIcon =
   | "Package"
   | "FileCheck"
@@ -123,6 +137,7 @@ export interface LandingServiceItem {
   icon: LandingServiceIcon;
   title: string;
   body: string;
+  href: string;
 }
 
 export const landingServicesCopy: {
@@ -130,42 +145,50 @@ export const landingServicesCopy: {
   title: string;
   titleTail?: string;
   lead: string;
+  ctaLabel: string;
   items: ReadonlyArray<LandingServiceItem>;
 } = {
   eyebrow: "خدماتنا",
   title: "كل ما تحتاجه الشحنة",
   titleTail: "في مكان واحد",
   lead: "من أول طلب التسعير لحد الإفراج النهائي، الخدمات كلها متصلة بنفس الملف ونفس الفريق.",
+  ctaLabel: "اعرف أكتر",
   items: [
     {
       icon: "Package",
       title: "التخليص الجمركي الكامل",
       body: "من وصول الحاوية لحد الإفراج النهائي، بفريق واحد مسؤول عن الملف كله.",
+      href: "#how-it-works",
     },
     {
       icon: "FileCheck",
       title: "رقم ACID وإجراءات نافذة",
       body: "استخراج رقم القيد الجمركي المبدئي ومتابعة إجراءات نافذة خطوة بخطوة.",
+      href: "#how-it-works",
     },
     {
       icon: "Files",
       title: "مستندات الشحنة ونموذج 46",
       body: "الفاتورة التجارية وقائمة التعبئة وبوليصة الشحن وشهادة المنشأ، مع استخراج رقم 46 الجمركي.",
+      href: "#how-it-works",
     },
     {
       icon: "Calculator",
       title: "حاسبة الجمارك",
       body: "قدّر الرسوم والضرائب المتوقعة حسب بند التعريفة وبلد المنشأ قبل ما تشحن.",
+      href: "#calculator",
     },
     {
       icon: "Ship",
       title: "تتبع الحاويات",
       body: "موقع السفينة والميناء وموعد الوصول المتوقع، مرتبط بحالة التخليص الجمركي.",
+      href: "/track",
     },
     {
       icon: "MessageCircle",
       title: "طلبات واتساب",
       body: "ابعت طلب شحنتك على واتساب، وفريقنا يفتح الملف ويرد عليك في نفس المحادثة.",
+      href: "#whatsapp",
     },
   ],
 };

@@ -1,7 +1,10 @@
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { landingPortalCopy } from "@/config/landing";
 import { LandingBadge } from "@/components/marketing/landing-badge";
+
+type RevealStyle = CSSProperties & { "--reveal-delay"?: string };
 
 export function PortalSection() {
   return (
@@ -12,7 +15,7 @@ export function PortalSection() {
     >
       <div className="landing-container">
         <div className="landing-portal">
-          <div className="landing-portal__content">
+          <div className="landing-portal__content" data-reveal="">
             <LandingBadge>{landingPortalCopy.eyebrow}</LandingBadge>
             <h2 id="landing-portal-title" className="landing-section__title">
               {landingPortalCopy.title}
@@ -62,6 +65,8 @@ export function PortalSection() {
             className="landing-portal__mock"
             role="img"
             aria-label={landingPortalCopy.mockAriaLabel}
+            data-reveal=""
+            style={{ "--reveal-delay": "70ms" } as RevealStyle}
           >
             <div className="landing-portal__mock-header" aria-hidden="true">
               {landingPortalCopy.mockHeader}
