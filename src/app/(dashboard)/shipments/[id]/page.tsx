@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth/guards";
-import { getAdminShipmentDetails } from "@/lib/shipments/queries";
+import { routes } from "@/config/app";
+import { getAdminShipmentDetails, shipmentExistsById } from "@/lib/shipments/queries";
+import { resolveMissingShipmentOutcome } from "@/lib/shipments/access-outcome";
 import { getContactWhatsAppThread } from "@/lib/whatsapp/queries";
 import { getAssignableStaff } from "@/lib/team/queries";
 import { getCurrentDutyEstimateForShipment } from "@/lib/tariff/queries";
@@ -39,6 +41,10 @@ export default async function AdminShipmentDetailsPage({
   if (currentUser.role === "scout") {
     const details = await getAdminShipmentDetails(id);
     if (!details) {
+      const outcome = resolveMissingShipmentOutcome(await shipmentExistsById(id));
+      if (outcome === "unauthorized") {
+        redirect(routes.unauthorized);
+      }
       notFound();
     }
 
@@ -73,6 +79,10 @@ export default async function AdminShipmentDetailsPage({
   ]);
 
   if (!details) {
+    const outcome = resolveMissingShipmentOutcome(await shipmentExistsById(id));
+    if (outcome === "unauthorized") {
+      redirect(routes.unauthorized);
+    }
     notFound();
   }
 

@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { requireAuth } from "@/lib/auth/guards";
+import { routes } from "@/config/app";
 import {
   getShipmentById,
+  shipmentExistsById,
   getShipmentDocuments,
   getShipmentPricing,
   getShipmentAcid,
@@ -18,6 +20,7 @@ import {
   getShipmentFinancialSummaryQuery,
 } from "@/lib/shipments/financial-queries";
 import { getCurrentDutyEstimateForShipment } from "@/lib/tariff/queries";
+import { resolveMissingShipmentOutcome } from "@/lib/shipments/access-outcome";
 import type { CustomerCustomsObligationItem } from "@/types/financial";
 import { ShipmentDetailsView } from "@/components/shipments";
 
@@ -42,6 +45,10 @@ export default async function CustomerShipmentDetailsPage({
   const shipment = await getShipmentById(id);
 
   if (!shipment) {
+    const outcome = resolveMissingShipmentOutcome(await shipmentExistsById(id));
+    if (outcome === "unauthorized") {
+      redirect(routes.unauthorized);
+    }
     notFound();
   }
 

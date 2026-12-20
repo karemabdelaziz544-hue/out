@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAuth, requireRole } from "@/lib/auth/guards";
 import { resolveMissingShipmentDisplayNames } from "./display-names";
+import { isValidShipmentUuid } from "./access-outcome";
 
 export { resolveMissingShipmentDisplayNames } from "./display-names";
 import { getCustomerCompany, getCompanyById } from "@/lib/company/queries";
@@ -1144,4 +1145,31 @@ export function calculateShipmentDocumentProgress(
     isAllUploaded: uploadedCount >= totalRequired,
     isAllApproved: approvedCount >= totalRequired,
   };
+}
+
+/**
+ * Minimal existence check using the admin client so shipment detail pages can
+ * show the 403 unauthorized page instead of 404 when a signed-in user lacks
+ * access to an existing shipment. Returns ONLY a boolean and leaks zero fields.
+ */
+export async function shipmentExistsById(id: string): Promise<boolean> {
+  if (!id || !isValidShipmentUuid(id)) {
+    return false;
+  }
+
+  try {
+    const admin = createAdminClient();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data, error } = await (admin.from("shipments") as any)
+      .select("id")
+      .eq("id", id.trim())
+      .maybeSingle();
+
+    if (error || !data?.id) {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
 }
