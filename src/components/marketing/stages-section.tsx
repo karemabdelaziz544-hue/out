@@ -1,0 +1,37 @@
+import { landingStagesCopy } from "@/config/landing";
+
+export function StagesSection() {
+  return (
+    <section
+      id="how-it-works"
+      className="landing-stages"
+      aria-labelledby="landing-stages-title"
+    >
+      <div className="landing-container">
+        <div className="landing-section__head">
+          <span className="landing-eyebrow">{landingStagesCopy.eyebrow}</span>
+          <h2 id="landing-stages-title" className="landing-section__title">
+            {landingStagesCopy.title}
+          </h2>
+          <p className="landing-section__lead">{landingStagesCopy.lead}</p>
+        </div>
+
+        <div className="landing-stages__grid">
+          {landingStagesCopy.stages.map((stage) => (
+            <div key={stage.key} className="landing-stage">
+              <span className="landing-stage__number" dir="ltr">
+                {stage.number}
+              </span>
+              <div className="landing-stage__body">
+                <h3 className="landing-stage__title">{stage.title}</h3>
+                {stage.shortDescription && (
+                  <p className="landing-stage__desc">{stage.shortDescription}</p>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}

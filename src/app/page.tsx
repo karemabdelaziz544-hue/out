@@ -7,6 +7,10 @@ import { getAuthUser } from "@/lib/auth/session";
 import { SiteHeader } from "@/components/marketing/site-header";
 import { LandingHero } from "@/components/marketing/landing-hero";
 import { PortsStrip } from "@/components/marketing/ports-strip";
+import { ServicesSection } from "@/components/marketing/services-section";
+import { StagesSection } from "@/components/marketing/stages-section";
+import { PortalSection } from "@/components/marketing/portal-section";
+import { CalculatorSection } from "@/components/marketing/calculator-section";
 
 export const instant = false;
 
@@ -39,7 +43,12 @@ export default async function RootPage() {
       <main className="landing-main">
         <LandingHero />
         <PortsStrip />
-        {/* Part 2 sections will be inserted here */}
+        {/* Part 2 sections */}
+        <ServicesSection />
+        <StagesSection />
+        <PortalSection />
+        <CalculatorSection />
+        {/* Part 3 sections will be inserted here */}
       </main>
     </div>
   );
