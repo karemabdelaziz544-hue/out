@@ -19,6 +19,7 @@ import type {
   AdminShipmentItem,
   ShipmentSortField,
   SortDirection,
+  UserRole,
 } from "@/types";
 
 interface AdminShipmentsTableProps {
@@ -30,6 +31,7 @@ interface AdminShipmentsTableProps {
   currentStatus?: string;
   currentSort?: ShipmentSortField;
   currentDir?: SortDirection;
+  currentUserRole?: UserRole;
   showHeader?: boolean;
   isLoading?: boolean;
 }
@@ -43,9 +45,14 @@ export function AdminShipmentsTable({
   currentStatus = "all",
   currentSort = "date",
   currentDir = "desc",
+  currentUserRole = "admin",
   showHeader = false,
   isLoading = false,
 }: AdminShipmentsTableProps) {
+  const canViewPricing =
+    currentUserRole === "admin" || currentUserRole === "manager";
+  const isFieldRole =
+    currentUserRole === "scout" || currentUserRole === "inspector";
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -414,14 +421,16 @@ export function AdminShipmentsTable({
                         >
                           {shipment.customer_name || "—"}
                         </span>
-                        <span
-                          className="table-cell-truncate"
-                          title={shipment.customer_email || ""}
-                          style={{ fontSize: "11px", color: "var(--color-text-muted)" }}
-                          dir="ltr"
-                        >
-                          {shipment.customer_email || "—"}
-                        </span>
+                        {!isFieldRole && (
+                          <span
+                            className="table-cell-truncate"
+                            title={shipment.customer_email || ""}
+                            style={{ fontSize: "11px", color: "var(--color-text-muted)" }}
+                            dir="ltr"
+                          >
+                            {shipment.customer_email || "—"}
+                          </span>
+                        )}
                       </div>
                     </td>
                     <td>
@@ -439,7 +448,7 @@ export function AdminShipmentsTable({
                     <td>
                       <div style={{ display: "flex", flexDirection: "column", gap: "0.25rem", alignItems: "flex-start", minWidth: 0 }}>
                         <ShipmentStatusBadge status={shipment.status} />
-                        {["awaiting_invoice_review", "invoice_revision_required", "invoice_approved"].includes(shipment.status) && (
+                        {canViewPricing && ["awaiting_invoice_review", "invoice_revision_required", "invoice_approved"].includes(shipment.status) && (
                           <span
                             className="table-cell-truncate"
                             style={{
@@ -461,7 +470,7 @@ export function AdminShipmentsTable({
                             </strong>
                           </span>
                         )}
-                        {shipment.status === "price_proposed" && shipment.pricing && (
+                        {canViewPricing && shipment.status === "price_proposed" && shipment.pricing && (
                           <span
                             className="table-cell-truncate"
                             style={{
@@ -474,7 +483,7 @@ export function AdminShipmentsTable({
                             التقدير: {shipment.pricing.estimated_min_price.toLocaleString("ar-EG")} – {shipment.pricing.estimated_max_price.toLocaleString("ar-EG")} ج.م
                           </span>
                         )}
-                        {shipment.status === "price_agreed" && shipment.pricing?.final_price !== null && shipment.pricing?.final_price !== undefined && (
+                        {canViewPricing && shipment.status === "price_agreed" && shipment.pricing?.final_price !== null && shipment.pricing?.final_price !== undefined && (
                           <span
                             className="table-cell-truncate"
                             style={{

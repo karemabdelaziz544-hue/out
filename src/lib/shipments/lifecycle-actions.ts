@@ -11,7 +11,7 @@
  */
 
 import { revalidatePath } from "next/cache";
-import { requireRole } from "@/lib/auth/guards";
+import { authorizeActionRole, requireRole } from "@/lib/auth/guards";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   createNotification,
@@ -97,13 +97,18 @@ export async function adminDeleteShipmentAction(
   deps?: ShipmentLifecycleActionDeps,
 ): Promise<ShipmentLifecycleActionResult> {
   try {
-    const adminUser = await (deps?.requireRole ?? requireRole)(["admin"]);
-    if (!adminUser || adminUser.role !== "admin") {
+    const auth = await authorizeActionRole(
+      ["admin"],
+      deps?.requireRole,
+      "الحذف النهائي للشحنة مقصور على مدير النظام فقط.",
+    );
+    if (!auth.ok) {
       return {
         success: false,
-        error: "الحذف النهائي للشحنة مقصور على مدير النظام فقط.",
+        error: auth.error,
       };
     }
+    const adminUser = auth.user;
 
     const shipmentId = (formData.get("shipment_id") as string | null)?.trim() || "";
     const confirmReference =
@@ -284,13 +289,18 @@ export async function adminCancelShipmentAction(
   deps?: ShipmentLifecycleActionDeps,
 ): Promise<ShipmentLifecycleActionResult> {
   try {
-    const adminUser = await (deps?.requireRole ?? requireRole)(["admin"]);
-    if (!adminUser || adminUser.role !== "admin") {
+    const auth = await authorizeActionRole(
+      ["admin"],
+      deps?.requireRole,
+      "إلغاء الشحنة مقصور على مدير النظام فقط.",
+    );
+    if (!auth.ok) {
       return {
         success: false,
-        error: "إلغاء الشحنة مقصور على مدير النظام فقط.",
+        error: auth.error,
       };
     }
+    const adminUser = auth.user;
 
     const shipmentId = (formData.get("shipment_id") as string | null)?.trim() || "";
     const reason = (formData.get("reason") as string | null)?.trim() || "";

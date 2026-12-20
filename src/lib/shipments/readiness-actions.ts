@@ -11,7 +11,7 @@
  */
 
 import { revalidatePath } from "next/cache";
-import { requireRole } from "@/lib/auth/guards";
+import { authorizeActionRole } from "@/lib/auth/guards";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { Company } from "@/types/company";
 import { DocumentItem } from "@/types/document";
@@ -52,7 +52,11 @@ export async function markShipmentReadyForExternalStageAction(
 ): Promise<ReadinessActionResult> {
   try {
     // 1. Role Guard
-    const adminUser = await requireRole(["admin"]);
+    const auth = await authorizeActionRole(["admin"]);
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
+    }
+    const adminUser = auth.user;
 
     if (!shipmentId) {
       return { success: false, error: "معرف الشحنة مطلوب." };

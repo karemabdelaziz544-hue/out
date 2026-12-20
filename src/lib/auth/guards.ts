@@ -30,6 +30,43 @@ export async function requireAuth(): Promise<CurrentUser> {
   return currentUser;
 }
 
+export const UNAUTHORIZED_ACTION_ERROR = "غير مصرح لك بهذا الإجراء.";
+
+export type ActionRoleAuthResult =
+  | { ok: true; user: CurrentUser }
+  | { ok: false; error: string };
+
+/**
+ * Non-redirecting role guard for Server Actions called inside try/catch.
+ * Returns `{ ok: false, error: "غير مصرح لك بهذا الإجراء." }` instead of
+ * throwing NEXT_REDIRECT so blocked actions surface a clear authorization message.
+ */
+export async function authorizeActionRole(
+  allowedRoles: UserRole[],
+  customRequireRole?: typeof requireRole,
+  errorMessage: string = UNAUTHORIZED_ACTION_ERROR,
+): Promise<ActionRoleAuthResult> {
+  if (customRequireRole) {
+    try {
+      const user = await customRequireRole(allowedRoles);
+      if (!user || !user.isActive || !allowedRoles.includes(user.role)) {
+        return { ok: false, error: errorMessage };
+      }
+      return { ok: true, user };
+    } catch {
+      return { ok: false, error: errorMessage };
+    }
+  }
+
+  await connection();
+  const currentUser = await getCurrentUser();
+  if (!currentUser || !currentUser.isActive || !allowedRoles.includes(currentUser.role)) {
+    return { ok: false, error: errorMessage };
+  }
+
+  return { ok: true, user: currentUser };
+}
+
 // ─── Role Guard ───────────────────────────────────────────────────────────────
 
 /**

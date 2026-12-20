@@ -201,10 +201,54 @@ export function buildAuthoritativeTenStageJourney(
   // - Once a price has been approved (stored stage_2_pricing completed or prior customer_approved
   //   event in history), Stage 02 stays permanently completed; a later price change only creates
   //   a re-approval gate on Stage 09 completion and must NEVER reopen Stage 02 or blank 03–08.
+  // - When role-gated pricing data is absent (`!pricing`), derive completion from stage records
+  //   and post-pricing shipment status so the user's role can never reset a shipment back to Stage 02.
+  const POST_PRICING_SHIPMENT_STATUSES = [
+    "awaiting_invoice_review",
+    "invoice_revision_required",
+    "invoice_approved",
+    "acid_processing",
+    "acid_issued",
+    "awaiting_shipment_documents",
+    "documents_completed",
+    "ready_for_external_stage",
+    "customs_in_progress",
+    "customs_cleared",
+    "delivered",
+  ];
+  const hasExplicitOpenStage2Status = [
+    "in_progress",
+    "awaiting_external_response",
+    "needs_correction",
+    "blocked",
+  ].includes(st2?.status || "");
+  const hasDownstreamActiveOrCompletedStage = [
+    st3,
+    st4Form46,
+    st4TypeProc,
+    st5,
+    st6,
+    st7,
+    st8,
+    st9,
+    st10,
+  ].some(
+    (s) =>
+      s &&
+      [
+        "in_progress",
+        "awaiting_external_response",
+        "needs_correction",
+        "blocked",
+        "completed",
+      ].includes(s.status),
+  );
   const hasPriorPriceApproval =
     st2?.status === "completed" ||
     (params.pricingHistory || []).some((h) => h.action === "customer_approved") ||
-    (params.stageHistory || []).some((h) => h.action === "customer_approved");
+    (params.stageHistory || []).some(
+      (h) => h.action === "customer_approved" || h.action === "price_approved",
+    );
 
   const hasUnresolvedInitialPricing =
     !hasPriorPriceApproval && !!pricing && pricing.status !== "customer_approved";
@@ -214,7 +258,9 @@ export function buildAuthoritativeTenStageJourney(
       (pricing?.status === "customer_approved" ||
         !!pricing?.customer_approved_at ||
         (!pricing &&
-          ["customs_cleared", "delivered"].includes(shipment.status))));
+          !hasExplicitOpenStage2Status &&
+          (hasDownstreamActiveOrCompletedStage ||
+            POST_PRICING_SHIPMENT_STATUSES.includes(shipment.status)))));
 
   // Stage 03: Preliminary Invoice Review & Nafeza / ACID
   const latestInvoiceReview = invoiceReviews[0];

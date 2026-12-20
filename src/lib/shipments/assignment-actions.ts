@@ -12,7 +12,7 @@
 
 import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { requireRole } from "@/lib/auth/guards";
+import { authorizeActionRole, requireRole } from "@/lib/auth/guards";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { recordShipmentActivityEvent } from "./activity-log";
 import { CANCELLED_SHIPMENT_ERROR, isShipmentCancelled } from "./cancelled-guard";
@@ -74,10 +74,11 @@ export async function assignShipmentStaffAction(
   deps?: AssignShipmentStaffDeps,
 ): Promise<AssignShipmentStaffResult> {
   try {
-    const adminUser = await (deps?.requireRole ?? requireRole)(["admin"]);
-    if (!adminUser || adminUser.role !== "admin") {
-      return { success: false, error: "غير مصرح لك بتعيين موظفي الشحنة." };
+    const auth = await authorizeActionRole(["admin"], deps?.requireRole);
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
     }
+    const adminUser = auth.user;
 
     const shipmentId = (input.shipmentId || "").trim();
     if (!shipmentId) {

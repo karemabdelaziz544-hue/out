@@ -34,6 +34,7 @@ import {
   type StageStateSnapshot,
 } from "./workflow-rules";
 import { deriveStageChecklist } from "./stage-checklist";
+import { getAuthoritativeStage2CompletionContext } from "./stage-completion-context";
 import type { DocumentItem } from "@/types";
 import { matchFinalDocumentType, FINAL_SHIPMENT_DOCUMENT_TYPES } from "@/types";
 
@@ -46,13 +47,15 @@ export async function getShipmentCustomsJourney(
   const currentUser = await requireRole(["admin", "manager", "data_entry", "inspector", "scout"]);
   return getShipmentCustomsJourneyInternal(shipmentId, {
     allowBackgroundInit: currentUser.role !== "manager",
+    includePricingAmounts: currentUser.role === "admin" || currentUser.role === "manager",
   });
 }
 
 export async function getShipmentCustomsJourneyInternal(
   shipmentId: string,
-  options: { allowBackgroundInit?: boolean } = {},
+  options: { allowBackgroundInit?: boolean; includePricingAmounts?: boolean } = {},
 ): Promise<ShipmentCustomsJourney | null> {
+  const includePricingAmounts = options.includePricingAmounts ?? true;
   const supabase = await createClient();
 
   // 1. Fetch shipment basic classification & references using session-bound client (RLS enforced)
@@ -155,18 +158,30 @@ export async function getShipmentCustomsJourneyInternal(
   }
 
   // 4. Fetch context for stages 1, 2, 3, 4, 9 synchronization
-  const [pricingRes, pricingHistoryRes, acidRes, docsRes, invoiceReviewRes, financialSummaryRes] = await Promise.all([
-    supabase
-      .from("shipment_pricing")
-      .select("status, final_price, estimated_min_price, estimated_max_price, approval_type, customer_approved_at")
-      .eq("shipment_id", shipmentId)
-      .maybeSingle(),
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (supabase.from("shipment_pricing_history") as any)
-      .select("action")
-      .eq("shipment_id", shipmentId)
-      .eq("action", "customer_approved")
-      .limit(1),
+  const [
+    pricingRes,
+    pricingHistoryRes,
+    acidRes,
+    docsRes,
+    invoiceReviewRes,
+    financialSummaryRes,
+    stage2Context,
+  ] = await Promise.all([
+    includePricingAmounts
+      ? supabase
+          .from("shipment_pricing")
+          .select("status, final_price, estimated_min_price, estimated_max_price, approval_type, customer_approved_at")
+          .eq("shipment_id", shipmentId)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+    includePricingAmounts
+      ? // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (supabase.from("shipment_pricing_history") as any)
+          .select("action")
+          .eq("shipment_id", shipmentId)
+          .eq("action", "customer_approved")
+          .limit(1)
+      : Promise.resolve({ data: [] }),
     supabase
       .from("shipment_acids")
       .select("status, acid_number")
@@ -183,7 +198,10 @@ export async function getShipmentCustomsJourneyInternal(
       .order("performed_at", { ascending: false })
       .limit(1)
       .maybeSingle(),
-    getShipmentFinancialSummaryQuery(shipmentId).catch(() => ({ success: false as const })),
+    includePricingAmounts
+      ? getShipmentFinancialSummaryQuery(shipmentId).catch(() => ({ success: false as const }))
+      : Promise.resolve({ success: false as const }),
+    getAuthoritativeStage2CompletionContext(shipmentId),
   ]);
 
   const pricing = pricingRes.data as {
@@ -196,7 +214,15 @@ export async function getShipmentCustomsJourneyInternal(
   } | null;
   const hasPriorPriceApproval =
     existingStagesMap.get("stage_2_pricing")?.status === "completed" ||
+    Boolean(stage2Context?.hasPriorPriceApproval) ||
     (Array.isArray(pricingHistoryRes?.data) && pricingHistoryRes.data.length > 0);
+  const isStage2Approved =
+    pricing?.status === "customer_approved" ||
+    Boolean(stage2Context?.isPricingApproved);
+  const hasOpenInitialPricing =
+    !hasPriorPriceApproval &&
+    ((Boolean(pricing) && pricing?.status !== "customer_approved") ||
+      Boolean(stage2Context?.hasOpenInitialPricing));
   const acid = acidRes.data as { status?: string; acid_number?: string } | null;
   const documents = (docsRes.data || []) as DocumentItem[];
   const latestInvoiceReview = invoiceReviewRes?.data as { action?: string | null } | null;
@@ -306,18 +332,28 @@ export async function getShipmentCustomsJourneyInternal(
       }
 
       if (stageKey === "stage_2_pricing") {
-        if (pricing?.status === "customer_approved" || hasPriorPriceApproval) {
+        if (isStage2Approved || hasPriorPriceApproval) {
           calculatedStatus = "completed";
-          outcome =
-            pricing?.status === "customer_approved" &&
-            pricing.final_price !== null &&
-            pricing.final_price !== undefined
+          outcome = includePricingAmounts
+            ? pricing?.status === "customer_approved" &&
+              pricing.final_price !== null &&
+              pricing.final_price !== undefined
               ? `تم اعتماد السعر النهائي (${pricing.final_price.toLocaleString("ar-EG")} EGP)`
-              : pricing?.status === "final_proposed" && pricing.final_price !== null && pricing.final_price !== undefined
-              ? `تم اعتماد التسعير المبدئي — السعر النهائي المعدَّل (${pricing.final_price.toLocaleString("ar-EG")} EGP) بانتظار موافقة العميل قبل المرحلة 09`
-              : `تمت موافقة العميل على النطاق التقديري (${pricing?.estimated_min_price?.toLocaleString("ar-EG") || "—"} – ${pricing?.estimated_max_price?.toLocaleString("ar-EG") || "—"} EGP)`;
-        } else if (pricing?.status && pricing.status !== "pending") {
+              : pricing?.status === "final_proposed" &&
+                  pricing.final_price !== null &&
+                  pricing.final_price !== undefined
+                ? `تم اعتماد التسعير المبدئي — السعر النهائي المعدَّل (${pricing.final_price.toLocaleString("ar-EG")} EGP) بانتظار موافقة العميل قبل المرحلة 09`
+                : `تمت موافقة العميل على النطاق التقديري (${pricing?.estimated_min_price?.toLocaleString("ar-EG") || "—"} – ${pricing?.estimated_max_price?.toLocaleString("ar-EG") || "—"} EGP)`
+            : "تم اعتماد التسعير";
+          completedAt = stage2Context?.customerApprovedAt || pricing?.customer_approved_at || completedAt;
+        } else if (
+          (pricing?.status && pricing.status !== "pending") ||
+          (stage2Context?.pricingStatus && stage2Context.pricingStatus !== "pending")
+        ) {
           calculatedStatus = "in_progress";
+          if (!includePricingAmounts) {
+            outcome = "قيد التسعير";
+          }
         }
       }
 
@@ -351,16 +387,15 @@ export async function getShipmentCustomsJourneyInternal(
         : calculatedStatus;
     // Never reopen a previously approved/completed Stage 2 when a later price edit occurs
     // (a later price edit only gates Stage 9 completion).
-    if (
-      stageKey === "stage_2_pricing" &&
-      pricing &&
-      pricing.status !== "customer_approved" &&
-      !hasPriorPriceApproval &&
-      currentStatus === "completed"
-    ) {
+    if (stageKey === "stage_2_pricing" && hasOpenInitialPricing && currentStatus === "completed") {
       currentStatus = "in_progress";
     }
-    const currentOutcome = existing?.outcome || outcome;
+    const currentOutcome =
+      stageKey === "stage_2_pricing" && !includePricingAmounts
+        ? currentStatus === "completed"
+          ? "تم اعتماد التسعير"
+          : "قيد التسعير"
+        : existing?.outcome || outcome;
     const currentRef = existing?.reference_number || referenceNumber;
     const currentCompletedAt = existing?.completed_at ?? completedAt;
 

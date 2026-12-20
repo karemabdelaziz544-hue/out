@@ -26,7 +26,7 @@ export default async function ShipmentsPage({
   searchParams,
 }: ShipmentsPageProps) {
   await connection();
-  await requireRole(["admin", "manager", "data_entry", "inspector", "scout"]);
+  const currentUser = await requireRole(["admin", "manager", "data_entry", "inspector", "scout"]);
 
   const { q, status, sort, dir, page } = await searchParams;
   const currentPage = Math.max(1, Number(page) || 1);
@@ -53,6 +53,7 @@ export default async function ShipmentsPage({
         currentStatus={status || "all"}
         currentSort={currentSort}
         currentDir={currentDir}
+        currentUserRole={currentUser.role}
       />
     </div>
   );

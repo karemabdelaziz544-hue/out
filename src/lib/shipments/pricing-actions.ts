@@ -16,7 +16,7 @@
  */
 
 import { revalidatePath } from "next/cache";
-import { requireAuth, requireRole } from "@/lib/auth/guards";
+import { authorizeActionRole, requireAuth, requireRole } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
 import { getCustomerCompany } from "@/lib/company/queries";
 import {
@@ -26,6 +26,7 @@ import {
 } from "@/lib/notifications/queries";
 import { recordShipmentActivityEvent } from "./activity-log";
 import { CANCELLED_SHIPMENT_ERROR, isShipmentCancelled } from "./cancelled-guard";
+import { persistStage2PricingCompleted } from "./stage-completion-context";
 import type { PricingApprovalChannel, PricingApprovalType } from "@/types";
 
 export interface PricingActionResult {
@@ -60,7 +61,11 @@ export async function submitPriceEstimateAction(
   deps?: SubmitPriceEstimateDeps,
 ): Promise<PricingActionResult> {
   try {
-    const adminUser = await (deps?.requireRole ?? requireRole)(["admin"]);
+    const auth = await authorizeActionRole(["admin"], deps?.requireRole);
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
+    }
+    const adminUser = auth.user;
     const shipmentId = formData.get("shipment_id") as string;
     const minPriceRaw = formData.get("estimated_min_price") as string;
     const maxPriceRaw = formData.get("estimated_max_price") as string;
@@ -393,6 +398,13 @@ export async function customerApproveEstimateAction(
       useAdminClient: true,
     });
 
+    await persistStage2PricingCompleted({
+      shipmentId,
+      completedAt: nowIso,
+      completedBy: currentUser.id,
+      note: "تم اعتماد التسعير",
+    });
+
     revalidatePath("/my-shipments");
     revalidatePath(`/my-shipments/${shipmentId}`);
     revalidatePath("/shipments");
@@ -588,9 +600,14 @@ export async function customerRequestNegotiationAction(
  */
 export async function adminSetFinalPriceAction(
   formData: FormData,
+  deps?: SubmitPriceEstimateDeps,
 ): Promise<PricingActionResult> {
   try {
-    const adminUser = await requireRole(["admin"]);
+    const auth = await authorizeActionRole(["admin"], deps?.requireRole);
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
+    }
+    const adminUser = auth.user;
     const shipmentId = formData.get("shipment_id") as string;
     const finalPriceRaw = formData.get("final_price") as string;
 
@@ -603,7 +620,7 @@ export async function adminSetFinalPriceAction(
       return { success: false, error: "السعر النهائي يجب أن يكون قيمة رقمية موجبة." };
     }
 
-    const supabase = await createClient();
+    const supabase = await (deps?.createClient ?? createClient)();
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { data: shipment, error: shipErr } = await (supabase.from("shipments") as any)
@@ -783,7 +800,7 @@ export async function adminSetFinalPriceAction(
 
     let notifResult = null;
     if (shipment?.customer_id) {
-      notifResult = await createNotification({
+      notifResult = await (deps?.createNotification ?? createNotification)({
         userId: shipment.customer_id,
         shipmentId,
         title: wasPreviouslyApproved ? "تحديث السعر النهائي — مطلوب اعتمادك" : "تحديد السعر النهائي",
@@ -795,10 +812,11 @@ export async function adminSetFinalPriceAction(
       });
     }
 
-    revalidatePath("/shipments");
-    revalidatePath(`/shipments/${shipmentId}`);
-    revalidatePath("/my-shipments");
-    revalidatePath(`/my-shipments/${shipmentId}`);
+    const revalidate = deps?.revalidatePath ?? revalidatePath;
+    revalidate("/shipments");
+    revalidate(`/shipments/${shipmentId}`);
+    revalidate("/my-shipments");
+    revalidate(`/my-shipments/${shipmentId}`);
 
     const { message, notificationWarning } = finalizeNotificationDispatch({
       action: "adminSetFinalPriceAction",
@@ -999,6 +1017,13 @@ export async function customerApproveFinalPriceAction(
       useAdminClient: true,
     });
 
+    await persistStage2PricingCompleted({
+      shipmentId,
+      completedAt: nowIso,
+      completedBy: currentUser.id,
+      note: "تم اعتماد السعر النهائي",
+    });
+
     const notifResult = await notifyAdmins({
       shipmentId,
       title: "موافقة العميل على السعر النهائي",
@@ -1039,9 +1064,14 @@ export async function customerApproveFinalPriceAction(
  */
 export async function adminRecordCustomerPriceApprovalAction(
   formData: FormData,
+  deps?: SubmitPriceEstimateDeps,
 ): Promise<PricingActionResult> {
   try {
-    const adminUser = await requireRole(["admin"]);
+    const auth = await authorizeActionRole(["admin"], deps?.requireRole);
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
+    }
+    const adminUser = auth.user;
     const shipmentId = formData.get("shipment_id")?.toString().trim();
     const approvalChannel = formData.get("approval_channel")?.toString().trim() as PricingApprovalChannel;
     const confirmedByName = formData.get("confirmed_by_name")?.toString().trim() || "";
@@ -1072,7 +1102,7 @@ export async function adminRecordCustomerPriceApprovalAction(
       };
     }
 
-    const supabase = await createClient();
+    const supabase = await (deps?.createClient ?? createClient)();
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { data: shipment, error: shipErr } = await (supabase.from("shipments") as any)
@@ -1200,9 +1230,16 @@ export async function adminRecordCustomerPriceApprovalAction(
       performedBy: adminUser.id,
     });
 
+    await persistStage2PricingCompleted({
+      shipmentId,
+      completedAt: nowIso,
+      completedBy: adminUser.id,
+      note: "تم اعتماد التسعير",
+    });
+
     let notifResult = null;
     if (shipment.customer_id) {
-      notifResult = await createNotification({
+      notifResult = await (deps?.createNotification ?? createNotification)({
         userId: shipment.customer_id,
         shipmentId,
         title: "تأكيد الموافقة على عرض السعر",
@@ -1212,10 +1249,11 @@ export async function adminRecordCustomerPriceApprovalAction(
       });
     }
 
-    revalidatePath("/shipments");
-    revalidatePath(`/shipments/${shipmentId}`);
-    revalidatePath("/my-shipments");
-    revalidatePath(`/my-shipments/${shipmentId}`);
+    const revalidate = deps?.revalidatePath ?? revalidatePath;
+    revalidate("/shipments");
+    revalidate(`/shipments/${shipmentId}`);
+    revalidate("/my-shipments");
+    revalidate(`/my-shipments/${shipmentId}`);
 
     const { message, notificationWarning } = finalizeNotificationDispatch({
       action: "adminRecordCustomerPriceApprovalAction",

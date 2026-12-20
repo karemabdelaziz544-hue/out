@@ -122,6 +122,9 @@ export function AdminShipmentDetails({
   dutyEstimate = null,
 }: AdminShipmentDetailsProps) {
   const router = useRouter();
+  const canViewPricing =
+    currentUserRole === "admin" || currentUserRole === "manager";
+  const canEditPricing = currentUserRole === "admin";
   const [isPending, startTransition] = useTransition();
   const [currentDutyEstimate, setCurrentDutyEstimate] = useState<ShipmentDutyEstimate | null>(dutyEstimate);
   const [showDutyEstimateForm, setShowDutyEstimateForm] = useState(false);
@@ -784,7 +787,7 @@ export function AdminShipmentDetails({
 
               return (
                 <>
-                  {!isCancelled && (
+                  {!isCancelled && (canViewPricing || targetStage.key !== "02_pricing") && (
                     <Button
                       type="button"
                       variant="primary"
@@ -847,7 +850,7 @@ export function AdminShipmentDetails({
       </header>
 
       {/* ── 2. Shipment Summary Cards (Section 3.B) ── */}
-      <section className="ship-grid ship-grid--4" aria-label="ملخص مؤشرات الشحنة">
+      <section className={canViewPricing ? "ship-grid ship-grid--4" : "ship-grid ship-grid--3"} aria-label="ملخص مؤشرات الشحنة">
         {/* Card 1: Current Stage & SLA */}
         <div className="ship-kpi-card">
           <div className="ship-stack ship-stack--sm">
@@ -892,22 +895,24 @@ export function AdminShipmentDetails({
         </div>
 
         {/* Card 3: Pricing Status */}
-        <div className="ship-kpi-card">
-          <div className="ship-stack ship-stack--sm">
-            <div className="ship-row ship-row--between">
-              <span className="ship-kpi-card__label">الاتفاق المالي</span>
-              <span className="ship-icon-box">
-                <DynamicIcon name="Receipt" size={16} />
-              </span>
+        {canViewPricing && (
+          <div className="ship-kpi-card">
+            <div className="ship-stack ship-stack--sm">
+              <div className="ship-row ship-row--between">
+                <span className="ship-kpi-card__label">الاتفاق المالي</span>
+                <span className="ship-icon-box">
+                  <DynamicIcon name="Receipt" size={16} />
+                </span>
+              </div>
+              <div className="ship-kpi-card__value ship-ltr" title={pricingStatusInfo.main}>
+                {pricingStatusInfo.main}
+              </div>
             </div>
-            <div className="ship-kpi-card__value ship-ltr" title={pricingStatusInfo.main}>
-              {pricingStatusInfo.main}
-            </div>
+            <p className="ship-kpi-card__sub truncate">
+              {pricingStatusInfo.sub}
+            </p>
           </div>
-          <p className="ship-kpi-card__sub truncate">
-            {pricingStatusInfo.sub}
-          </p>
-        </div>
+        )}
 
         {/* Card 4: ACID & Documents */}
         <div className={hasInvalidStoredAcid ? "ship-kpi-card ship-kpi-card--warning" : "ship-kpi-card"}>
@@ -1005,15 +1010,17 @@ export function AdminShipmentDetails({
             </div>
 
             <div className="ship-shrink-0">
-              <Button
-                type="button"
-                variant="secondary"
-                size="lg"
-                onClick={handleOperationalAction}
-              >
-                <span>{opAction.actionButtonLabel}</span>
-                <DynamicIcon name="ChevronLeft" size={16} />
-              </Button>
+              {(canViewPricing || opAction.stageNumber !== "02") && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="lg"
+                  onClick={handleOperationalAction}
+                >
+                  <span>{opAction.actionButtonLabel}</span>
+                  <DynamicIcon name="ChevronLeft" size={16} />
+                </Button>
+              )}
             </div>
           </div>
         </section>
@@ -1105,7 +1112,7 @@ export function AdminShipmentDetails({
             </span>
           </Button>
 
-          {(pricing !== null || pricingHistory.length > 0 || currentDutyEstimate !== null) && (
+          {canViewPricing && (
             <Button
               type="button"
               variant={activeTab === "pricing" ? "primary" : "ghost"}
@@ -1266,7 +1273,7 @@ export function AdminShipmentDetails({
         )}
 
         {/* Tab 2 Content: Pricing and Invoices (Section 3.F) */}
-        {activeTab === "pricing" && (
+        {activeTab === "pricing" && canViewPricing && (
           <div className="space-y-6">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {/* Estimated Pricing Card */}
@@ -1349,24 +1356,31 @@ export function AdminShipmentDetails({
             )}
 
             {/* Interactive Admin Pricing Controls */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-neutral-50 rounded-2xl border border-neutral-200">
-              <div className="text-xs text-neutral-600">
-                <span className="font-bold text-neutral-900">إجراءات التسعير الرسمية:</span> يمكنك إدارة التقدير المالي، وتفاوض الأسعار، وتأكيد الموافقة عبر نافذة المرحلة 02.
+            {canEditPricing ? (
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-neutral-50 rounded-2xl border border-neutral-200">
+                <div className="text-xs text-neutral-600">
+                  <span className="font-bold text-neutral-900">إجراءات التسعير الرسمية:</span> يمكنك إدارة التقدير المالي، وتفاوض الأسعار، وتأكيد الموافقة عبر نافذة المرحلة 02.
+                </div>
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  onClick={() => {
+                    const s2 = authoritativeJourney.stages.find((s) => s.key === "02_pricing");
+                    if (s2) setSelectedStage(s2);
+                  }}
+                >
+                  <DynamicIcon name="Receipt" size={14} />
+                  <span>فتح نافذة المرحلة 02 للتسعير</span>
+                </Button>
               </div>
-              <Button
-                type="button"
-                variant="primary"
-                size="sm"
-                onClick={() => {
-                  const s2 = authoritativeJourney.stages.find((s) => s.key === "02_pricing");
-                  if (s2) setSelectedStage(s2);
-                }}
-              >
-                <DynamicIcon name="Receipt" size={14} />
-                <span>فتح نافذة المرحلة 02 للتسعير</span>
-              </Button>
-            </div>
+            ) : (
+              <div className="p-4 bg-neutral-50 rounded-2xl border border-neutral-200 text-xs text-neutral-600">
+                وضع القراءة فقط — عرض ملخص التسعير بدون صلاحية تعديل أو إرسال عروض أسعار.
+              </div>
+            )}
 
+            {canEditPricing && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Form 1: Initial Estimate Submission / Edit */}
               <div className="p-5 bg-white border border-neutral-200/90 rounded-2xl space-y-4 shadow-xs">
@@ -1572,6 +1586,7 @@ export function AdminShipmentDetails({
                 </div>
               </div>
             </div>
+            )}
 
             {/* Pricing History Timeline */}
             {pricingHistory.length > 0 && (

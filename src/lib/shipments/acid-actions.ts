@@ -16,7 +16,7 @@
  */
 
 import { revalidatePath } from "next/cache";
-import { requireRole } from "@/lib/auth/guards";
+import { authorizeActionRole } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
 import { createNotification, finalizeNotificationDispatch } from "@/lib/notifications/queries";
 import { validateAcidNumber } from "./acid-validation";
@@ -41,7 +41,11 @@ export async function adminStartAcidProcessingAction(
   formData: FormData,
 ): Promise<AcidActionResult> {
   try {
-    const adminUser = await requireRole(["admin"]);
+    const auth = await authorizeActionRole(["admin"]);
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
+    }
+    const adminUser = auth.user;
     const shipmentId = formData.get("shipment_id") as string;
     const notesRaw = formData.get("notes") as string | null;
 
@@ -180,7 +184,11 @@ export async function adminIssueAcidAction(
   formData: FormData,
 ): Promise<AcidActionResult> {
   try {
-    const adminUser = await requireRole(["admin"]);
+    const auth = await authorizeActionRole(["admin"]);
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
+    }
+    const adminUser = auth.user;
     const shipmentId = formData.get("shipment_id") as string;
     const acidNumberRaw = formData.get("acid_number") as string;
     const notesRaw = formData.get("notes") as string | null;
@@ -424,7 +432,11 @@ export async function adminFailAcidAction(
   formData: FormData,
 ): Promise<AcidActionResult> {
   try {
-    const adminUser = await requireRole(["admin"]);
+    const auth = await authorizeActionRole(["admin"]);
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
+    }
+    const adminUser = auth.user;
     const shipmentId = formData.get("shipment_id") as string;
     const reasonRaw = formData.get("reason") as string;
 
@@ -556,7 +568,11 @@ export async function adminCorrectAcidAction(
   formData: FormData,
 ): Promise<AcidActionResult> {
   try {
-    const adminUser = await requireRole(["admin"]);
+    const auth = await authorizeActionRole(["admin"]);
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
+    }
+    const adminUser = auth.user;
     const shipmentId = formData.get("shipment_id") as string;
     const acidNumberRaw = formData.get("acid_number") as string;
     const reasonRaw = formData.get("reason") as string | null;

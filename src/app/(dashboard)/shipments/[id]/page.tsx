@@ -7,7 +7,7 @@ import { getAdminShipmentDetails } from "@/lib/shipments/queries";
 import { getContactWhatsAppThread } from "@/lib/whatsapp/queries";
 import { getAssignableStaff } from "@/lib/team/queries";
 import { getCurrentDutyEstimateForShipment } from "@/lib/tariff/queries";
-import { AdminShipmentDetails } from "@/components/shipments";
+import { AdminShipmentDetails, ScoutShipmentDetails } from "@/components/shipments";
 import { ShipmentWhatsAppPanel } from "@/components/whatsapp/shipment-whatsapp-panel";
 import { ShipmentDetailsSkeleton } from "@/components/ui";
 
@@ -35,6 +35,31 @@ export default async function AdminShipmentDetailsPage({
   ]);
 
   const { id } = await params;
+
+  if (currentUser.role === "scout") {
+    const details = await getAdminShipmentDetails(id);
+    if (!details) {
+      notFound();
+    }
+
+    return (
+      <div className="dashboard-content">
+        <Suspense fallback={<ShipmentDetailsSkeleton />}>
+          <ScoutShipmentDetails
+            shipment={details.shipment}
+            company={details.company}
+            customer={details.customer}
+            documents={details.documents}
+            acid={details.acid}
+            invoiceReviews={details.invoiceReviews}
+            stageHistory={details.stageHistory}
+            journey={details.journey}
+            currentUserId={currentUser.id}
+          />
+        </Suspense>
+      </div>
+    );
+  }
 
   const [details, whatsappThread, assignableStaff, dutyEstimate] = await Promise.all([
     getAdminShipmentDetails(id),

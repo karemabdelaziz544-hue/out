@@ -13,8 +13,8 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { getCurrentUser } from "@/lib/auth/session";
-import { requireRole } from "@/lib/auth/guards";
+import { authorizeActionRole } from "@/lib/auth/guards";
+import { getAuthoritativeStage2CompletionContext } from "./stage-completion-context";
 import {
   CustomsStageKey,
   CustomsStageStatus,
@@ -88,11 +88,11 @@ export async function updateShipmentClassificationAction(
   formData: FormData,
 ): Promise<JourneyActionResult> {
   try {
-    await requireRole(["admin"]);
-    const user = await getCurrentUser();
-    if (!user) {
-      return { success: false, error: "يجب تسجيل الدخول لتحديث تصنيف الشحنة." };
+    const auth = await authorizeActionRole(["admin"]);
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
     }
+    const user = auth.user;
 
     const shipmentId = formData.get("shipment_id")?.toString().trim();
     const goodsCategory = formData.get("goods_category")?.toString().trim() as GoodsCategory;
@@ -351,11 +351,11 @@ export async function updateShipmentRegulatoryProcedureAction(
   formData: FormData,
 ): Promise<JourneyActionResult> {
   try {
-    await requireRole(["admin", "inspector"]);
-    const user = await getCurrentUser();
-    if (!user) {
-      return { success: false, error: "يجب تسجيل الدخول لتحديث الإجراء الرقابي." };
+    const auth = await authorizeActionRole(["admin", "inspector"]);
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
     }
+    const user = auth.user;
 
     const shipmentId = formData.get("shipment_id")?.toString().trim();
     const procedureCode = formData.get("procedure_code")?.toString().trim();
@@ -455,11 +455,11 @@ export async function updateCustomsStageAction(
   explicitStageData?: Record<string, unknown>,
 ): Promise<JourneyActionResult> {
   try {
-    await requireRole(["admin", "data_entry", "inspector", "scout"]);
-    const user = await getCurrentUser();
-    if (!user) {
-      return { success: false, error: "يجب تسجيل الدخول لتحديث مراحل التخليص." };
+    const auth = await authorizeActionRole(["admin", "data_entry", "inspector", "scout"]);
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
     }
+    const user = auth.user;
 
     const shipmentId = formData.get("shipment_id")?.toString().trim();
     const stageKey = formData.get("stage_key")?.toString().trim() as CustomsStageKey;
@@ -805,12 +805,15 @@ export async function updateCustomsStageAction(
       stagesMap.set("stage_1_intake", { status: "completed", is_applicable: true });
     }
 
+    const stage2Context = await getAuthoritativeStage2CompletionContext(shipmentId);
     const hasPriorPricingApproval =
       stagesMap.get("stage_2_pricing")?.status === "completed" ||
-      Array.isArray(pricingHistoryRes?.data) && pricingHistoryRes.data.length > 0;
+      Boolean(stage2Context?.hasPriorPriceApproval) ||
+      (Array.isArray(pricingHistoryRes?.data) && pricingHistoryRes.data.length > 0);
 
     const s2Satisfied =
       hasPriorPricingApproval ||
+      Boolean(stage2Context?.isPricingApproved) ||
       pricingRow?.status === "customer_approved" ||
       Boolean(pricingRow?.customer_approved_at);
     const s2Status = stagesMap.get("stage_2_pricing")?.status;
@@ -1598,11 +1601,11 @@ export async function reopenCustomsStageAction(
   formData: FormData,
 ): Promise<JourneyActionResult> {
   try {
-    await requireRole(["admin"]);
-    const user = await getCurrentUser();
-    if (!user) {
-      return { success: false, error: "يجب تسجيل الدخول لإعادة فتح المرحلة." };
+    const auth = await authorizeActionRole(["admin"]);
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
     }
+    const user = auth.user;
 
     const shipmentId = formData.get("shipment_id")?.toString().trim();
     const stageKey = formData.get("stage_key")?.toString().trim() as CustomsStageKey;
@@ -1764,11 +1767,11 @@ export async function updateStageChecklistItemAction(
   formData: FormData,
 ): Promise<JourneyActionResult> {
   try {
-    await requireRole(["admin", "data_entry", "inspector", "scout"]);
-    const user = await getCurrentUser();
-    if (!user) {
-      return { success: false, error: "يجب تسجيل الدخول لتحديث بنود التدقيق." };
+    const auth = await authorizeActionRole(["admin", "data_entry", "inspector", "scout"]);
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
     }
+    const user = auth.user;
 
     const shipmentId = formData.get("shipment_id")?.toString().trim();
     const stageKey = formData.get("stage_key")?.toString().trim() as CustomsStageKey;

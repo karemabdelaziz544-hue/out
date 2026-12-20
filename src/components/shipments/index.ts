@@ -4,6 +4,7 @@ export * from "./my-shipments-list";
 export * from "./shipment-details-view";
 export * from "./admin-shipments-table";
 export * from "./admin-shipment-details";
+export * from "./scout-shipment-details";
 export * from "./customer-pricing-card";
 export * from "./admin-pricing-section";
 export * from "./pricing-history-timeline";

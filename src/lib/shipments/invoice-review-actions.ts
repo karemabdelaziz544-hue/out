@@ -16,7 +16,7 @@
  */
 
 import { revalidatePath } from "next/cache";
-import { requireAuth, requireRole } from "@/lib/auth/guards";
+import { authorizeActionRole, requireAuth } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
 import { getCustomerCompany } from "@/lib/company/queries";
 import {
@@ -53,7 +53,11 @@ export async function adminApproveInvoiceAction(
   formData: FormData,
 ): Promise<InvoiceReviewActionResult> {
   try {
-    const adminUser = await requireRole(["admin"]);
+    const auth = await authorizeActionRole(["admin"]);
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
+    }
+    const adminUser = auth.user;
     const shipmentId = formData.get("shipment_id") as string;
     const documentId = formData.get("document_id") as string;
 
@@ -253,7 +257,11 @@ export async function adminRequestInvoiceRevisionAction(
   formData: FormData,
 ): Promise<InvoiceReviewActionResult> {
   try {
-    const adminUser = await requireRole(["admin"]);
+    const auth = await authorizeActionRole(["admin"]);
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
+    }
+    const adminUser = auth.user;
     const shipmentId = formData.get("shipment_id") as string;
     const documentId = formData.get("document_id") as string;
     const noteRaw = formData.get("note") as string;

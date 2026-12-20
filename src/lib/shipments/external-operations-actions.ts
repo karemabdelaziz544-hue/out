@@ -9,8 +9,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { requireRole } from "@/lib/auth/guards";
-import { getCurrentUser } from "@/lib/auth/session";
+import { authorizeActionRole } from "@/lib/auth/guards";
 import type { ExternalPlatform, ExternalOperationOutcome } from "@/types";
 import { validateAcidNumber } from "./acid-validation";
 import { CANCELLED_SHIPMENT_ERROR, isShipmentCancelled } from "./cancelled-guard";
@@ -30,12 +29,11 @@ export async function recordExternalOperationAction(
 ): Promise<CreateExternalOperationActionResult> {
   try {
     // 1. Role Authorization: Internal operational staff only (manager is read-only)
-    await requireRole(["admin", "data_entry", "inspector"]);
-    const currentUser = await getCurrentUser();
-
-    if (!currentUser) {
-      return { success: false, error: "المستخدم غير مصرح له بتسجيل إجراءات." };
+    const auth = await authorizeActionRole(["admin", "data_entry", "inspector"]);
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
     }
+    const currentUser = auth.user;
 
     // 2. Extract and Validate Form Data
     const shipmentId = formData.get("shipment_id")?.toString().trim();

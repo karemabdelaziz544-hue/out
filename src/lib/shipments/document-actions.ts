@@ -18,7 +18,7 @@
  */
 
 import { revalidatePath } from "next/cache";
-import { requireAuth, requireRole } from "@/lib/auth/guards";
+import { authorizeActionRole, requireAuth, requireRole } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
 import { getCustomerCompany } from "@/lib/company/queries";
 import {
@@ -352,7 +352,11 @@ export async function adminApproveShipmentDocumentAction(
   formData: FormData,
 ): Promise<ShipmentDocumentActionResult> {
   try {
-    const adminUser = await requireRole(["admin"]);
+    const auth = await authorizeActionRole(["admin"]);
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
+    }
+    const adminUser = auth.user;
 
     const shipmentId = formData.get("shipment_id") as string;
     const documentId = formData.get("document_id") as string;
@@ -488,7 +492,11 @@ export async function adminRequestShipmentDocumentRevisionAction(
   formData: FormData,
 ): Promise<ShipmentDocumentActionResult> {
   try {
-    const adminUser = await requireRole(["admin"]);
+    const auth = await authorizeActionRole(["admin"]);
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
+    }
+    const adminUser = auth.user;
 
     const shipmentId = formData.get("shipment_id") as string;
     const documentId = formData.get("document_id") as string;
@@ -688,13 +696,14 @@ export async function adminUploadShipmentDocumentAction(
   deps?: AdminUploadShipmentDocumentDeps,
 ): Promise<ShipmentDocumentActionResult> {
   try {
-    const adminUser = await (deps?.requireRole ?? requireRole)(["admin"]);
-    if (!adminUser || adminUser.role !== "admin") {
+    const auth = await authorizeActionRole(["admin"], deps?.requireRole);
+    if (!auth.ok) {
       return {
         success: false,
-        error: "غير مصرح لك برفع مستندات نيابة عن العميل.",
+        error: auth.error,
       };
     }
+    const adminUser = auth.user;
 
     const shipmentId = formData.get("shipment_id") as string | null;
     const documentTypeRaw = formData.get("document_type") as string | null;

@@ -151,6 +151,9 @@ function AdminStageDetailModalContent({
   setFeedback,
 }: AdminStageDetailModalContentProps) {
   const router = useRouter();
+  const canViewPricing =
+    currentUserRole === "admin" || currentUserRole === "manager";
+  const canEditPricing = currentUserRole === "admin";
   const [isPending, startTransition] = useTransition();
   const [approvingDocId, setApprovingDocId] = useState<string | null>(null);
   const [busyAction, setBusyAction] = useState<string | null>(null);
@@ -1321,6 +1324,15 @@ function AdminStageDetailModalContent({
               STAGE 02: التسعير وموافقة العميل
              ══════════════════════════════════════════════════════════════════ */}
           {stage.key === "02_pricing" && (
+            !canViewPricing ? (
+              <div
+                role="alert"
+                className="ship-alert ship-alert--warning ship-row ship-row--sm"
+              >
+                <DynamicIcon name="Lock" size={16} />
+                <span>غير مصرح لك بعرض أو تعديل بيانات التسعير.</span>
+              </div>
+            ) : (
             <div className="flex flex-col gap-4">
               <div className="bg-neutral-50 p-4 rounded-xl border border-neutral-200 flex flex-col gap-3">
                 <div className="flex items-center justify-between">
@@ -1378,10 +1390,11 @@ function AdminStageDetailModalContent({
               </div>
 
               {/* Action 1: Customer Negotiation Ongoing -> Admin Sets Final Price */}
-              {(shipment.status === "negotiation" ||
-                pricing?.status === "negotiation_requested" ||
-                shipment.status === "price_agreed" ||
-                pricing?.status === "final_proposed") &&
+              {canEditPricing &&
+                (shipment.status === "negotiation" ||
+                  pricing?.status === "negotiation_requested" ||
+                  shipment.status === "price_agreed" ||
+                  pricing?.status === "final_proposed") &&
                 pricing?.status !== "customer_approved" && (
                   <fieldset disabled={isCancelled} className="ship-fieldset-reset">
                     <form noValidate onSubmit={handleSetFinalPrice} className="p-4 bg-amber-50/70 border border-amber-200 rounded-xl space-y-3">
@@ -1431,10 +1444,11 @@ function AdminStageDetailModalContent({
                 )}
 
               {/* Action 2: Initial Estimate Submission / Edit */}
-              {(shipment.status === "awaiting_pricing" ||
-                shipment.status === "price_proposed" ||
-                isEditingEstimate ||
-                (!pricing?.estimated_min_price && pricing?.status !== "customer_approved")) && (
+              {canEditPricing &&
+                (shipment.status === "awaiting_pricing" ||
+                  shipment.status === "price_proposed" ||
+                  isEditingEstimate ||
+                  (!pricing?.estimated_min_price && pricing?.status !== "customer_approved")) && (
                 <fieldset disabled={isCancelled} className="ship-fieldset-reset">
                   <form noValidate onSubmit={handleSubmitEstimate} className="p-4 bg-white border border-neutral-200 rounded-xl space-y-3 shadow-xs">
                     <div className="flex items-center justify-between">
@@ -1512,6 +1526,12 @@ function AdminStageDetailModalContent({
                 </fieldset>
               )}
 
+              {!canEditPricing && (
+                <div className="p-3 bg-neutral-50 border border-neutral-200 rounded-xl text-xs text-neutral-600">
+                  وضع القراءة فقط — إدارة التسعير مقصورة على مدير النظام.
+                </div>
+              )}
+
               {onSelectTab && (
                 <Button
                   type="button"
@@ -1570,6 +1590,7 @@ function AdminStageDetailModalContent({
                 )}
               </div>
             </div>
+            )
           )}
 
           {/* ══════════════════════════════════════════════════════════════════

@@ -6,7 +6,11 @@
  */
 
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAuth, requireRole } from "@/lib/auth/guards";
+import { resolveMissingShipmentDisplayNames } from "./display-names";
+
+export { resolveMissingShipmentDisplayNames } from "./display-names";
 import { getCustomerCompany, getCompanyById } from "@/lib/company/queries";
 import type {
   Shipment,
@@ -260,6 +264,7 @@ export async function getAdminShipments({
 }: ShipmentFilters = {}): Promise<AdminShipmentsResult> {
   const currentUser = await requireRole(["admin", "manager", "data_entry", "inspector", "scout"]);
   const isSuperAdmin = currentUser.role === "admin" || currentUser.role === "manager";
+  const isFieldRole = currentUser.role === "scout" || currentUser.role === "inspector";
   const supabase = await createClient();
 
   const safePage = Math.max(1, Number(page) || 1);
@@ -270,7 +275,7 @@ export async function getAdminShipments({
 
   // Scouts and inspectors see ONLY shipments where they are explicitly assigned
   let assignedShipmentIds: string[] | null = null;
-  if (currentUser.role === "scout" || currentUser.role === "inspector") {
+  if (isFieldRole) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { data: stageRows } = await (supabase.from("shipment_customs_stages") as any)
       .select("shipment_id")
@@ -295,29 +300,91 @@ export async function getAdminShipments({
     }
   }
 
+  // Helper client for read-only display name lookups scoped strictly to already-authorized rows
+  let adminLookup: ReturnType<typeof createAdminClient> | null = null;
+  const getAdminLookup = () => {
+    if (adminLookup) return adminLookup;
+    try {
+      adminLookup = createAdminClient();
+    } catch {
+      adminLookup = null;
+    }
+    return adminLookup;
+  };
+
   // Resolve matching companies & customers (name + email) so shipment search covers joined entities
   let searchOrClause: string | null = null;
   const cleanQ = query ? sanitizeShipmentSearchTerm(query) : "";
   if (cleanQ.length > 0) {
-    const [matchingCompaniesRes, matchingProfilesRes] = await Promise.all([
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (supabase.from("companies") as any)
-        .select("id")
-        .ilike("name", `%${cleanQ}%`)
-        .limit(500),
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (supabase.from("profiles") as any)
-        .select("id")
-        .or(`full_name.ilike.%${cleanQ}%,email.ilike.%${cleanQ}%`)
-        .limit(500),
-    ]);
+    let matchingCompanyIds: string[] = [];
+    let matchingCustomerIds: string[] = [];
 
-    const matchingCompanyIds = ((matchingCompaniesRes?.data || []) as Array<{ id?: string }>)
-      .map((c) => c.id)
-      .filter((id): id is string => typeof id === "string" && id.length > 0);
-    const matchingCustomerIds = ((matchingProfilesRes?.data || []) as Array<{ id?: string }>)
-      .map((p) => p.id)
-      .filter((id): id is string => typeof id === "string" && id.length > 0);
+    if (isFieldRole && assignedShipmentIds) {
+      // For scout/inspector, scope search to companies/customers of their assigned shipments only
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data: assignedMeta } = await (supabase.from("shipments") as any)
+        .select("company_id, customer_id")
+        .in("id", assignedShipmentIds);
+      const allowedCompIds = Array.from(
+        new Set(
+          ((assignedMeta || []) as Array<{ company_id?: string | null }>)
+            .map((r) => r.company_id)
+            .filter((cid): cid is string => Boolean(cid)),
+        ),
+      );
+      const allowedCustIds = Array.from(
+        new Set(
+          ((assignedMeta || []) as Array<{ customer_id?: string | null }>)
+            .map((r) => r.customer_id)
+            .filter((cid): cid is string => Boolean(cid)),
+        ),
+      );
+      const lookupClient = getAdminLookup();
+      if (lookupClient) {
+        const [compRes, custRes] = await Promise.all([
+          allowedCompIds.length > 0
+            ? // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              (lookupClient.from("companies") as any)
+                .select("id")
+                .in("id", allowedCompIds)
+                .ilike("name", `%${cleanQ}%`)
+            : Promise.resolve({ data: [] }),
+          allowedCustIds.length > 0
+            ? // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              (lookupClient.from("profiles") as any)
+                .select("id")
+                .in("id", allowedCustIds)
+                .ilike("full_name", `%${cleanQ}%`)
+            : Promise.resolve({ data: [] }),
+        ]);
+        matchingCompanyIds = ((compRes?.data || []) as Array<{ id?: string }>)
+          .map((c) => c.id)
+          .filter((cid): cid is string => typeof cid === "string" && cid.length > 0);
+        matchingCustomerIds = ((custRes?.data || []) as Array<{ id?: string }>)
+          .map((p) => p.id)
+          .filter((cid): cid is string => typeof cid === "string" && cid.length > 0);
+      }
+    } else {
+      const [matchingCompaniesRes, matchingProfilesRes] = await Promise.all([
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (supabase.from("companies") as any)
+          .select("id")
+          .ilike("name", `%${cleanQ}%`)
+          .limit(500),
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (supabase.from("profiles") as any)
+          .select("id")
+          .or(`full_name.ilike.%${cleanQ}%,email.ilike.%${cleanQ}%`)
+          .limit(500),
+      ]);
+
+      matchingCompanyIds = ((matchingCompaniesRes?.data || []) as Array<{ id?: string }>)
+        .map((c) => c.id)
+        .filter((id): id is string => typeof id === "string" && id.length > 0);
+      matchingCustomerIds = ((matchingProfilesRes?.data || []) as Array<{ id?: string }>)
+        .map((p) => p.id)
+        .filter((id): id is string => typeof id === "string" && id.length > 0);
+    }
 
     searchOrClause = buildShipmentSearchOrClause({
       query: cleanQ,
@@ -343,7 +410,7 @@ export async function getAdminShipments({
     // PostgREST cannot sort parent rows by a joined relation's column, so sort lightweight keys first.
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     let sortIndexQuery = (supabase.from("shipments") as any).select(
-      `id, created_at, companies:company_id ( name ), profiles:customer_id ( full_name, email )`,
+      `id, created_at, company_id, customer_id, companies:company_id ( name ), profiles:customer_id ( full_name, email )`,
     );
 
     if (assignedShipmentIds) {
@@ -362,13 +429,58 @@ export async function getAdminShipments({
     if (sortIndexRes.error) {
       error = sortIndexRes.error;
     } else {
+      let sortCandidates = (sortIndexRes.data || []) as Array<{
+        id: string;
+        created_at: string;
+        company_id?: string | null;
+        customer_id?: string | null;
+        companies?: { name?: string | null } | null;
+        profiles?: { full_name?: string | null; email?: string | null } | null;
+      }>;
+
+      if (isFieldRole) {
+        const lookupClient = getAdminLookup();
+        if (lookupClient) {
+          const cIds = Array.from(new Set(sortCandidates.map((r) => r.company_id).filter((v): v is string => Boolean(v))));
+          const pIds = Array.from(new Set(sortCandidates.map((r) => r.customer_id).filter((v): v is string => Boolean(v))));
+          const [cRes, pRes] = await Promise.all([
+            cIds.length > 0
+              ? // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                (lookupClient.from("companies") as any).select("id, name").in("id", cIds)
+              : Promise.resolve({ data: [] }),
+            pIds.length > 0
+              ? // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                (lookupClient.from("profiles") as any).select("id, full_name").in("id", pIds)
+              : Promise.resolve({ data: [] }),
+          ]);
+          const compMap = new Map<string, string>(
+            ((cRes?.data || []) as Array<{ id: string; name?: string | null }>)
+              .filter((r) => r.name)
+              .map((r) => [r.id, r.name as string]),
+          );
+          const custMap = new Map<string, string>(
+            ((pRes?.data || []) as Array<{ id: string; full_name?: string | null }>)
+              .filter((r) => r.full_name)
+              .map((r) => [r.id, r.full_name as string]),
+          );
+          sortCandidates = sortCandidates.map((r) => ({
+            ...r,
+            companies: r.companies?.name
+              ? r.companies
+              : r.company_id && compMap.get(r.company_id)
+                ? { name: compMap.get(r.company_id) }
+                : r.companies,
+            profiles: r.profiles?.full_name
+              ? r.profiles
+              : r.customer_id && custMap.get(r.customer_id)
+                ? { full_name: custMap.get(r.customer_id), email: null }
+                : r.profiles,
+          }));
+        }
+      }
+
       const sortedRows = sortJoinedShipmentRows(
-        (sortIndexRes.data || []) as Array<{
-          id: string;
-          created_at: string;
-          companies?: { name?: string | null } | null;
-          profiles?: { full_name?: string | null; email?: string | null } | null;
-        }>,
+        sortCandidates,
         normalizedSort.field,
         normalizedSort.dir,
       );
@@ -446,7 +558,7 @@ export async function getAdminShipments({
   const totalPages = Math.max(1, Math.ceil(totalCount / safePageSize));
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const shipments: AdminShipmentItem[] = (data || []).map((row: any) => {
+  const mappedShipments: AdminShipmentItem[] = (data || []).map((row: any) => {
     const pricingRaw = Array.isArray(row.shipment_pricing)
       ? row.shipment_pricing[0]
       : row.shipment_pricing;
@@ -484,12 +596,67 @@ export async function getAdminShipments({
       updated_at: row.updated_at,
       company_name: row.companies?.name || "شركة غير محددة",
       customer_name: row.profiles?.full_name || null,
-      customer_email: row.profiles?.email || null,
-      customer_phone: row.profiles?.phone || null,
+      customer_email: isFieldRole ? null : row.profiles?.email || null,
+      customer_phone: isFieldRole ? null : row.profiles?.phone || null,
       pricing,
       acid,
     };
   });
+
+  // Read-only display name enrichment for field roles (RLS hides joined company/profile rows)
+  let shipments = mappedShipments;
+  if (isFieldRole && mappedShipments.length > 0) {
+    const missingCompanyIds = Array.from(
+      new Set(
+        mappedShipments
+          .filter((r) => (!r.company_name || r.company_name === "شركة غير محددة") && r.company_id)
+          .map((r) => r.company_id),
+      ),
+    );
+    const missingCustomerIds = Array.from(
+      new Set(
+        mappedShipments
+          .filter((r) => !r.customer_name && r.customer_id)
+          .map((r) => r.customer_id),
+      ),
+    );
+
+    if (missingCompanyIds.length > 0 || missingCustomerIds.length > 0) {
+      const lookupClient = getAdminLookup();
+      if (lookupClient) {
+        const [compLookupRes, custLookupRes] = await Promise.all([
+          missingCompanyIds.length > 0
+            ? // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              (lookupClient.from("companies") as any)
+                .select("id, name")
+                .in("id", missingCompanyIds)
+            : Promise.resolve({ data: [] }),
+          missingCustomerIds.length > 0
+            ? // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              (lookupClient.from("profiles") as any)
+                .select("id, full_name")
+                .in("id", missingCustomerIds)
+            : Promise.resolve({ data: [] }),
+        ]);
+
+        const companyNames = new Map<string, string>(
+          ((compLookupRes?.data || []) as Array<{ id: string; name?: string | null }>)
+            .filter((r) => Boolean(r.name))
+            .map((r) => [r.id, r.name as string]),
+        );
+        const customerNames = new Map<string, string>(
+          ((custLookupRes?.data || []) as Array<{ id: string; full_name?: string | null }>)
+            .filter((r) => Boolean(r.full_name))
+            .map((r) => [r.id, r.full_name as string]),
+        );
+
+        shipments = resolveMissingShipmentDisplayNames(mappedShipments, {
+          companyNames,
+          customerNames,
+        });
+      }
+    }
+  }
 
   return {
     shipments,
@@ -782,10 +949,70 @@ export async function getAdminShipmentDetails(
       ? financialTransactionsRes.data.transactions
       : [];
 
+  // Read-only display name fallback for field roles when RLS hides company/profile rows
+  let resolvedCompany = company;
+  let resolvedCustomer = (customerRes.data as unknown as Customer) || null;
+  if ((!resolvedCompany && shipment.company_id) || (!resolvedCustomer && shipment.customer_id)) {
+    const isFieldRole = currentUser.role === "scout" || currentUser.role === "inspector";
+    if (isFieldRole) {
+      try {
+        const lookupClient = createAdminClient();
+        const [compFallbackRes, custFallbackRes] = await Promise.all([
+          !resolvedCompany && shipment.company_id
+            ? // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              (lookupClient.from("companies") as any)
+                .select("id, name, created_at, updated_at")
+                .eq("id", shipment.company_id)
+                .maybeSingle()
+            : Promise.resolve({ data: null }),
+          !resolvedCustomer && shipment.customer_id
+            ? // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              (lookupClient.from("profiles") as any)
+                .select("id, full_name, role, is_active, created_at, updated_at")
+                .eq("id", shipment.customer_id)
+                .maybeSingle()
+            : Promise.resolve({ data: null }),
+        ]);
+
+        if (!resolvedCompany && compFallbackRes?.data) {
+          resolvedCompany = {
+            id: compFallbackRes.data.id,
+            name: compFallbackRes.data.name,
+            commercial_registration_number: null,
+            tax_card_number: null,
+            import_card_number: null,
+            vat_number: null,
+            address: null,
+            phone: null,
+            email: null,
+            created_at: compFallbackRes.data.created_at,
+            updated_at: compFallbackRes.data.updated_at,
+          };
+        }
+        if (!resolvedCustomer && custFallbackRes?.data) {
+          resolvedCustomer = {
+            id: custFallbackRes.data.id,
+            full_name: custFallbackRes.data.full_name,
+            email: "",
+            phone: null,
+            avatar_url: null,
+            role: "customer",
+            is_active: Boolean(custFallbackRes.data.is_active),
+            company_id: shipment.company_id || null,
+            created_at: custFallbackRes.data.created_at,
+            updated_at: custFallbackRes.data.updated_at,
+          };
+        }
+      } catch {
+        // Ignore lookup error and fall back gracefully
+      }
+    }
+  }
+
   return {
     shipment,
-    company,
-    customer: (customerRes.data as unknown as Customer) || null,
+    company: resolvedCompany,
+    customer: resolvedCustomer,
     documents,
     pricing,
     pricingHistory,
