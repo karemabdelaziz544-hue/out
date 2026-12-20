@@ -44,6 +44,15 @@ const DISALLOWED_TSX_COLOR_PATTERN =
 const DISALLOWED_CSS_COLOR_PATTERN =
   /\[#|#[0-9a-fA-F]{3,8}\b|\brgba?\s*\(|--color-black\b|--color-white\b|--color-gray-|--color-yellow(?:-(?:light|dark|hover))?\b/;
 
+const IMMUTABLE_BRAND_TOKENS = new Set([
+  "--color-black",
+  "--color-white",
+  "--color-gray-300",
+]);
+
+const DISALLOWED_MARKETING_CSS_COLOR_PATTERN =
+  /\[#|#[0-9a-fA-F]{3,8}\b|\brgba?\s*\(|--color-gray-(?!300\b)|--color-yellow(?:-(?:light|dark|hover))?\b/;
+
 const PART_2B_TOKENS = [
   "--color-text-muted:",
   "--color-action-bg:",
@@ -108,20 +117,33 @@ describe("Theme Token Migration (Part 2b — Shipments, Team, Reports & Remainin
     }
   });
 
-  it("uses only semantic/state tokens in src/styles/globals.css outside the three token-definition blocks", () => {
+  it("uses only semantic/state tokens in src/styles/globals.css outside the three token-definition blocks (and only the three immutable brand tokens in Marketing landing)", () => {
     const css = readRepoFile("src/styles/globals.css");
     const marker = "/* ─── Base Reset";
     const splitIdx = css.indexOf(marker);
     assert.ok(splitIdx > 0, "Expected Base Reset section marker in globals.css");
 
-    const rulesSection = css.slice(splitIdx);
-    const lines = rulesSection.split("\n");
-    lines.forEach((line, index) => {
+    const marketingMarker = "/* ─── Marketing landing ─── */";
+    const marketingIdx = css.indexOf(marketingMarker);
+    assert.ok(marketingIdx > splitIdx, "Expected Marketing landing marker after Base Reset");
+
+    const appRulesSection = css.slice(splitIdx, marketingIdx);
+    appRulesSection.split("\n").forEach((line, index) => {
       const match = DISALLOWED_CSS_COLOR_PATTERN.exec(line);
       assert.equal(
         match,
         null,
-        `globals.css (rules section line +${index + 1}) contains raw color/legacy var: ${match?.[0]} -> ${line.trim()}`,
+        `globals.css (app rules line +${index + 1}) contains raw color/legacy var: ${match?.[0]} -> ${line.trim()}`,
+      );
+    });
+
+    const marketingRulesSection = css.slice(marketingIdx);
+    marketingRulesSection.split("\n").forEach((line, index) => {
+      const match = DISALLOWED_MARKETING_CSS_COLOR_PATTERN.exec(line);
+      assert.equal(
+        match,
+        null,
+        `globals.css (marketing rules line +${index + 1}) contains disallowed color/var: ${match?.[0]} -> ${line.trim()}`,
       );
     });
   });
@@ -205,8 +227,12 @@ describe("Theme Token Migration (Part 2b — Shipments, Team, Reports & Remainin
     }
 
     const missingInRoot = Array.from(referenced).filter((t) => !rootDefs.has(t)).sort();
-    const missingInDark = Array.from(referenced).filter((t) => !darkDefs.has(t)).sort();
-    const missingInMedia = Array.from(referenced).filter((t) => !mediaDefs.has(t)).sort();
+    const missingInDark = Array.from(referenced)
+      .filter((t) => !IMMUTABLE_BRAND_TOKENS.has(t) && !darkDefs.has(t))
+      .sort();
+    const missingInMedia = Array.from(referenced)
+      .filter((t) => !IMMUTABLE_BRAND_TOKENS.has(t) && !mediaDefs.has(t))
+      .sort();
     const darkVsMediaDiff = Array.from(
       new Set([...darkDefs, ...mediaDefs]),
     )

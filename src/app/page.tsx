@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { routes } from "@/config/app";
-import { landingMetadata } from "@/config/landing";
+import { landingHeaderCopy, landingMetadata } from "@/config/landing";
 import { getAuthUser } from "@/lib/auth/session";
 import { SiteHeader } from "@/components/marketing/site-header";
 import { LandingHero } from "@/components/marketing/landing-hero";
@@ -11,6 +11,10 @@ import { ServicesSection } from "@/components/marketing/services-section";
 import { StagesSection } from "@/components/marketing/stages-section";
 import { PortalSection } from "@/components/marketing/portal-section";
 import { CalculatorSection } from "@/components/marketing/calculator-section";
+import { WhatsappSection } from "@/components/marketing/whatsapp-section";
+import { FaqSection } from "@/components/marketing/faq-section";
+import { FinalCtaSection } from "@/components/marketing/final-cta-section";
+import { SiteFooter } from "@/components/marketing/site-footer";
 
 export const instant = false;
 
@@ -39,8 +43,11 @@ export default async function RootPage() {
 
   return (
     <div className="landing-page">
+      <a href="#main" className="landing-skip-link">
+        {landingHeaderCopy.skipToContentLabel}
+      </a>
       <SiteHeader />
-      <main className="landing-main">
+      <main id="main" className="landing-main">
         <LandingHero />
         <PortsStrip />
         {/* Part 2 sections */}
@@ -48,8 +55,12 @@ export default async function RootPage() {
         <StagesSection />
         <PortalSection />
         <CalculatorSection />
-        {/* Part 3 sections will be inserted here */}
+        {/* Part 3 sections */}
+        <WhatsappSection />
+        <FaqSection />
+        <FinalCtaSection />
       </main>
+      <SiteFooter />
     </div>
   );
 }

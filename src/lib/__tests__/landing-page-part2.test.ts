@@ -202,7 +202,7 @@ describe("OUT landing page Part 2 — page composition and CSS invariants", () =
 
     assert.doesNotMatch(block, /#[0-9a-fA-F]{3,8}\b/);
     assert.doesNotMatch(block, /\brgba?\s*\(/);
-    assert.doesNotMatch(block, /--color-black\b|--color-white\b|--color-gray-/);
+    assert.doesNotMatch(block, /--color-gray-(?!300\b)/);
     assert.doesNotMatch(
       block,
       /\b(margin-left|margin-right|padding-left|padding-right|left|right)\s*:/,

@@ -61,6 +61,7 @@ export const landingHeaderCopy = {
   openMenuLabel: "فتح القائمة",
   closeMenuLabel: "إغلاق القائمة",
   homeAriaLabel: "الصفحة الرئيسية لمنصة OUT",
+  skipToContentLabel: "انتقل إلى المحتوى الرئيسي",
 } as const;
 
 export const landingHeroCopy = {
@@ -241,3 +242,167 @@ export const landingCalculatorCopy = {
   previewPlaceholder: "—",
   previewNote: "الحاسبة الكاملة متاحة داخل بوابة العميل.",
 } as const;
+
+export type LandingWhatsappStepIcon =
+  | "MessageSquare"
+  | "FileCheck"
+  | "PackageCheck";
+
+export interface LandingWhatsappStepItem {
+  number: string;
+  icon: LandingWhatsappStepIcon;
+  title: string;
+  body: string;
+}
+
+export const landingWhatsappCopy: {
+  eyebrow: string;
+  title: string;
+  lead: string;
+  ctaLabel: string;
+  steps: ReadonlyArray<LandingWhatsappStepItem>;
+} = {
+  eyebrow: "واتساب",
+  title: "ابدأ شحنتك برسالة على واتساب",
+  lead: "لو مستعجل أو عايز تبدأ بسرعة، ابعت لنا تفاصيل شحنتك ومستنداتك على واتساب، وفريقنا يفتح الملف ويرد عليك في نفس المحادثة.",
+  ctaLabel: "ابدأ محادثة على واتساب",
+  steps: [
+    {
+      number: "01",
+      icon: "MessageSquare",
+      title: "ابعت تفاصيل شحنتك",
+      body: "اكتب نوع البضاعة والميناء وحالة الشحنة برسالة بسيطة، من غير نماذج معقدة.",
+    },
+    {
+      number: "02",
+      icon: "FileCheck",
+      title: "ارفع المستندات في المحادثة",
+      body: "صورة الفاتورة أو قائمة التعبئة أو بوليصة الشحن تتسجل مباشرة على ملفك.",
+    },
+    {
+      number: "03",
+      icon: "PackageCheck",
+      title: "تابع من نفس المحادثة أو البوابة",
+      body: "بنفتح لك حسابك وتصلك تحديثات المراحل أول بأول على واتساب وعلى بوابة العميل.",
+    },
+  ],
+};
+
+export interface LandingFaqItem {
+  id: string;
+  question: string;
+  answer: string;
+}
+
+const formattedPortsList = landingPorts.join("، ");
+
+export const landingFaqCopy: {
+  eyebrow: string;
+  title: string;
+  items: ReadonlyArray<LandingFaqItem>;
+} = {
+  eyebrow: "الأسئلة الشائعة",
+  title: "إجابات سريعة قبل ما تبدأ",
+  items: [
+    {
+      id: "faq-acid",
+      question: "ما هو رقم ACID وهل بتستخرجوه؟",
+      answer:
+        "رقم ACID هو رقم القيد الجمركي المبدئي المطلوب عبر منظومة نافذة قبل شحن البضاعة لمصر. نراجع مستنداتك ونتابع إجراءات استخراجه وتوثيقه على ملف الشحنة حتى يصبح جاهزاً للمرحلة التالية.",
+    },
+    {
+      id: "faq-documents",
+      question: "ما هي المستندات المطلوبة لبدء التخليص؟",
+      answer:
+        "المستندات الأساسية هي الفاتورة التجارية، قائمة التعبئة، بوليصة الشحن، وشهادة المنشأ. ترفعها مرة واحدة من بوابة العميل أو عبر واتساب، ونراجع كل مستند ونبلغك فوراً لو في ملاحظة أو تعديل.",
+    },
+    {
+      id: "faq-pricing",
+      question: "إزاي بيتم التسعير قبل بدء العمل؟",
+      answer:
+        "بعد استلام بيانات الشحنة، نجهز لك عرض سعر واضح للمراجعة والاعتماد الإلكتروني من بوابة العميل. لا تنتقل الشحنة للتنفيذ قبل موافقتك على السعر المتفق عليه.",
+    },
+    {
+      id: "faq-tracking",
+      question: "هل أقدر أتابع شحنتي بدون ما أتصل؟",
+      answer:
+        "نعم. بوابة العميل تعرض لك سبع محطات واضحة توضح المرحلة الحالية وحالة كل مستند، وكمان تقدر تتابع موقع السفينة والميناء من صفحة تتبع الشحنة في أي وقت.",
+    },
+    {
+      id: "faq-whatsapp",
+      question: "هل لازم أفتح حساب من الموقع ولا أقدر أبدأ على واتساب؟",
+      answer:
+        "تقدر تبدأ مباشرة على واتساب برسالة فيها تفاصيل الشحنة والمستندات. فريقنا يراجع الطلب ويفتحه على المنصة ويرسل لك رابط تعيين كلمة المرور لمتابعة باقي المراحل.",
+    },
+    {
+      id: "faq-ports",
+      question: "ما هي الموانئ المصرية التي تخدمونها؟",
+      answer: `نعمل في موانئ: ${formattedPortsList}.`,
+    },
+  ],
+};
+
+export const landingFinalCtaCopy = {
+  eyebrow: "جاهز تبدأ؟",
+  title: "ابدأ شحنتك القادمة بخطوات واضحة",
+  lead: "اطلب تسعيرة الآن أو تابع شحنتك الحالية مباشرة من منصة OUT.",
+  primaryCta: {
+    label: "اطلب تسعيرة",
+    href: "/register",
+  },
+  secondaryCta: {
+    label: "تتبع شحنتك",
+    href: "/track",
+  },
+} as const;
+
+export interface LandingFooterLink {
+  label: string;
+  href: string;
+}
+
+export interface LandingFooterColumn {
+  title: string;
+  links: ReadonlyArray<LandingFooterLink>;
+}
+
+export const landingFooterCopy: {
+  brandName: string;
+  tagline: string;
+  description: string;
+  columns: ReadonlyArray<LandingFooterColumn>;
+  copyright: string;
+} = {
+  brandName: "OUT",
+  tagline: "لوجستيات وتخليص جمركي",
+  description:
+    "منصة تخليص جمركي متكاملة في الموانئ المصرية عبر عشر مراحل واضحة وبوابة عميل لمتابعة الشحنة لحظة بلحظة.",
+  columns: [
+    {
+      title: "المنصة",
+      links: [
+        { label: "كيف نعمل", href: "#how-it-works" },
+        { label: "بوابة العميل", href: "#portal" },
+        { label: "الموانئ", href: "#ports" },
+        { label: "الأسئلة الشائعة", href: "#faq" },
+      ],
+    },
+    {
+      title: "الخدمات",
+      links: [
+        { label: "خدماتنا", href: "#services" },
+        { label: "حاسبة الجمارك", href: "#calculator" },
+        { label: "تتبع شحنة", href: "/track" },
+        { label: "طلبات واتساب", href: "#whatsapp" },
+      ],
+    },
+    {
+      title: "الحساب",
+      links: [
+        { label: "دخول العملاء", href: "/login" },
+        { label: "اطلب تسعيرة", href: "/register" },
+      ],
+    },
+  ],
+  copyright: "© 2026 OUT. جميع الحقوق محفوظة.",
+};
