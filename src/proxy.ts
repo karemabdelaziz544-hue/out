@@ -20,12 +20,25 @@ import type { UserRole } from "@/types";
 /** Routes that authenticated users should be redirected away from */
 const AUTH_ROUTES = ["/login", "/register", "/forgot-password"];
 
+const SUPABASE_AUTH_COOKIE_RE = /^sb-.+-auth-token(?:\.\d+)?$/;
+
 export async function proxy(request: NextRequest) {
   const response = NextResponse.next({
     request,
   });
 
   const pathname = request.nextUrl.pathname;
+  const protectedPath = isProtectedRoute(pathname);
+  const isAuthRoute = AUTH_ROUTES.some((route) => pathname.startsWith(route));
+  const hasAuthCookie = request.cookies
+    .getAll()
+    .some((cookie) => SUPABASE_AUTH_COOKIE_RE.test(cookie.name));
+
+  // Skip the Supabase network round-trip for anonymous visitors on public routes
+  if (!protectedPath && !isAuthRoute && !hasAuthCookie) {
+    return response;
+  }
+
   let user = null;
   let supabase: ReturnType<typeof createMiddlewareClient> | null = null;
 
@@ -48,13 +61,11 @@ export async function proxy(request: NextRequest) {
   }
 
   // Redirect authenticated users away from auth routes
-  if (user && AUTH_ROUTES.some((route) => pathname.startsWith(route))) {
+  if (user && isAuthRoute) {
     return NextResponse.redirect(new URL(routes.dashboard, request.url));
   }
 
   // Protect authenticated routes
-  const protectedPath = isProtectedRoute(pathname);
-
   if (!user && protectedPath) {
     const loginUrl = new URL(routes.login, request.url);
     loginUrl.searchParams.set("redirect", pathname);

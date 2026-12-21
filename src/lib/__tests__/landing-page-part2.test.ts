@@ -151,7 +151,7 @@ describe("OUT landing page Part 2 — page composition and CSS invariants", () =
     const pageSrc = readFile("src/app/page.tsx");
     assert.match(
       pageSrc,
-      /<SiteHeader\s*\/>[\s\S]*?<LandingHero\s*\/>[\s\S]*?<PortsMarquee\s*\/>[\s\S]*?<ServicesSection\s*\/>[\s\S]*?<StagesSection\s*\/>[\s\S]*?<PortalSection\s*\/>[\s\S]*?<CalculatorSection\s*\/>[\s\S]*?Part 3 sections/,
+      /<SiteHeader isAuthenticated=\{isAuthenticated\}\s*\/>[\s\S]*?<LandingHero\s*\/>[\s\S]*?<PortsMarquee\s*\/>[\s\S]*?<ServicesSection\s*\/>[\s\S]*?<StagesSection\s*\/>[\s\S]*?<PortalSection\s*\/>[\s\S]*?<CalculatorSection\s*\/>[\s\S]*?Part 3 sections/,
     );
 
     const fullHtml = renderToStaticMarkup(

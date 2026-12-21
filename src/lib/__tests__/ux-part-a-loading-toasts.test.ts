@@ -138,7 +138,8 @@ describe("Part A2 — Continuous login-to-dashboard transition", () => {
     assert.match(dashboardPageSrc, /DashboardContent/);
 
     const rootLoadingSrc = readRepoFile("src/app/loading.tsx");
-    assert.match(rootLoadingSrc, /AppShellDashboardSkeleton/);
+    assert.match(rootLoadingSrc, /PublicPageSkeleton/);
+    assert.doesNotMatch(rootLoadingSrc, /AppShellDashboardSkeleton/);
   });
 });
 

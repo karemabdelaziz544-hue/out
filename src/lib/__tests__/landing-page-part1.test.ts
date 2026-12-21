@@ -132,14 +132,16 @@ describe("OUT landing page Part 1 — rendered components", () => {
 });
 
 describe("OUT landing page Part 1 — route and CSS invariants", () => {
-  it("keeps signed-in redirect, instant=false, robots index:false, and placeholder comment in src/app/page.tsx", () => {
+  it("keeps instant=false, robots index:false, no dashboard redirect, and passes isAuthenticated to SiteHeader in src/app/page.tsx", () => {
     const src = readFile("src/app/page.tsx");
     assert.match(src, /export const instant = false;/);
-    assert.match(src, /if \(user\) \{\s*redirect\(routes\.dashboard\);\s*\}/);
+    assert.doesNotMatch(src, /redirect\(routes\.dashboard\)/);
+    assert.match(src, /getOptionalAuthUserFast\(\)/);
+    assert.match(src, /<PublicPrefetchLinks\s*\/>/);
     assert.match(src, /index:\s*false/);
     assert.match(src, /follow:\s*false/);
     assert.match(src, /Part 2 sections/);
-    assert.match(src, /<SiteHeader\s*\/>/);
+    assert.match(src, /<SiteHeader isAuthenticated=\{isAuthenticated\}\s*\/>/);
     assert.match(src, /<LandingHero\s*\/>/);
     assert.match(src, /<PortsMarquee\s*\/>/);
   });

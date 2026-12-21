@@ -165,7 +165,7 @@ describe("OUT landing page Catalis Part A — star badges and two-tone headings"
     assert.match(block, /\.landing-badge\s*\{/);
     assert.match(block, /\.landing-hero__cards\s*\{/);
     assert.match(block, /\.landing-section__title-tail\s*\{/);
-    assert.match(block, /scroll-margin-top:\s*calc\(var\(--space-24\)\s*\+\s*var\(--space-4\)\);/);
+    assert.match(block, /scroll-margin-top:\s*calc\(var\(--space-24\)\s*\+\s*var\(--space-6\)\);/);
 
     assert.doesNotMatch(block, /#[0-9a-fA-F]{3,8}\b/);
     assert.doesNotMatch(block, /\brgba?\s*\(/);

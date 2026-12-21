@@ -149,7 +149,7 @@ describe("OUT landing page Part 3 — page composition and CSS polish", () => {
     assert.match(pageSrc, /href="#main"/);
     assert.match(
       pageSrc,
-      /<a href="#main" className="landing-skip-link">[\s\S]*?<SiteHeader\s*\/>[\s\S]*?<main id="main" className="landing-main">[\s\S]*?<LandingHero\s*\/>[\s\S]*?<PortsMarquee\s*\/>[\s\S]*?<ServicesSection\s*\/>[\s\S]*?<StagesSection\s*\/>[\s\S]*?<PortalSection\s*\/>[\s\S]*?<CalculatorSection\s*\/>[\s\S]*?<WhatsappSection\s*\/>[\s\S]*?<FaqSection\s*\/>[\s\S]*?<FinalCtaSection\s*\/>[\s\S]*?<\/main>[\s\S]*?<SiteFooter\s*\/>/,
+      /<a href="#main" className="landing-skip-link">[\s\S]*?<SiteHeader isAuthenticated=\{isAuthenticated\}\s*\/>[\s\S]*?<main id="main" className="landing-main">[\s\S]*?<LandingHero\s*\/>[\s\S]*?<PortsMarquee\s*\/>[\s\S]*?<ServicesSection\s*\/>[\s\S]*?<StagesSection\s*\/>[\s\S]*?<PortalSection\s*\/>[\s\S]*?<CalculatorSection\s*\/>[\s\S]*?<WhatsappSection\s*\/>[\s\S]*?<FaqSection\s*\/>[\s\S]*?<FinalCtaSection\s*\/>[\s\S]*?<\/main>[\s\S]*?<SiteFooter\s*\/>/,
     );
 
     const fullHtml = renderToStaticMarkup(
@@ -233,7 +233,7 @@ describe("OUT landing page Part 3 — page composition and CSS polish", () => {
     for (const selector of [
       "prefers-reduced-motion: no-preference",
       "scroll-behavior: smooth;",
-      "scroll-margin-top: calc(var(--space-24) + var(--space-4));",
+      "scroll-margin-top: calc(var(--space-24) + var(--space-6));",
       ".landing-skip-link",
       ".landing-whatsapp",
       ".landing-step",

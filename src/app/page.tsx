@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { redirect } from "next/navigation";
-import { routes } from "@/config/app";
 import { landingHeaderCopy, landingMetadata } from "@/config/landing";
-import { getAuthUser } from "@/lib/auth/session";
+import { getOptionalAuthUserFast } from "@/lib/auth/session";
 import { SiteHeader } from "@/components/marketing/site-header";
+import { PublicPrefetchLinks } from "@/components/marketing/public-prefetch-links";
 import { LandingHero } from "@/components/marketing/landing-hero";
 import { PortsMarquee } from "@/components/marketing/ports-marquee";
 import { RevealObserver } from "@/components/marketing/reveal-observer";
@@ -32,26 +31,25 @@ export const metadata: Metadata = {
 };
 
 /**
- * Root page — redirects authenticated users to the dashboard and renders
- * the public marketing landing page for anonymous visitors.
+ * Root page — renders the public marketing landing page for all visitors.
+ * Signed-in users stay on `/` cleanly and receive a direct dashboard link in the header.
  */
 export default async function RootPage() {
   await connection();
-  const user = await getAuthUser();
-  if (user) {
-    redirect(routes.dashboard);
-  }
+  const user = await getOptionalAuthUserFast();
+  const isAuthenticated = Boolean(user);
 
   return (
     <div className="landing-page">
       <noscript>
         <style>{`[data-reveal]{opacity:1;transform:none}`}</style>
       </noscript>
+      <PublicPrefetchLinks />
       <RevealObserver />
       <a href="#main" className="landing-skip-link">
         {landingHeaderCopy.skipToContentLabel}
       </a>
-      <SiteHeader />
+      <SiteHeader isAuthenticated={isAuthenticated} />
       <main id="main" className="landing-main">
         <LandingHero />
         <PortsMarquee />

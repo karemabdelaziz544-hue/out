@@ -9,8 +9,15 @@ import { useOptionalTheme } from "@/components/theme/theme-provider";
 
 const MOBILE_MENU_ID = "landing-mobile-menu";
 
-export function SiteHeader() {
+export interface SiteHeaderProps {
+  isAuthenticated?: boolean;
+}
+
+export function SiteHeader({ isAuthenticated = false }: SiteHeaderProps) {
   const pathname = usePathname() ?? "";
+  const accountLink = isAuthenticated
+    ? { label: "لوحة التحكم", href: "/dashboard" }
+    : landingHeaderCopy.loginLink;
   const theme = useOptionalTheme();
   const isDark = theme
     ? theme.isHydrated || theme.preference !== "system"
@@ -104,6 +111,7 @@ export function SiteHeader() {
         {/* Start side (right in RTL): circular OUT mark */}
         <Link
           href="/"
+          prefetch={true}
           className="landing-brand"
           aria-label={landingHeaderCopy.homeAriaLabel}
         >
@@ -123,6 +131,7 @@ export function SiteHeader() {
               <Link
                 key={item.href}
                 href={item.href}
+                prefetch={true}
                 aria-current={isActive ? "page" : undefined}
                 className={
                   isActive
@@ -136,17 +145,19 @@ export function SiteHeader() {
           })}
         </nav>
 
-        {/* End side (left in RTL): Login link (lg+), Primary CTA, mobile menu toggle */}
+        {/* End side (left in RTL): Login/Dashboard link (lg+), Primary CTA, mobile menu toggle */}
         <div className="landing-header__actions">
           <Link
-            href={landingHeaderCopy.loginLink.href}
+            href={accountLink.href}
+            prefetch={true}
             className="landing-header__login"
           >
-            {landingHeaderCopy.loginLink.label}
+            {accountLink.label}
           </Link>
 
           <Link
             href={landingHeaderCopy.primaryCta.href}
+            prefetch={true}
             className="landing-cta landing-cta--primary landing-cta--header"
           >
             {landingHeaderCopy.primaryCta.label}
@@ -212,6 +223,7 @@ export function SiteHeader() {
                 <Link
                   key={item.href}
                   href={item.href}
+                  prefetch={true}
                   aria-current={isActive ? "page" : undefined}
                   className={
                     isActive
@@ -225,11 +237,12 @@ export function SiteHeader() {
               );
             })}
             <Link
-              href={landingHeaderCopy.loginLink.href}
+              href={accountLink.href}
+              prefetch={true}
               className="landing-mobile-menu__link"
               onClick={closeMenu}
             >
-              {landingHeaderCopy.loginLink.label}
+              {accountLink.label}
             </Link>
           </div>
         </>

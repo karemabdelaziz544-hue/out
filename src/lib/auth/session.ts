@@ -4,8 +4,31 @@
  * Use these in Server Components, Server Actions, Route Handlers.
  * These functions NEVER trust client-provided data for authorization.
  */
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import type { AuthUser, CurrentUser, Profile, UserRole } from "@/types";
+
+const SUPABASE_AUTH_COOKIE_RE = /^sb-.+-auth-token(?:\.\d+)?$/;
+
+/**
+ * Fast zero-RTT check for whether the current request carries any Supabase
+ * auth cookie. Returns false for anonymous visitors so public pages can skip
+ * an unnecessary `supabase.auth.getUser()` network round-trip.
+ */
+export async function hasSupabaseAuthCookie(): Promise<boolean> {
+  const cookieStore = await cookies();
+  return cookieStore.getAll().some((cookie) => SUPABASE_AUTH_COOKIE_RE.test(cookie.name));
+}
+
+/**
+ * Public-route helper that returns the verified Supabase user only when an auth
+ * cookie is present; otherwise returns null immediately with zero network RTT.
+ */
+export async function getOptionalAuthUserFast() {
+  const hasCookie = await hasSupabaseAuthCookie();
+  if (!hasCookie) return null;
+  return getAuthUser();
+}
 
 // ─── Session ──────────────────────────────────────────────────────────────────
 

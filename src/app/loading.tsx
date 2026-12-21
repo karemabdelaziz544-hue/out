@@ -1,5 +1,5 @@
-import { AppShellDashboardSkeleton } from "@/components/ui";
+import { PublicPageSkeleton } from "@/components/ui";
 
 export default function RootLoading() {
-  return <AppShellDashboardSkeleton />;
+  return <PublicPageSkeleton />;
 }

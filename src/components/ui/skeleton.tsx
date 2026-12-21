@@ -393,6 +393,58 @@ export function TrackPageSkeleton() {
   );
 }
 
+export function PublicPageSkeleton({ signalLoading = true }: { signalLoading?: boolean }) {
+  return (
+    <div className="landing-page public-skel" aria-busy="true" aria-label="جاري تحميل الصفحة">
+      {signalLoading && <RouteLoadingSignal />}
+      <div className="public-skel__header" aria-hidden="true">
+        <Skeleton width="56px" height="56px" className="app-shell-skel__round" />
+        <div className="public-skel__nav">
+          <Skeleton width="64px" height="14px" />
+          <Skeleton width="64px" height="14px" />
+          <Skeleton width="84px" height="14px" />
+          <Skeleton width="56px" height="14px" />
+        </div>
+        <div className="public-skel__actions">
+          <Skeleton width="92px" height="36px" className="public-skel__pill" />
+          <Skeleton width="38px" height="38px" className="app-shell-skel__round" />
+        </div>
+      </div>
+
+      <div className="landing-band public-skel__hero" aria-hidden="true">
+        <div className="landing-container public-skel__hero-inner">
+          <Skeleton width="150px" height="28px" className="public-skel__pill public-skel__on-dark" />
+          <Skeleton width="min(620px, 88%)" height="44px" className="public-skel__on-dark" />
+          <Skeleton width="min(460px, 76%)" height="20px" className="public-skel__on-dark" />
+        </div>
+      </div>
+
+      <div className="landing-container public-skel__content" aria-hidden="true">
+        <div className="public-skel__grid">
+          <div className="public-skel__card">
+            <div className="public-skel__card-head">
+              <Skeleton width="44px" height="44px" />
+              <Skeleton width="55%" height="22px" />
+            </div>
+            <Skeleton width="100%" height="14px" />
+            <Skeleton width="85%" height="14px" />
+            <Skeleton width="110px" height="34px" className="public-skel__pill" />
+          </div>
+          <div className="public-skel__card">
+            <div className="public-skel__card-head">
+              <Skeleton width="44px" height="44px" />
+              <Skeleton width="55%" height="22px" />
+            </div>
+            <Skeleton width="100%" height="14px" />
+            <Skeleton width="85%" height="14px" />
+            <Skeleton width="110px" height="34px" className="public-skel__pill" />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function CenteredCardSkeleton() {
   return (
     <div className="auth-skel" aria-busy="true" aria-hidden="true">

@@ -1,8 +1,11 @@
 "use client";
 
 import { useEffect } from "react";
+import { usePathname } from "next/navigation";
 
 export function RevealObserver() {
+  const pathname = usePathname();
+
   useEffect(() => {
     const showAll = () => {
       document.querySelectorAll<HTMLElement>("[data-reveal]").forEach((el) => {
@@ -47,11 +50,26 @@ export function RevealObserver() {
       }
     });
 
+    const mutationObserver =
+      typeof MutationObserver !== "undefined"
+        ? new MutationObserver(() => {
+            if (!cancelled) {
+              observeAll();
+            }
+          })
+        : null;
+
+    mutationObserver?.observe(document.body, {
+      childList: true,
+      subtree: true,
+    });
+
     return () => {
       cancelled = true;
+      mutationObserver?.disconnect();
       observer.disconnect();
     };
-  }, []);
+  }, [pathname]);
 
   return null;
 }

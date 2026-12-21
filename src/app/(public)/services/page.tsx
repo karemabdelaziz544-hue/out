@@ -53,7 +53,6 @@ export default function ServicesPage() {
                 <article
                   key={block.key}
                   className="public-service-block"
-                  data-reveal=""
                   style={
                     {
                       "--reveal-delay": `${Math.min(index * 70, 280)}ms`,
@@ -74,28 +73,30 @@ export default function ServicesPage() {
 
                   <p className="public-service-block__body">{block.body}</p>
 
-                  <ul className="public-service-block__list">
-                    {block.bullets.map((bullet) => (
-                      <li key={bullet} className="public-service-block__bullet">
-                        <span
-                          className="public-service-block__bullet-icon"
-                          aria-hidden="true"
-                        >
-                          <Check size={14} strokeWidth={2.25} />
-                        </span>
-                        <span>{bullet}</span>
-                      </li>
-                    ))}
-                  </ul>
+                  <div className="public-service-block__bottom">
+                    <ul className="public-service-block__list">
+                      {block.bullets.map((bullet) => (
+                        <li key={bullet} className="public-service-block__bullet">
+                          <span
+                            className="public-service-block__bullet-icon"
+                            aria-hidden="true"
+                          >
+                            <Check size={14} strokeWidth={2.25} />
+                          </span>
+                          <span>{bullet}</span>
+                        </li>
+                      ))}
+                    </ul>
 
-                  <div className="public-service-block__footer">
-                    <Link
-                      href={block.href}
-                      className="public-service-block__cta"
-                    >
-                      <span>{servicesPageCopy.ctaLabel}</span>
-                      <ArrowLeft size={16} strokeWidth={2} aria-hidden="true" />
-                    </Link>
+                    <div className="public-service-block__footer">
+                      <Link
+                        href={block.href}
+                        className="public-service-block__cta"
+                      >
+                        <span>{servicesPageCopy.ctaLabel}</span>
+                        <ArrowLeft size={16} strokeWidth={2} aria-hidden="true" />
+                      </Link>
+                    </div>
                   </div>
                 </article>
               );
