@@ -36,6 +36,7 @@ import { ShipmentStatusBadge } from "./shipment-status-badge";
 import { DocumentPreviewModal } from "@/components/documents/document-preview-modal";
 import { CustomerSevenStationTimeline } from "./customer-seven-station-timeline";
 import { CustomerStageDetailModal } from "./customer-stage-detail-modal";
+import { ShipmentPrintSheet } from "./shipment-print-sheet";
 import {
   buildAuthoritativeTenStageJourney,
   buildCustomerSevenStationJourney,
@@ -86,6 +87,7 @@ import {
 
 interface ShipmentDetailsViewProps {
   shipment: Shipment;
+  customerName?: string | null;
   documents: DocumentItem[];
   pricing?: ShipmentPricing | null;
   pricingHistory?: ShipmentPricingHistoryItem[];
@@ -102,6 +104,7 @@ interface ShipmentDetailsViewProps {
 
 export function ShipmentDetailsView({
   shipment,
+  customerName = null,
   documents,
   pricing = null,
   pricingHistory = [],
@@ -429,6 +432,7 @@ export function ShipmentDetailsView({
 
   return (
     <div className="ship-page ship-stack--lg" dir="rtl">
+      <div className="ship-screen-only ship-stack--lg">
       {/* ── Breadcrumb & Top Bar ── */}
       <div className="flex items-center justify-between text-xs text-neutral-500">
         <div className="flex items-center gap-2">
@@ -493,6 +497,18 @@ export function ShipmentDetailsView({
                   size={15}
                 />
                 {copiedRef && <span role="status">تم النسخ</span>}
+              </Button>
+
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => window.print()}
+                title="طباعة ملخص الشحنة"
+                aria-label="طباعة ملخص الشحنة"
+              >
+                <DynamicIcon name="Printer" size={15} />
+                <span>طباعة</span>
               </Button>
 
               <span className="ship-badge ship-badge--neutral">
@@ -1741,6 +1757,25 @@ export function ShipmentDetailsView({
           </Button>
         </div>
       )}
+      </div>
+
+      <ShipmentPrintSheet
+        audience="customer"
+        shipment={shipment}
+        customerName={customerName}
+        currentStageLabel={
+          customerSevenStations.isCompleted
+            ? "الرحلة مكتملة — تم التسليم"
+            : `${currentStationObj.number} — ${currentStationObj.title}`
+        }
+        categoryLabel={categoryLabel}
+        acidNumber={acidRecord?.acid_number ?? null}
+        form46Number={stage04Form46Number}
+        pricing={pricing}
+        financialSummary={financialSummary}
+        dutyEstimate={dutyEstimate}
+        canViewFinancials={true}
+      />
     </div>
   );
 }

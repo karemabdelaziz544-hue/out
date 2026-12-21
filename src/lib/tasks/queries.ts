@@ -2,25 +2,24 @@
  * Admin Tasks Queries — Server Side
  *
  * Secure database queries for tracking operational customs clearance tasks
- * across active shipments in the OUT platform.
+ * (derived from `shipment_customs_stages`) alongside manual tasks (`manual_tasks`).
  *
- * Phase 1 Enforcements:
- * - Excludes 'skipped' and 'not_applicable' stages from open operational tasks.
- * - Enforces least-privilege role + assignment scoping for operational staff
- *   ('scout', 'inspector', 'data_entry') so they only see tasks for their role
- *   that are assigned to them (or unassigned pool for their role), and never see
- *   financial stage_2_pricing or stage_9_fees_payments tasks.
+ * Preserves all derived stage task scoping and adds manual tasks alongside them.
  */
 
 import { requireRole } from "@/lib/auth/guards";
 import { getCurrentUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
-import type {
-  AdminTaskItem,
-  AdminTasksResult,
-  TaskFilters,
-  TaskPriority,
-  TaskStats,
+import { STAFF_ROLE_LABELS, type StaffRole } from "@/lib/team/types";
+import {
+  TASK_PRIORITY_LABELS,
+  type AdminTaskItem,
+  type AdminTasksResult,
+  type ManualTaskMemberOption,
+  type ManualTaskShipmentOption,
+  type TaskFilters,
+  type TaskPriority,
+  type TaskStats,
 } from "@/types/task";
 import {
   CUSTOMS_STAGE_DEFINITIONS,
@@ -31,9 +30,70 @@ import {
   OperationalRole,
 } from "@/types/journey";
 
+function getRoleLabelSafe(role: string): string {
+  if (role in STAFF_ROLE_LABELS) {
+    return STAFF_ROLE_LABELS[role as StaffRole];
+  }
+  if (role in OPERATIONAL_ROLES_INFO) {
+    return OPERATIONAL_ROLES_INFO[role as OperationalRole].label;
+  }
+  return role;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function mapManualTaskRow(mt: any, nowMs: number): AdminTaskItem {
+  const status = (mt.status || "pending") as CustomsStageStatus;
+  const statusCfg = CUSTOMS_STAGE_STATUS_CONFIG[status];
+  const assignedRoleRaw = (mt.assigned_role || mt.assignee?.role || "admin") as StaffRole;
+  const priority = (mt.priority || "medium") as TaskPriority;
+  const dueDate: string | null = mt.due_date || null;
+  const isOverdue =
+    status !== "completed" &&
+    dueDate !== null &&
+    nowMs > new Date(dueDate).getTime();
+
+  return {
+    id: mt.id,
+    taskKind: "manual",
+    stageKey: null,
+    stageOrder: null,
+    title: mt.title,
+    shortDescription: mt.description || "",
+    purpose: "",
+    shipmentId: mt.shipment_id || null,
+    shipmentReference: mt.shipments?.reference_number || "بدون شحنة",
+    goodsDescription: mt.shipments?.goods_description || null,
+    companyName: mt.shipments?.companies?.name || null,
+    customerName: mt.shipments?.profiles?.full_name || null,
+    status,
+    statusLabel: statusCfg?.label || status,
+    expectedRole: assignedRoleRaw,
+    roleLabel: getRoleLabelSafe(assignedRoleRaw),
+    assignedTo: mt.assigned_to || null,
+    assignedToName: mt.assignee?.full_name || null,
+    createdBy: mt.created_by || null,
+    createdByName: mt.creator?.full_name || null,
+    dueDate,
+    priority,
+    priorityLabel: TASK_PRIORITY_LABELS[priority] || priority,
+    isOverdue,
+    targetDurationHours: 0,
+    targetCompletionAt: dueDate,
+    notes: mt.notes || null,
+    rejectionOrDelayReason: null,
+    referenceNumber: null,
+    stageData: {},
+    createdAt: mt.created_at,
+    updatedAt: mt.updated_at,
+    completedAt: mt.completed_at || null,
+    completedBy: mt.completed_by || null,
+    completedByName: mt.completer?.full_name || null,
+  };
+}
+
 /**
- * Fetch operational tasks with metrics, search, and status/role filters.
- * Requires authorized operational role.
+ * Fetch operational tasks (derived stage tasks + manual tasks) with metrics,
+ * search, and status/role filters. Requires authorized operational role.
  */
 export async function getAdminTasks(filters: TaskFilters = {}): Promise<AdminTasksResult> {
   await requireRole(["admin", "manager", "data_entry", "scout", "inspector"]);
@@ -50,69 +110,91 @@ export async function getAdminTasksInternal({
   const currentUser = await getCurrentUser();
   const supabase = await createClient();
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data: stages, error } = await (supabase.from("shipment_customs_stages") as any)
-    .select(`
-      id,
-      shipment_id,
-      stage_key,
-      stage_order,
-      status,
-      expected_role,
-      assigned_to,
-      is_applicable,
-      notes,
-      rejection_or_delay_reason,
-      reference_number,
-      stage_data,
-      completed_at,
-      completed_by,
-      created_at,
-      updated_at,
-      completer:completed_by ( full_name ),
-      shipments:shipment_id (
+  // Fetch derived stage tasks & manual tasks in parallel
+  const [stagesRes, manualRes] = await Promise.all([
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (supabase.from("shipment_customs_stages") as any)
+      .select(`
         id,
-        reference_number,
-        goods_description,
+        shipment_id,
+        stage_key,
+        stage_order,
         status,
-        company_id,
-        customer_id,
+        expected_role,
+        assigned_to,
+        is_applicable,
+        notes,
+        rejection_or_delay_reason,
+        reference_number,
+        stage_data,
+        completed_at,
+        completed_by,
         created_at,
-        companies:company_id ( name ),
-        profiles:customer_id ( full_name )
-      )
-    `)
-    .eq("is_applicable", true)
-    .neq("status", "not_applicable")
-    .neq("status", "skipped")
-    .order("stage_order", { ascending: true })
-    .order("updated_at", { ascending: false });
+        updated_at,
+        completer:completed_by ( full_name ),
+        shipments:shipment_id (
+          id,
+          reference_number,
+          goods_description,
+          status,
+          company_id,
+          customer_id,
+          created_at,
+          companies:company_id ( name ),
+          profiles:customer_id ( full_name )
+        )
+      `)
+      .eq("is_applicable", true)
+      .neq("status", "not_applicable")
+      .neq("status", "skipped")
+      .order("stage_order", { ascending: true })
+      .order("updated_at", { ascending: false }),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (supabase.from("manual_tasks") as any)
+      .select(`
+        id,
+        title,
+        description,
+        shipment_id,
+        assigned_role,
+        assigned_to,
+        priority,
+        due_date,
+        status,
+        notes,
+        created_by,
+        completed_by,
+        completed_at,
+        created_at,
+        updated_at,
+        assignee:assigned_to ( full_name, role ),
+        creator:created_by ( full_name ),
+        completer:completed_by ( full_name ),
+        shipments:shipment_id (
+          id,
+          reference_number,
+          goods_description,
+          companies:company_id ( name ),
+          profiles:customer_id ( full_name )
+        )
+      `)
+      .order("created_at", { ascending: false }),
+  ]);
 
+  const { data: stages, error } = stagesRes;
   if (error || !stages) {
     if (process.env.NODE_ENV === "development" && error) {
       console.error("[getAdminTasks] Database query error:", error.message);
     }
-    return {
-      tasks: [],
-      stats: {
-        totalTasks: 0,
-        pendingTasks: 0,
-        inProgressTasks: 0,
-        overdueTasks: 0,
-        completedTasks: 0,
-        blockedTasks: 0,
-      },
-      totalCount: 0,
-      page: 1,
-      pageSize,
-      totalPages: 1,
-    };
+  }
+  if (manualRes.error && process.env.NODE_ENV === "development") {
+    console.warn("[getAdminTasks] manual_tasks query warning:", manualRes.error.message);
   }
 
   // Server-side least-privilege scoping for operational roles (scout, inspector, data_entry)
   const isSuperAdmin = currentUser?.role === "admin" || currentUser?.role === "manager";
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const roleScopedStages = (stages as any[]).filter((st) => {
+  const roleScopedStages = ((stages || []) as any[]).filter((st) => {
     if (isSuperAdmin || !currentUser) return true;
     // Operational staff never see pricing or financial settlement stages
     if (st.stage_key === "stage_2_pricing" || st.stage_key === "stage_9_fees_payments") {
@@ -128,6 +210,14 @@ export async function getAdminTasksInternal({
     return true;
   });
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const roleScopedManual = ((manualRes.data || []) as any[]).filter((mt) => {
+    if (isSuperAdmin || !currentUser) return true;
+    if (mt.assigned_to === currentUser.id) return true;
+    if (!mt.assigned_to && mt.assigned_role === currentUser.role) return true;
+    return false;
+  });
+
   const now = Date.now();
 
   let totalTasks = 0;
@@ -137,8 +227,20 @@ export async function getAdminTasksInternal({
   let completedTasks = 0;
   let blockedTasks = 0;
 
+  // Map manual tasks (displayed first, newest created at top)
+  const manualMappedTasks: AdminTaskItem[] = roleScopedManual.map((mt) => {
+    const mapped = mapManualTaskRow(mt, now);
+    totalTasks++;
+    if (mapped.status === "pending") pendingTasks++;
+    else if (mapped.status === "in_progress") inProgressTasks++;
+    else if (mapped.status === "completed") completedTasks++;
+    if (mapped.isOverdue) overdueTasks++;
+    return mapped;
+  });
+
+  // Map derived stage tasks (unchanged logic)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const allMappedTasks: AdminTaskItem[] = roleScopedStages.map((st: any) => {
+  const stageMappedTasks: AdminTaskItem[] = roleScopedStages.map((st: any) => {
     totalTasks++;
 
     const stageKey = st.stage_key as CustomsStageKey;
@@ -181,7 +283,6 @@ export async function getAdminTasksInternal({
       overdueTasks++;
     }
 
-    // Determine task priority
     let priority: TaskPriority = "low";
     let priorityLabel = "منخفضة";
 
@@ -205,6 +306,7 @@ export async function getAdminTasksInternal({
 
     return {
       id: st.id,
+      taskKind: "stage" as const,
       stageKey,
       stageOrder: st.stage_order,
       title: meta?.title || stageKey,
@@ -236,6 +338,8 @@ export async function getAdminTasksInternal({
     };
   });
 
+  const allMappedTasks: AdminTaskItem[] = [...manualMappedTasks, ...stageMappedTasks];
+
   const stats: TaskStats = {
     totalTasks,
     pendingTasks,
@@ -250,11 +354,21 @@ export async function getAdminTasksInternal({
   const filteredTasks = allMappedTasks.filter((t) => {
     if (normalizedQuery) {
       const matchTitle = t.title.toLowerCase().includes(normalizedQuery);
+      const matchDesc = t.shortDescription.toLowerCase().includes(normalizedQuery);
       const matchRef = t.shipmentReference.toLowerCase().includes(normalizedQuery);
       const matchCompany = t.companyName?.toLowerCase().includes(normalizedQuery) ?? false;
       const matchCustomer = t.customerName?.toLowerCase().includes(normalizedQuery) ?? false;
       const matchGoods = t.goodsDescription?.toLowerCase().includes(normalizedQuery) ?? false;
-      if (!matchTitle && !matchRef && !matchCompany && !matchCustomer && !matchGoods) {
+      const matchAssignee = t.assignedToName?.toLowerCase().includes(normalizedQuery) ?? false;
+      if (
+        !matchTitle &&
+        !matchDesc &&
+        !matchRef &&
+        !matchCompany &&
+        !matchCustomer &&
+        !matchGoods &&
+        !matchAssignee
+      ) {
         return false;
       }
     }
@@ -294,4 +408,105 @@ export async function getAdminTasksInternal({
     pageSize: safePageSize,
     totalPages,
   };
+}
+
+/**
+ * Fetch shipments and active staff members for the "إنشاء مهمة" modal.
+ */
+export async function getManualTaskFormOptions(): Promise<{
+  shipments: ManualTaskShipmentOption[];
+  teamMembers: ManualTaskMemberOption[];
+}> {
+  await requireRole(["admin", "manager"]);
+  const supabase = await createClient();
+
+  const [shipmentsRes, membersRes] = await Promise.all([
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (supabase.from("shipments") as any)
+      .select("id, reference_number, companies:company_id ( name )")
+      .neq("status", "cancelled")
+      .order("created_at", { ascending: false })
+      .limit(100),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (supabase.from("profiles") as any)
+      .select("id, full_name, email, role")
+      .neq("role", "customer")
+      .eq("is_active", true)
+      .order("full_name", { ascending: true }),
+  ]);
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const shipments: ManualTaskShipmentOption[] = ((shipmentsRes.data || []) as any[]).map((s) => ({
+    id: s.id,
+    reference_number: s.reference_number,
+    company_name: s.companies?.name || null,
+  }));
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const teamMembers: ManualTaskMemberOption[] = ((membersRes.data || []) as any[]).map((m) => ({
+    id: m.id,
+    full_name: m.full_name || null,
+    email: m.email,
+    role: m.role as StaffRole,
+  }));
+
+  return { shipments, teamMembers };
+}
+
+/**
+ * Fetch manual tasks assigned directly to the current staff user or to their role.
+ * Lets non-admin assignees complete manual tasks from `/dashboard` without exposing `/tasks`.
+ */
+export async function getMyAssignedManualTasks(): Promise<AdminTaskItem[]> {
+  const currentUser = await getCurrentUser();
+  if (!currentUser || currentUser.role === "customer") return [];
+
+  const supabase = await createClient();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data, error } = await (supabase.from("manual_tasks") as any)
+    .select(`
+      id,
+      title,
+      description,
+      shipment_id,
+      assigned_role,
+      assigned_to,
+      priority,
+      due_date,
+      status,
+      notes,
+      created_by,
+      completed_by,
+      completed_at,
+      created_at,
+      updated_at,
+      assignee:assigned_to ( full_name, role ),
+      creator:created_by ( full_name ),
+      completer:completed_by ( full_name ),
+      shipments:shipment_id (
+        id,
+        reference_number,
+        goods_description,
+        companies:company_id ( name ),
+        profiles:customer_id ( full_name )
+      )
+    `)
+    .neq("status", "completed")
+    .order("due_date", { ascending: true, nullsFirst: false })
+    .order("created_at", { ascending: false })
+    .limit(20);
+
+  if (error || !data) {
+    return [];
+  }
+
+  const now = Date.now();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return (data as any[])
+    .filter(
+      (mt) =>
+        mt.assigned_to === currentUser.id ||
+        (!mt.assigned_to && mt.assigned_role === currentUser.role),
+    )
+    .map((mt) => mapManualTaskRow(mt, now));
 }

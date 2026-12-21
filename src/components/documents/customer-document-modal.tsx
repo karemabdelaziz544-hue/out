@@ -33,6 +33,7 @@ interface CustomerDocumentModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess?: (message: string) => void;
+  onDeleted?: (documentId: string) => void;
   currentUserId?: string;
 }
 
@@ -41,6 +42,7 @@ export function CustomerDocumentModal({
   isOpen,
   onClose,
   onSuccess,
+  onDeleted,
   currentUserId,
 }: CustomerDocumentModalProps) {
   const router = useRouter();
@@ -148,6 +150,8 @@ export function CustomerDocumentModal({
       try {
         const res = await deleteCustomerDocumentAction(document.id);
         if (res.success) {
+          const removedId = res.deletedDocumentId ?? res.documentId ?? document.id;
+          onDeleted?.(removedId);
           onSuccess?.(res.message || "تم حذف المستند بنجاح.");
           onClose();
           router.refresh();

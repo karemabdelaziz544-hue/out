@@ -60,6 +60,7 @@ export const routes = {
   companyDocuments: "/company-documents",
   companyExpiry: "/company-expiry",
   profile: "/profile",
+  profileSettings: "/profile/settings",
   unauthorized: "/unauthorized",
 } as const;
 

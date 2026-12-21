@@ -36,6 +36,7 @@ import { ShipmentStatusBadge } from "./shipment-status-badge";
 import { DocumentPreviewModal } from "@/components/documents/document-preview-modal";
 import { TenStageTimeline } from "./ten-stage-timeline";
 import { AdminStageDetailModal } from "./admin-stage-detail-modal";
+import { ShipmentPrintSheet } from "./shipment-print-sheet";
 import { buildAuthoritativeTenStageJourney } from "@/lib/shipments/canonical-journey-adapter";
 import { isShipmentCancelled } from "@/lib/shipments/cancelled-guard";
 import {
@@ -619,6 +620,7 @@ export function AdminShipmentDetails({
 
   return (
     <div className="flex flex-col gap-8 max-w-5xl mx-auto pb-16 font-sans text-neutral-900" dir="rtl">
+      <div className="ship-screen-only flex flex-col gap-8">
       {/* ── Breadcrumb & Top Bar ── */}
       <div className="flex items-center justify-between text-xs text-neutral-500">
         <div className="flex items-center gap-2">
@@ -691,6 +693,18 @@ export function AdminShipmentDetails({
               >
                 <DynamicIcon name={copiedRef ? "Check" : "Copy"} size={14} />
                 {copiedRef && <span role="status">تم النسخ</span>}
+              </Button>
+
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => window.print()}
+                title="طباعة بيان الشحنة"
+                aria-label="طباعة بيان الشحنة"
+              >
+                <DynamicIcon name="Printer" size={14} />
+                <span>طباعة</span>
               </Button>
 
               <span className="ship-badge">
@@ -2326,6 +2340,25 @@ export function AdminShipmentDetails({
           </form>
         </Modal>
       )}
+      </div>
+
+      <ShipmentPrintSheet
+        audience="admin"
+        shipment={shipment}
+        customerName={customer?.full_name ?? null}
+        companyName={company?.name ?? null}
+        currentStageLabel={currentStageDisplayTitle}
+        categoryLabel={categoryLabel}
+        acidNumber={acid?.acid_number ?? null}
+        form46Number={
+          (journey?.stages?.find((s) => s.stage_key === "stage_4_form_46")
+            ?.reference_number as string | null | undefined) ?? null
+        }
+        pricing={pricing}
+        financialSummary={financialSummary}
+        dutyEstimate={currentDutyEstimate}
+        canViewFinancials={canViewPricing}
+      />
     </div>
   );
 }

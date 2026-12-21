@@ -17,13 +17,20 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireRole } from "@/lib/auth/guards";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { validateEmailAddress } from "@/lib/whatsapp/phone";
-import { STAFF_ROLE_LABELS, STAFF_ROLES, type StaffRole } from "./types";
+import { STAFF_ROLE_LABELS, STAFF_ROLES, type StaffRole, type TeamMember } from "./types";
 
 export interface TeamActionResult {
   success: boolean;
   message?: string;
   error?: string;
   memberId?: string;
+  updatedMember?: {
+    id: string;
+    role?: StaffRole;
+    is_active?: boolean;
+  };
+  deletedMemberId?: string;
+  createdMember?: TeamMember;
 }
 
 export interface TeamActionDeps {
@@ -175,6 +182,15 @@ export async function createTeamMemberAction(
     return {
       success: true,
       memberId,
+      createdMember: {
+        id: memberId,
+        full_name: fullName,
+        email,
+        phone,
+        role: input.role,
+        is_active: true,
+        created_at: nowIso,
+      },
       message:
         "تم إضافة عضو الفريق بنجاح. يرجى إبلاغ العضو بتعيين كلمة المرور الخاصة به عبر صفحة «نسيت كلمة المرور» (/forgot-password) ثم تسجيل الدخول.",
     };
@@ -289,6 +305,11 @@ export async function changeTeamMemberRoleAction(
 
     return {
       success: true,
+      memberId: targetUserId,
+      updatedMember: {
+        id: targetUserId,
+        role: newRole,
+      },
       message: `تم تغيير دور ${targetName} إلى «${nextLabel}» بنجاح.`,
     };
   } catch (error: unknown) {
@@ -399,6 +420,11 @@ export async function toggleTeamMemberActiveAction(
 
     return {
       success: true,
+      memberId: targetUserId,
+      updatedMember: {
+        id: targetUserId,
+        is_active: nextIsActive,
+      },
       message: nextIsActive
         ? `تم تفعيل حساب ${targetName} بنجاح.`
         : `تم تعطيل حساب ${targetName} بنجاح.`,
@@ -535,6 +561,7 @@ export async function deleteTeamMemberAction(
     return {
       success: true,
       memberId: target.id,
+      deletedMemberId: target.id,
       message: `تم حذف حساب ${targetName} نهائيًا بنجاح.`,
     };
   } catch (error: unknown) {

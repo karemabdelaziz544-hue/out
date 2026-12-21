@@ -7,25 +7,408 @@ import { DynamicIcon } from "@/components/ui/icon";
 import { useToast } from "@/components/ui/toast";
 import { formatActionErrorAr } from "@/lib/ui/action-error";
 import { formatDateAr } from "@/lib/utils";
-import type { AdminTaskItem } from "@/types/task";
+import type { AdminTaskItem, ManualTaskStatus } from "@/types/task";
 import type { CustomsStageStatus } from "@/types/journey";
-import { updateTaskStatusAction } from "@/lib/tasks/actions";
+import {
+  updateManualTaskStatusAction,
+  updateTaskStatusAction,
+} from "@/lib/tasks/actions";
 
 interface TaskDetailModalProps {
   task: AdminTaskItem | null;
   isOpen: boolean;
   onClose: () => void;
   onTaskUpdated?: () => void;
+  onManualTaskUpdated?: (updated: {
+    id: string;
+    status: ManualTaskStatus;
+    statusLabel: string;
+    notes: string | null;
+    completedAt: string | null;
+    completedBy: string | null;
+    completedByName: string | null;
+    updatedAt: string;
+  }) => void;
 }
 
 export function TaskDetailModal(props: TaskDetailModalProps) {
   if (!props.isOpen || !props.task) return null;
+  if (props.task.taskKind === "manual") {
+    return (
+      <ManualTaskDetailModalContent
+        key={`${props.task.id}_${props.task.updatedAt}`}
+        task={props.task}
+        onClose={props.onClose}
+        onManualTaskUpdated={props.onManualTaskUpdated}
+      />
+    );
+  }
   return (
     <TaskDetailModalContent
       key={`${props.task.id}_${props.task.updatedAt}`}
       {...props}
       task={props.task}
     />
+  );
+}
+
+function ManualTaskDetailModalContent({
+  task,
+  onClose,
+  onManualTaskUpdated,
+}: {
+  task: AdminTaskItem;
+  onClose: () => void;
+  onManualTaskUpdated?: TaskDetailModalProps["onManualTaskUpdated"];
+}) {
+  const router = useRouter();
+  const toast = useToast();
+  const [isPending, startTransition] = useTransition();
+  const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
+  const [status, setStatus] = useState<ManualTaskStatus>(
+    task.status === "in_progress" || task.status === "completed" ? task.status : "pending",
+  );
+  const [notes, setNotes] = useState(task.notes || "");
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onClose]);
+
+  const submitUpdate = (targetStatus: ManualTaskStatus) => {
+    setFeedback(null);
+    startTransition(async () => {
+      try {
+        const res = await updateManualTaskStatusAction({
+          taskId: task.id,
+          status: targetStatus,
+          notes,
+        });
+        if (!res.success || !res.updatedTask) {
+          const msg = res.error || "حدث خطأ أثناء تحديث المهمة اليدوية.";
+          setFeedback({ type: "error", message: msg });
+          toast.error(msg);
+          return;
+        }
+        toast.success(res.message || "تم تحديث المهمة اليدوية بنجاح.");
+        onManualTaskUpdated?.(res.updatedTask);
+        onClose();
+        router.refresh();
+      } catch (err) {
+        const msg = formatActionErrorAr(err, "حدث خطأ أثناء تحديث المهمة اليدوية.");
+        setFeedback({ type: "error", message: msg });
+        toast.error(msg);
+      }
+    });
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    submitUpdate(status);
+  };
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      style={{
+        position: "fixed",
+        inset: 0,
+        zIndex: "var(--z-modal)",
+        backgroundColor: "var(--color-backdrop)",
+        WebkitBackdropFilter: "blur(3px)",
+        backdropFilter: "blur(3px)",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: "1rem",
+      }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !isPending) onClose();
+      }}
+    >
+      <div
+        className="card"
+        style={{
+          width: "100%",
+          maxWidth: "600px",
+          maxHeight: "min(88vh, 640px)",
+          overflow: "hidden",
+          backgroundColor: "var(--color-surface)",
+          borderRadius: "var(--radius-xl)",
+          boxShadow: "var(--shadow-xl)",
+          display: "flex",
+          flexDirection: "column",
+          direction: "rtl",
+        }}
+      >
+        <div
+          style={{
+            padding: "0.95rem 1.25rem",
+            borderBottom: "1px solid var(--color-border)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            backgroundColor: "var(--color-surface-raised)",
+            flexShrink: 0,
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
+            <span
+              style={{
+                fontSize: "var(--font-size-xs)",
+                fontWeight: "bold",
+                color: "var(--color-accent-ink)",
+                backgroundColor: "var(--color-accent)",
+                padding: "3px 8px",
+                borderRadius: "var(--radius-xs)",
+              }}
+            >
+              مهمة يدوية
+            </span>
+            <h2 style={{ fontSize: "var(--font-size-lg)", fontWeight: "var(--font-weight-bold)", margin: 0 }}>
+              {task.title}
+            </h2>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={isPending}
+            style={{
+              background: "transparent",
+              border: "none",
+              color: "var(--color-text-muted)",
+              cursor: "pointer",
+              padding: "4px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              borderRadius: "var(--radius-sm)",
+            }}
+            aria-label="إغلاق النافذة"
+          >
+            <DynamicIcon name="X" size={20} />
+          </button>
+        </div>
+
+        <div
+          style={{
+            padding: "1rem 1.25rem",
+            display: "flex",
+            flexDirection: "column",
+            gap: "1rem",
+            flex: "1 1 auto",
+            minHeight: 0,
+            overflowY: "auto",
+          }}
+        >
+          {feedback && (
+            <div
+              role="status"
+              style={{
+                padding: "0.75rem 1rem",
+                borderRadius: "var(--radius-md)",
+                fontSize: "var(--font-size-sm)",
+                backgroundColor: feedback.type === "success" ? "var(--color-success-bg)" : "var(--color-danger-bg)",
+                color: feedback.type === "success" ? "var(--color-success)" : "var(--color-danger)",
+                border: `1px solid ${feedback.type === "success" ? "var(--color-success-border)" : "var(--color-danger-border)"}`,
+              }}
+            >
+              {feedback.message}
+            </div>
+          )}
+
+          <div
+            style={{
+              backgroundColor: "var(--color-surface-raised)",
+              border: "1px solid var(--color-border)",
+              borderRadius: "var(--radius-lg)",
+              padding: "1rem",
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))",
+              gap: "0.85rem",
+              fontSize: "var(--font-size-xs)",
+            }}
+          >
+            <div>
+              <span style={{ color: "var(--color-text-muted)", display: "block" }}>الشحنة المرتبطة:</span>
+              {task.shipmentId ? (
+                <Link
+                  href={`/shipments/${task.shipmentId}`}
+                  style={{
+                    fontWeight: "bold",
+                    color: "var(--color-text-primary)",
+                    fontSize: "var(--font-size-sm)",
+                    fontFamily: "monospace",
+                    direction: "ltr",
+                    display: "inline-block",
+                    marginTop: "2px",
+                  }}
+                >
+                  {task.shipmentReference}
+                </Link>
+              ) : (
+                <strong style={{ display: "block", color: "var(--color-text-primary)", marginTop: "2px" }}>
+                  بدون شحنة
+                </strong>
+              )}
+            </div>
+
+            <div>
+              <span style={{ color: "var(--color-text-muted)", display: "block" }}>المسؤول:</span>
+              <strong style={{ display: "block", color: "var(--color-text-primary)", marginTop: "2px" }}>
+                {task.assignedToName ? `${task.assignedToName} (${task.roleLabel})` : task.roleLabel}
+              </strong>
+            </div>
+
+            <div>
+              <span style={{ color: "var(--color-text-muted)", display: "block" }}>الأولوية:</span>
+              <strong style={{ display: "block", color: "var(--color-text-primary)", marginTop: "2px" }}>
+                {task.priorityLabel}
+              </strong>
+            </div>
+
+            <div>
+              <span style={{ color: "var(--color-text-muted)", display: "block" }}>تاريخ الاستحقاق:</span>
+              <span style={{ color: "var(--color-text-primary)", marginTop: "2px", display: "inline-block" }}>
+                {task.dueDate ? formatDateAr(task.dueDate) : "غير محدد"}
+              </span>
+            </div>
+          </div>
+
+          {task.shortDescription && (
+            <p style={{ fontSize: "var(--font-size-sm)", color: "var(--color-text-secondary)", margin: 0, lineHeight: 1.6 }}>
+              {task.shortDescription}
+            </p>
+          )}
+
+          <form id="manual-task-update-form" noValidate onSubmit={handleSubmit} className="ship-stack ship-stack--sm">
+            <div className="ship-field">
+              <label htmlFor="manual-task-status-select" className="ship-label">
+                حالة المهمة اليدوية
+              </label>
+              <select
+                id="manual-task-status-select"
+                className="ship-select"
+                value={status}
+                onChange={(e) => setStatus(e.target.value as ManualTaskStatus)}
+                disabled={isPending}
+              >
+                <option value="pending">بانتظار البدء</option>
+                <option value="in_progress">قيد التنفيذ</option>
+                <option value="completed">مكتملة</option>
+              </select>
+            </div>
+
+            <div className="ship-field">
+              <label htmlFor="manual-task-notes" className="ship-label">
+                ملاحظات المتابعة
+              </label>
+              <textarea
+                id="manual-task-notes"
+                className="ship-textarea"
+                rows={3}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="أدخل أي ملاحظات حول إنجاز المهمة..."
+                disabled={isPending}
+              />
+            </div>
+
+            <p style={{ margin: 0, fontSize: "var(--font-size-xs)", color: "var(--color-text-muted)" }}>
+              إكمال المهمة اليدوية مستقل تمامًا ولا يغيّر حالة مراحل الشحنة الجمركية.
+            </p>
+          </form>
+        </div>
+
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: "0.75rem",
+            padding: "0.85rem 1.25rem",
+            borderTop: "1px solid var(--color-border)",
+            backgroundColor: "var(--color-surface-raised)",
+            flexShrink: 0,
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+            {task.status !== "completed" && (
+              <button
+                type="button"
+                disabled={isPending}
+                onClick={() => submitUpdate("completed")}
+                style={{
+                  height: "40px",
+                  padding: "0 1rem",
+                  backgroundColor: "var(--color-success-bg)",
+                  color: "var(--color-success)",
+                  border: "1px solid var(--color-success-border)",
+                  borderRadius: "var(--radius-md)",
+                  fontSize: "var(--font-size-sm)",
+                  fontWeight: "var(--font-weight-semibold)",
+                  cursor: isPending ? "not-allowed" : "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                }}
+              >
+                <DynamicIcon name="CheckCircle2" size={16} />
+                <span>إكمال المهمة</span>
+              </button>
+            )}
+          </div>
+
+          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={isPending}
+              style={{
+                height: "40px",
+                padding: "0 1.1rem",
+                backgroundColor: "var(--color-surface-subtle)",
+                color: "var(--color-text-secondary)",
+                border: "none",
+                borderRadius: "var(--radius-md)",
+                fontSize: "var(--font-size-sm)",
+                cursor: "pointer",
+              }}
+            >
+              إلغاء
+            </button>
+
+            <button
+              type="submit"
+              form="manual-task-update-form"
+              disabled={isPending}
+              style={{
+                height: "40px",
+                padding: "0 1.35rem",
+                backgroundColor: "var(--color-accent)",
+                color: "var(--color-accent-ink)",
+                border: "none",
+                borderRadius: "var(--radius-md)",
+                fontSize: "var(--font-size-sm)",
+                fontWeight: "var(--font-weight-semibold)",
+                cursor: isPending ? "not-allowed" : "pointer",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+              }}
+            >
+              <span>{isPending ? "جارٍ الحفظ..." : "حفظ التعديلات"}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -66,8 +449,8 @@ function TaskDetailModalContent({
     setFeedback(null);
 
     const fd = new FormData(e.currentTarget);
-    fd.set("shipment_id", task.shipmentId);
-    fd.set("stage_key", task.stageKey);
+    fd.set("shipment_id", task.shipmentId || "");
+    fd.set("stage_key", task.stageKey || "");
     fd.set("status", status);
     fd.set("reference_number", referenceNumber);
     fd.set("notes", notes);
@@ -152,7 +535,7 @@ function TaskDetailModalContent({
                 borderRadius: "var(--radius-xs)",
               }}
             >
-              مرحلة {String(task.stageOrder).padStart(2, "0")}
+              مرحلة {String(task.stageOrder ?? 0).padStart(2, "0")}
             </span>
             <h2 style={{ fontSize: "var(--font-size-lg)", fontWeight: "var(--font-weight-bold)", margin: 0 }}>
               {task.title}
@@ -223,20 +606,26 @@ function TaskDetailModalContent({
           >
             <div>
               <span style={{ color: "var(--color-text-muted)", display: "block" }}>الشحنة المرتبطة:</span>
-              <Link
-                href={`/shipments/${task.shipmentId}`}
-                style={{
-                  fontWeight: "bold",
-                  color: "var(--color-text-primary)",
-                  fontSize: "var(--font-size-sm)",
-                  fontFamily: "monospace",
-                  direction: "ltr",
-                  display: "inline-block",
-                  marginTop: "2px",
-                }}
-              >
-                {task.shipmentReference}
-              </Link>
+              {task.shipmentId ? (
+                <Link
+                  href={`/shipments/${task.shipmentId}`}
+                  style={{
+                    fontWeight: "bold",
+                    color: "var(--color-text-primary)",
+                    fontSize: "var(--font-size-sm)",
+                    fontFamily: "monospace",
+                    direction: "ltr",
+                    display: "inline-block",
+                    marginTop: "2px",
+                  }}
+                >
+                  {task.shipmentReference}
+                </Link>
+              ) : (
+                <strong style={{ display: "block", color: "var(--color-text-primary)", marginTop: "2px" }}>
+                  بدون شحنة
+                </strong>
+              )}
             </div>
 
             <div>
@@ -402,26 +791,30 @@ function TaskDetailModalContent({
             flexShrink: 0,
           }}
         >
-          <Link
-            href={`/shipments/${task.shipmentId}`}
-            style={{
-              height: "40px",
-              padding: "0 1rem",
-              backgroundColor: "transparent",
-              color: "var(--color-text-primary)",
-              border: "1px solid var(--color-border-strong)",
-              borderRadius: "var(--radius-md)",
-              fontSize: "var(--font-size-sm)",
-              fontWeight: "var(--font-weight-medium)",
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "6px",
-              textDecoration: "none",
-            }}
-          >
-            <DynamicIcon name="ExternalLink" size={16} />
-            <span>مساحة عمل الشحنة</span>
-          </Link>
+          {task.shipmentId ? (
+            <Link
+              href={`/shipments/${task.shipmentId}`}
+              style={{
+                height: "40px",
+                padding: "0 1rem",
+                backgroundColor: "transparent",
+                color: "var(--color-text-primary)",
+                border: "1px solid var(--color-border-strong)",
+                borderRadius: "var(--radius-md)",
+                fontSize: "var(--font-size-sm)",
+                fontWeight: "var(--font-weight-medium)",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+                textDecoration: "none",
+              }}
+            >
+              <DynamicIcon name="ExternalLink" size={16} />
+              <span>مساحة عمل الشحنة</span>
+            </Link>
+          ) : (
+            <span />
+          )}
 
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
             <button

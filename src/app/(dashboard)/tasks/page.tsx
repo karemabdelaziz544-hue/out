@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { requireRole } from "@/lib/auth/guards";
-import { getAdminTasks } from "@/lib/tasks/queries";
+import { getAdminTasks, getManualTaskFormOptions } from "@/lib/tasks/queries";
 import { TasksDashboardView } from "@/components/tasks";
 
 export const metadata: Metadata = {
@@ -21,18 +21,21 @@ interface TasksPageProps {
 export default async function TasksPage({ searchParams }: TasksPageProps) {
   await connection();
   // Standalone /tasks is reserved for admin and manager; operational staff see tasks inside their assigned shipments
-  await requireRole(["admin", "manager"]);
+  const currentUser = await requireRole(["admin", "manager"]);
 
   const { q, status, role, page } = await searchParams;
   const currentPage = Math.max(1, Number(page) || 1);
 
-  const { tasks, stats, totalCount, totalPages } = await getAdminTasks({
-    query: q,
-    status: status || "all",
-    role: role || "all",
-    page: currentPage,
-    pageSize: 15,
-  });
+  const [{ tasks, stats, totalCount, totalPages }, formOptions] = await Promise.all([
+    getAdminTasks({
+      query: q,
+      status: status || "all",
+      role: role || "all",
+      page: currentPage,
+      pageSize: 15,
+    }),
+    getManualTaskFormOptions(),
+  ]);
 
   return (
     <div className="dashboard-content">
@@ -42,6 +45,11 @@ export default async function TasksPage({ searchParams }: TasksPageProps) {
         totalCount={totalCount}
         currentPage={currentPage}
         totalPages={totalPages}
+        canCreateManualTask={
+          currentUser.role === "admin" || currentUser.role === "manager"
+        }
+        shipmentOptions={formOptions.shipments}
+        teamMembers={formOptions.teamMembers}
       />
     </div>
   );

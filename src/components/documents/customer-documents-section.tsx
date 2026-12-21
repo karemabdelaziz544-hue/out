@@ -28,9 +28,23 @@ export function CustomerDocumentsSection({
 }: CustomerDocumentsSectionProps) {
   const router = useRouter();
   const toast = useToast();
+
+  // Render-time prop sync so deletions/approvals reflect immediately without reload
+  const [prevDocumentsProp, setPrevDocumentsProp] = useState(documents);
+  const [documentList, setDocumentList] = useState<DocumentItem[]>(documents);
+  if (documents !== prevDocumentsProp) {
+    setPrevDocumentsProp(documents);
+    setDocumentList(documents);
+  }
+
   const [previewDoc, setPreviewDoc] = useState<DocumentItem | null>(null);
   const [deleteTargetDoc, setDeleteTargetDoc] = useState<DocumentItem | null>(null);
   const [isDeleting, startDeleteTransition] = useTransition();
+
+  const removeDocumentLocally = (removedId: string) => {
+    setDocumentList((prev) => prev.filter((d) => d.id !== removedId));
+    setPreviewDoc((prev) => (prev?.id === removedId ? null : prev));
+  };
 
   const handleConfirmDelete = () => {
     if (!deleteTargetDoc) return;
@@ -38,6 +52,9 @@ export function CustomerDocumentsSection({
       try {
         const res = await deleteCustomerDocumentAction(deleteTargetDoc.id);
         if (res.success) {
+          const removedId =
+            res.deletedDocumentId ?? res.documentId ?? deleteTargetDoc.id;
+          removeDocumentLocally(removedId);
           toast.success(res.message || "تم حذف المستند بنجاح.");
           setDeleteTargetDoc(null);
           router.refresh();
@@ -87,12 +104,12 @@ export function CustomerDocumentsSection({
               color: "var(--color-text-primary)",
             }}
           >
-            المستندات ({documents.length})
+            المستندات ({documentList.length})
           </h2>
         </div>
       </div>
 
-      {documents.length === 0 ? (
+      {documentList.length === 0 ? (
         <div
           style={{
             padding: "2rem 1rem",
@@ -135,7 +152,7 @@ export function CustomerDocumentsSection({
               </tr>
             </thead>
             <tbody>
-              {documents.map((doc) => {
+              {documentList.map((doc) => {
                 const isApproved = doc.status === "approved";
 
                 return (
@@ -276,6 +293,12 @@ export function CustomerDocumentsSection({
         document={previewDoc}
         isOpen={Boolean(previewDoc)}
         onClose={() => setPreviewDoc(null)}
+        onDeleted={removeDocumentLocally}
+        onUpdated={(patch) => {
+          setDocumentList((prev) =>
+            prev.map((d) => (d.id === patch.id ? { ...d, ...patch } : d)),
+          );
+        }}
         onSuccess={(msg) => {
           toast.success(msg);
           setPreviewDoc(null);

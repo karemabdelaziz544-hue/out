@@ -7,9 +7,17 @@ import { TasksFilters } from "./tasks-filters";
 import { TasksTable } from "./tasks-table";
 import { TasksMobileList } from "./tasks-mobile-list";
 import { TaskDetailModal } from "./task-detail-modal";
+import { CreateManualTaskModal } from "./create-manual-task-modal";
+import { Button } from "@/components/ui";
 import { DynamicIcon } from "@/components/ui/icon";
 import { computeActiveTasksCount } from "@/lib/tasks/stats";
-import type { AdminTaskItem, TaskStats } from "@/types/task";
+import type {
+  AdminTaskItem,
+  ManualTaskMemberOption,
+  ManualTaskShipmentOption,
+  ManualTaskStatus,
+  TaskStats,
+} from "@/types/task";
 
 interface TasksDashboardViewProps {
   tasks: AdminTaskItem[];
@@ -17,6 +25,9 @@ interface TasksDashboardViewProps {
   totalCount: number;
   currentPage: number;
   totalPages: number;
+  canCreateManualTask?: boolean;
+  shipmentOptions?: ManualTaskShipmentOption[];
+  teamMembers?: ManualTaskMemberOption[];
 }
 
 export function TasksDashboardView({
@@ -25,10 +36,28 @@ export function TasksDashboardView({
   totalCount,
   currentPage,
   totalPages,
+  canCreateManualTask = false,
+  shipmentOptions = [],
+  teamMembers = [],
 }: TasksDashboardViewProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+
+  // Render-time prop sync so created/updated manual tasks reflect immediately without reload
+  const [prevTasksProp, setPrevTasksProp] = useState(tasks);
+  const [taskList, setTaskList] = useState<AdminTaskItem[]>(tasks);
+  if (tasks !== prevTasksProp) {
+    setPrevTasksProp(tasks);
+    setTaskList(tasks);
+  }
+
+  const [prevStatsProp, setPrevStatsProp] = useState(stats);
+  const [taskStats, setTaskStats] = useState<TaskStats>(stats);
+  if (stats !== prevStatsProp) {
+    setPrevStatsProp(stats);
+    setTaskStats(stats);
+  }
 
   const currentQuery = searchParams.get("q") || "";
   const currentStatus = searchParams.get("status") || "all";
@@ -36,6 +65,7 @@ export function TasksDashboardView({
 
   const [selectedTask, setSelectedTask] = useState<AdminTaskItem | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
 
   // Update query params in URL
   const updateFilters = (params: { q?: string; status?: string; role?: string; page?: number }) => {
@@ -78,6 +108,63 @@ export function TasksDashboardView({
     setSelectedTask(null);
   };
 
+  const handleManualTaskCreated = (newTask: AdminTaskItem) => {
+    setTaskList((prev) => [newTask, ...prev]);
+    setTaskStats((prev) => ({
+      ...prev,
+      totalTasks: prev.totalTasks + 1,
+      pendingTasks: prev.pendingTasks + 1,
+      overdueTasks: newTask.isOverdue ? prev.overdueTasks + 1 : prev.overdueTasks,
+    }));
+    router.refresh();
+  };
+
+  const handleManualTaskUpdated = (updated: {
+    id: string;
+    status: ManualTaskStatus;
+    statusLabel: string;
+    notes: string | null;
+    completedAt: string | null;
+    completedBy: string | null;
+    completedByName: string | null;
+    updatedAt: string;
+  }) => {
+    const existing = taskList.find((t) => t.id === updated.id);
+    setTaskList((prev) =>
+      prev.map((t) =>
+        t.id === updated.id
+          ? {
+              ...t,
+              status: updated.status,
+              statusLabel: updated.statusLabel,
+              notes: updated.notes,
+              completedAt: updated.completedAt,
+              completedBy: updated.completedBy,
+              completedByName: updated.completedByName,
+              updatedAt: updated.updatedAt,
+              isOverdue: updated.status === "completed" ? false : t.isOverdue,
+            }
+          : t,
+      ),
+    );
+    if (existing && existing.status !== updated.status) {
+      setTaskStats((prev) => {
+        const next = { ...prev };
+        if (existing.status === "pending") next.pendingTasks = Math.max(0, next.pendingTasks - 1);
+        else if (existing.status === "in_progress") next.inProgressTasks = Math.max(0, next.inProgressTasks - 1);
+        else if (existing.status === "completed") next.completedTasks = Math.max(0, next.completedTasks - 1);
+
+        if (updated.status === "pending") next.pendingTasks += 1;
+        else if (updated.status === "in_progress") next.inProgressTasks += 1;
+        else if (updated.status === "completed") {
+          next.completedTasks += 1;
+          if (existing.isOverdue) next.overdueTasks = Math.max(0, next.overdueTasks - 1);
+        }
+        return next;
+      });
+    }
+  };
+
   return (
     <div
       style={{
@@ -102,20 +189,31 @@ export function TasksDashboardView({
           </p>
         </div>
 
-        <div className="dashboard-welcome-banner__role-card">
+        <div className="dashboard-welcome-banner__role-card" style={{ gap: "0.5rem" }}>
           <span className="dashboard-welcome-banner__role-label">إجمالي المهام النشطة</span>
           <span className="dashboard-welcome-banner__role-val" style={{ color: "var(--color-accent)" }}>
-            {computeActiveTasksCount(stats)} مهمة
+            {computeActiveTasksCount(taskStats)} مهمة
           </span>
           <span style={{ fontSize: "11px", color: "var(--color-sidebar-text-muted)" }}>
-            من إجمالي {stats.totalTasks} (مكتملة: {stats.completedTasks})
+            من إجمالي {taskStats.totalTasks} (مكتملة: {taskStats.completedTasks})
           </span>
+          {canCreateManualTask && (
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              onClick={() => setIsCreateOpen(true)}
+            >
+              <DynamicIcon name="Plus" size={14} />
+              <span>إنشاء مهمة</span>
+            </Button>
+          )}
         </div>
       </section>
 
       {/* ─── 2. KPI Summary Cards ─────────────────────────────────────────────── */}
       <TasksKpiCards
-        stats={stats}
+        stats={taskStats}
         activeStatus={currentStatus}
         onSelectStatus={(status) => updateFilters({ status, page: 1 })}
       />
@@ -135,7 +233,7 @@ export function TasksDashboardView({
       {/* Desktop view (visible on screen widths > 768px) */}
       <div className="tasks-desktop-container">
         <TasksTable
-          tasks={tasks}
+          tasks={taskList}
           onOpenTask={handleOpenTask}
           onResetFilters={() => router.push(pathname)}
         />
@@ -143,7 +241,7 @@ export function TasksDashboardView({
 
       {/* Mobile view (visible on screen widths <= 768px) */}
       <div className="tasks-mobile-container">
-        <TasksMobileList tasks={tasks} onOpenTask={handleOpenTask} />
+        <TasksMobileList tasks={taskList} onOpenTask={handleOpenTask} />
       </div>
 
       {/* ─── 5. Pagination Controls ───────────────────────────────────────────── */}
@@ -218,10 +316,21 @@ export function TasksDashboardView({
         isOpen={isModalOpen}
         onClose={handleCloseModal}
         onTaskUpdated={() => {
-          // Re-fetch
           router.refresh();
         }}
+        onManualTaskUpdated={handleManualTaskUpdated}
       />
+
+      {/* ─── 7. Create Manual Task Modal ──────────────────────────────────────── */}
+      {canCreateManualTask && (
+        <CreateManualTaskModal
+          isOpen={isCreateOpen}
+          onClose={() => setIsCreateOpen(false)}
+          shipments={shipmentOptions}
+          teamMembers={teamMembers}
+          onCreated={handleManualTaskCreated}
+        />
+      )}
     </div>
   );
 }

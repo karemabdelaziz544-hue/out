@@ -111,7 +111,9 @@ export default async function AdminShipmentDetailsPage({
           dutyEstimate={dutyEstimate}
         />
         {whatsappThread && (
-          <ShipmentWhatsAppPanel shipmentId={id} thread={whatsappThread} />
+          <div className="no-print">
+            <ShipmentWhatsAppPanel shipmentId={id} thread={whatsappThread} />
+          </div>
         )}
       </Suspense>
     </div>

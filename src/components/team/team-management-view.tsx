@@ -38,6 +38,14 @@ export function TeamManagementView({
   const toast = useToast();
   const [isPending, startTransition] = useTransition();
 
+  // Render-time prop sync so role changes, toggles, adds & deletes reflect immediately without reload
+  const [prevMembersProp, setPrevMembersProp] = useState(members);
+  const [memberList, setMemberList] = useState<TeamMember[]>(members);
+  if (members !== prevMembersProp) {
+    setPrevMembersProp(members);
+    setMemberList(members);
+  }
+
   // Search & Filter State
   const [searchQuery, setSearchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<StaffRole | "all">("all");
@@ -59,17 +67,17 @@ export function TeamManagementView({
   const [deleteTargetMember, setDeleteTargetMember] = useState<TeamMember | null>(null);
 
   const activeAdminCount = useMemo(
-    () => members.filter((m) => m.role === "admin" && m.is_active).length,
-    [members],
+    () => memberList.filter((m) => m.role === "admin" && m.is_active).length,
+    [memberList],
   );
   const totalAdminCount = useMemo(
-    () => members.filter((m) => m.role === "admin").length,
-    [members],
+    () => memberList.filter((m) => m.role === "admin").length,
+    [memberList],
   );
 
   const filteredMembers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return members.filter((m) => {
+    return memberList.filter((m) => {
       if (roleFilter !== "all" && m.role !== roleFilter) return false;
       if (statusFilter === "active" && !m.is_active) return false;
       if (statusFilter === "inactive" && m.is_active) return false;
@@ -79,7 +87,7 @@ export function TeamManagementView({
       }
       return true;
     });
-  }, [members, roleFilter, searchQuery, statusFilter]);
+  }, [memberList, roleFilter, searchQuery, statusFilter]);
 
   function resetAddModal() {
     setNewFullName("");
@@ -132,6 +140,9 @@ export function TeamManagementView({
           return;
         }
 
+        if (res.createdMember) {
+          setMemberList((prev) => [res.createdMember!, ...prev]);
+        }
         setIsAddOpen(false);
         resetAddModal();
         toast.success(
@@ -160,6 +171,12 @@ export function TeamManagementView({
           toast.error(msg);
           return;
         }
+        const nextAppliedRole = res.updatedMember?.role ?? nextRole;
+        setMemberList((prev) =>
+          prev.map((m) =>
+            m.id === member.id ? { ...m, role: nextAppliedRole } : m,
+          ),
+        );
         toast.success(res.message || "تم تغيير الدور الوظيفي بنجاح.");
         router.refresh();
       } catch (err) {
@@ -183,6 +200,12 @@ export function TeamManagementView({
           toast.error(msg);
           return;
         }
+        const nextAppliedActive = res.updatedMember?.is_active ?? nextIsActive;
+        setMemberList((prev) =>
+          prev.map((m) =>
+            m.id === member.id ? { ...m, is_active: nextAppliedActive } : m,
+          ),
+        );
         toast.success(res.message || "تم تحديث حالة الحساب بنجاح.");
         router.refresh();
       } catch (err) {
@@ -206,6 +229,9 @@ export function TeamManagementView({
           toast.error(msg);
           return;
         }
+        const removedId =
+          res.deletedMemberId ?? res.memberId ?? deleteTargetMember.id;
+        setMemberList((prev) => prev.filter((m) => m.id !== removedId));
         setDeleteTargetMember(null);
         toast.success(res.message || "تم حذف عضو الفريق بنجاح.");
         router.refresh();
@@ -235,7 +261,7 @@ export function TeamManagementView({
 
         <div className="ship-list-header__actions">
           <span className="ship-badge ship-badge--pill ship-badge--neutral">
-            إجمالي الفريق: {members.length}
+            إجمالي الفريق: {memberList.length}
           </span>
           <Button type="button" variant="primary" size="md" onClick={handleOpenAdd}>
             <DynamicIcon name="UserPlus" size={16} />

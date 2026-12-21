@@ -17,7 +17,7 @@ export interface AuthCallbackSupabaseLike {
       code: string,
     ) => Promise<{ error: { message: string } | null }>;
     verifyOtp: (params: {
-      type: "recovery";
+      type: "recovery" | "email_change";
       token_hash: string;
     }) => Promise<{ error: { message: string } | null }>;
   };
@@ -102,6 +102,26 @@ export async function handleAuthCallback(
       const response = NextResponse.redirect(`${origin}${targetNext}`);
       setRecoverySessionCookie(response);
       return response;
+    }
+
+    const verifyErrorMessage = mapTokenErrorToArabic(error.message);
+    return NextResponse.redirect(
+      `${origin}${routes.login}?error=${encodeURIComponent(verifyErrorMessage)}`,
+    );
+  }
+
+  if (type === "email_change" && tokenHash) {
+    const supabase = await getClient();
+    const { error } = await supabase.auth.verifyOtp({
+      type: "email_change",
+      token_hash: tokenHash,
+    });
+
+    if (!error) {
+      const targetNext = rawNext
+        ? safeNext
+        : `${routes.profileSettings}?email_confirmed=1`;
+      return NextResponse.redirect(`${origin}${targetNext}`);
     }
 
     const verifyErrorMessage = mapTokenErrorToArabic(error.message);

@@ -140,6 +140,7 @@ export function TasksFilters({
           >
             <option value="all">كافة الأدوار المسؤولة</option>
             <option value="admin">إدارة العمليات (Admin)</option>
+            <option value="manager">مدير (Manager)</option>
             <option value="data_entry">مدرج بيانات (Data Entry)</option>
             <option value="scout">كشاف (Scout)</option>
             <option value="inspector">معاين (Inspector)</option>

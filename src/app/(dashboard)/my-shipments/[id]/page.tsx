@@ -39,7 +39,7 @@ export default async function CustomerShipmentDetailsPage({
   params,
 }: CustomerShipmentDetailsPageProps) {
   await connection();
-  await requireAuth();
+  const currentUser = await requireAuth();
 
   const { id } = await params;
   const shipment = await getShipmentById(id);
@@ -109,6 +109,7 @@ export default async function CustomerShipmentDetailsPage({
     <div className="dashboard-content">
       <ShipmentDetailsView
         shipment={shipment}
+        customerName={currentUser.fullName}
         documents={documents}
         pricing={pricing}
         pricingHistory={pricingHistory}

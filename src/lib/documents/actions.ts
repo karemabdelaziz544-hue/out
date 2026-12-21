@@ -20,6 +20,7 @@ export interface DocumentActionResult {
   message?: string;
   error?: string;
   documentId?: string;
+  deletedDocumentId?: string;
   signedUrl?: string;
 }
 
@@ -554,6 +555,8 @@ export async function deleteCustomerDocumentAction(
 
     return {
       success: true,
+      documentId,
+      deletedDocumentId: documentId,
       message: "تم حذف المستند بنجاح.",
     };
   } catch (err) {

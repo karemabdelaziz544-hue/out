@@ -159,15 +159,50 @@ export function TasksTable({ tasks, onOpenTask, onResetFilters }: TasksTableProp
                     transition: "background-color var(--transition-fast)",
                   }}
                 >
-                  {/* Stage Order */}
+                  {/* Stage Order or Manual Tag */}
                   <td style={{ padding: "1rem", fontWeight: "var(--font-weight-bold)", color: "var(--color-text-muted)" }}>
-                    {String(task.stageOrder).padStart(2, "0")}
+                    {task.taskKind === "manual" ? (
+                      <span
+                        style={{
+                          fontSize: "10px",
+                          fontWeight: 700,
+                          color: "var(--color-warning)",
+                          backgroundColor: "var(--color-accent-subtle)",
+                          border: "1px solid var(--color-accent-border)",
+                          padding: "2px 6px",
+                          borderRadius: "var(--radius-xs)",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        يدوية
+                      </span>
+                    ) : (
+                      String(task.stageOrder ?? 0).padStart(2, "0")
+                    )}
                   </td>
 
                   {/* Task Title & Short Desc */}
                   <td style={{ padding: "1rem" }}>
-                    <div style={{ fontWeight: "var(--font-weight-semibold)", color: "var(--color-text-primary)" }}>
-                      {task.title}
+                    <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
+                      <span style={{ fontWeight: "var(--font-weight-semibold)", color: "var(--color-text-primary)" }}>
+                        {task.title}
+                      </span>
+                      {task.taskKind === "manual" && (
+                        <span
+                          style={{
+                            fontSize: "10px",
+                            fontWeight: 700,
+                            color: "var(--color-warning)",
+                            backgroundColor: "var(--color-accent-subtle)",
+                            border: "1px solid var(--color-accent-border)",
+                            padding: "1px 6px",
+                            borderRadius: "var(--radius-full)",
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          مهمة يدوية
+                        </span>
+                      )}
                     </div>
                     {task.shortDescription && (
                       <div
@@ -188,44 +223,59 @@ export function TasksTable({ tasks, onOpenTask, onResetFilters }: TasksTableProp
 
                   {/* Shipment Reference & Customer */}
                   <td style={{ padding: "1rem" }}>
-                    <Link
-                      href={`/shipments/${task.shipmentId}`}
-                      style={{
-                        fontWeight: "var(--font-weight-bold)",
-                        color: "var(--color-text-primary)",
-                        textDecoration: "none",
-                        fontFamily: "monospace",
-                        direction: "ltr",
-                        display: "inline-block",
-                      }}
-                      title="فتح صفحة تفاصيل الشحنة"
-                    >
-                      {task.shipmentReference}
-                    </Link>
-                    <div style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-muted)", marginTop: "2px" }}>
-                      {task.companyName || task.customerName || "عميل غير محدد"}
-                    </div>
+                    {task.shipmentId ? (
+                      <>
+                        <Link
+                          href={`/shipments/${task.shipmentId}`}
+                          style={{
+                            fontWeight: "var(--font-weight-bold)",
+                            color: "var(--color-text-primary)",
+                            textDecoration: "none",
+                            fontFamily: "monospace",
+                            direction: "ltr",
+                            display: "inline-block",
+                          }}
+                          title="فتح صفحة تفاصيل الشحنة"
+                        >
+                          {task.shipmentReference}
+                        </Link>
+                        <div style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-muted)", marginTop: "2px" }}>
+                          {task.companyName || task.customerName || "عميل غير محدد"}
+                        </div>
+                      </>
+                    ) : (
+                      <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-muted)" }}>
+                        بدون شحنة
+                      </span>
+                    )}
                   </td>
 
                   {/* Responsible Role */}
                   <td style={{ padding: "1rem" }}>
-                    <span
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: "4px",
-                        fontSize: "var(--font-size-xs)",
-                        fontWeight: "var(--font-weight-medium)",
-                        padding: "0.25rem 0.65rem",
-                        borderRadius: "var(--radius-full)",
-                        backgroundColor: "var(--color-surface-subtle)",
-                        color: "var(--color-text-secondary)",
-                        border: "1px solid var(--color-border)",
-                      }}
-                    >
-                      <DynamicIcon name="User" size={12} />
-                      <span>{task.roleLabel}</span>
-                    </span>
+                    <div style={{ display: "flex", flexDirection: "column", gap: "2px", alignItems: "flex-start" }}>
+                      <span
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "4px",
+                          fontSize: "var(--font-size-xs)",
+                          fontWeight: "var(--font-weight-medium)",
+                          padding: "0.25rem 0.65rem",
+                          borderRadius: "var(--radius-full)",
+                          backgroundColor: "var(--color-surface-subtle)",
+                          color: "var(--color-text-secondary)",
+                          border: "1px solid var(--color-border)",
+                        }}
+                      >
+                        <DynamicIcon name="User" size={12} />
+                        <span>{task.assignedToName || task.roleLabel}</span>
+                      </span>
+                      {task.assignedToName && (
+                        <span style={{ fontSize: "10px", color: "var(--color-text-muted)" }}>
+                          {task.roleLabel}
+                        </span>
+                      )}
+                    </div>
                   </td>
 
                   {/* Operational Status */}
@@ -302,6 +352,8 @@ export function TasksTable({ tasks, onOpenTask, onResetFilters }: TasksTableProp
                     <div style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-muted)", marginTop: "2px" }}>
                       {task.targetCompletionAt
                         ? formatDateAr(task.targetCompletionAt)
+                        : task.taskKind === "manual"
+                        ? "بدون موعد محدد"
                         : `الهدف: ${task.targetDurationHours} ساعة`}
                     </div>
                   </td>

@@ -38,10 +38,32 @@ export function MyDocumentsTable({
 }: MyDocumentsTableProps) {
   const router = useRouter();
   const toast = useToast();
+
+  // Render-time prop sync so deletions reflect immediately without reload
+  const [prevDocumentsProp, setPrevDocumentsProp] = useState(documents);
+  const [documentList, setDocumentList] = useState<DocumentItem[]>(documents);
+  if (documents !== prevDocumentsProp) {
+    setPrevDocumentsProp(documents);
+    setDocumentList(documents);
+  }
+
+  const [prevTotalCountProp, setPrevTotalCountProp] = useState(totalCount);
+  const [currentTotalCount, setCurrentTotalCount] = useState(totalCount);
+  if (totalCount !== prevTotalCountProp) {
+    setPrevTotalCountProp(totalCount);
+    setCurrentTotalCount(totalCount);
+  }
+
   const [previewDoc, setPreviewDoc] = useState<DocumentItem | null>(null);
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [deleteTargetDoc, setDeleteTargetDoc] = useState<DocumentItem | null>(null);
   const [isDeleting, startDeleteTransition] = useTransition();
+
+  const removeDocumentLocally = (removedId: string) => {
+    setDocumentList((prev) => prev.filter((d) => d.id !== removedId));
+    setCurrentTotalCount((c) => Math.max(0, c - 1));
+    setPreviewDoc((prev) => (prev?.id === removedId ? null : prev));
+  };
 
   const handleConfirmDelete = () => {
     if (!deleteTargetDoc) return;
@@ -49,6 +71,9 @@ export function MyDocumentsTable({
       try {
         const res = await deleteCustomerDocumentAction(deleteTargetDoc.id);
         if (res.success) {
+          const removedId =
+            res.deletedDocumentId ?? res.documentId ?? deleteTargetDoc.id;
+          removeDocumentLocally(removedId);
           toast.success(res.message || "تم حذف المستند بنجاح.");
           setDeleteTargetDoc(null);
           router.refresh();
@@ -73,7 +98,7 @@ export function MyDocumentsTable({
   };
 
   // 1. Empty State: Customer has no documents at all
-  if (totalCount === 0 && !isFiltered) {
+  if (currentTotalCount === 0 && !isFiltered) {
     return (
       <>
         <div className="customers-table-card">
@@ -110,7 +135,7 @@ export function MyDocumentsTable({
   }
 
   // 2. Empty State: No search results
-  if (documents.length === 0 && isFiltered) {
+  if (documentList.length === 0 && isFiltered) {
     return (
       <div className="customers-table-card">
         <div className="customers-state-box">
@@ -167,7 +192,7 @@ export function MyDocumentsTable({
               </tr>
             </thead>
             <tbody>
-              {documents.map((doc) => {
+              {documentList.map((doc) => {
                 const dateStr = formatDateAr(doc.created_at);
                 const isApproved = doc.status === "approved";
                 const isSelfUpload =
@@ -360,6 +385,7 @@ export function MyDocumentsTable({
         isOpen={Boolean(previewDoc)}
         currentUserId={currentUserId}
         onClose={() => setPreviewDoc(null)}
+        onDeleted={removeDocumentLocally}
         onSuccess={(msg) => {
           toast.success(msg);
           setPreviewDoc(null);

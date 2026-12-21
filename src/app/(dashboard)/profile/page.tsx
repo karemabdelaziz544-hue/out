@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getRoleLabel } from "@/lib/utils";
 import { DynamicIcon } from "@/components/ui/icon";
+import { routes } from "@/config/app";
 
 export const metadata: Metadata = {
   title: "الملف الشخصي",
@@ -106,7 +107,7 @@ export default async function ProfilePage() {
 
         <div>
           <Link
-            href="/settings"
+            href={routes.profileSettings}
             className="btn btn--outline"
             style={{
               display: "inline-flex",
@@ -223,6 +224,56 @@ export default async function ProfilePage() {
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+            <Link
+              href={routes.profileSettings}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                padding: "0.75rem 1rem",
+                borderRadius: "var(--radius-md)",
+                border: "1px solid var(--color-border)",
+                backgroundColor: "var(--color-surface-raised)",
+                textDecoration: "none",
+                color: "var(--color-text-primary)",
+                transition: "all 0.15s ease",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: "0.625rem" }}>
+                <DynamicIcon name="Settings" size={18} />
+                <span style={{ fontSize: "var(--font-size-sm)", fontWeight: "var(--font-weight-medium)" }}>
+                  إعدادات الحساب وكلمة المرور
+                </span>
+              </div>
+              <DynamicIcon name="ChevronLeft" size={16} />
+            </Link>
+
+            {(currentUser?.role === "admin" || currentUser?.role === "manager") && (
+              <Link
+                href={routes.settings}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  padding: "0.75rem 1rem",
+                  borderRadius: "var(--radius-md)",
+                  border: "1px solid var(--color-border)",
+                  backgroundColor: "var(--color-surface-raised)",
+                  textDecoration: "none",
+                  color: "var(--color-text-primary)",
+                  transition: "all 0.15s ease",
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", gap: "0.625rem" }}>
+                  <DynamicIcon name="SlidersHorizontal" size={18} />
+                  <span style={{ fontSize: "var(--font-size-sm)", fontWeight: "var(--font-weight-medium)" }}>
+                    إعدادات المنصة والإشعارات
+                  </span>
+                </div>
+                <DynamicIcon name="ChevronLeft" size={16} />
+              </Link>
+            )}
+
             {currentUser?.role === "customer" && (
               <>
                 <Link

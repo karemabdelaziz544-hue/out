@@ -96,7 +96,7 @@ export function TasksMobileList({ tasks, onOpenTask }: TasksMobileListProps) {
                 gap: "0.5rem",
               }}
             >
-              <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
                 <span
                   style={{
                     fontSize: "var(--font-size-xs)",
@@ -106,9 +106,12 @@ export function TasksMobileList({ tasks, onOpenTask }: TasksMobileListProps) {
                     padding: "2px 6px",
                     borderRadius: "var(--radius-xs)",
                     lineHeight: 1,
+                    whiteSpace: "nowrap",
                   }}
                 >
-                  {String(task.stageOrder).padStart(2, "0")}
+                  {task.taskKind === "manual"
+                    ? "مهمة يدوية"
+                    : String(task.stageOrder ?? 0).padStart(2, "0")}
                 </span>
                 <span
                   style={{
@@ -175,19 +178,23 @@ export function TasksMobileList({ tasks, onOpenTask }: TasksMobileListProps) {
             >
               <div>
                 <span style={{ color: "var(--color-text-muted)", display: "block" }}>الشحنة المرتبطة</span>
-                <Link
-                  href={`/shipments/${task.shipmentId}`}
-                  style={{
-                    fontWeight: "bold",
-                    color: "var(--color-text-primary)",
-                    textDecoration: "underline",
-                    fontFamily: "monospace",
-                    direction: "ltr",
-                    display: "inline-block",
-                  }}
-                >
-                  {task.shipmentReference}
-                </Link>
+                {task.shipmentId ? (
+                  <Link
+                    href={`/shipments/${task.shipmentId}`}
+                    style={{
+                      fontWeight: "bold",
+                      color: "var(--color-text-primary)",
+                      textDecoration: "underline",
+                      fontFamily: "monospace",
+                      direction: "ltr",
+                      display: "inline-block",
+                    }}
+                  >
+                    {task.shipmentReference}
+                  </Link>
+                ) : (
+                  <span style={{ color: "var(--color-text-muted)" }}>بدون شحنة</span>
+                )}
               </div>
 
               <div style={{ textAlign: "left" }}>
@@ -210,11 +217,17 @@ export function TasksMobileList({ tasks, onOpenTask }: TasksMobileListProps) {
             >
               <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
                 <DynamicIcon name="User" size={12} />
-                <span>المسؤول: {task.roleLabel}</span>
+                <span>المسؤول: {task.assignedToName || task.roleLabel}</span>
               </div>
 
               <div>
-                <span>{task.targetCompletionAt ? formatDateAr(task.targetCompletionAt) : `SLA: ${task.targetDurationHours} س`}</span>
+                <span>
+                  {task.targetCompletionAt
+                    ? formatDateAr(task.targetCompletionAt)
+                    : task.taskKind === "manual"
+                    ? "بدون موعد"
+                    : `SLA: ${task.targetDurationHours} س`}
+                </span>
               </div>
             </div>
 

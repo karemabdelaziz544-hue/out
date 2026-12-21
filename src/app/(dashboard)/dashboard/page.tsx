@@ -9,6 +9,8 @@ import { getCairoTodayIso } from "@/lib/company/expiry";
 import { getCustomerShipments, getAdminShipments } from "@/lib/shipments/queries";
 import { createClient } from "@/lib/supabase/server";
 import { CustomerDashboardView, AdminDashboardView } from "@/components/dashboard";
+import { MyManualTasksCard } from "@/components/tasks";
+import { getMyAssignedManualTasks } from "@/lib/tasks/queries";
 import { DashboardSkeleton } from "@/components/ui";
 import type { CurrentUser } from "@/types";
 import type { Metadata } from "next";
@@ -60,6 +62,7 @@ async function DashboardContent({ currentUser }: { currentUser: CurrentUser }) {
     awaitingDocsRes,
     readyExternalRes,
     customersCountRes,
+    myManualTasks,
   ] = await Promise.all([
     getAdminShipments({ page: 1, pageSize: 5 }),
     supabase.from("shipments").select("id", { count: "exact", head: true }).neq("status", "cancelled"),
@@ -69,6 +72,7 @@ async function DashboardContent({ currentUser }: { currentUser: CurrentUser }) {
     supabase.from("shipments").select("id", { count: "exact", head: true }).eq("status", "awaiting_shipment_documents"),
     supabase.from("shipments").select("id", { count: "exact", head: true }).eq("status", "ready_for_external_stage"),
     supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "customer"),
+    getMyAssignedManualTasks(),
   ]);
 
   const stats = {
@@ -82,13 +86,14 @@ async function DashboardContent({ currentUser }: { currentUser: CurrentUser }) {
   };
 
   return (
-    <div className="dashboard-content">
+    <div className="dashboard-content ship-stack ship-stack--lg">
       <AdminDashboardView
         displayName={displayName}
         roleLabel={roleLabel}
         stats={stats}
         recentShipments={adminShipmentsResult.shipments}
       />
+      <MyManualTasksCard tasks={myManualTasks} />
     </div>
   );
 }

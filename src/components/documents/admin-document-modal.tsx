@@ -33,6 +33,8 @@ interface AdminDocumentModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess?: (message: string) => void;
+  onDeleted?: (documentId: string) => void;
+  onUpdated?: (update: Partial<DocumentItem> & { id: string }) => void;
 }
 
 export function AdminDocumentModal({
@@ -40,6 +42,8 @@ export function AdminDocumentModal({
   isOpen,
   onClose,
   onSuccess,
+  onDeleted,
+  onUpdated,
 }: AdminDocumentModalProps) {
   const router = useRouter();
   const toast = useToast();
@@ -78,6 +82,7 @@ export function AdminDocumentModal({
       try {
         const res = await approveDocumentAction(document.id);
         if (res.success) {
+          onUpdated?.({ id: document.id, status: "approved" });
           onSuccess?.(res.message || "تم اعتماد المستند بنجاح.");
           router.refresh();
         } else {
@@ -99,7 +104,9 @@ export function AdminDocumentModal({
       try {
         const res = await deleteCustomerDocumentAction(document.id);
         if (res.success) {
+          const removedId = res.deletedDocumentId ?? res.documentId ?? document.id;
           setIsDeleteOpen(false);
+          onDeleted?.(removedId);
           onSuccess?.(res.message || "تم حذف المستند بنجاح.");
           onClose();
           router.refresh();
