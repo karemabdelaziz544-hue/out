@@ -43,6 +43,8 @@ export const routes = {
   about: "/about",
   contact: "/contact",
   quote: "/quote",
+  privacy: "/privacy",
+  terms: "/terms",
   track: "/track",
   login: "/login",
   register: "/register",

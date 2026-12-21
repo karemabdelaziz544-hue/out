@@ -453,6 +453,7 @@ export const landingFooterCopy: {
   tagline: string;
   description: string;
   columns: ReadonlyArray<LandingFooterColumn>;
+  legalLinks: ReadonlyArray<LandingFooterLink>;
   copyright: string;
 } = {
   brandName: "OUT",
@@ -485,6 +486,10 @@ export const landingFooterCopy: {
         { label: "اطلب تسعيرة", href: "/quote" },
       ],
     },
+  ],
+  legalLinks: [
+    { label: "سياسة الخصوصية", href: "/privacy" },
+    { label: "الشروط والأحكام", href: "/terms" },
   ],
   copyright: "© 2026 OUT. جميع الحقوق محفوظة.",
 };

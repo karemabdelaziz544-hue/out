@@ -305,7 +305,17 @@ export function RegisterForm() {
             }}
             className="login-form__checkbox"
           />
-          <span>أوافق على الشروط والأحكام وسياسة الخصوصية.</span>
+          <span>
+            أوافق على{" "}
+            <Link href={routes.terms} className="login-form__link login-form__link--highlight">
+              الشروط والأحكام
+            </Link>{" "}
+            و
+            <Link href={routes.privacy} className="login-form__link login-form__link--highlight">
+              سياسة الخصوصية
+            </Link>
+            .
+          </span>
         </label>
         {fieldErrors.terms && (
           <span className="input-group__error" role="alert">

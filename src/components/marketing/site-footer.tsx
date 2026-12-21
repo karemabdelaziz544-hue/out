@@ -54,6 +54,13 @@ export function SiteFooter() {
           <p className="landing-footer__copyright">
             {landingFooterCopy.copyright}
           </p>
+          <nav className="landing-footer__legal" aria-label="الروابط القانونية">
+            {landingFooterCopy.legalLinks.map((link) => (
+              <Link key={link.href} href={link.href} className="landing-footer__link">
+                {link.label}
+              </Link>
+            ))}
+          </nav>
         </div>
       </div>
 
