@@ -23,6 +23,7 @@ import React, { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Modal, StageSectionSkeleton } from "@/components/ui";
 import { useToast } from "@/components/ui/toast";
+import { formatActionErrorAr } from "@/lib/ui/action-error";
 import { DynamicIcon } from "@/components/ui/icon";
 import { formatDateAr } from "@/lib/utils";
 import { DocumentPreviewModal } from "@/components/documents/document-preview-modal";
@@ -127,6 +128,7 @@ export function CustomerFinalDocumentsSection({
     const check = validateShipmentDocumentFile(file);
     if (!check.valid) {
       setErrorMessage(check.error);
+      toast.error(check.error);
       return false;
     }
     return true;
@@ -181,14 +183,18 @@ export function CustomerFinalDocumentsSection({
     try {
       const res = await customerUploadShipmentDocumentAction(formData);
       if (!res.success) {
-        setErrorMessage(res.error || "تعذر رفع المستند.");
+        const msg = res.error || "تعذر رفع المستند.";
+        setErrorMessage(msg);
+        toast.error(msg);
       } else {
         toast.success(res.message || "تم رفع المستند بنجاح.");
         closeUploadModal();
         router.refresh();
       }
-    } catch {
-      setErrorMessage("حدث خطأ غير متوقع أثناء معالجة الملف.");
+    } catch (err) {
+      const msg = formatActionErrorAr(err, "حدث خطأ غير متوقع أثناء معالجة الملف.");
+      setErrorMessage(msg);
+      toast.error(msg);
     } finally {
       setIsSubmitting(false);
     }

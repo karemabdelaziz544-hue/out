@@ -31,6 +31,7 @@ import { useRouter } from "next/navigation";
 import { DynamicIcon } from "@/components/ui/icon";
 import { Button } from "@/components/ui";
 import { useToast } from "@/components/ui/toast";
+import { formatActionErrorAr } from "@/lib/ui/action-error";
 import { ShipmentStatusBadge } from "./shipment-status-badge";
 import { DocumentPreviewModal } from "@/components/documents/document-preview-modal";
 import { CustomerSevenStationTimeline } from "./customer-seven-station-timeline";
@@ -151,11 +152,15 @@ export function ShipmentDetailsView({
           toast.success(res.message || "تم اعتماد تقدير السعر بنجاح.");
           router.refresh();
         } else {
-          setClientActionFeedback({ type: "error", text: res.error || "فشل اعتماد السعر." });
+          const msg = res.error || "فشل اعتماد السعر.";
+          setClientActionFeedback({ type: "error", text: msg });
+          toast.error(msg);
         }
       } catch (err) {
         console.error("[shipment-details-view] approveEstimate failed:", err);
-        setClientActionFeedback({ type: "error", text: "حدث خطأ غير متوقع أثناء اعتماد التقدير. يرجى المحاولة مرة أخرى." });
+        const msg = formatActionErrorAr(err, "حدث خطأ غير متوقع أثناء اعتماد التقدير. يرجى المحاولة مرة أخرى.");
+        setClientActionFeedback({ type: "error", text: msg });
+        toast.error(msg);
       } finally {
         setBusyAction(null);
       }
@@ -175,11 +180,15 @@ export function ShipmentDetailsView({
           toast.success(res.message || "تم طلب التفاوض على السعر بنجاح.");
           router.refresh();
         } else {
-          setClientActionFeedback({ type: "error", text: res.error || "فشل إرسال طلب التفاوض." });
+          const msg = res.error || "فشل إرسال طلب التفاوض.";
+          setClientActionFeedback({ type: "error", text: msg });
+          toast.error(msg);
         }
       } catch (err) {
         console.error("[shipment-details-view] requestNegotiation failed:", err);
-        setClientActionFeedback({ type: "error", text: "حدث خطأ غير متوقع أثناء إرسال طلب التفاوض." });
+        const msg = formatActionErrorAr(err, "حدث خطأ غير متوقع أثناء إرسال طلب التفاوض.");
+        setClientActionFeedback({ type: "error", text: msg });
+        toast.error(msg);
       } finally {
         setBusyAction(null);
       }
@@ -204,11 +213,15 @@ export function ShipmentDetailsView({
           toast.success(res.message || "تم اعتماد السعر النهائي بنجاح.");
           router.refresh();
         } else {
-          setClientActionFeedback({ type: "error", text: res.error || "فشل اعتماد السعر النهائي." });
+          const msg = res.error || "فشل اعتماد السعر النهائي.";
+          setClientActionFeedback({ type: "error", text: msg });
+          toast.error(msg);
         }
       } catch (err) {
         console.error("[shipment-details-view] approveFinalPrice failed:", err);
-        setClientActionFeedback({ type: "error", text: "حدث خطأ غير متوقع أثناء اعتماد السعر النهائي. يرجى المحاولة مرة أخرى." });
+        const msg = formatActionErrorAr(err, "حدث خطأ غير متوقع أثناء اعتماد السعر النهائي. يرجى المحاولة مرة أخرى.");
+        setClientActionFeedback({ type: "error", text: msg });
+        toast.error(msg);
       } finally {
         setBusyAction(null);
       }
@@ -238,11 +251,15 @@ export function ShipmentDetailsView({
           if (invoiceFileInputRef.current) invoiceFileInputRef.current.value = "";
           router.refresh();
         } else {
-          setClientActionFeedback({ type: "error", text: res.error || "فشل إعادة رفع الفاتورة." });
+          const msg = res.error || "فشل إعادة رفع الفاتورة.";
+          setClientActionFeedback({ type: "error", text: msg });
+          toast.error(msg);
         }
       } catch (err) {
         console.error("[shipment-details-view] resubmitInvoice failed:", err);
-        setClientActionFeedback({ type: "error", text: "حدث خطأ غير متوقع أثناء إعادة رفع الفاتورة." });
+        const msg = formatActionErrorAr(err, "حدث خطأ غير متوقع أثناء إعادة رفع الفاتورة.");
+        setClientActionFeedback({ type: "error", text: msg });
+        toast.error(msg);
       } finally {
         setBusyAction(null);
       }
@@ -270,11 +287,15 @@ export function ShipmentDetailsView({
           toast.success(res.message || "تم رفع المستند بنجاح.");
           router.refresh();
         } else {
-          setClientActionFeedback({ type: "error", text: res.error || "فشل رفع المستند." });
+          const msg = res.error || "فشل رفع المستند.";
+          setClientActionFeedback({ type: "error", text: msg });
+          toast.error(msg);
         }
       } catch (err) {
         console.error("[shipment-details-view] uploadDoc failed:", err);
-        setClientActionFeedback({ type: "error", text: "حدث خطأ غير متوقع أثناء رفع المستند. يرجى التحقق من حجم الملف والمحاولة مرة أخرى." });
+        const msg = formatActionErrorAr(err, "حدث خطأ غير متوقع أثناء رفع المستند. يرجى التحقق من حجم الملف والمحاولة مرة أخرى.");
+        setClientActionFeedback({ type: "error", text: msg });
+        toast.error(msg);
       } finally {
         setUploadingDocType(null);
         setBusyAction(null);
@@ -730,7 +751,7 @@ export function ShipmentDetailsView({
       )}
 
       {/* ── 3. Customs Clearance Journey (Section 6.1 — 7 Customer Progress Stations) ── */}
-      <section className="ship-card">
+      <section className="ship-card ship-card--stepper-wrap">
         <CustomerSevenStationTimeline
           journey={customerSevenStations}
           onSelectStation={(st) => setSelectedStation(st)}

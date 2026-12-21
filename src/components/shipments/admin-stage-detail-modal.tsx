@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button, Modal } from "@/components/ui";
 import { useToast } from "@/components/ui/toast";
+import { formatActionErrorAr } from "@/lib/ui/action-error";
 import { DynamicIcon } from "@/components/ui/icon";
 import { formatDateAr } from "@/lib/utils";
 import { getCairoTodayIso } from "@/lib/company/expiry";
@@ -112,6 +113,9 @@ export function AdminStageDetailModal(props: AdminStageDetailModalProps) {
       toast.success(next.text);
       setFeedback(null);
       return;
+    }
+    if (next?.type === "error") {
+      toast.error(next.text);
     }
     setFeedback(next);
   };
@@ -457,7 +461,7 @@ function AdminStageDetailModalContent({
         }
       } catch (err) {
         console.error("[admin-stage-modal] submitEstimate failed:", err);
-        setFeedback({ type: "error", text: "حدث خطأ غير متوقع أثناء تقديم تقدير السعر." });
+        setFeedback({ type: "error", text: formatActionErrorAr(err, "حدث خطأ غير متوقع أثناء تقديم تقدير السعر.") });
       } finally {
         setBusyAction(null);
       }
@@ -489,7 +493,7 @@ function AdminStageDetailModalContent({
         }
       } catch (err) {
         console.error("[admin-stage-modal] setFinalPrice failed:", err);
-        setFeedback({ type: "error", text: "حدث خطأ غير متوقع أثناء تسجيل السعر النهائي." });
+        setFeedback({ type: "error", text: formatActionErrorAr(err, "حدث خطأ غير متوقع أثناء تسجيل السعر النهائي.") });
       } finally {
         setBusyAction(null);
       }
@@ -518,7 +522,7 @@ function AdminStageDetailModalContent({
         }
       } catch (err) {
         console.error("[admin-stage-modal] updateClassification failed:", err);
-        setFeedback({ type: "error", text: "حدث خطأ غير متوقع أثناء تحديث التصنيف." });
+        setFeedback({ type: "error", text: formatActionErrorAr(err, "حدث خطأ غير متوقع أثناء تحديث التصنيف.") });
       } finally {
         setBusyAction(null);
       }
@@ -543,7 +547,7 @@ function AdminStageDetailModalContent({
         }
       } catch (err) {
         console.error("[admin-stage-modal] approveInvoice failed:", err);
-        setFeedback({ type: "error", text: "حدث خطأ غير متوقع أثناء اعتماد الفاتورة." });
+        setFeedback({ type: "error", text: formatActionErrorAr(err, "حدث خطأ غير متوقع أثناء اعتماد الفاتورة.") });
       } finally {
         setBusyAction(null);
       }
@@ -572,7 +576,7 @@ function AdminStageDetailModalContent({
         }
       } catch (err) {
         console.error("[admin-stage-modal] requestInvoiceRevision failed:", err);
-        setFeedback({ type: "error", text: "حدث خطأ غير متوقع أثناء إرسال طلب التعديل." });
+        setFeedback({ type: "error", text: formatActionErrorAr(err, "حدث خطأ غير متوقع أثناء إرسال طلب التعديل.") });
       } finally {
         setBusyAction(null);
       }
@@ -619,7 +623,7 @@ function AdminStageDetailModalContent({
         }
       } catch (err) {
         console.error("[admin-stage-modal] issueAcid failed:", err);
-        setFeedback({ type: "error", text: "حدث خطأ غير متوقع أثناء حفظ رقم ACID." });
+        setFeedback({ type: "error", text: formatActionErrorAr(err, "حدث خطأ غير متوقع أثناء حفظ رقم ACID.") });
       } finally {
         setBusyAction(null);
       }
@@ -643,7 +647,7 @@ function AdminStageDetailModalContent({
         }
       } catch (err) {
         console.error("[admin-stage-modal] startAcid failed:", err);
-        setFeedback({ type: "error", text: "حدث خطأ غير متوقع أثناء تحديث حالة نافذة." });
+        setFeedback({ type: "error", text: formatActionErrorAr(err, "حدث خطأ غير متوقع أثناء تحديث حالة نافذة.") });
       } finally {
         setBusyAction(null);
       }
@@ -668,7 +672,7 @@ function AdminStageDetailModalContent({
         }
       } catch (err) {
         console.error("[admin-stage-modal] approveDoc failed:", err);
-        setFeedback({ type: "error", text: "حدث خطأ غير متوقع أثناء اعتماد المستند." });
+        setFeedback({ type: "error", text: formatActionErrorAr(err, "حدث خطأ غير متوقع أثناء اعتماد المستند.") });
       } finally {
         setApprovingDocId(null);
       }
@@ -698,7 +702,7 @@ function AdminStageDetailModalContent({
         }
       } catch (err) {
         console.error("[admin-stage-modal] requestDocRevision failed:", err);
-        setFeedback({ type: "error", text: "حدث خطأ غير متوقع أثناء إرسال طلب التعديل." });
+        setFeedback({ type: "error", text: formatActionErrorAr(err, "حدث خطأ غير متوقع أثناء إرسال طلب التعديل.") });
       } finally {
         setBusyAction(null);
       }
@@ -765,7 +769,10 @@ function AdminStageDetailModalContent({
         console.error("[admin-stage-modal] adminUploadDoc failed:", err);
         setFeedback({
           type: "error",
-          text: "حدث خطأ غير متوقع أثناء رفع المستند. يرجى التحقق من حجم الملف والمحاولة مرة أخرى.",
+          text: formatActionErrorAr(
+            err,
+            "حدث خطأ غير متوقع أثناء رفع المستند. يرجى التحقق من حجم الملف والمحاولة مرة أخرى.",
+          ),
         });
       } finally {
         setUploadingSlot(null);
@@ -804,7 +811,7 @@ function AdminStageDetailModalContent({
         console.error("[admin-stage-modal] assignStaff failed:", err);
         setFeedback({
           type: "error",
-          text: "حدث خطأ غير متوقع أثناء تحديث تعيين المرحلة.",
+          text: formatActionErrorAr(err, "حدث خطأ غير متوقع أثناء تحديث تعيين المرحلة."),
         });
       } finally {
         setBusyAction(null);
@@ -871,8 +878,9 @@ function AdminStageDetailModalContent({
         }
       } catch (err) {
         console.error("[admin-stage-modal] form46 failed:", err);
-        setForm46FieldError("حدث خطأ غير متوقع أثناء حفظ رقم 46 الجمركي.");
-        setFeedback({ type: "error", text: "حدث خطأ غير متوقع أثناء حفظ رقم 46 الجمركي." });
+        const msg = formatActionErrorAr(err, "حدث خطأ غير متوقع أثناء حفظ رقم 46 الجمركي.");
+        setForm46FieldError(msg);
+        setFeedback({ type: "error", text: msg });
       } finally {
         setBusyAction(null);
       }
@@ -910,7 +918,7 @@ function AdminStageDetailModalContent({
         }
       } catch (err) {
         console.error("[admin-stage-modal] typeProcedures failed:", err);
-        setFeedback({ type: "error", text: "حدث خطأ غير متوقع أثناء تحديث إجراءات نوع البضاعة." });
+        setFeedback({ type: "error", text: formatActionErrorAr(err, "حدث خطأ غير متوقع أثناء تحديث إجراءات نوع البضاعة.") });
       } finally {
         setBusyAction(null);
       }
@@ -1098,7 +1106,7 @@ function AdminStageDetailModalContent({
         }
       } catch (err) {
         console.error("[admin-stage-modal] updateOperationalStage failed:", err);
-        setFeedback({ type: "error", text: "حدث خطأ غير متوقع أثناء حفظ المرحلة." });
+        setFeedback({ type: "error", text: formatActionErrorAr(err, "حدث خطأ غير متوقع أثناء حفظ المرحلة.") });
       } finally {
         setBusyAction(null);
       }

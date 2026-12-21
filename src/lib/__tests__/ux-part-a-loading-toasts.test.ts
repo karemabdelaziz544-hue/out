@@ -121,9 +121,16 @@ describe("Part A2 — Continuous login-to-dashboard transition", () => {
     assert.match(loginFn, /redirectTo:\s*safeRedirectUrl/);
     assert.doesNotMatch(loginFn, /\bredirect\(safeRedirectUrl\)/);
 
+    const layoutSrc = readRepoFile("src/app/layout.tsx");
+    assert.match(layoutSrc, /<LoginTransitionOverlay\s*\/>/);
+
+    const overlaySrc = readRepoFile("src/components/ui/login-transition-overlay.tsx");
+    assert.match(overlaySrc, /AppShellDashboardSkeleton/);
+    assert.match(overlaySrc, /login-transition-overlay/);
+    assert.match(overlaySrc, /signalLoading=\{false\}/);
+
     const loginFormSrc = readRepoFile("src/app/(auth)/login/login-form.tsx");
-    assert.match(loginFormSrc, /AppShellDashboardSkeleton/);
-    assert.match(loginFormSrc, /login-transition-overlay/);
+    assert.match(loginFormSrc, /startLoginTransition\(target\)/);
     assert.match(loginFormSrc, /router\.replace\(target\)/);
 
     const dashboardPageSrc = readRepoFile("src/app/(dashboard)/dashboard/page.tsx");

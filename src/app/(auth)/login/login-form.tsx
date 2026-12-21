@@ -1,41 +1,39 @@
 "use client";
 
-import { useActionState, useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { loginAction, resendConfirmationAction } from "@/lib/auth/actions";
+import { resendConfirmationAction } from "@/lib/auth/actions";
 import type { ActionResult } from "@/lib/auth/actions";
 import { PasswordInput } from "@/components/auth/password-input";
 import { AuthSubmitButton } from "@/components/auth/auth-submit-button";
-import { AppShellDashboardSkeleton } from "@/components/ui/skeleton";
+import { startLoginTransition } from "@/components/ui/login-transition-overlay";
 import { triggerNavigationProgress } from "@/components/ui/navigation-progress";
+import { useToast } from "@/components/ui/toast";
+import { runSafeServerAction } from "@/lib/ui/action-error";
 import { routes } from "@/config/app";
 import { validateLoginForm } from "@/lib/validation/forms";
 
-const initialState: ActionResult = { success: true };
-
 export function LoginForm() {
   const router = useRouter();
-  const [state, formAction, isPending] = useActionState(loginAction, initialState);
+  const toast = useToast();
+  const [isPending, setIsPending] = useState(false);
   const [isRedirecting, setIsRedirecting] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
   const [resendFeedback, setResendFeedback] = useState<string | null>(null);
   const [isResending, startResendTransition] = useTransition();
+  const rafRef = useRef<{ outer: number; inner: number }>({ outer: 0, inner: 0 });
 
   useEffect(() => {
-    if (state.success && state.redirectTo) {
-      const target = state.redirectTo;
-      triggerNavigationProgress();
-      const frame = requestAnimationFrame(() => {
-        setIsRedirecting(true);
-        router.replace(target);
-        router.refresh();
-      });
-      return () => cancelAnimationFrame(frame);
-    }
-  }, [state.success, state.redirectTo, router]);
+    const timers = rafRef.current;
+    return () => {
+      if (timers.outer) cancelAnimationFrame(timers.outer);
+      if (timers.inner) cancelAnimationFrame(timers.inner);
+    };
+  }, []);
 
   const searchParams = useSearchParams();
   const resetSuccess = searchParams.get("reset") === "success";
@@ -44,7 +42,7 @@ export function LoginForm() {
   const redirectParam = searchParams.get("redirect");
 
   const isUnconfirmedError =
-    state.error?.includes("تأكيد بريدك الإلكتروني") ||
+    serverError?.includes("تأكيد بريدك الإلكتروني") ||
     urlError?.includes("تأكيد");
 
   const handleResendConfirmation = () => {
@@ -53,31 +51,89 @@ export function LoginForm() {
     startResendTransition(async () => {
       const fd = new FormData();
       fd.append("email", email);
-      const res = await resendConfirmationAction({ success: true }, fd);
+      const outcome = await runSafeServerAction(
+        () => resendConfirmationAction({ success: true }, fd),
+        { fallbackError: "تعذر إعادة إرسال رابط التأكيد. يرجى المحاولة مرة أخرى." },
+      );
+      if (!outcome.ok) {
+        setResendFeedback(outcome.error);
+        toast.error(outcome.error);
+        return;
+      }
+      const res = outcome.data;
       setResendFeedback(res.error || res.message || null);
+      if (!res.success && res.error) {
+        toast.error(res.error);
+      } else if (res.success && res.message) {
+        toast.success(res.message);
+      }
     });
   };
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (isPending || isRedirecting) return;
+
     const result = validateLoginForm({ email, password });
     if (!result.valid) {
-      e.preventDefault();
       setFieldErrors(result.errors);
+      const firstError =
+        result.errors.email || result.errors.password || "يرجى إدخال البريد الإلكتروني وكلمة المرور.";
+      toast.error(firstError);
       return;
     }
+
     setFieldErrors({});
+    setServerError(null);
+    setResendFeedback(null);
+    setIsPending(true);
+
+    const formData = new FormData(e.currentTarget);
+
+    const outcome = await runSafeServerAction(
+      async () => {
+        const response = await fetch("/api/auth/login", {
+          method: "POST",
+          body: formData,
+          credentials: "same-origin",
+        });
+        const data = (await response.json()) as ActionResult;
+        return data;
+      },
+      { fallbackError: "تعذر تسجيل الدخول. يرجى المحاولة مرة أخرى." },
+    );
+
+    if (!outcome.ok) {
+      setServerError(outcome.error);
+      toast.error(outcome.error);
+      setIsPending(false);
+      return;
+    }
+
+    const res = outcome.data;
+    if (!res.success || !res.redirectTo) {
+      const msg = res.error || "بيانات الدخول غير صحيحة.";
+      setServerError(msg);
+      toast.error(msg);
+      setIsPending(false);
+      return;
+    }
+
+    const target = res.redirectTo;
+    setIsRedirecting(true);
+    startLoginTransition(target);
+    triggerNavigationProgress();
+
+    // Let the root-level skeleton overlay paint at least one full frame before navigating
+    rafRef.current.outer = requestAnimationFrame(() => {
+      rafRef.current.inner = requestAnimationFrame(() => {
+        router.replace(target);
+      });
+    });
   };
 
-  const showTransitionSkeleton = isRedirecting || Boolean(state.success && state.redirectTo);
-
   return (
-    <>
-      {showTransitionSkeleton && (
-        <div className="login-transition-overlay">
-          <AppShellDashboardSkeleton />
-        </div>
-      )}
-      <form action={formAction} onSubmit={handleSubmit} className="login-form" noValidate>
+    <form onSubmit={handleSubmit} className="login-form" noValidate>
       {redirectParam && (
         <input type="hidden" name="redirect" value={redirectParam} />
       )}
@@ -97,9 +153,9 @@ export function LoginForm() {
       )}
 
       {/* Error Message */}
-      {(!state.success && state.error) || urlError ? (
+      {serverError || urlError ? (
         <div className="login-form__error" role="alert">
-          <div>{state.error || urlError}</div>
+          <div>{serverError || urlError}</div>
           {isUnconfirmedError && email && (
             <div className="login-form__error-divider">
               <button
@@ -131,7 +187,7 @@ export function LoginForm() {
           type="email"
           autoComplete="email"
           required
-          disabled={isPending}
+          disabled={isPending || isRedirecting}
           value={email}
           onChange={(e) => {
             setEmail(e.target.value);
@@ -157,7 +213,7 @@ export function LoginForm() {
           label="كلمة المرور"
           autoComplete="current-password"
           required
-          disabled={isPending}
+          disabled={isPending || isRedirecting}
           placeholder="أدخل كلمة المرور"
           value={password}
           onChange={(e) => {
@@ -174,7 +230,7 @@ export function LoginForm() {
           <input
             type="checkbox"
             name="rememberMe"
-            disabled={isPending}
+            disabled={isPending || isRedirecting}
             className="login-form__checkbox"
           />
           <span>تذكرني</span>
@@ -205,7 +261,6 @@ export function LoginForm() {
         </Link>
       </div>
     </form>
-    </>
   );
 }
 

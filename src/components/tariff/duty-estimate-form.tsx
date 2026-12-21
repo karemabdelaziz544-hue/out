@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState, useTransition } from "react";
 import { Button } from "@/components/ui";
 import { useToast } from "@/components/ui/toast";
+import { formatActionErrorAr } from "@/lib/ui/action-error";
 import { DynamicIcon } from "@/components/ui/icon";
 import {
   overrideDutyEstimateAction,
@@ -370,14 +371,22 @@ export function DutyEstimateForm({
       return;
     }
     startSearchTransition(async () => {
-      const res = await searchTariffLinesAction(trimmed);
-      if (res.success) {
-        setSearchResults(res.lines);
-        if (res.lines.length === 0) {
-          setSearchMessage("لا توجد بنود مطابقة لبحثك؛ جرب كلمات أبسط أو اختر «مش عارف الصنف».");
+      try {
+        const res = await searchTariffLinesAction(trimmed);
+        if (res.success) {
+          setSearchResults(res.lines);
+          if (res.lines.length === 0) {
+            setSearchMessage("لا توجد بنود مطابقة لبحثك؛ جرب كلمات أبسط أو اختر «مش عارف الصنف».");
+          }
+        } else {
+          const msg = res.error || "تعذر البحث حاليًا.";
+          setSearchMessage(msg);
+          toast.error(msg);
         }
-      } else {
-        setSearchMessage(res.error || "تعذر البحث حاليًا.");
+      } catch (err) {
+        const msg = formatActionErrorAr(err, "تعذر البحث في التعريفة الجمركية حاليًا.");
+        setSearchMessage(msg);
+        toast.error(msg);
       }
     });
   }
@@ -414,26 +423,30 @@ export function DutyEstimateForm({
 
     const validation = computeFieldErrors(true);
     if (Object.keys(validation).length > 0) {
-      setFeedback({
-        type: "error",
-        text: "يرجى استكمال الحقول الإلزامية المحددة قبل حفظ التقدير الجمركي.",
-      });
+      const msg = "يرجى استكمال الحقول الإلزامية المحددة قبل حفظ التقدير الجمركي.";
+      setFeedback({ type: "error", text: msg });
+      toast.error(msg);
       return;
     }
 
     const fd = buildFormData();
     startSubmitTransition(async () => {
-      const actionFn =
-        mode === "override" ? overrideDutyEstimateAction : saveDutyEstimateAction;
-      const res = await actionFn(fd);
-      if (res.success && res.estimate) {
-        toast.success(res.message || "تم حفظ التقدير الجمركي بنجاح.");
-        onSaved?.(res.estimate);
-      } else {
-        setFeedback({
-          type: "error",
-          text: res.error || "تعذر حفظ التقدير الجمركي.",
-        });
+      try {
+        const actionFn =
+          mode === "override" ? overrideDutyEstimateAction : saveDutyEstimateAction;
+        const res = await actionFn(fd);
+        if (res.success && res.estimate) {
+          toast.success(res.message || "تم حفظ التقدير الجمركي بنجاح.");
+          onSaved?.(res.estimate);
+        } else {
+          const msg = res.error || "تعذر حفظ التقدير الجمركي.";
+          setFeedback({ type: "error", text: msg });
+          toast.error(msg);
+        }
+      } catch (err) {
+        const msg = formatActionErrorAr(err, "تعذر حفظ التقدير الجمركي.");
+        setFeedback({ type: "error", text: msg });
+        toast.error(msg);
       }
     });
   }

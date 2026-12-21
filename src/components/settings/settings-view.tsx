@@ -14,6 +14,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DynamicIcon } from "@/components/ui/icon";
 import { useToast } from "@/components/ui/toast";
+import { formatActionErrorAr } from "@/lib/ui/action-error";
 import { updateNotificationPreferencesAction } from "@/lib/settings/actions";
 import {
   DEFAULT_NOTIFICATION_PREFERENCES,
@@ -49,19 +50,27 @@ export function SettingsView({
     setSaveError(null);
 
     startTransition(async () => {
-      const res = await updateNotificationPreferencesAction({
-        notifyShipmentStatus,
-        notifyPricing,
-        notifyInvoice,
-        notifyAcid,
-        notifyDocs,
-      });
+      try {
+        const res = await updateNotificationPreferencesAction({
+          notifyShipmentStatus,
+          notifyPricing,
+          notifyInvoice,
+          notifyAcid,
+          notifyDocs,
+        });
 
-      if (res.success) {
-        toast.success(res.message || "تم حفظ تفضيلات الإشعارات بنجاح.");
-        router.refresh();
-      } else {
-        setSaveError(res.error || "تعذر حفظ تفضيلات الإشعارات.");
+        if (res.success) {
+          toast.success(res.message || "تم حفظ تفضيلات الإشعارات بنجاح.");
+          router.refresh();
+        } else {
+          const msg = res.error || "تعذر حفظ تفضيلات الإشعارات.";
+          setSaveError(msg);
+          toast.error(msg);
+        }
+      } catch (err) {
+        const msg = formatActionErrorAr(err, "تعذر حفظ تفضيلات الإشعارات.");
+        setSaveError(msg);
+        toast.error(msg);
       }
     });
   };

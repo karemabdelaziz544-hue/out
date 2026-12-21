@@ -19,6 +19,7 @@ import React, { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Modal, StageSectionSkeleton } from "@/components/ui";
 import { useToast } from "@/components/ui/toast";
+import { formatActionErrorAr } from "@/lib/ui/action-error";
 import { DynamicIcon } from "@/components/ui/icon";
 import { formatDateAr } from "@/lib/utils";
 import { recordExternalOperationAction } from "@/lib/shipments/external-operations-actions";
@@ -136,17 +137,25 @@ export function AdminExternalOperationsSection({
     if (formDocumentId) formData.append("document_id", formDocumentId);
 
     startTransition(async () => {
-      const res = await recordExternalOperationAction(formData);
-      if (res.success) {
-        toast.success(res.message || "تم تسجيل الإجراء الخارجي بنجاح.");
-        setIsModalOpen(false);
-        setFormSuccess(null);
-        setFormDescription("");
-        setFormExternalRef("");
-        setFormExternalResponse("");
-        router.refresh();
-      } else {
-        setFormError(res.error || "تعذر حفظ الإجراء الخارجي.");
+      try {
+        const res = await recordExternalOperationAction(formData);
+        if (res.success) {
+          toast.success(res.message || "تم تسجيل الإجراء الخارجي بنجاح.");
+          setIsModalOpen(false);
+          setFormSuccess(null);
+          setFormDescription("");
+          setFormExternalRef("");
+          setFormExternalResponse("");
+          router.refresh();
+        } else {
+          const msg = res.error || "تعذر حفظ الإجراء الخارجي.";
+          setFormError(msg);
+          toast.error(msg);
+        }
+      } catch (err) {
+        const msg = formatActionErrorAr(err, "تعذر حفظ الإجراء الخارجي.");
+        setFormError(msg);
+        toast.error(msg);
       }
     });
   };

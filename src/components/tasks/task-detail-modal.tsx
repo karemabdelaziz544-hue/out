@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DynamicIcon } from "@/components/ui/icon";
 import { useToast } from "@/components/ui/toast";
+import { formatActionErrorAr } from "@/lib/ui/action-error";
 import { formatDateAr } from "@/lib/utils";
 import type { AdminTaskItem } from "@/types/task";
 import type { CustomsStageStatus } from "@/types/journey";
@@ -74,16 +75,21 @@ function TaskDetailModalContent({
     fd.set("expected_updated_at", task.updatedAt);
 
     startTransition(async () => {
-      const res = await updateTaskStatusAction(fd);
-      if (res.success) {
-        toast.success(res.message || "تم تحديث المهمة التشغيلية بنجاح.");
-        if (onTaskUpdated) onTaskUpdated();
-        router.refresh();
-      } else {
-        setFeedback({
-          type: "error",
-          message: res.error || "حدث خطأ أثناء تحديث المهمة.",
-        });
+      try {
+        const res = await updateTaskStatusAction(fd);
+        if (res.success) {
+          toast.success(res.message || "تم تحديث المهمة التشغيلية بنجاح.");
+          if (onTaskUpdated) onTaskUpdated();
+          router.refresh();
+        } else {
+          const msg = res.error || "حدث خطأ أثناء تحديث المهمة.";
+          setFeedback({ type: "error", message: msg });
+          toast.error(msg);
+        }
+      } catch (err) {
+        const msg = formatActionErrorAr(err, "حدث خطأ أثناء تحديث المهمة.");
+        setFeedback({ type: "error", message: msg });
+        toast.error(msg);
       }
     });
   };

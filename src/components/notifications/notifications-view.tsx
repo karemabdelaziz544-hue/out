@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DynamicIcon } from "@/components/ui/icon";
 import { useToast } from "@/components/ui/toast";
+import { formatActionErrorAr } from "@/lib/ui/action-error";
 import {
   markNotificationAsReadAction,
   markAllNotificationsAsReadAction,
@@ -35,12 +36,19 @@ export function NotificationsView({
   const handleMarkAsRead = (id: string) => {
     setActionError(null);
     startTransition(async () => {
-      const res = await markNotificationAsReadAction(id);
-      if (!res.success && res.error) {
-        setActionError(res.error);
-      } else {
-        toast.success("تم تعليم جميع الإشعارات كمقروءة.");
-        router.refresh();
+      try {
+        const res = await markNotificationAsReadAction(id);
+        if (!res.success && res.error) {
+          setActionError(res.error);
+          toast.error(res.error);
+        } else {
+          toast.success("تم تعليم الإشعار كمقروء.");
+          router.refresh();
+        }
+      } catch (err) {
+        const msg = formatActionErrorAr(err, "تعذر تحديث حالة الإشعار.");
+        setActionError(msg);
+        toast.error(msg);
       }
     });
   };
@@ -48,12 +56,19 @@ export function NotificationsView({
   const handleMarkAllAsRead = () => {
     setActionError(null);
     startTransition(async () => {
-      const res = await markAllNotificationsAsReadAction();
-      if (!res.success && res.error) {
-        setActionError(res.error);
-      } else {
-        toast.success("تم تعليم جميع الإشعارات كمقروءة.");
-        router.refresh();
+      try {
+        const res = await markAllNotificationsAsReadAction();
+        if (!res.success && res.error) {
+          setActionError(res.error);
+          toast.error(res.error);
+        } else {
+          toast.success("تم تعليم جميع الإشعارات كمقروءة.");
+          router.refresh();
+        }
+      } catch (err) {
+        const msg = formatActionErrorAr(err, "تعذر تعليم الإشعارات كمقروءة.");
+        setActionError(msg);
+        toast.error(msg);
       }
     });
   };

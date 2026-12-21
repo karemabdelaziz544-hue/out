@@ -13,6 +13,7 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Modal, StageSectionSkeleton } from "@/components/ui";
 import { useToast } from "@/components/ui/toast";
+import { formatActionErrorAr } from "@/lib/ui/action-error";
 import { DynamicIcon } from "@/components/ui/icon";
 import { formatDateAr, formatCurrency } from "@/lib/utils";
 import { DocumentPreviewModal } from "@/components/documents/document-preview-modal";
@@ -90,13 +91,17 @@ export function AdminInvoiceReviewSection({
     try {
       const res = await adminApproveInvoiceAction(formData);
       if (!res.success) {
-        setActionError(res.error || "تعذر اعتماد الفاتورة.");
+        const msg = res.error || "تعذر اعتماد الفاتورة.";
+        setActionError(msg);
+        toast.error(msg);
       } else {
         toast.success(res.message || "تم اعتماد الفاتورة المبدئية بنجاح.");
         router.refresh();
       }
-    } catch {
-      setActionError("حدث خطأ غير متوقع أثناء معالجة الطلب.");
+    } catch (err) {
+      const msg = formatActionErrorAr(err, "حدث خطأ غير متوقع أثناء معالجة الطلب.");
+      setActionError(msg);
+      toast.error(msg);
     } finally {
       setIsSubmitting(false);
     }
@@ -109,7 +114,9 @@ export function AdminInvoiceReviewSection({
 
     const trimmed = revisionNote.trim();
     if (!trimmed) {
-      setActionError("يرجى كتابة سبب طلب التعديل للعميل بالتفصيل.");
+      const msg = "يرجى كتابة سبب طلب التعديل للعميل بالتفصيل.";
+      setActionError(msg);
+      toast.error(msg);
       return;
     }
 
@@ -125,15 +132,19 @@ export function AdminInvoiceReviewSection({
     try {
       const res = await adminRequestInvoiceRevisionAction(formData);
       if (!res.success) {
-        setActionError(res.error || "تعذر إرسال طلب التعديل.");
+        const msg = res.error || "تعذر إرسال طلب التعديل.";
+        setActionError(msg);
+        toast.error(msg);
       } else {
         toast.success(res.message || "تم إرسال طلب التعديل بنجاح.");
         setIsRevisionModalOpen(false);
         setRevisionNote("");
         router.refresh();
       }
-    } catch {
-      setActionError("حدث خطأ غير متوقع أثناء إرسال طلب التعديل.");
+    } catch (err) {
+      const msg = formatActionErrorAr(err, "حدث خطأ غير متوقع أثناء إرسال طلب التعديل.");
+      setActionError(msg);
+      toast.error(msg);
     } finally {
       setIsSubmitting(false);
     }

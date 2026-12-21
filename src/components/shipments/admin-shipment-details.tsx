@@ -30,6 +30,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button, Modal } from "@/components/ui";
 import { useToast } from "@/components/ui/toast";
+import { formatActionErrorAr } from "@/lib/ui/action-error";
 import { DynamicIcon } from "@/components/ui/icon";
 import { ShipmentStatusBadge } from "./shipment-status-badge";
 import { DocumentPreviewModal } from "@/components/documents/document-preview-modal";
@@ -168,7 +169,9 @@ export function AdminShipmentDetails({
       return;
     }
     if (min > max) {
-      setPricingFeedback({ type: "error", text: "الحد الأدنى للتقدير لا يمكن أن يتجاوز الحد الأقصى." });
+      const msg = "الحد الأدنى للتقدير لا يمكن أن يتجاوز الحد الأقصى.";
+      setPricingFeedback({ type: "error", text: msg });
+      toast.error(msg);
       return;
     }
     const fd = new FormData();
@@ -178,13 +181,21 @@ export function AdminShipmentDetails({
     fd.append("currency", pricingCurrency);
 
     startTransition(async () => {
-      const res = await submitPriceEstimateAction(fd);
-      if (res.success) {
-        toast.success(res.message || "تم حفظ وتقديم تقدير السعر للعميل بنجاح.");
-        setIsEditingEstimate(false);
-        router.refresh();
-      } else {
-        setPricingFeedback({ type: "error", text: res.error || "فشل تقديم تقدير السعر." });
+      try {
+        const res = await submitPriceEstimateAction(fd);
+        if (res.success) {
+          toast.success(res.message || "تم حفظ وتقديم تقدير السعر للعميل بنجاح.");
+          setIsEditingEstimate(false);
+          router.refresh();
+        } else {
+          const msg = res.error || "فشل تقديم تقدير السعر.";
+          setPricingFeedback({ type: "error", text: msg });
+          toast.error(msg);
+        }
+      } catch (err) {
+        const msg = formatActionErrorAr(err, "فشل تقديم تقدير السعر.");
+        setPricingFeedback({ type: "error", text: msg });
+        toast.error(msg);
       }
     });
   };
@@ -194,7 +205,9 @@ export function AdminShipmentDetails({
     setPricingFeedback(null);
     const val = parseFloat(finalPriceInput);
     if (isNaN(val) || val <= 0) {
-      setPricingFeedback({ type: "error", text: "يرجى إدخال سعر نهائي صالح أكبر من صفر." });
+      const msg = "يرجى إدخال سعر نهائي صالح أكبر من صفر.";
+      setPricingFeedback({ type: "error", text: msg });
+      toast.error(msg);
       return;
     }
     const fd = new FormData();
@@ -202,12 +215,20 @@ export function AdminShipmentDetails({
     fd.append("final_price", finalPriceInput);
 
     startTransition(async () => {
-      const res = await adminSetFinalPriceAction(fd);
-      if (res.success) {
-        toast.success(res.message || "تم تسجيل السعر النهائي المتفق عليه بنجاح.");
-        router.refresh();
-      } else {
-        setPricingFeedback({ type: "error", text: res.error || "فشل تسجيل السعر النهائي." });
+      try {
+        const res = await adminSetFinalPriceAction(fd);
+        if (res.success) {
+          toast.success(res.message || "تم تسجيل السعر النهائي المتفق عليه بنجاح.");
+          router.refresh();
+        } else {
+          const msg = res.error || "فشل تسجيل السعر النهائي.";
+          setPricingFeedback({ type: "error", text: msg });
+          toast.error(msg);
+        }
+      } catch (err) {
+        const msg = formatActionErrorAr(err, "فشل تسجيل السعر النهائي.");
+        setPricingFeedback({ type: "error", text: msg });
+        toast.error(msg);
       }
     });
   };
@@ -309,17 +330,15 @@ export function AdminShipmentDetails({
           );
           router.refresh();
         } else {
-          setCorrectionFeedback({
-            type: "error",
-            text: res.error || "تعذر تصحيح سعر الخدمة.",
-          });
+          const msg = res.error || "تعذر تصحيح سعر الخدمة.";
+          setCorrectionFeedback({ type: "error", text: msg });
+          toast.error(msg);
         }
       } catch (err) {
         console.error("[admin-shipment-details] price correction failed:", err);
-        setCorrectionFeedback({
-          type: "error",
-          text: "حدث خطأ غير متوقع أثناء تصحيح سعر الخدمة.",
-        });
+        const msg = formatActionErrorAr(err, "حدث خطأ غير متوقع أثناء تصحيح سعر الخدمة.");
+        setCorrectionFeedback({ type: "error", text: msg });
+        toast.error(msg);
       } finally {
         setIsCorrectingPrice(false);
       }
@@ -380,18 +399,16 @@ export function AdminShipmentDetails({
           );
           router.refresh();
         } else {
+          const msg = res.error || "تعذر حذف الشحنة.";
           setDeleteBlockers(res.blockers || []);
-          setDeleteModalFeedback({
-            type: "error",
-            text: res.error || "تعذر حذف الشحنة.",
-          });
+          setDeleteModalFeedback({ type: "error", text: msg });
+          toast.error(msg);
         }
       } catch (err) {
         console.error("[admin-shipment-details] delete failed:", err);
-        setDeleteModalFeedback({
-          type: "error",
-          text: "حدث خطأ غير متوقع أثناء محاولة حذف الشحنة.",
-        });
+        const msg = formatActionErrorAr(err, "حدث خطأ غير متوقع أثناء محاولة حذف الشحنة.");
+        setDeleteModalFeedback({ type: "error", text: msg });
+        toast.error(msg);
       } finally {
         setLifecycleBusy(null);
       }
@@ -427,17 +444,15 @@ export function AdminShipmentDetails({
           toast.success(msg);
           router.refresh();
         } else {
-          setCancelModalFeedback({
-            type: "error",
-            text: res.error || "تعذر إلغاء الشحنة.",
-          });
+          const msg = res.error || "تعذر إلغاء الشحنة.";
+          setCancelModalFeedback({ type: "error", text: msg });
+          toast.error(msg);
         }
       } catch (err) {
         console.error("[admin-shipment-details] cancel failed:", err);
-        setCancelModalFeedback({
-          type: "error",
-          text: "حدث خطأ غير متوقع أثناء محاولة إلغاء الشحنة.",
-        });
+        const msg = formatActionErrorAr(err, "حدث خطأ غير متوقع أثناء محاولة إلغاء الشحنة.");
+        setCancelModalFeedback({ type: "error", text: msg });
+        toast.error(msg);
       } finally {
         setLifecycleBusy(null);
       }
@@ -743,19 +758,24 @@ export function AdminShipmentDetails({
               const handleAssign = (slot: ShipmentAssignmentSlot, memberId: string) => {
                 setAssignmentFeedback(null);
                 startTransition(async () => {
-                  const res = await assignShipmentStaffAction({
-                    shipmentId: shipment.id,
-                    roleSlot: slot,
-                    memberId: memberId || null,
-                  });
-                  if (res.success) {
-                    toast.success(res.message || "تم تحديث تعيين الشحنة.");
-                    router.refresh();
-                  } else {
-                    setAssignmentFeedback({
-                      type: "error",
-                      text: res.error || "تعذر تحديث التعيين.",
+                  try {
+                    const res = await assignShipmentStaffAction({
+                      shipmentId: shipment.id,
+                      roleSlot: slot,
+                      memberId: memberId || null,
                     });
+                    if (res.success) {
+                      toast.success(res.message || "تم تحديث تعيين الشحنة.");
+                      router.refresh();
+                    } else {
+                      const msg = res.error || "تعذر تحديث التعيين.";
+                      setAssignmentFeedback({ type: "error", text: msg });
+                      toast.error(msg);
+                    }
+                  } catch (err) {
+                    const msg = formatActionErrorAr(err, "تعذر تحديث التعيين.");
+                    setAssignmentFeedback({ type: "error", text: msg });
+                    toast.error(msg);
                   }
                 });
               };
@@ -1120,7 +1140,7 @@ export function AdminShipmentDetails({
       )}
 
       {/* ── 3. Customs Clearance Journey (Section 3.C — The Visual Centerpiece) ── */}
-      <section className="bg-white border border-neutral-200/90 rounded-3xl p-6 sm:p-8 shadow-sm">
+      <section className="ship-card ship-card--stepper-wrap">
         <TenStageTimeline
           journey={authoritativeJourney}
           onSelectStage={(st) => setSelectedStage(st)}

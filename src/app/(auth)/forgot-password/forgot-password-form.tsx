@@ -1,18 +1,38 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useCallback, useState } from "react";
 import Link from "next/link";
 import { forgotPasswordAction } from "@/lib/auth/actions";
 import type { ActionResult } from "@/lib/auth/actions";
 import { AuthSubmitButton } from "@/components/auth/auth-submit-button";
 import { DynamicIcon } from "@/components/ui/icon";
+import { useToast } from "@/components/ui/toast";
+import { runSafeServerAction } from "@/lib/ui/action-error";
 import { routes } from "@/config/app";
 import { validateForgotPasswordForm } from "@/lib/validation/forms";
 
 const initialState: ActionResult = { success: true };
 
 export function ForgotPasswordForm() {
-  const [state, formAction, isPending] = useActionState(forgotPasswordAction, initialState);
+  const toast = useToast();
+  const safeForgotAction = useCallback(
+    async (prevState: ActionResult, formData: FormData): Promise<ActionResult> => {
+      const outcome = await runSafeServerAction(
+        () => forgotPasswordAction(prevState, formData),
+        { fallbackError: "تعذر إرسال رابط الاستعادة. يرجى المحاولة مرة أخرى." },
+      );
+      if (!outcome.ok) {
+        toast.error(outcome.error);
+        return { success: false, error: outcome.error };
+      }
+      if (!outcome.data.success && outcome.data.error) {
+        toast.error(outcome.data.error);
+      }
+      return outcome.data;
+    },
+    [toast],
+  );
+  const [state, formAction, isPending] = useActionState(safeForgotAction, initialState);
   const [email, setEmail] = useState("");
   const [emailError, setEmailError] = useState<string | null>(null);
   const [dismissSuccess, setDismissSuccess] = useState(false);
@@ -60,7 +80,9 @@ export function ForgotPasswordForm() {
     const result = validateForgotPasswordForm({ email });
     if (!result.valid) {
       e.preventDefault();
-      setEmailError(result.errors.email || "يرجى إدخال بريد إلكتروني صحيح.");
+      const msg = result.errors.email || "يرجى إدخال بريد إلكتروني صحيح.";
+      setEmailError(msg);
+      toast.error(msg);
       return;
     }
     setEmailError(null);

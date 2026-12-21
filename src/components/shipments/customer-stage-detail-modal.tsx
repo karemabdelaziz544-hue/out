@@ -4,6 +4,7 @@ import React, { useState, useTransition, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Modal } from "@/components/ui";
 import { useToast } from "@/components/ui/toast";
+import { formatActionErrorAr } from "@/lib/ui/action-error";
 import { DynamicIcon } from "@/components/ui/icon";
 import { formatDateAr } from "@/lib/utils";
 import { DutyEstimateCard } from "@/components/tariff";
@@ -82,6 +83,9 @@ export function CustomerStageDetailModal(props: CustomerStageDetailModalProps) {
       return;
     }
     setFeedbackState({ scopeKey, feedback: next });
+    if (next?.type === "error") {
+      toast.error(next.text);
+    }
     if (next) {
       props.onFeedback?.(next);
     }
@@ -149,8 +153,8 @@ function CustomerStageDetailModalContent({
         } else {
           setFeedback({ type: "error", text: res.error || "فشل اعتماد السعر." });
         }
-      } catch {
-        setFeedback({ type: "error", text: "حدث خطأ غير متوقع أثناء اعتماد تقدير السعر." });
+      } catch (err) {
+        setFeedback({ type: "error", text: formatActionErrorAr(err, "حدث خطأ غير متوقع أثناء اعتماد تقدير السعر.") });
       } finally {
         setBusyAction(null);
       }
@@ -172,8 +176,8 @@ function CustomerStageDetailModalContent({
         } else {
           setFeedback({ type: "error", text: res.error || "فشل إرسال طلب التفاوض." });
         }
-      } catch {
-        setFeedback({ type: "error", text: "حدث خطأ غير متوقع أثناء إرسال طلب التفاوض." });
+      } catch (err) {
+        setFeedback({ type: "error", text: formatActionErrorAr(err, "حدث خطأ غير متوقع أثناء إرسال طلب التفاوض.") });
       } finally {
         setBusyAction(null);
       }
@@ -196,8 +200,8 @@ function CustomerStageDetailModalContent({
         } else {
           setFeedback({ type: "error", text: res.error || "فشل اعتماد السعر النهائي." });
         }
-      } catch {
-        setFeedback({ type: "error", text: "حدث خطأ غير متوقع أثناء اعتماد السعر النهائي." });
+      } catch (err) {
+        setFeedback({ type: "error", text: formatActionErrorAr(err, "حدث خطأ غير متوقع أثناء اعتماد السعر النهائي.") });
       } finally {
         setBusyAction(null);
       }
@@ -229,8 +233,8 @@ function CustomerStageDetailModalContent({
         } else {
           setFeedback({ type: "error", text: res.error || "فشل إعادة رفع الفاتورة." });
         }
-      } catch {
-        setFeedback({ type: "error", text: "حدث خطأ غير متوقع أثناء رفع الفاتورة المحدثة." });
+      } catch (err) {
+        setFeedback({ type: "error", text: formatActionErrorAr(err, "حدث خطأ غير متوقع أثناء رفع الفاتورة المحدثة.") });
       } finally {
         setBusyAction(null);
       }
@@ -259,8 +263,8 @@ function CustomerStageDetailModalContent({
         } else {
           setFeedback({ type: "error", text: res.error || "فشل رفع المستند." });
         }
-      } catch {
-        setFeedback({ type: "error", text: "حدث خطأ غير متوقع أثناء رفع المستند. يرجى المحاولة مرة أخرى." });
+      } catch (err) {
+        setFeedback({ type: "error", text: formatActionErrorAr(err, "حدث خطأ غير متوقع أثناء رفع المستند. يرجى المحاولة مرة أخرى.") });
       } finally {
         setBusyAction(null);
       }

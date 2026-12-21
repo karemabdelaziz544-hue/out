@@ -15,6 +15,7 @@ import { useRouter } from "next/navigation";
 import { DynamicIcon } from "@/components/ui/icon";
 import { Button, StageSectionSkeleton } from "@/components/ui";
 import { useToast } from "@/components/ui/toast";
+import { formatActionErrorAr } from "@/lib/ui/action-error";
 import {
   customerApproveEstimateAction,
   customerRequestNegotiationAction,
@@ -72,10 +73,14 @@ export function CustomerPricingCard({
           toast.success(res.message || "تم اعتماد السعر بنجاح.");
           router.refresh();
         } else {
-          setErrorMessage(res.error || "تعذر اعتماد السعر.");
+          const msg = res.error || "تعذر اعتماد السعر.";
+          setErrorMessage(msg);
+          toast.error(msg);
         }
-      } catch {
-        setErrorMessage("حدث خطأ غير متوقع أثناء اعتماد السعر.");
+      } catch (err) {
+        const msg = formatActionErrorAr(err, "حدث خطأ غير متوقع أثناء اعتماد السعر.");
+        setErrorMessage(msg);
+        toast.error(msg);
       } finally {
         setBusyAction(null);
       }
@@ -97,10 +102,14 @@ export function CustomerPricingCard({
           toast.success(res.message || "تم إرسال طلب التفاوض بنجاح.");
           router.refresh();
         } else {
-          setErrorMessage(res.error || "تعذر إرسال طلب التفاوض.");
+          const msg = res.error || "تعذر إرسال طلب التفاوض.";
+          setErrorMessage(msg);
+          toast.error(msg);
         }
-      } catch {
-        setErrorMessage("حدث خطأ غير متوقع أثناء إرسال طلب التفاوض.");
+      } catch (err) {
+        const msg = formatActionErrorAr(err, "حدث خطأ غير متوقع أثناء إرسال طلب التفاوض.");
+        setErrorMessage(msg);
+        toast.error(msg);
       } finally {
         setBusyAction(null);
       }
@@ -123,10 +132,14 @@ export function CustomerPricingCard({
           toast.success(res.message || "تم اعتماد السعر النهائي بنجاح.");
           router.refresh();
         } else {
-          setErrorMessage(res.error || "تعذر اعتماد السعر النهائي.");
+          const msg = res.error || "تعذر اعتماد السعر النهائي.";
+          setErrorMessage(msg);
+          toast.error(msg);
         }
-      } catch {
-        setErrorMessage("حدث خطأ غير متوقع أثناء اعتماد السعر النهائي.");
+      } catch (err) {
+        const msg = formatActionErrorAr(err, "حدث خطأ غير متوقع أثناء اعتماد السعر النهائي.");
+        setErrorMessage(msg);
+        toast.error(msg);
       } finally {
         setBusyAction(null);
       }

@@ -27,6 +27,7 @@ import { useRouter } from "next/navigation";
 import { DynamicIcon } from "@/components/ui/icon";
 import { Button, StageSectionSkeleton } from "@/components/ui";
 import { useToast } from "@/components/ui/toast";
+import { formatActionErrorAr } from "@/lib/ui/action-error";
 import { formatDateAr } from "@/lib/utils";
 import { evaluateShipmentReadiness } from "@/lib/shipments/readiness";
 import { markShipmentReadyForExternalStageAction } from "@/lib/shipments/readiness-actions";
@@ -102,11 +103,14 @@ export function AdminReadinessSection({
         toast.success(res.message || "تم تجهيز الشحنة للمرحلة الخارجية بنجاح.");
         router.refresh();
       } else {
-        setActionError(res.error || "فشل تجهيز الشحنة للمرحلة الخارجية.");
+        const msg = res.error || "فشل تجهيز الشحنة للمرحلة الخارجية.";
+        setActionError(msg);
+        toast.error(msg);
       }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "حدث خطأ غير متوقع.";
+      const msg = formatActionErrorAr(err, "حدث خطأ غير متوقع.");
       setActionError(msg);
+      toast.error(msg);
     } finally {
       setIsSubmitting(false);
     }

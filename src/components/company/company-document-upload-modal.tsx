@@ -10,6 +10,7 @@
 import { useState, useRef } from "react";
 import { DynamicIcon } from "@/components/ui/icon";
 import { useToast } from "@/components/ui/toast";
+import { formatActionErrorAr } from "@/lib/ui/action-error";
 import {
   uploadCompanyDocumentAction,
   replaceCompanyDocumentAction,
@@ -60,7 +61,9 @@ export function CompanyDocumentUploadModal({
     setErrorMessage(null);
 
     if (file.size > MAX_FILE_SIZE) {
-      setErrorMessage("حجم الملف يتجاوز الحد الأقصى المسموح به (20 ميجابايت).");
+      const msg = "حجم الملف يتجاوز الحد الأقصى المسموح به (20 ميجابايت).";
+      setErrorMessage(msg);
+      toast.error(msg);
       return false;
     }
 
@@ -70,7 +73,9 @@ export function CompanyDocumentUploadModal({
     );
 
     if (!hasValidExt) {
-      setErrorMessage("صيغة الملف غير مدعومة. الصيغ المقبولة: PDF, JPEG, PNG, WEBP.");
+      const msg = "صيغة الملف غير مدعومة. الصيغ المقبولة: PDF, JPEG, PNG, WEBP.";
+      setErrorMessage(msg);
+      toast.error(msg);
       return false;
     }
 
@@ -96,7 +101,9 @@ export function CompanyDocumentUploadModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedFile) {
-      setErrorMessage("يرجى اختيار ملف أولاً.");
+      const msg = "يرجى اختيار ملف أولاً.";
+      setErrorMessage(msg);
+      toast.error(msg);
       return;
     }
 
@@ -104,6 +111,7 @@ export function CompanyDocumentUploadModal({
       const parsedExpiry = parseOptionalIsoDate(expiresAt, "تاريخ الانتهاء");
       if (!parsedExpiry.valid) {
         setErrorMessage(parsedExpiry.error);
+        toast.error(parsedExpiry.error);
         return;
       }
     }
@@ -132,10 +140,14 @@ export function CompanyDocumentUploadModal({
         onSuccess();
         onClose();
       } else {
-        setErrorMessage(res.error || "حدث خطأ أثناء رفع المستند.");
+        const msg = res.error || "حدث خطأ أثناء رفع المستند.";
+        setErrorMessage(msg);
+        toast.error(msg);
       }
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : "حدث خطأ غير متوقع.");
+      const msg = formatActionErrorAr(err, "حدث خطأ غير متوقع أثناء رفع المستند.");
+      setErrorMessage(msg);
+      toast.error(msg);
     } finally {
       setIsSubmitting(false);
     }

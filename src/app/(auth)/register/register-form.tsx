@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useCallback, useState } from "react";
 import Link from "next/link";
 import { registerAction, resendConfirmationAction } from "@/lib/auth/actions";
 import type { ActionResult } from "@/lib/auth/actions";
@@ -8,6 +8,8 @@ import { PasswordInput } from "@/components/auth/password-input";
 import { AuthSubmitButton } from "@/components/auth/auth-submit-button";
 import { PasswordStrength } from "@/components/auth/password-strength";
 import { DynamicIcon } from "@/components/ui/icon";
+import { useToast } from "@/components/ui/toast";
+import { runSafeServerAction } from "@/lib/ui/action-error";
 import { routes } from "@/config/app";
 import { validateRegisterForm } from "@/lib/validation/forms";
 
@@ -15,9 +17,46 @@ const initialState: ActionResult = { success: true };
 const initialResendState: ActionResult = { success: true };
 
 export function RegisterForm() {
-  const [state, formAction, isPending] = useActionState(registerAction, initialState);
+  const toast = useToast();
+  const safeRegisterAction = useCallback(
+    async (prevState: ActionResult, formData: FormData): Promise<ActionResult> => {
+      const outcome = await runSafeServerAction(
+        () => registerAction(prevState, formData),
+        { fallbackError: "تعذر إنشاء الحساب. يرجى المحاولة مرة أخرى." },
+      );
+      if (!outcome.ok) {
+        toast.error(outcome.error);
+        return { success: false, error: outcome.error };
+      }
+      if (!outcome.data.success && outcome.data.error) {
+        toast.error(outcome.data.error);
+      }
+      return outcome.data;
+    },
+    [toast],
+  );
+  const safeResendAction = useCallback(
+    async (prevState: ActionResult, formData: FormData): Promise<ActionResult> => {
+      const outcome = await runSafeServerAction(
+        () => resendConfirmationAction(prevState, formData),
+        { fallbackError: "تعذر إعادة إرسال رابط التفعيل. يرجى المحاولة مرة أخرى." },
+      );
+      if (!outcome.ok) {
+        toast.error(outcome.error);
+        return { success: false, error: outcome.error };
+      }
+      if (!outcome.data.success && outcome.data.error) {
+        toast.error(outcome.data.error);
+      } else if (outcome.data.success && outcome.data.message) {
+        toast.success(outcome.data.message);
+      }
+      return outcome.data;
+    },
+    [toast],
+  );
+  const [state, formAction, isPending] = useActionState(safeRegisterAction, initialState);
   const [resendState, resendAction, isResending] = useActionState(
-    resendConfirmationAction,
+    safeResendAction,
     initialResendState,
   );
 
@@ -100,7 +139,9 @@ export function RegisterForm() {
     if (!result.valid) {
       e.preventDefault();
       setFieldErrors(result.errors);
-      setClientError(result.errorList[0] || "يرجى تصحيح الحقول المطلوبة.");
+      const firstErr = result.errorList[0] || "يرجى تصحيح الحقول المطلوبة.";
+      setClientError(firstErr);
+      toast.error(firstErr);
       return;
     }
     setFieldErrors({});

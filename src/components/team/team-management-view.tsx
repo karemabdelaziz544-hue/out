@@ -4,6 +4,7 @@ import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Modal, RoleBadge } from "@/components/ui";
 import { useToast } from "@/components/ui/toast";
+import { formatActionErrorAr } from "@/lib/ui/action-error";
 import { DynamicIcon } from "@/components/ui/icon";
 import { formatDateAr } from "@/lib/utils";
 import {
@@ -97,34 +98,46 @@ export function TeamManagementView({
     setModalError(null);
 
     if (!newFullName.trim()) {
-      setModalError("يرجى كتابة الاسم الكامل للعضو.");
+      const msg = "يرجى كتابة الاسم الكامل للعضو.";
+      setModalError(msg);
+      toast.error(msg);
       return;
     }
     if (!newEmail.trim()) {
-      setModalError("يرجى كتابة البريد الإلكتروني للعضو.");
+      const msg = "يرجى كتابة البريد الإلكتروني للعضو.";
+      setModalError(msg);
+      toast.error(msg);
       return;
     }
 
     startTransition(async () => {
-      const res = await createTeamMemberAction({
-        full_name: newFullName,
-        email: newEmail,
-        phone: newPhone || null,
-        role: newRole,
-      });
+      try {
+        const res = await createTeamMemberAction({
+          full_name: newFullName,
+          email: newEmail,
+          phone: newPhone || null,
+          role: newRole,
+        });
 
-      if (!res.success) {
-        setModalError(res.error || "تعذر إضافة العضو الجديد.");
-        return;
+        if (!res.success) {
+          const msg = res.error || "تعذر إضافة العضو الجديد.";
+          setModalError(msg);
+          toast.error(msg);
+          return;
+        }
+
+        setIsAddOpen(false);
+        resetAddModal();
+        toast.success(
+          res.message ||
+            "تم إضافة عضو الفريق بنجاح. يدخل العضو عبر /forgot-password لتعيين كلمة المرور الخاصة به.",
+        );
+        router.refresh();
+      } catch (err) {
+        const msg = formatActionErrorAr(err, "تعذر إضافة العضو الجديد.");
+        setModalError(msg);
+        toast.error(msg);
       }
-
-      setIsAddOpen(false);
-      resetAddModal();
-      toast.success(
-        res.message ||
-          "تم إضافة عضو الفريق بنجاح. يدخل العضو عبر /forgot-password لتعيين كلمة المرور الخاصة به.",
-      );
-      router.refresh();
     });
   }
 
@@ -133,13 +146,21 @@ export function TeamManagementView({
     setFeedback(null);
 
     startTransition(async () => {
-      const res = await changeTeamMemberRoleAction(member.id, nextRole);
-      if (!res.success) {
-        setFeedback({ type: "error", text: res.error || "تعذر تغيير الدور." });
-        return;
+      try {
+        const res = await changeTeamMemberRoleAction(member.id, nextRole);
+        if (!res.success) {
+          const msg = res.error || "تعذر تغيير الدور.";
+          setFeedback({ type: "error", text: msg });
+          toast.error(msg);
+          return;
+        }
+        toast.success(res.message || "تم تغيير الدور الوظيفي بنجاح.");
+        router.refresh();
+      } catch (err) {
+        const msg = formatActionErrorAr(err, "تعذر تغيير الدور.");
+        setFeedback({ type: "error", text: msg });
+        toast.error(msg);
       }
-      toast.success(res.message || "تم تغيير الدور الوظيفي بنجاح.");
-      router.refresh();
     });
   }
 
@@ -148,16 +169,21 @@ export function TeamManagementView({
     setFeedback(null);
 
     startTransition(async () => {
-      const res = await toggleTeamMemberActiveAction(member.id, nextIsActive);
-      if (!res.success) {
-        setFeedback({
-          type: "error",
-          text: res.error || "تعذر تحديث حالة الحساب.",
-        });
-        return;
+      try {
+        const res = await toggleTeamMemberActiveAction(member.id, nextIsActive);
+        if (!res.success) {
+          const msg = res.error || "تعذر تحديث حالة الحساب.";
+          setFeedback({ type: "error", text: msg });
+          toast.error(msg);
+          return;
+        }
+        toast.success(res.message || "تم تحديث حالة الحساب بنجاح.");
+        router.refresh();
+      } catch (err) {
+        const msg = formatActionErrorAr(err, "تعذر تحديث حالة الحساب.");
+        setFeedback({ type: "error", text: msg });
+        toast.error(msg);
       }
-      toast.success(res.message || "تم تحديث حالة الحساب بنجاح.");
-      router.refresh();
     });
   }
 

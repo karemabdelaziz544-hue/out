@@ -5,7 +5,9 @@ import { SidebarItem } from "./sidebar-item";
 import { Avatar } from "@/components/ui/avatar";
 import { RoleBadge } from "@/components/ui/badge";
 import { DynamicIcon } from "@/components/ui/icon";
+import { useToast } from "@/components/ui/toast";
 import { logoutAction } from "@/lib/auth/actions";
+import { formatActionErrorAr } from "@/lib/ui/action-error";
 import { getNavigationForRole, BOTTOM_NAVIGATION } from "@/config/navigation";
 import { hasPermission } from "@/config/permissions";
 import { cn } from "@/lib/utils";
@@ -32,6 +34,7 @@ export function Sidebar({
   onNavigate,
   className,
 }: SidebarProps) {
+  const toast = useToast();
   const activeRole = role ?? currentUser?.role ?? "customer";
   const navItems = getNavigationForRole(activeRole);
   const displayName = currentUser?.fullName || profile?.full_name || userEmail || "المستخدم";
@@ -122,7 +125,27 @@ export function Sidebar({
           ))}
 
           {/* Logout Action */}
-          <form noValidate action={logoutAction} className="sidebar-logout-form">
+          <form
+            noValidate
+            onSubmit={async (e) => {
+              e.preventDefault();
+              try {
+                await logoutAction();
+              } catch (err) {
+                const digest =
+                  typeof err === "object" && err !== null && "digest" in err
+                    ? String((err as { digest?: unknown }).digest ?? "")
+                    : "";
+                if (digest.startsWith("NEXT_REDIRECT")) {
+                  throw err;
+                }
+                toast.error(
+                  formatActionErrorAr(err, "تعذر تسجيل الخروج. يرجى التحقق من اتصال الإنترنت."),
+                );
+              }
+            }}
+            className="sidebar-logout-form"
+          >
             <button
               type="submit"
               className={cn(

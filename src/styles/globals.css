@@ -1937,6 +1937,7 @@ html[data-theme="dark"] .login-form__link--highlight {
   max-width: var(--container-max-width);
   margin-inline: auto;
   width: 100%;
+  min-width: 0;
 }
 
 /* ─── Right Sidebar (RTL First) ────────────────────────────────────────────── */
@@ -5718,6 +5719,12 @@ html[data-theme="dark"] .leaflet-control-attribution a {
 }
 
 /* ── Clickable Journey Stepper (Admin 10-Stage & Customer 7-Station) ── */
+.ship-card--stepper-wrap {
+  min-width: 0;
+  max-width: 100%;
+  padding: var(--space-4);
+}
+
 .ship-stepper {
   display: flex;
   flex-direction: column;
@@ -5728,11 +5735,15 @@ html[data-theme="dark"] .leaflet-control-attribution a {
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-xs);
   min-width: 0;
+  max-width: 100%;
   width: 100%;
+  overflow: hidden;
 }
 
 .ship-stepper__scroll {
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   overflow-x: auto;
   overflow-y: hidden;
   scroll-snap-type: x proximity;
@@ -6048,8 +6059,15 @@ html[data-theme="dark"] .leaflet-control-attribution a {
 }
 
 @media (max-width: 639px) {
+  .ship-card--stepper-wrap {
+    padding: 0;
+    border: 0;
+    background-color: transparent;
+    box-shadow: none;
+  }
+
   .ship-stepper {
-    padding: var(--space-4);
+    padding: var(--space-3);
     gap: var(--space-3);
   }
 

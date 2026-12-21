@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Button, StageSectionSkeleton } from "@/components/ui";
 import { DynamicIcon } from "@/components/ui/icon";
+import { scrollStepperItemIntoCenter } from "@/components/shipments/stepper-scroll";
 import type { AuthoritativeJourneyStage, AuthoritativeTenStageJourney } from "@/types/journey";
 
 interface TenStageTimelineProps {
@@ -92,27 +93,48 @@ export function TenStageTimeline({
       stages[0]?.number;
 
   const activePanelNumber = activeStageNumber || selectedStageNumber || defaultStageNumber;
+  const hasMountedScrollRef = useRef(false);
 
   useEffect(() => {
     const container = scrollContainerRef.current;
     if (!container || !activePanelNumber) return;
-    if (container.scrollWidth <= container.clientWidth) return;
 
-    const item = itemRefs.current.get(activePanelNumber);
+    const item = itemRefs.current.get(activePanelNumber) ?? null;
     if (!item) return;
 
-    const containerRect = container.getBoundingClientRect();
-    const itemRect = item.getBoundingClientRect();
-    const itemCenter = itemRect.left + itemRect.width / 2;
-    const containerCenter = containerRect.left + containerRect.width / 2;
-    const prefersReducedMotion =
-      typeof window !== "undefined" &&
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const isInitial = !hasMountedScrollRef.current;
+    let raf1 = 0;
+    let raf2 = 0;
+    const align = (instant: boolean) => {
+      const scrolled = scrollStepperItemIntoCenter(container, item, { instant });
+      if (scrolled && isInitial) {
+        hasMountedScrollRef.current = true;
+      }
+    };
 
-    container.scrollTo({
-      left: container.scrollLeft + (itemCenter - containerCenter),
-      behavior: prefersReducedMotion ? "auto" : "smooth",
+    // Wait for layout & overflow metrics to settle (double-rAF on mount/change)
+    raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => {
+        align(isInitial);
+      });
     });
+
+    // Re-align if the track resizes after initial mount (e.g. fonts/drawer/viewport)
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined") {
+      observer = new ResizeObserver(() => {
+        if (!hasMountedScrollRef.current) {
+          align(true);
+        }
+      });
+      observer.observe(container);
+    }
+
+    return () => {
+      if (raf1) cancelAnimationFrame(raf1);
+      if (raf2) cancelAnimationFrame(raf2);
+      observer?.disconnect();
+    };
   }, [activePanelNumber]);
 
   if (isLoading) {

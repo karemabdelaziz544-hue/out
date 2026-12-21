@@ -4,6 +4,7 @@ import "@/styles/globals.css";
 import { brand } from "@/config/app";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { NavigationProgress } from "@/components/ui/navigation-progress";
+import { LoginTransitionOverlay } from "@/components/ui/login-transition-overlay";
 import { ToastProvider } from "@/components/ui/toast";
 import {
   getThemeInitScript,
@@ -48,6 +49,7 @@ export default async function RootLayout({
       <body>
         <ThemeProvider initialCookieTheme={cookieTheme}>
           <NavigationProgress />
+          <LoginTransitionOverlay />
           <ToastProvider>{children}</ToastProvider>
         </ThemeProvider>
       </body>

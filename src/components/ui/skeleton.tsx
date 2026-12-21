@@ -6,6 +6,7 @@
 
 import { type HTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
+import { RouteLoadingSignal } from "@/components/ui/navigation-progress";
 
 export interface SkeletonProps extends HTMLAttributes<HTMLDivElement> {
   width?: string | number;
@@ -113,9 +114,10 @@ export function TableSkeleton({ rows = 5, cols = 4 }: { rows?: number; cols?: nu
   );
 }
 
-export function DashboardSkeleton() {
+export function DashboardSkeleton({ signalLoading = true }: { signalLoading?: boolean } = {}) {
   return (
-    <div className="dashboard-content ship-stack ship-stack--lg" aria-hidden="true">
+    <div className="dashboard-content ship-stack ship-stack--lg" aria-busy="true" aria-hidden="true">
+      {signalLoading && <RouteLoadingSignal />}
       <div className="ship-card">
         <Skeleton className="skeleton--badge" />
         <Skeleton className="skeleton--title" />
@@ -136,7 +138,8 @@ export function DashboardSkeleton() {
 
 export function ShipmentDetailsSkeleton() {
   return (
-    <div className="dashboard-content ship-page" aria-hidden="true">
+    <div className="dashboard-content ship-page" aria-busy="true" aria-hidden="true">
+      <RouteLoadingSignal />
       <div className="ship-card">
         <div className="ship-row ship-row--between ship-row--wrap">
           <div className="ship-stack ship-stack--sm ship-grow">
@@ -161,6 +164,7 @@ export function ShipmentDetailsSkeleton() {
 export function ShipmentFormSkeleton() {
   return (
     <div className="dashboard-content ship-page" aria-busy="true" aria-hidden="true">
+      <RouteLoadingSignal />
       <div className="ship-card">
         <Skeleton className="skeleton--title" />
         <Skeleton className="skeleton--subtitle" />
@@ -184,9 +188,10 @@ export function ShipmentFormSkeleton() {
   );
 }
 
-export function AppShellDashboardSkeleton() {
+export function AppShellDashboardSkeleton({ signalLoading = true }: { signalLoading?: boolean } = {}) {
   return (
     <div className="app-shell" aria-busy="true" aria-label="جاري تحميل لوحة التحكم">
+      {signalLoading && <RouteLoadingSignal />}
       <aside className="app-sidebar app-sidebar--desktop app-shell-skel__sidebar" aria-hidden="true">
         <div className="app-shell-skel__brand">
           <Skeleton width="36px" height="36px" className="app-shell-skel__round" />
@@ -209,7 +214,7 @@ export function AppShellDashboardSkeleton() {
         </header>
         <main className="app-shell__content">
           <div className="app-shell__container">
-            <DashboardSkeleton />
+            <DashboardSkeleton signalLoading={false} />
           </div>
         </main>
       </div>
@@ -220,6 +225,7 @@ export function AppShellDashboardSkeleton() {
 export function AuthPageSkeleton() {
   return (
     <div className="auth-skel" aria-busy="true" aria-label="جاري تحميل الصفحة">
+      <RouteLoadingSignal />
       <div className="auth-skel__card">
         <Skeleton width="72px" height="28px" className="auth-skel__center" />
         <Skeleton width="180px" height="26px" className="auth-skel__center" />
@@ -245,6 +251,7 @@ export function ListPageSkeleton({
 }) {
   return (
     <div className="dashboard-content ship-stack ship-stack--md" aria-busy="true" aria-hidden="true">
+      <RouteLoadingSignal />
       <div className="ship-card">
         <div className="ship-row ship-row--between ship-row--wrap">
           <div className="ship-stack ship-stack--xs">
@@ -275,6 +282,7 @@ export function ListPageSkeleton({
 export function DetailPageSkeleton() {
   return (
     <div className="dashboard-content ship-page" aria-busy="true" aria-hidden="true">
+      <RouteLoadingSignal />
       <div className="ship-card">
         <div className="ship-row ship-row--between ship-row--wrap">
           <div className="ship-stack ship-stack--xs ship-grow">
@@ -296,6 +304,7 @@ export function DetailPageSkeleton() {
 export function CalculatorPageSkeleton() {
   return (
     <div className="dashboard-content ship-page" aria-busy="true" aria-hidden="true">
+      <RouteLoadingSignal />
       <div className="ship-card">
         <Skeleton width="220px" height="26px" />
         <Skeleton width="340px" height="16px" />
@@ -322,6 +331,7 @@ export function CalculatorPageSkeleton() {
 export function SettingsPageSkeleton() {
   return (
     <div className="dashboard-content ship-page ship-page--narrow" aria-busy="true" aria-hidden="true">
+      <RouteLoadingSignal />
       <div className="ship-card">
         <div className="ship-row ship-row--between ship-row--wrap">
           <div className="ship-stack ship-stack--xs">
@@ -347,6 +357,7 @@ export function SettingsPageSkeleton() {
 export function ProfilePageSkeleton() {
   return (
     <div className="dashboard-content ship-page ship-page--narrow" aria-busy="true" aria-hidden="true">
+      <RouteLoadingSignal />
       <div className="ship-card">
         <div className="ship-row ship-row--wrap">
           <Skeleton width="64px" height="64px" className="app-shell-skel__round" />
@@ -367,6 +378,7 @@ export function ProfilePageSkeleton() {
 export function TrackPageSkeleton() {
   return (
     <div className="track-skel" aria-busy="true" aria-label="جاري تحميل صفحة التتبع">
+      <RouteLoadingSignal />
       <div className="ship-card skeleton-stack">
         <Skeleton width="160px" height="24px" className="auth-skel__center" />
         <Skeleton width="320px" height="32px" className="auth-skel__center" />
@@ -384,6 +396,7 @@ export function TrackPageSkeleton() {
 export function CenteredCardSkeleton() {
   return (
     <div className="auth-skel" aria-busy="true" aria-hidden="true">
+      <RouteLoadingSignal />
       <div className="auth-skel__card skeleton-stack">
         <Skeleton width="56px" height="56px" className="auth-skel__center app-shell-skel__round" />
         <Skeleton width="200px" height="26px" className="auth-skel__center" />

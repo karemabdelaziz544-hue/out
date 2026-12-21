@@ -11,6 +11,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { DynamicIcon } from "@/components/ui/icon";
 import { useToast } from "@/components/ui/toast";
+import { formatActionErrorAr } from "@/lib/ui/action-error";
 import { saveCustomerCompanyAction } from "@/lib/company/actions";
 import {
   getCairoTodayIso,
@@ -68,12 +69,16 @@ export function CompanyForm({ initialCompany }: CompanyFormProps) {
 
     // Client-side quick validation
     if (!name.trim()) {
-      setErrorMessage("اسم الشركة مطلوب ولا يمكن تركه فارغاً.");
+      const msg = "اسم الشركة مطلوب ولا يمكن تركه فارغاً.";
+      setErrorMessage(msg);
+      toast.error(msg);
       return;
     }
 
     if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setErrorMessage("البريد الإلكتروني للشركة غير صحيح.");
+      const msg = "البريد الإلكتروني للشركة غير صحيح.";
+      setErrorMessage(msg);
+      toast.error(msg);
       return;
     }
 
@@ -87,6 +92,7 @@ export function CompanyForm({ initialCompany }: CompanyFormProps) {
       const parsed = parseOptionalIsoDate(val, label);
       if (!parsed.valid) {
         setErrorMessage(parsed.error);
+        toast.error(parsed.error);
         return;
       }
     }
@@ -106,26 +112,34 @@ export function CompanyForm({ initialCompany }: CompanyFormProps) {
     formData.append("address", address);
 
     startTransition(async () => {
-      const res = await saveCustomerCompanyAction(formData);
-      if (res.success) {
-        toast.success(res.message || "تم حفظ بيانات الشركة بنجاح.");
-        if (res.company) {
-          setName(res.company.name || "");
-          setCommercialRegNumber(res.company.commercial_registration_number || "");
-          setCommercialRegExpiry(res.company.commercial_registration_expiry || "");
-          setTaxCardNumber(res.company.tax_card_number || "");
-          setTaxCardExpiry(res.company.tax_card_expiry || "");
-          setImportCardNumber(res.company.import_card_number || "");
-          setImportCardExpiry(res.company.import_card_expiry || "");
-          setVatNumber(res.company.vat_number || "");
-          setVatExpiry(res.company.vat_expiry || "");
-          setPhone(res.company.phone || "");
-          setEmail(res.company.email || "");
-          setAddress(res.company.address || "");
+      try {
+        const res = await saveCustomerCompanyAction(formData);
+        if (res.success) {
+          toast.success(res.message || "تم حفظ بيانات الشركة بنجاح.");
+          if (res.company) {
+            setName(res.company.name || "");
+            setCommercialRegNumber(res.company.commercial_registration_number || "");
+            setCommercialRegExpiry(res.company.commercial_registration_expiry || "");
+            setTaxCardNumber(res.company.tax_card_number || "");
+            setTaxCardExpiry(res.company.tax_card_expiry || "");
+            setImportCardNumber(res.company.import_card_number || "");
+            setImportCardExpiry(res.company.import_card_expiry || "");
+            setVatNumber(res.company.vat_number || "");
+            setVatExpiry(res.company.vat_expiry || "");
+            setPhone(res.company.phone || "");
+            setEmail(res.company.email || "");
+            setAddress(res.company.address || "");
+          }
+          router.refresh();
+        } else {
+          const msg = res.error || "تعذر حفظ بيانات الشركة.";
+          setErrorMessage(msg);
+          toast.error(msg);
         }
-        router.refresh();
-      } else {
-        setErrorMessage(res.error || "تعذر حفظ بيانات الشركة.");
+      } catch (err) {
+        const msg = formatActionErrorAr(err, "تعذر حفظ بيانات الشركة.");
+        setErrorMessage(msg);
+        toast.error(msg);
       }
     });
   };

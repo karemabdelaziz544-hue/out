@@ -1,19 +1,39 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useCallback, useState } from "react";
 import Link from "next/link";
 import { resetPasswordAction } from "@/lib/auth/actions";
 import type { ActionResult } from "@/lib/auth/actions";
 import { PasswordInput } from "@/components/auth/password-input";
 import { AuthSubmitButton } from "@/components/auth/auth-submit-button";
 import { PasswordStrength } from "@/components/auth/password-strength";
+import { useToast } from "@/components/ui/toast";
+import { runSafeServerAction } from "@/lib/ui/action-error";
 import { routes } from "@/config/app";
 import { validateResetPasswordForm } from "@/lib/validation/forms";
 
 const initialState: ActionResult = { success: true };
 
 export function ResetPasswordForm() {
-  const [state, formAction, isPending] = useActionState(resetPasswordAction, initialState);
+  const toast = useToast();
+  const safeResetAction = useCallback(
+    async (prevState: ActionResult, formData: FormData): Promise<ActionResult> => {
+      const outcome = await runSafeServerAction(
+        () => resetPasswordAction(prevState, formData),
+        { fallbackError: "تعذر تحديث كلمة المرور. يرجى المحاولة مرة أخرى." },
+      );
+      if (!outcome.ok) {
+        toast.error(outcome.error);
+        return { success: false, error: outcome.error };
+      }
+      if (!outcome.data.success && outcome.data.error) {
+        toast.error(outcome.data.error);
+      }
+      return outcome.data;
+    },
+    [toast],
+  );
+  const [state, formAction, isPending] = useActionState(safeResetAction, initialState);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [clientError, setClientError] = useState<string | null>(null);
@@ -22,7 +42,9 @@ export function ResetPasswordForm() {
     const result = validateResetPasswordForm({ password, confirmPassword });
     if (!result.valid) {
       e.preventDefault();
-      setClientError(result.errorList[0] || "يرجى التحقق من كلمة المرور.");
+      const firstErr = result.errorList[0] || "يرجى التحقق من كلمة المرور.";
+      setClientError(firstErr);
+      toast.error(firstErr);
       return;
     }
     setClientError(null);

@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Modal } from "@/components/ui";
 import { useToast } from "@/components/ui/toast";
+import { formatActionErrorAr } from "@/lib/ui/action-error";
 import { DynamicIcon } from "@/components/ui/icon";
 import {
   sendWhatsAppMessageToConversationAction,
@@ -134,16 +135,24 @@ export function ShipmentWhatsAppPanel({
 
     const targetId = activeTemplateConversation.id;
     startTransition(async () => {
-      const res = await sendWhatsAppTemplateToConversationAction(
-        targetId,
-        selectedTemplateKey,
-      );
-      if (res.success) {
-        setIsTemplateOpen(false);
-        toast.success(res.message || "تم إرسال القالب المعتمد عبر واتساب بنجاح.");
-        router.refresh();
-      } else {
-        setTemplateError(res.error || "تعذر إرسال القالب عبر واتساب.");
+      try {
+        const res = await sendWhatsAppTemplateToConversationAction(
+          targetId,
+          selectedTemplateKey,
+        );
+        if (res.success) {
+          setIsTemplateOpen(false);
+          toast.success(res.message || "تم إرسال القالب المعتمد عبر واتساب بنجاح.");
+          router.refresh();
+        } else {
+          const msg = res.error || "تعذر إرسال القالب عبر واتساب.";
+          setTemplateError(msg);
+          toast.error(msg);
+        }
+      } catch (err) {
+        const msg = formatActionErrorAr(err, "تعذر إرسال القالب عبر واتساب.");
+        setTemplateError(msg);
+        toast.error(msg);
       }
     });
   }
@@ -153,33 +162,39 @@ export function ShipmentWhatsAppPanel({
     setFeedback(null);
 
     if (!reply_conversation_id) {
-      setFeedback({
-        type: "error",
-        text: "النافذة مغلقة — لن يصل إلا قالب معتمد",
-      });
+      const msg = "النافذة مغلقة — لن يصل إلا قالب معتمد";
+      setFeedback({ type: "error", text: msg });
+      toast.error(msg);
       return;
     }
 
     if (!messageText.trim()) {
-      setFeedback({ type: "error", text: "يرجى كتابة نص الرسالة قبل الإرسال." });
+      const msg = "يرجى كتابة نص الرسالة قبل الإرسال.";
+      setFeedback({ type: "error", text: msg });
+      toast.error(msg);
       return;
     }
 
     const targetConversationId = reply_conversation_id;
     startTransition(async () => {
-      const res = await sendWhatsAppMessageToConversationAction(
-        targetConversationId,
-        messageText,
-      );
-      if (res.success) {
-        setMessageText("");
-        toast.success(res.message || "تم إرسال الرسالة عبر واتساب بنجاح.");
-        router.refresh();
-      } else {
-        setFeedback({
-          type: "error",
-          text: res.error || "تعذر إرسال الرسالة عبر واتساب.",
-        });
+      try {
+        const res = await sendWhatsAppMessageToConversationAction(
+          targetConversationId,
+          messageText,
+        );
+        if (res.success) {
+          setMessageText("");
+          toast.success(res.message || "تم إرسال الرسالة عبر واتساب بنجاح.");
+          router.refresh();
+        } else {
+          const msg = res.error || "تعذر إرسال الرسالة عبر واتساب.";
+          setFeedback({ type: "error", text: msg });
+          toast.error(msg);
+        }
+      } catch (err) {
+        const msg = formatActionErrorAr(err, "تعذر إرسال الرسالة عبر واتساب.");
+        setFeedback({ type: "error", text: msg });
+        toast.error(msg);
       }
     });
   }

@@ -15,6 +15,7 @@ import { useRouter } from "next/navigation";
 import { DynamicIcon } from "@/components/ui/icon";
 import { Button, StageSectionSkeleton } from "@/components/ui";
 import { useToast } from "@/components/ui/toast";
+import { formatActionErrorAr } from "@/lib/ui/action-error";
 import {
   submitPriceEstimateAction,
   adminSetFinalPriceAction,
@@ -68,15 +69,21 @@ export function AdminPricingSection({
     const max = parseFloat(maxPrice);
 
     if (isNaN(min) || min < 0) {
-      setErrorMessage("الحد الأدنى للتقدير يجب أن يكون رقماً صالحاً أكبر من أو يساوي صفر.");
+      const msg = "الحد الأدنى للتقدير يجب أن يكون رقماً صالحاً أكبر من أو يساوي صفر.";
+      setErrorMessage(msg);
+      toast.error(msg);
       return;
     }
     if (isNaN(max) || max < 0) {
-      setErrorMessage("الحد الأقصى للتقدير يجب أن يكون رقماً صالحاً أكبر من أو يساوي صفر.");
+      const msg = "الحد الأقصى للتقدير يجب أن يكون رقماً صالحاً أكبر من أو يساوي صفر.";
+      setErrorMessage(msg);
+      toast.error(msg);
       return;
     }
     if (min > max) {
-      setErrorMessage("الحد الأدنى للتقدير لا يمكن أن يتجاوز الحد الأقصى.");
+      const msg = "الحد الأدنى للتقدير لا يمكن أن يتجاوز الحد الأقصى.";
+      setErrorMessage(msg);
+      toast.error(msg);
       return;
     }
 
@@ -87,13 +94,21 @@ export function AdminPricingSection({
     formData.append("currency", currency);
 
     startTransition(async () => {
-      const res = await submitPriceEstimateAction(formData);
-      if (res.success) {
-        toast.success(res.message || "تم تقديم تقدير السعر بنجاح.");
-        setIsEditingEstimate(false);
-        router.refresh();
-      } else {
-        setErrorMessage(res.error || "تعذر تقديم تقدير السعر.");
+      try {
+        const res = await submitPriceEstimateAction(formData);
+        if (res.success) {
+          toast.success(res.message || "تم تقديم تقدير السعر بنجاح.");
+          setIsEditingEstimate(false);
+          router.refresh();
+        } else {
+          const msg = res.error || "تعذر تقديم تقدير السعر.";
+          setErrorMessage(msg);
+          toast.error(msg);
+        }
+      } catch (err) {
+        const msg = formatActionErrorAr(err, "تعذر تقديم تقدير السعر.");
+        setErrorMessage(msg);
+        toast.error(msg);
       }
     });
   };
@@ -104,7 +119,9 @@ export function AdminPricingSection({
 
     const price = parseFloat(finalPrice);
     if (isNaN(price) || price <= 0) {
-      setErrorMessage("يرجى إدخال سعر نهائي متفق عليه صالح أكبر من صفر.");
+      const msg = "يرجى إدخال سعر نهائي متفق عليه صالح أكبر من صفر.";
+      setErrorMessage(msg);
+      toast.error(msg);
       return;
     }
 
@@ -113,12 +130,20 @@ export function AdminPricingSection({
     formData.append("final_price", finalPrice);
 
     startTransition(async () => {
-      const res = await adminSetFinalPriceAction(formData);
-      if (res.success) {
-        toast.success(res.message || "تم حفظ السعر النهائي بنجاح.");
-        router.refresh();
-      } else {
-        setErrorMessage(res.error || "تعذر حفظ السعر النهائي.");
+      try {
+        const res = await adminSetFinalPriceAction(formData);
+        if (res.success) {
+          toast.success(res.message || "تم حفظ السعر النهائي بنجاح.");
+          router.refresh();
+        } else {
+          const msg = res.error || "تعذر حفظ السعر النهائي.";
+          setErrorMessage(msg);
+          toast.error(msg);
+        }
+      } catch (err) {
+        const msg = formatActionErrorAr(err, "تعذر حفظ السعر النهائي.");
+        setErrorMessage(msg);
+        toast.error(msg);
       }
     });
   };

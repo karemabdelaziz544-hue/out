@@ -15,6 +15,7 @@ import React, { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Modal, StageSectionSkeleton } from "@/components/ui";
 import { useToast } from "@/components/ui/toast";
+import { formatActionErrorAr } from "@/lib/ui/action-error";
 import { DynamicIcon } from "@/components/ui/icon";
 import { formatDateAr } from "@/lib/utils";
 import { DocumentPreviewModal } from "@/components/documents/document-preview-modal";
@@ -99,7 +100,9 @@ export function CustomerInvoiceReviewSection({
     );
 
     if (!hasValidExt) {
-      setErrorMessage("صيغة الملف غير مدعومة. الصيغ المقبولة: PDF أو صور (JPG, PNG, WebP).");
+      const msg = "صيغة الملف غير مدعومة. الصيغ المقبولة: PDF أو صور (JPG, PNG, WebP).";
+      setErrorMessage(msg);
+      toast.error(msg);
       return false;
     }
 
@@ -139,15 +142,19 @@ export function CustomerInvoiceReviewSection({
     try {
       const res = await customerResubmitInvoiceAction(formData);
       if (!res.success) {
-        setErrorMessage(res.error || "تعذر إعادة رفع الفاتورة.");
+        const msg = res.error || "تعذر إعادة رفع الفاتورة.";
+        setErrorMessage(msg);
+        toast.error(msg);
       } else {
         toast.success(res.message || "تم إعادة رفع الفاتورة بنجاح.");
         setIsResubmitModalOpen(false);
         setSelectedFile(null);
         router.refresh();
       }
-    } catch {
-      setErrorMessage("حدث خطأ أثناء رفع الفاتورة المحدثة.");
+    } catch (err) {
+      const msg = formatActionErrorAr(err, "حدث خطأ أثناء رفع الفاتورة المحدثة.");
+      setErrorMessage(msg);
+      toast.error(msg);
     } finally {
       setIsSubmitting(false);
     }

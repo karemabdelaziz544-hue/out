@@ -17,6 +17,7 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Modal, StageSectionSkeleton } from "@/components/ui";
 import { useToast } from "@/components/ui/toast";
+import { formatActionErrorAr } from "@/lib/ui/action-error";
 import { DynamicIcon } from "@/components/ui/icon";
 import { formatDateAr } from "@/lib/utils";
 import {
@@ -105,13 +106,17 @@ export function AdminAcidSection({
     try {
       const res = await adminStartAcidProcessingAction(formData);
       if (!res.success) {
-        setActionError(res.error || "تعذر بدء معالجة ACID.");
+        const msg = res.error || "تعذر بدء معالجة ACID.";
+        setActionError(msg);
+        toast.error(msg);
       } else {
         toast.success(res.message || "تم بدء معالجة ACID بنجاح.");
         router.refresh();
       }
-    } catch {
-      setActionError("حدث خطأ غير متوقع أثناء بدء المعالجة.");
+    } catch (err) {
+      const msg = formatActionErrorAr(err, "حدث خطأ غير متوقع أثناء بدء المعالجة.");
+      setActionError(msg);
+      toast.error(msg);
     } finally {
       setIsSubmittingStart(false);
     }
@@ -124,6 +129,7 @@ export function AdminAcidSection({
     if (!validation.valid) {
       setAcidFieldError(validation.error);
       setActionError(validation.error);
+      toast.error(validation.error);
       return;
     }
     setAcidFieldError(null);
@@ -143,13 +149,17 @@ export function AdminAcidSection({
     try {
       const res = await adminIssueAcidAction(formData);
       if (!res.success) {
-        setActionError(res.error || "تعذر تسجيل وإصدار رقم ACID.");
+        const msg = res.error || "تعذر تسجيل وإصدار رقم ACID.";
+        setActionError(msg);
+        toast.error(msg);
       } else {
         toast.success(res.message || "تم تسجيل وإصدار رقم ACID بنجاح.");
         router.refresh();
       }
-    } catch {
-      setActionError("حدث خطأ غير متوقع أثناء تسجيل رقم ACID.");
+    } catch (err) {
+      const msg = formatActionErrorAr(err, "حدث خطأ غير متوقع أثناء تسجيل رقم ACID.");
+      setActionError(msg);
+      toast.error(msg);
     } finally {
       setIsSubmittingIssue(false);
     }
@@ -161,6 +171,7 @@ export function AdminAcidSection({
     if (!validation.valid) {
       setAcidFieldError(validation.error);
       setActionError(validation.error);
+      toast.error(validation.error);
       return;
     }
     setAcidFieldError(null);
@@ -176,16 +187,20 @@ export function AdminAcidSection({
     try {
       const res = await adminCorrectAcidAction(formData);
       if (!res.success) {
-        setAcidFieldError(res.error || "تعذر تصحيح رقم ACID.");
-        setActionError(res.error || "تعذر تصحيح رقم ACID.");
+        const msg = res.error || "تعذر تصحيح رقم ACID.";
+        setAcidFieldError(msg);
+        setActionError(msg);
+        toast.error(msg);
       } else {
         toast.success(res.message || "تم تصحيح رقم ACID بنجاح.");
         setShowCorrectForm(false);
         setCorrectReason("");
         router.refresh();
       }
-    } catch {
-      setActionError("حدث خطأ غير متوقع أثناء تصحيح رقم ACID.");
+    } catch (err) {
+      const msg = formatActionErrorAr(err, "حدث خطأ غير متوقع أثناء تصحيح رقم ACID.");
+      setActionError(msg);
+      toast.error(msg);
     } finally {
       setIsSubmittingIssue(false);
     }
@@ -197,7 +212,9 @@ export function AdminAcidSection({
     const cleanReason = failReason.trim();
 
     if (!cleanReason) {
-      setActionError("يرجى توضيح سبب تعثر العملية بالتفصيل.");
+      const msg = "يرجى توضيح سبب تعثر العملية بالتفصيل.";
+      setActionError(msg);
+      toast.error(msg);
       return;
     }
 
@@ -212,15 +229,19 @@ export function AdminAcidSection({
     try {
       const res = await adminFailAcidAction(formData);
       if (!res.success) {
-        setActionError(res.error || "تعذر تسجيل حالة التعثر.");
+        const msg = res.error || "تعذر تسجيل حالة التعثر.";
+        setActionError(msg);
+        toast.error(msg);
       } else {
         toast.success(res.message || "تم تسجيل حالة التعثر.");
         setIsFailModalOpen(false);
         setFailReason("");
         router.refresh();
       }
-    } catch {
-      setActionError("حدث خطأ غير متوقع أثناء تسجيل حالة التعثر.");
+    } catch (err) {
+      const msg = formatActionErrorAr(err, "حدث خطأ غير متوقع أثناء تسجيل حالة التعثر.");
+      setActionError(msg);
+      toast.error(msg);
     } finally {
       setIsSubmittingFail(false);
     }

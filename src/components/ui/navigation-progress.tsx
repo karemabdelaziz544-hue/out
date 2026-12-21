@@ -4,8 +4,9 @@
  * Global Slim Top Navigation Progress Bar
  *
  * Appears only after 150ms so fast client-side navigations never flash.
- * Covers internal <Link> / <a> transitions, popstate, and programmatic
- * triggers via `triggerNavigationProgress()`.
+ * Stays alive across Next.js App Router `loading.tsx` boundaries via
+ * `<RouteLoadingSignal />`, and covers internal <Link> / <a> transitions,
+ * popstate, and programmatic triggers via `triggerNavigationProgress()`.
  */
 
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
@@ -13,12 +14,30 @@ import { usePathname, useSearchParams } from "next/navigation";
 
 export const NAVIGATION_DELAY_MS = 150;
 export const NAVIGATION_START_EVENT = "out:nav-start";
+export const ROUTE_LOADING_START_EVENT = "out:route-loading-start";
+export const ROUTE_LOADING_END_EVENT = "out:route-loading-end";
 const NAVIGATION_SAFETY_RESET_MS = 12000;
 
 export function triggerNavigationProgress(): void {
   if (typeof window !== "undefined") {
     window.dispatchEvent(new Event(NAVIGATION_START_EVENT));
   }
+}
+
+/**
+ * Mounted inside page-level skeleton boundaries (`loading.tsx` / Suspense fallbacks)
+ * so NavigationProgress knows a route segment is actively streaming and does not
+ * cancel its 150ms timer prematurely when `pathname` updates.
+ */
+export function RouteLoadingSignal() {
+  useEffect(() => {
+    window.dispatchEvent(new Event(ROUTE_LOADING_START_EVENT));
+    return () => {
+      window.dispatchEvent(new Event(ROUTE_LOADING_END_EVENT));
+    };
+  }, []);
+
+  return null;
 }
 
 function NavigationProgressInner() {
@@ -33,7 +52,9 @@ function NavigationProgressInner() {
   const trickleTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const finishTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const safetyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const settleRafRef = useRef<number | null>(null);
   const activeRef = useRef(false);
+  const loadingCountRef = useRef(0);
   const prevRouteRef = useRef(routeKey);
 
   const clearTimers = useCallback(() => {
@@ -53,6 +74,10 @@ function NavigationProgressInner() {
       clearTimeout(safetyTimerRef.current);
       safetyTimerRef.current = null;
     }
+    if (settleRafRef.current !== null && typeof cancelAnimationFrame !== "undefined") {
+      cancelAnimationFrame(settleRafRef.current);
+      settleRafRef.current = null;
+    }
   }, []);
 
   const finish = useCallback(() => {
@@ -67,6 +92,9 @@ function NavigationProgressInner() {
   }, [clearTimers]);
 
   const start = useCallback(() => {
+    // If already running (e.g. click fired start() and then RouteLoadingSignal mounted),
+    // keep the existing timer/progress so we never reset the 150ms delay back to zero.
+    if (activeRef.current) return;
     clearTimers();
     activeRef.current = true;
     setVisible(false);
@@ -86,22 +114,28 @@ function NavigationProgressInner() {
     }, NAVIGATION_DELAY_MS);
 
     safetyTimerRef.current = setTimeout(() => {
+      loadingCountRef.current = 0;
       finish();
     }, NAVIGATION_SAFETY_RESET_MS);
   }, [clearTimers, finish]);
 
-  // Complete progress bar when route settles
+  // Complete progress bar when route settles AND no loading.tsx boundary is active
   useEffect(() => {
     if (prevRouteRef.current !== routeKey) {
       prevRouteRef.current = routeKey;
-      const timer = setTimeout(() => {
-        finish();
-      }, 0);
-      return () => clearTimeout(timer);
+      if (settleRafRef.current !== null) {
+        cancelAnimationFrame(settleRafRef.current);
+      }
+      settleRafRef.current = requestAnimationFrame(() => {
+        settleRafRef.current = null;
+        if (loadingCountRef.current === 0) {
+          finish();
+        }
+      });
     }
   }, [routeKey, finish]);
 
-  // Global link click, popstate, and manual trigger listeners
+  // Global link click, popstate, manual trigger, and loading-boundary listeners
   useEffect(() => {
     const handleClick = (event: MouseEvent) => {
       if (
@@ -122,7 +156,12 @@ function NavigationProgressInner() {
       if (anchor.hasAttribute("download")) return;
 
       const rawHref = anchor.getAttribute("href") || "";
-      if (!rawHref || rawHref.startsWith("#") || rawHref.startsWith("mailto:") || rawHref.startsWith("tel:")) {
+      if (
+        !rawHref ||
+        rawHref.startsWith("#") ||
+        rawHref.startsWith("mailto:") ||
+        rawHref.startsWith("tel:")
+      ) {
         return;
       }
 
@@ -149,22 +188,47 @@ function NavigationProgressInner() {
       start();
     };
 
+    const handleRouteLoadingStart = () => {
+      loadingCountRef.current += 1;
+      if (!activeRef.current) {
+        start();
+      }
+    };
+
+    const handleRouteLoadingEnd = () => {
+      loadingCountRef.current = Math.max(0, loadingCountRef.current - 1);
+      if (loadingCountRef.current === 0 && activeRef.current) {
+        finish();
+      }
+    };
+
     document.addEventListener("click", handleClick, true);
     window.addEventListener("popstate", handlePopState);
     window.addEventListener(NAVIGATION_START_EVENT, handleManualStart);
+    window.addEventListener(ROUTE_LOADING_START_EVENT, handleRouteLoadingStart);
+    window.addEventListener(ROUTE_LOADING_END_EVENT, handleRouteLoadingEnd);
 
     return () => {
       document.removeEventListener("click", handleClick, true);
       window.removeEventListener("popstate", handlePopState);
       window.removeEventListener(NAVIGATION_START_EVENT, handleManualStart);
+      window.removeEventListener(ROUTE_LOADING_START_EVENT, handleRouteLoadingStart);
+      window.removeEventListener(ROUTE_LOADING_END_EVENT, handleRouteLoadingEnd);
       clearTimers();
     };
-  }, [start, clearTimers]);
+  }, [start, finish, clearTimers]);
 
   if (!visible) return null;
 
   return (
-    <div className="nav-progress" role="progressbar" aria-label="جاري تحميل الصفحة" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
+    <div
+      className="nav-progress"
+      role="progressbar"
+      aria-label="جاري تحميل الصفحة"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={progress}
+    >
       <div className="nav-progress__bar" style={{ width: `${progress}%` }} />
     </div>
   );

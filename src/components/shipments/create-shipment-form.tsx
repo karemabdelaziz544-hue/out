@@ -22,6 +22,7 @@ import {
   type ChoiceCardOption,
 } from "@/components/ui";
 import { useToast } from "@/components/ui/toast";
+import { formatActionErrorAr } from "@/lib/ui/action-error";
 import { createOrSaveShipmentAction } from "@/lib/shipments/actions";
 import {
   clearPersistedGoodsCategory,
@@ -315,6 +316,7 @@ export function CreateShipmentForm({
     if (isFormBusy) return;
     if (hasExpiredCompanyPapers && expiredCompanyBlockMessage) {
       setErrorMessage(expiredCompanyBlockMessage);
+      toast.error(expiredCompanyBlockMessage);
       return;
     }
     setErrorMessage(null);
@@ -325,13 +327,16 @@ export function CreateShipmentForm({
 
     if (isStaffCreator) {
       if (!selectedCompanyId) {
-        setErrorMessage("يرجى اختيار الشركة والعميل التابع له الشحنة قبل الحفظ أو الإرسال.");
+        const msg = "يرجى اختيار الشركة والعميل التابع له الشحنة قبل الحفظ أو الإرسال.";
+        setErrorMessage(msg);
+        toast.error(msg);
         return;
       }
       if (!selectedStaffCompany?.customer_id) {
-        setErrorMessage(
-          "الشركة المختارة غير مرتبطة بحساب عميل حتى الآن. يرجى ربط عميل بها أولاً من صفحة العملاء.",
-        );
+        const msg =
+          "الشركة المختارة غير مرتبطة بحساب عميل حتى الآن. يرجى ربط عميل بها أولاً من صفحة العملاء.";
+        setErrorMessage(msg);
+        toast.error(msg);
         return;
       }
     }
@@ -352,7 +357,9 @@ export function CreateShipmentForm({
         if (validation.errors.invoice) {
           setFileError(validation.errors.invoice);
         }
-        setErrorMessage("يرجى استكمال الحقول المطلوبة التالية قبل إرسال الطلب:");
+        const summary = "يرجى استكمال الحقول المطلوبة التالية قبل إرسال الطلب:";
+        setErrorMessage(summary);
+        toast.error(validation.errorList[0] || summary);
         return;
       }
     }
@@ -443,11 +450,18 @@ export function CreateShipmentForm({
             router.push("/my-shipments");
           }
         } else {
-          setErrorMessage(res.error || "تعذر إتمام العملية.");
+          const msg = res.error || "تعذر إتمام العملية.";
+          setErrorMessage(msg);
+          toast.error(msg);
         }
       } catch (err) {
         console.error("[CreateShipmentForm] action failed:", err);
-        setErrorMessage("حدث خطأ غير متوقع أثناء حفظ الشحنة. يرجى المحاولة مرة أخرى.");
+        const msg = formatActionErrorAr(
+          err,
+          "حدث خطأ غير متوقع أثناء حفظ الشحنة. يرجى المحاولة مرة أخرى.",
+        );
+        setErrorMessage(msg);
+        toast.error(msg);
       } finally {
         setBusyAction(null);
       }

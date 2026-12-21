@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui";
 import { useToast } from "@/components/ui/toast";
+import { formatActionErrorAr } from "@/lib/ui/action-error";
 import { DynamicIcon } from "@/components/ui/icon";
 import { searchTariffLinesAction } from "@/lib/tariff/actions";
 import type { ExtractedInvoiceAmount } from "@/lib/tariff/invoice-amount";
@@ -147,23 +148,31 @@ export function IntakeDetailView({
     e.preventDefault();
     setFeedback(null);
     startTransition(async () => {
-      const res = await updateIntakeDraftAction(draft.id, {
-        supplier_name: supplierName,
-        country_of_origin: countryOfOrigin,
-        port_of_arrival: portOfArrival,
-        goods_description: goodsDescription,
-        packages_count: packagesCount,
-        package_type: packageType,
-        gross_weight: grossWeight,
-        customer_email: customerEmail,
-        goods_category: goodsCategory,
-        notes,
-      });
-      if (res.success) {
-        toast.success(res.message || "تم حفظ التعديلات.");
-        router.refresh();
-      } else {
-        setFeedback({ type: "error", text: res.error || "تعذر حفظ التعديلات." });
+      try {
+        const res = await updateIntakeDraftAction(draft.id, {
+          supplier_name: supplierName,
+          country_of_origin: countryOfOrigin,
+          port_of_arrival: portOfArrival,
+          goods_description: goodsDescription,
+          packages_count: packagesCount,
+          package_type: packageType,
+          gross_weight: grossWeight,
+          customer_email: customerEmail,
+          goods_category: goodsCategory,
+          notes,
+        });
+        if (res.success) {
+          toast.success(res.message || "تم حفظ التعديلات.");
+          router.refresh();
+        } else {
+          const msg = res.error || "تعذر حفظ التعديلات.";
+          setFeedback({ type: "error", text: msg });
+          toast.error(msg);
+        }
+      } catch (err) {
+        const msg = formatActionErrorAr(err, "تعذر حفظ التعديلات.");
+        setFeedback({ type: "error", text: msg });
+        toast.error(msg);
       }
     });
   }
@@ -171,12 +180,20 @@ export function IntakeDetailView({
   function handleRelabelDoc(docId: string, newType: WhatsAppIntakeDocumentType) {
     setFeedback(null);
     startTransition(async () => {
-      const res = await updateIntakeDocumentTypeAction(draft.id, docId, newType);
-      if (res.success) {
-        toast.success(res.message || "تم تحديث تصنيف المستند.");
-        router.refresh();
-      } else {
-        setFeedback({ type: "error", text: res.error || "تعذر تحديث تصنيف المستند." });
+      try {
+        const res = await updateIntakeDocumentTypeAction(draft.id, docId, newType);
+        if (res.success) {
+          toast.success(res.message || "تم تحديث تصنيف المستند.");
+          router.refresh();
+        } else {
+          const msg = res.error || "تعذر تحديث تصنيف المستند.";
+          setFeedback({ type: "error", text: msg });
+          toast.error(msg);
+        }
+      } catch (err) {
+        const msg = formatActionErrorAr(err, "تعذر تحديث تصنيف المستند.");
+        setFeedback({ type: "error", text: msg });
+        toast.error(msg);
       }
     });
   }
@@ -185,17 +202,27 @@ export function IntakeDetailView({
     e.preventDefault();
     setFeedback(null);
     if (!selectedCustomerId) {
-      setFeedback({ type: "error", text: "يرجى اختيار عميل أولاً." });
+      const msg = "يرجى اختيار عميل أولاً.";
+      setFeedback({ type: "error", text: msg });
+      toast.error(msg);
       return;
     }
     startTransition(async () => {
-      const res = await relinkIntakeToCustomerAction(draft.id, selectedCustomerId);
-      if (res.success) {
-        setShowRelinkBox(false);
-        toast.success(res.message || "تم ربط العميل بنجاح.");
-        router.refresh();
-      } else {
-        setFeedback({ type: "error", text: res.error || "تعذر ربط العميل." });
+      try {
+        const res = await relinkIntakeToCustomerAction(draft.id, selectedCustomerId);
+        if (res.success) {
+          setShowRelinkBox(false);
+          toast.success(res.message || "تم ربط العميل بنجاح.");
+          router.refresh();
+        } else {
+          const msg = res.error || "تعذر ربط العميل.";
+          setFeedback({ type: "error", text: msg });
+          toast.error(msg);
+        }
+      } catch (err) {
+        const msg = formatActionErrorAr(err, "تعذر ربط العميل.");
+        setFeedback({ type: "error", text: msg });
+        toast.error(msg);
       }
     });
   }
@@ -203,23 +230,28 @@ export function IntakeDetailView({
   function handleConvertToShipment() {
     setFeedback(null);
     startTransition(async () => {
-      const dutyPayload =
-        selectedTariffLine && Number(goodsValueEgp) > 0
-          ? {
-              tariffLineId: selectedTariffLine.id,
-              goodsValueEgp,
-              netWeightKg: grossWeight || null,
-            }
-          : null;
-      const res = await convertIntakeToDraftShipmentAction(draft.id, dutyPayload);
-      if (res.success && res.shipmentId) {
-        toast.success(res.message || "تم تحويل الطلب إلى شحنة بنجاح.");
-        router.push(`/shipments/${res.shipmentId}`);
-      } else {
-        setFeedback({
-          type: "error",
-          text: res.error || "تعذر تحويل الطلب إلى شحنة.",
-        });
+      try {
+        const dutyPayload =
+          selectedTariffLine && Number(goodsValueEgp) > 0
+            ? {
+                tariffLineId: selectedTariffLine.id,
+                goodsValueEgp,
+                netWeightKg: grossWeight || null,
+              }
+            : null;
+        const res = await convertIntakeToDraftShipmentAction(draft.id, dutyPayload);
+        if (res.success && res.shipmentId) {
+          toast.success(res.message || "تم تحويل الطلب إلى شحنة بنجاح.");
+          router.push(`/shipments/${res.shipmentId}`);
+        } else {
+          const msg = res.error || "تعذر تحويل الطلب إلى شحنة.";
+          setFeedback({ type: "error", text: msg });
+          toast.error(msg);
+        }
+      } catch (err) {
+        const msg = formatActionErrorAr(err, "تعذر تحويل الطلب إلى شحنة.");
+        setFeedback({ type: "error", text: msg });
+        toast.error(msg);
       }
     });
   }
@@ -227,18 +259,23 @@ export function IntakeDetailView({
   function handleResendPasswordLink() {
     setFeedback(null);
     startTransition(async () => {
-      const res = await resendPasswordSetupLinkAction(draft.id);
-      if (res.success) {
-        toast.success(
-          res.message ||
-            "تم إرسال رابط تعيين كلمة المرور للعميل عبر واتساب بنجاح.",
-        );
-        router.refresh();
-      } else {
-        setFeedback({
-          type: "error",
-          text: res.error || "تعذر إعادة إرسال رابط تعيين كلمة المرور.",
-        });
+      try {
+        const res = await resendPasswordSetupLinkAction(draft.id);
+        if (res.success) {
+          toast.success(
+            res.message ||
+              "تم إرسال رابط تعيين كلمة المرور للعميل عبر واتساب بنجاح.",
+          );
+          router.refresh();
+        } else {
+          const msg = res.error || "تعذر إعادة إرسال رابط تعيين كلمة المرور.";
+          setFeedback({ type: "error", text: msg });
+          toast.error(msg);
+        }
+      } catch (err) {
+        const msg = formatActionErrorAr(err, "تعذر إعادة إرسال رابط تعيين كلمة المرور.");
+        setFeedback({ type: "error", text: msg });
+        toast.error(msg);
       }
     });
   }

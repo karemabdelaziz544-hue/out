@@ -17,6 +17,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui";
 import { useToast } from "@/components/ui/toast";
+import { formatActionErrorAr } from "@/lib/ui/action-error";
 import { DynamicIcon } from "@/components/ui/icon";
 import { ShipmentStatusBadge } from "./shipment-status-badge";
 import { buildAuthoritativeTenStageJourney } from "@/lib/shipments/canonical-journey-adapter";
@@ -157,16 +158,14 @@ export function ScoutShipmentDetails({
           toast.success(res.message || "تم حفظ وتحديث نتائج الكشف الميداني بنجاح.");
           router.refresh();
         } else {
-          setFeedback({
-            type: "error",
-            text: res.error || "تعذر حفظ بيانات الكشف الميداني.",
-          });
+          const msg = res.error || "تعذر حفظ بيانات الكشف الميداني.";
+          setFeedback({ type: "error", text: msg });
+          toast.error(msg);
         }
-      } catch {
-        setFeedback({
-          type: "error",
-          text: "تعذر حفظ بيانات الكشف الميداني.",
-        });
+      } catch (err) {
+        const msg = formatActionErrorAr(err, "تعذر حفظ بيانات الكشف الميداني.");
+        setFeedback({ type: "error", text: msg });
+        toast.error(msg);
       }
     });
   };

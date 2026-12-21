@@ -21,6 +21,7 @@ import React, { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Modal, StageSectionSkeleton } from "@/components/ui";
 import { useToast } from "@/components/ui/toast";
+import { formatActionErrorAr } from "@/lib/ui/action-error";
 import { DynamicIcon } from "@/components/ui/icon";
 import { formatDateAr } from "@/lib/utils";
 import { DocumentPreviewModal } from "@/components/documents/document-preview-modal";
@@ -137,21 +138,25 @@ export function AdminFinalDocumentsSection({
 
     const file = slotFiles[type] ?? null;
     if (!file) {
-      setActionError("يرجى اختيار ملف المستند أولاً.");
+      const msg = "يرجى اختيار ملف المستند أولاً.";
+      setActionError(msg);
+      toast.error(msg);
       return;
     }
 
     const check = validateShipmentDocumentFile(file);
     if (!check.valid) {
       setActionError(check.error);
+      toast.error(check.error);
       return;
     }
 
     const reason = (slotReasons[type] || "").trim();
     if (isApprovedSlot && reason.length < 3) {
-      setActionError(
-        "هذا المستند معتمد بالفعل؛ يرجى إدخال سبب الاستبدال (3 أحرف على الأقل) قبل الرفع.",
-      );
+      const msg =
+        "هذا المستند معتمد بالفعل؛ يرجى إدخال سبب الاستبدال (3 أحرف على الأقل) قبل الرفع.";
+      setActionError(msg);
+      toast.error(msg);
       return;
     }
 
@@ -170,7 +175,9 @@ export function AdminFinalDocumentsSection({
     try {
       const res = await adminUploadShipmentDocumentAction(formData);
       if (!res.success) {
-        setActionError(res.error || "تعذر رفع المستند.");
+        const msg = res.error || "تعذر رفع المستند.";
+        setActionError(msg);
+        toast.error(msg);
       } else {
         toast.success(
           res.message || "تم رفع المستند نيابة عن العميل بنجاح.",
@@ -181,8 +188,10 @@ export function AdminFinalDocumentsSection({
         if (inputEl) inputEl.value = "";
         router.refresh();
       }
-    } catch {
-      setActionError("حدث خطأ غير متوقع أثناء معالجة الملف.");
+    } catch (err) {
+      const msg = formatActionErrorAr(err, "حدث خطأ غير متوقع أثناء معالجة الملف.");
+      setActionError(msg);
+      toast.error(msg);
     } finally {
       setUploadingSlot(null);
     }
@@ -203,13 +212,17 @@ export function AdminFinalDocumentsSection({
     try {
       const res = await adminApproveShipmentDocumentAction(formData);
       if (!res.success) {
-        setActionError(res.error || "تعذر اعتماد المستند.");
+        const msg = res.error || "تعذر اعتماد المستند.";
+        setActionError(msg);
+        toast.error(msg);
       } else {
         toast.success(res.message || "تم اعتماد المستند بنجاح.");
         router.refresh();
       }
-    } catch {
-      setActionError("حدث خطأ غير متوقع أثناء اعتماد المستند.");
+    } catch (err) {
+      const msg = formatActionErrorAr(err, "حدث خطأ غير متوقع أثناء اعتماد المستند.");
+      setActionError(msg);
+      toast.error(msg);
     } finally {
       setApprovingDocId(null);
     }
@@ -230,7 +243,9 @@ export function AdminFinalDocumentsSection({
 
     const cleanNote = revisionNote.trim();
     if (!cleanNote) {
-      setActionError("يرجى كتابة سبب طلب التعديل بوضوح.");
+      const msg = "يرجى كتابة سبب طلب التعديل بوضوح.";
+      setActionError(msg);
+      toast.error(msg);
       return;
     }
 
@@ -246,15 +261,19 @@ export function AdminFinalDocumentsSection({
     try {
       const res = await adminRequestShipmentDocumentRevisionAction(formData);
       if (!res.success) {
-        setActionError(res.error || "تعذر إرسال طلب التعديل.");
+        const msg = res.error || "تعذر إرسال طلب التعديل.";
+        setActionError(msg);
+        toast.error(msg);
       } else {
         toast.success(res.message || "تم إرسال طلب التعديل بنجاح.");
         setRevisionDoc(null);
         setRevisionNote("");
         router.refresh();
       }
-    } catch {
-      setActionError("حدث خطأ غير متوقع أثناء معالجة طلب التعديل.");
+    } catch (err) {
+      const msg = formatActionErrorAr(err, "حدث خطأ غير متوقع أثناء معالجة طلب التعديل.");
+      setActionError(msg);
+      toast.error(msg);
     } finally {
       setIsSubmittingRevision(false);
     }
