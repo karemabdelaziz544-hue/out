@@ -56,7 +56,7 @@ describe("OUT landing page Catalis Part A — bands and floating pill header", (
     assert.doesNotMatch(html, /landing-brand__tagline/);
     assert.doesNotMatch(html, /لوجستيات وتخليص جمركي/);
     assert.match(html, /class="landing-brand__name" dir="ltr">OUT<\/span>/);
-    assert.match(html, /href="\/register"[^>]*>اطلب تسعيرة</);
+    assert.match(html, /href="\/quote"[^>]*>اطلب تسعيرة</);
     assert.match(html, /href="\/login"[^>]*>دخول العملاء</);
   });
 });

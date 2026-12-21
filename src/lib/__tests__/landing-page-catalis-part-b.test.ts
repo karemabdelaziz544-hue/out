@@ -44,7 +44,10 @@ describe("OUT landing page Catalis Part B — ports image marquee and assets", (
     );
 
     const html = renderToStaticMarkup(React.createElement(PortsMarquee));
-    assert.match(html, /id="ports"/);
+    assert.doesNotMatch(html, /id="ports"/);
+    assert.doesNotMatch(html, /<h[1-6]\b/);
+    assert.doesNotMatch(html, /<a\b/);
+    assert.doesNotMatch(html, /الموانئ/);
     assert.doesNotMatch(html, /نعمل في موانئ/);
     assert.doesNotMatch(html, /<figcaption/);
     assert.doesNotMatch(html, /landing-ports__caption/);

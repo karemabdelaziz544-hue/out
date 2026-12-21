@@ -1,4 +1,4 @@
-import { landingPortImages, landingPortsCopy } from "@/config/landing";
+import { landingPortImages } from "@/config/landing";
 
 function MarqueeItem({
   src,
@@ -27,9 +27,8 @@ function MarqueeItem({
 export function PortsMarquee() {
   return (
     <section
-      id="ports"
       className="landing-ports"
-      aria-label={landingPortsCopy.sectionAriaLabel}
+      aria-label="شريط صور عمليات الشحن البحري"
     >
       <div className="landing-marquee" dir="ltr">
         <div className="landing-marquee__track">

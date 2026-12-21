@@ -37,6 +37,12 @@ export const appConfig = {
 
 export const routes = {
   home: "/",
+  services: "/services",
+  howItWorks: "/how-it-works",
+  faq: "/faq",
+  about: "/about",
+  contact: "/contact",
+  quote: "/quote",
   track: "/track",
   login: "/login",
   register: "/register",

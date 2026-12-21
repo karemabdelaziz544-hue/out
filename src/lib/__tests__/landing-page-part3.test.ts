@@ -89,7 +89,7 @@ describe("OUT landing page Part 3 — Final CTA section", () => {
     const html = renderToStaticMarkup(React.createElement(FinalCtaSection));
     assert.match(html, /class="landing-band landing-final-cta"/);
     assert.ok(html.includes(landingFinalCtaCopy.title));
-    assert.match(html, /href="\/register"[^>]*>اطلب تسعيرة</);
+    assert.match(html, /href="\/quote"[^>]*>اطلب تسعيرة</);
     assert.match(html, /href="\/track"[^>]*>تتبع شحنتك</);
   });
 });
@@ -111,8 +111,9 @@ describe("OUT landing page Part 3 — Footer", () => {
       /<span class="landing-footer__wordmark" aria-hidden="true">OUT<\/span>/,
     );
     assert.match(html, /href="\/login"/);
-    assert.match(html, /href="\/register"/);
+    assert.match(html, /href="\/quote"/);
     assert.match(html, /href="\/track"/);
+    assert.doesNotMatch(html, /href="#ports"|href="\/ports"|>الموانئ</);
 
     assert.doesNotMatch(
       html,

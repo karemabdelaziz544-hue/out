@@ -42,15 +42,16 @@ export const landingHeaderCopy = {
   brandName: "OUT",
   tagline: "لوجستيات وتخليص جمركي",
   navLinks: [
-    { label: "خدماتنا", href: "#services" },
-    { label: "كيف نعمل", href: "#how-it-works" },
-    { label: "الموانئ", href: "#ports" },
-    { label: "الأسئلة الشائعة", href: "#faq" },
+    { label: "خدماتنا", href: "/services" },
+    { label: "كيف نعمل", href: "/how-it-works" },
+    { label: "الأسئلة الشائعة", href: "/faq" },
+    { label: "من نحن", href: "/about" },
+    { label: "تواصل معنا", href: "/contact" },
     { label: "تتبع شحنة", href: "/track" },
   ],
   primaryCta: {
     label: "اطلب تسعيرة",
-    href: "/register",
+    href: "/quote",
   },
   loginLink: {
     label: "دخول العملاء",
@@ -72,7 +73,7 @@ export const landingHeroCopy = {
   lead: "تسعير معتمد، رقم ACID، مستندات الشحنة ونموذج 46، كشف ميداني، تقييم جمركي، وتسوية مالية. كل مرحلة لها مسؤول وحالة تعرفها في أي وقت.",
   primaryCta: {
     label: "اطلب تسعيرة لشحنتك",
-    href: "/register",
+    href: "/quote",
   },
   secondaryCta: {
     label: "تتبع شحنتك",
@@ -110,7 +111,7 @@ export const landingHeroCardsCopy = {
 
 export const landingPortsCopy = {
   label: "نعمل في موانئ",
-  sectionAriaLabel: "الموانئ المصرية التي نعمل بها",
+  sectionAriaLabel: "شريط صور عمليات الشحن البحري",
 } as const;
 
 export interface LandingPortImageItem {
@@ -429,7 +430,7 @@ export const landingFinalCtaCopy: {
   lead: "اطلب تسعيرة الآن أو تابع شحنتك الحالية مباشرة من منصة OUT.",
   primaryCta: {
     label: "اطلب تسعيرة",
-    href: "/register",
+    href: "/quote",
   },
   secondaryCta: {
     label: "تتبع شحنتك",
@@ -462,26 +463,26 @@ export const landingFooterCopy: {
     {
       title: "المنصة",
       links: [
-        { label: "كيف نعمل", href: "#how-it-works" },
-        { label: "بوابة العميل", href: "#portal" },
-        { label: "الموانئ", href: "#ports" },
-        { label: "الأسئلة الشائعة", href: "#faq" },
+        { label: "كيف نعمل", href: "/how-it-works" },
+        { label: "من نحن", href: "/about" },
+        { label: "الأسئلة الشائعة", href: "/faq" },
+        { label: "تواصل معنا", href: "/contact" },
       ],
     },
     {
       title: "الخدمات",
       links: [
-        { label: "خدماتنا", href: "#services" },
-        { label: "حاسبة الجمارك", href: "#calculator" },
+        { label: "خدماتنا", href: "/services" },
         { label: "تتبع شحنة", href: "/track" },
-        { label: "طلبات واتساب", href: "#whatsapp" },
+        { label: "حاسبة الجمارك", href: "/#calculator" },
+        { label: "طلبات واتساب", href: "/#whatsapp" },
       ],
     },
     {
       title: "الحساب",
       links: [
         { label: "دخول العملاء", href: "/login" },
-        { label: "اطلب تسعيرة", href: "/register" },
+        { label: "اطلب تسعيرة", href: "/quote" },
       ],
     },
   ],

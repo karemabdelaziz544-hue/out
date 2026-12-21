@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Menu, Moon, Sun, X } from "lucide-react";
 import { landingHeaderCopy } from "@/config/landing";
 import { useOptionalTheme } from "@/components/theme/theme-provider";
@@ -9,6 +10,7 @@ import { useOptionalTheme } from "@/components/theme/theme-provider";
 const MOBILE_MENU_ID = "landing-mobile-menu";
 
 export function SiteHeader() {
+  const pathname = usePathname() ?? "";
   const theme = useOptionalTheme();
   const isDark = theme
     ? theme.isHydrated || theme.preference !== "system"
@@ -70,7 +72,7 @@ export function SiteHeader() {
     };
 
     const handleResize = () => {
-      if (window.innerWidth >= 900) {
+      if (window.innerWidth >= 1080) {
         setIsMenuOpen(false);
       }
     };
@@ -115,15 +117,23 @@ export function SiteHeader() {
           className="landing-nav"
           aria-label={landingHeaderCopy.navAriaLabel}
         >
-          {landingHeaderCopy.navLinks.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="landing-nav__link"
-            >
-              {item.label}
-            </Link>
-          ))}
+          {landingHeaderCopy.navLinks.map((item) => {
+            const isActive = pathname === item.href;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={isActive ? "page" : undefined}
+                className={
+                  isActive
+                    ? "landing-nav__link landing-nav__link--active"
+                    : "landing-nav__link"
+                }
+              >
+                {item.label}
+              </Link>
+            );
+          })}
         </nav>
 
         {/* End side (left in RTL): Login link (lg+), Primary CTA, mobile menu toggle */}
@@ -196,16 +206,24 @@ export function SiteHeader() {
             role="navigation"
             aria-label={landingHeaderCopy.mobileNavAriaLabel}
           >
-            {landingHeaderCopy.navLinks.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="landing-mobile-menu__link"
-                onClick={closeMenu}
-              >
-                {item.label}
-              </Link>
-            ))}
+            {landingHeaderCopy.navLinks.map((item) => {
+              const isActive = pathname === item.href;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={isActive ? "page" : undefined}
+                  className={
+                    isActive
+                      ? "landing-mobile-menu__link landing-mobile-menu__link--active"
+                      : "landing-mobile-menu__link"
+                  }
+                  onClick={closeMenu}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
             <Link
               href={landingHeaderCopy.loginLink.href}
               className="landing-mobile-menu__link"

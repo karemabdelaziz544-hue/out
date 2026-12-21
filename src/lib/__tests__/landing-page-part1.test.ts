@@ -43,7 +43,7 @@ describe("OUT landing page Part 1 — config and copy", () => {
       landingHeroCopy.lead,
       "تسعير معتمد، رقم ACID، مستندات الشحنة ونموذج 46، كشف ميداني، تقييم جمركي، وتسوية مالية. كل مرحلة لها مسؤول وحالة تعرفها في أي وقت.",
     );
-    assert.equal(landingHeroCopy.primaryCta.href, "/register");
+    assert.equal(landingHeroCopy.primaryCta.href, "/quote");
     assert.equal(landingHeroCopy.secondaryCta.href, "/track");
 
     assert.equal(
@@ -54,7 +54,7 @@ describe("OUT landing page Part 1 — config and copy", () => {
 
     assert.deepEqual(
       landingHeaderCopy.navLinks.map((l) => l.href),
-      ["#services", "#how-it-works", "#ports", "#faq", "/track"],
+      ["/services", "/how-it-works", "/faq", "/about", "/contact", "/track"],
     );
   });
 
@@ -85,12 +85,15 @@ describe("OUT landing page Part 1 — rendered components", () => {
     assert.match(html, />OUT</);
     assert.doesNotMatch(html, /landing-brand__tagline/);
     assert.doesNotMatch(html, /لوجستيات وتخليص جمركي/);
-    assert.match(html, /href="#services"/);
-    assert.match(html, /href="#how-it-works"/);
-    assert.match(html, /href="#ports"/);
-    assert.match(html, /href="#faq"/);
+    assert.match(html, /href="\/services"/);
+    assert.match(html, /href="\/how-it-works"/);
+    assert.match(html, /href="\/faq"/);
+    assert.match(html, /href="\/about"/);
+    assert.match(html, /href="\/contact"/);
     assert.match(html, /href="\/track"/);
-    assert.match(html, /href="\/register"[^>]*>اطلب تسعيرة</);
+    assert.doesNotMatch(html, /href="#ports"/);
+    assert.doesNotMatch(html, /الموانئ/);
+    assert.match(html, /href="\/quote"[^>]*>اطلب تسعيرة</);
     assert.match(html, /href="\/login"[^>]*>دخول العملاء</);
     assert.match(html, /aria-expanded="false"/);
     assert.match(html, /aria-controls="landing-mobile-menu"/);
@@ -107,7 +110,7 @@ describe("OUT landing page Part 1 — rendered components", () => {
       /<h1[^>]*>شحنتك من الميناء لباب المصنع، على عشر مراحل واضحة<\/h1>/,
     );
     assert.match(html, /تسعير معتمد، رقم ACID/);
-    assert.match(html, /href="\/register"[^>]*>اطلب تسعيرة لشحنتك</);
+    assert.match(html, /href="\/quote"[^>]*>اطلب تسعيرة لشحنتك</);
     assert.match(html, /href="\/track"[^>]*>تتبع شحنتك</);
     assert.match(html, /landing-fade-up--1/);
     assert.match(html, /landing-fade-up--2/);
