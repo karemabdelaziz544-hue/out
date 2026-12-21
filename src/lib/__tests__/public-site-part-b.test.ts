@@ -39,7 +39,7 @@ function assertValidHeadingOrder(html: string, label: string) {
 }
 
 describe("Public site — /services page", () => {
-  it("renders intro lead, all 6 service blocks with exact copy, note on card #1, fallback /contact CTA on WhatsApp card while null, valid headings, and metadata", () => {
+  it("renders intro lead, 5 service blocks with exact copy (tracking card hidden), note on card #1, fallback /contact CTA on WhatsApp card while null, valid headings, and metadata", () => {
     assert.equal(servicesMetadata.title, "خدماتنا");
     assert.equal(
       servicesMetadata.description,
@@ -55,11 +55,11 @@ describe("Public site — /services page", () => {
     assert.ok(html.includes(servicesPageCopy.introLead));
     assert.equal(
       (html.match(/class="public-service-block"/g) || []).length,
-      6,
+      5,
     );
     assert.equal(
       (html.match(/class="public-service-block__bullet"/g) || []).length,
-      25,
+      21,
     );
     assert.ok(
       html.includes(
@@ -67,8 +67,9 @@ describe("Public site — /services page", () => {
       ),
     );
     assert.doesNotMatch(html, /href="https:\/\/wa\.me/);
+    assert.doesNotMatch(html, /href="\/track"/);
+    assert.doesNotMatch(html, /المتابعة والتتبع/);
     assert.match(html, /href="\/#calculator"/);
-    assert.match(html, /href="\/track"/);
 
     for (const block of servicesPageCopy.blocks) {
       assert.ok(html.includes(block.title), `Missing title: ${block.title}`);

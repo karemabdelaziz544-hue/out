@@ -147,7 +147,6 @@ describe("OUT landing page Catalis Part B — service cards, calculator band, an
       "#how-it-works",
       "#how-it-works",
       "#calculator",
-      "/track",
       "#whatsapp",
     ];
     assert.deepEqual(
@@ -158,7 +157,7 @@ describe("OUT landing page Catalis Part B — service cards, calculator band, an
     const html = renderToStaticMarkup(React.createElement(ServicesSection));
     const linkMatches =
       html.match(/<a class="landing-service-card__link" href="[^"]+">اعرف أكتر<\/a>/g) || [];
-    assert.equal(linkMatches.length, 6);
+    assert.equal(linkMatches.length, 5);
     expectedHrefs.forEach((href, idx) => {
       assert.ok(
         linkMatches[idx].includes(`href="${href}"`),

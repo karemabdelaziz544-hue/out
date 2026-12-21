@@ -46,7 +46,7 @@ function readFile(rel: string): string {
 }
 
 describe("OUT landing page Part 2 — Services section", () => {
-  it("renders all 6 service cards with exact titles/bodies and no Read More buttons", () => {
+  it("renders all 5 service cards (tracking card hidden) with exact titles/bodies and no Read More buttons", () => {
     const html = renderToStaticMarkup(React.createElement(ServicesSection));
     assert.match(html, /id="services"/);
     assert.match(html, /كل ما تحتاجه الشحنة/);
@@ -56,7 +56,7 @@ describe("OUT landing page Part 2 — Services section", () => {
     );
     assert.equal(
       (html.match(/class="landing-service-card"/g) || []).length,
-      6,
+      5,
     );
     for (const item of landingServicesCopy.items) {
       assert.ok(html.includes(item.title), `Missing service title: ${item.title}`);

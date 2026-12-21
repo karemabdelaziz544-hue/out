@@ -47,7 +47,6 @@ export const landingHeaderCopy = {
     { label: "الأسئلة الشائعة", href: "/faq" },
     { label: "من نحن", href: "/about" },
     { label: "تواصل معنا", href: "/contact" },
-    { label: "تتبع شحنة", href: "/track" },
   ],
   primaryCta: {
     label: "اطلب تسعيرة",
@@ -67,7 +66,13 @@ export const landingHeaderCopy = {
   themeToggleToLightLabel: "تبديل الوضع الفاتح",
 } as const;
 
-export const landingHeroCopy = {
+export const landingHeroCopy: {
+  eyebrow: string;
+  title: string;
+  lead: string;
+  primaryCta: { label: string; href: string };
+  secondaryCta?: { label: string; href: string };
+} = {
   eyebrow: "تخليص جمركي في الموانئ المصرية",
   title: "شحنتك من الميناء لباب المصنع، على عشر مراحل واضحة",
   lead: "تسعير معتمد، رقم ACID، مستندات الشحنة ونموذج 46، كشف ميداني، تقييم جمركي، وتسوية مالية. كل مرحلة لها مسؤول وحالة تعرفها في أي وقت.",
@@ -75,11 +80,7 @@ export const landingHeroCopy = {
     label: "اطلب تسعيرة لشحنتك",
     href: "/quote",
   },
-  secondaryCta: {
-    label: "تتبع شحنتك",
-    href: "/track",
-  },
-} as const;
+};
 
 export const landingHeroCardsCopy = {
   srDescription:
@@ -180,12 +181,6 @@ export const landingServicesCopy: {
       title: "حاسبة الجمارك",
       body: "قدّر الرسوم والضرائب المتوقعة حسب بند التعريفة وبلد المنشأ قبل ما تشحن.",
       href: "#calculator",
-    },
-    {
-      icon: "Ship",
-      title: "تتبع الحاويات",
-      body: "موقع السفينة والميناء وموعد الوصول المتوقع، مرتبط بحالة التخليص الجمركي.",
-      href: "/track",
     },
     {
       icon: "MessageCircle",
@@ -423,18 +418,14 @@ export const landingFinalCtaCopy: {
   titleTail?: string;
   lead: string;
   primaryCta: { label: string; href: string };
-  secondaryCta: { label: string; href: string };
+  secondaryCta?: { label: string; href: string };
 } = {
   eyebrow: "جاهز تبدأ؟",
   title: "ابدأ شحنتك القادمة بخطوات واضحة",
-  lead: "اطلب تسعيرة الآن أو تابع شحنتك الحالية مباشرة من منصة OUT.",
+  lead: "اطلب تسعيرة الآن مباشرة من منصة OUT.",
   primaryCta: {
     label: "اطلب تسعيرة",
     href: "/quote",
-  },
-  secondaryCta: {
-    label: "تتبع شحنتك",
-    href: "/track",
   },
 };
 
@@ -474,7 +465,6 @@ export const landingFooterCopy: {
       title: "الخدمات",
       links: [
         { label: "خدماتنا", href: "/services" },
-        { label: "تتبع شحنة", href: "/track" },
         { label: "حاسبة الجمارك", href: "/#calculator" },
         { label: "طلبات واتساب", href: "/#whatsapp" },
       ],

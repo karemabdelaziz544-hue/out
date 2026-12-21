@@ -1,9 +1,14 @@
 import { connection } from "next/server";
+import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Clock, LogIn } from "lucide-react";
+import { routes } from "@/config/app";
 import { getOptionalAuthUserFast } from "@/lib/auth/session";
-import { isPublicTrackingEnabled } from "@/lib/tracking/config";
+import {
+  isPublicTrackingEnabled,
+  PUBLIC_TRACKING_VISIBLE,
+} from "@/lib/tracking/config";
 import { SiteHeader } from "@/components/marketing/site-header";
 import { PublicPrefetchLinks } from "@/components/marketing/public-prefetch-links";
 import TrackingPageClient from "./tracking-page-client";
@@ -17,6 +22,11 @@ export const metadata: Metadata = {
 
 export default async function TrackPage() {
   await connection();
+
+  if (!PUBLIC_TRACKING_VISIBLE) {
+    redirect(routes.home);
+  }
+
   const user = await getOptionalAuthUserFast();
   const isAuthenticated = Boolean(user);
 

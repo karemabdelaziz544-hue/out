@@ -13,7 +13,6 @@ export const PUBLIC_PREFETCH_ROUTES = [
   "/faq",
   "/about",
   "/contact",
-  "/track",
   "/quote",
 ] as const;
 

@@ -15,6 +15,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createMiddlewareClient } from "@/lib/supabase/middleware";
 import { routes } from "@/config/app";
 import { canRoleAccessRoute, isProtectedRoute } from "@/config/route-access";
+import { PUBLIC_TRACKING_VISIBLE } from "@/lib/tracking/config";
 import type { UserRole } from "@/types";
 
 /** Routes that authenticated users should be redirected away from */
@@ -28,6 +29,14 @@ export async function proxy(request: NextRequest) {
   });
 
   const pathname = request.nextUrl.pathname;
+
+  if (
+    !PUBLIC_TRACKING_VISIBLE &&
+    (pathname === routes.track || pathname.startsWith(`${routes.track}/`))
+  ) {
+    return NextResponse.redirect(new URL(routes.home, request.url));
+  }
+
   const protectedPath = isProtectedRoute(pathname);
   const isAuthRoute = AUTH_ROUTES.some((route) => pathname.startsWith(route));
   const hasAuthCookie = request.cookies

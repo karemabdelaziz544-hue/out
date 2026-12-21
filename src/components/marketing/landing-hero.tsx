@@ -28,12 +28,14 @@ export function LandingHero() {
             >
               {landingHeroCopy.primaryCta.label}
             </Link>
-            <Link
-              href={landingHeroCopy.secondaryCta.href}
-              className="landing-cta landing-cta--hero-secondary"
-            >
-              {landingHeroCopy.secondaryCta.label}
-            </Link>
+            {landingHeroCopy.secondaryCta && (
+              <Link
+                href={landingHeroCopy.secondaryCta.href}
+                className="landing-cta landing-cta--hero-secondary"
+              >
+                {landingHeroCopy.secondaryCta.label}
+              </Link>
+            )}
           </div>
         </div>
 

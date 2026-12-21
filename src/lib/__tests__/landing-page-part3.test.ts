@@ -85,12 +85,12 @@ describe("OUT landing page Part 3 — FAQ section", () => {
 });
 
 describe("OUT landing page Part 3 — Final CTA section", () => {
-  it("renders black CTA band with /register and /track pill links", () => {
+  it("renders black CTA band with /quote pill link and no /track link", () => {
     const html = renderToStaticMarkup(React.createElement(FinalCtaSection));
     assert.match(html, /class="landing-band landing-final-cta"/);
     assert.ok(html.includes(landingFinalCtaCopy.title));
     assert.match(html, /href="\/quote"[^>]*>اطلب تسعيرة</);
-    assert.match(html, /href="\/track"[^>]*>تتبع شحنتك</);
+    assert.doesNotMatch(html, /href="\/track"/);
   });
 });
 
@@ -112,7 +112,7 @@ describe("OUT landing page Part 3 — Footer", () => {
     );
     assert.match(html, /href="\/login"/);
     assert.match(html, /href="\/quote"/);
-    assert.match(html, /href="\/track"/);
+    assert.doesNotMatch(html, /href="\/track"/);
     assert.doesNotMatch(html, /href="#ports"|href="\/ports"|>الموانئ</);
 
     assert.doesNotMatch(

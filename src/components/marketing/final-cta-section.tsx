@@ -32,12 +32,14 @@ export function FinalCtaSection() {
           >
             {landingFinalCtaCopy.primaryCta.label}
           </Link>
-          <Link
-            href={landingFinalCtaCopy.secondaryCta.href}
-            className="landing-cta landing-cta--outline-light"
-          >
-            {landingFinalCtaCopy.secondaryCta.label}
-          </Link>
+          {landingFinalCtaCopy.secondaryCta && (
+            <Link
+              href={landingFinalCtaCopy.secondaryCta.href}
+              className="landing-cta landing-cta--outline-light"
+            >
+              {landingFinalCtaCopy.secondaryCta.label}
+            </Link>
+          )}
         </div>
       </div>
     </section>

@@ -11,6 +11,7 @@ import {
   PublicPrefetchLinks,
 } from "@/components/marketing/public-prefetch-links";
 import { SiteHeader } from "@/components/marketing/site-header";
+import { PUBLIC_TRACKING_VISIBLE } from "@/lib/tracking/config";
 import ServicesPage from "@/app/(public)/services/page";
 
 const REPO_ROOT = process.cwd();
@@ -112,8 +113,16 @@ describe("Public site — prefetch, RevealObserver, and signed-in landing page",
     assert.match(observerSrc, /\[pathname\]/);
   });
 
-  it("uses the shared SiteHeader with server-resolved auth state on /track", () => {
+  it("uses the shared SiteHeader with server-resolved auth state on /track and redirects /track to / while hidden", () => {
+    assert.equal(PUBLIC_TRACKING_VISIBLE, false);
+
+    const proxySrc = readFile("src/proxy.ts");
+    assert.match(proxySrc, /!PUBLIC_TRACKING_VISIBLE/);
+    assert.match(proxySrc, /pathname === routes\.track/);
+    assert.match(proxySrc, /NextResponse\.redirect\(new URL\(routes\.home,\s*request\.url\)\)/);
+
     const trackPageSrc = readFile("src/app/track/page.tsx");
+    assert.match(trackPageSrc, /if \(!PUBLIC_TRACKING_VISIBLE\) \{\s*redirect\(routes\.home\);\s*\}/);
     assert.match(trackPageSrc, /getOptionalAuthUserFast\(\)/);
     assert.match(trackPageSrc, /<PublicPrefetchLinks\s*\/>/);
     assert.match(trackPageSrc, /<SiteHeader isAuthenticated=\{isAuthenticated\}\s*\/>/);
@@ -123,6 +132,11 @@ describe("Public site — prefetch, RevealObserver, and signed-in landing page",
     const trackClientSrc = readFile("src/app/track/tracking-page-client.tsx");
     assert.doesNotMatch(trackClientSrc, /tracking-top-nav/);
     assert.doesNotMatch(trackClientSrc, /تتبع دولي/);
+
+    assert.equal(
+      (PUBLIC_PREFETCH_ROUTES as readonly string[]).includes("/track"),
+      false,
+    );
   });
 });
 
@@ -131,9 +145,10 @@ describe("Public site — scroll padding, services cards, and CSS invariants", (
     const html = renderToStaticMarkup(React.createElement(ServicesPage));
     assert.equal(
       (html.match(/class="public-service-block__bottom"/g) || []).length,
-      6,
+      5,
     );
     assert.doesNotMatch(html, /class="public-service-block"[^>]*data-reveal/);
+    assert.doesNotMatch(html, /href="\/track"/);
   });
 
   it("enforces scroll-padding-top, dark-band badge contrast, constrained services grid, and token-only skeleton CSS", () => {

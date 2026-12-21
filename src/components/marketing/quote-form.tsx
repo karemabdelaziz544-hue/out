@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import Link from "next/link";
 import { AlertCircle, CheckCircle2, Send } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
 import { formatActionErrorAr } from "@/lib/ui/action-error";
@@ -16,7 +15,6 @@ import {
   submitQuoteRequestAction,
   type QuoteActionResult,
 } from "@/lib/quote/actions";
-import { routes } from "@/config/app";
 
 export function QuoteForm() {
   const toast = useToast();
@@ -181,9 +179,6 @@ export function QuoteForm() {
           >
             تقديم طلب تسعيرة آخر
           </button>
-          <Link href={routes.track} className="public-service-block__cta">
-            تتبع شحنة
-          </Link>
         </div>
       </div>
     );

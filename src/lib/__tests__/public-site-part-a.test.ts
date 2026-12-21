@@ -134,7 +134,6 @@ describe("Public site Part A — shared shell, nav pages, and removing المو�
         ["الأسئلة الشائعة", "/faq"],
         ["من نحن", "/about"],
         ["تواصل معنا", "/contact"],
-        ["تتبع شحنة", "/track"],
       ],
     );
     assert.equal(landingHeaderCopy.primaryCta.href, "/quote");

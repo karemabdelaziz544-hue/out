@@ -44,7 +44,7 @@ describe("OUT landing page Part 1 — config and copy", () => {
       "تسعير معتمد، رقم ACID، مستندات الشحنة ونموذج 46، كشف ميداني، تقييم جمركي، وتسوية مالية. كل مرحلة لها مسؤول وحالة تعرفها في أي وقت.",
     );
     assert.equal(landingHeroCopy.primaryCta.href, "/quote");
-    assert.equal(landingHeroCopy.secondaryCta.href, "/track");
+    assert.equal(landingHeroCopy.secondaryCta, undefined);
 
     assert.equal(
       landingMetadata.title,
@@ -54,7 +54,7 @@ describe("OUT landing page Part 1 — config and copy", () => {
 
     assert.deepEqual(
       landingHeaderCopy.navLinks.map((l) => l.href),
-      ["/services", "/how-it-works", "/faq", "/about", "/contact", "/track"],
+      ["/services", "/how-it-works", "/faq", "/about", "/contact"],
     );
   });
 
@@ -90,7 +90,8 @@ describe("OUT landing page Part 1 — rendered components", () => {
     assert.match(html, /href="\/faq"/);
     assert.match(html, /href="\/about"/);
     assert.match(html, /href="\/contact"/);
-    assert.match(html, /href="\/track"/);
+    assert.match(html, /href="\/contact"/);
+    assert.doesNotMatch(html, /href="\/track"/);
     assert.doesNotMatch(html, /href="#ports"/);
     assert.doesNotMatch(html, /الموانئ/);
     assert.match(html, /href="\/quote"[^>]*>اطلب تسعيرة</);
@@ -111,7 +112,7 @@ describe("OUT landing page Part 1 — rendered components", () => {
     );
     assert.match(html, /تسعير معتمد، رقم ACID/);
     assert.match(html, /href="\/quote"[^>]*>اطلب تسعيرة لشحنتك</);
-    assert.match(html, /href="\/track"[^>]*>تتبع شحنتك</);
+    assert.doesNotMatch(html, /href="\/track"/);
     assert.match(html, /landing-fade-up--1/);
     assert.match(html, /landing-fade-up--2/);
     assert.match(html, /landing-fade-up--3/);
