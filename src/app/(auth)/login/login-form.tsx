@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { loginAction, resendConfirmationAction } from "@/lib/auth/actions";
 import type { ActionResult } from "@/lib/auth/actions";
 import { PasswordInput } from "@/components/auth/password-input";
+import { AuthSubmitButton } from "@/components/auth/auth-submit-button";
 import { AppShellDashboardSkeleton } from "@/components/ui/skeleton";
 import { triggerNavigationProgress } from "@/components/ui/navigation-progress";
 import { routes } from "@/config/app";
@@ -188,21 +189,13 @@ export function LoginForm() {
       </div>
 
       {/* Submit */}
-      <button
-        type="submit"
-        disabled={isPending}
-        className="login-form__submit"
+      <AuthSubmitButton
         id="login-submit-btn"
+        isLoading={isPending || isRedirecting}
+        loadingText="جاري تسجيل الدخول..."
       >
-        {isPending ? (
-          <>
-            <span className="btn__spinner" aria-hidden="true" />
-            <span style={{ marginInlineStart: "8px" }}>جاري تسجيل الدخول...</span>
-          </>
-        ) : (
-          "تسجيل الدخول"
-        )}
-      </button>
+        تسجيل الدخول
+      </AuthSubmitButton>
 
       {/* Register Footer */}
       <div className="login-form__footer">

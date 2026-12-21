@@ -18,6 +18,19 @@ export function AuthShell({ title, subtitle, children }: AuthShellProps) {
     <div className="auth-shell" dir="rtl">
       {/* Right Brand Column (Desktop >= 960px) */}
       <aside className="auth-shell__brand" aria-label="هوية منصة OUT">
+        <div className="auth-shell__backdrop" aria-hidden="true">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/marketing/ports/01.jpg"
+            alt=""
+            className="auth-shell__backdrop-img"
+            loading="eager"
+            decoding="async"
+          />
+          <div className="auth-shell__backdrop-tint" />
+          <div className="auth-shell__backdrop-scrim" />
+          <div className="auth-shell__ambient-glow" />
+        </div>
         <div className="auth-shell__brand-top">
           <div className="auth-shell__logo-row">
             <span className="auth-shell__logo-mark" aria-hidden="true">

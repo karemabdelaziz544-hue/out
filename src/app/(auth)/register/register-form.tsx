@@ -5,6 +5,7 @@ import Link from "next/link";
 import { registerAction, resendConfirmationAction } from "@/lib/auth/actions";
 import type { ActionResult } from "@/lib/auth/actions";
 import { PasswordInput } from "@/components/auth/password-input";
+import { AuthSubmitButton } from "@/components/auth/auth-submit-button";
 import { PasswordStrength } from "@/components/auth/password-strength";
 import { DynamicIcon } from "@/components/ui/icon";
 import { routes } from "@/config/app";
@@ -69,21 +70,13 @@ export function RegisterForm() {
           {email && (
             <form action={resendAction} style={{ width: "100%" }} noValidate>
               <input type="hidden" name="email" value={email} />
-              <button
-                type="submit"
-                disabled={isResending}
-                className="login-form__submit"
+              <AuthSubmitButton
                 id="resend-confirmation-btn"
+                isLoading={isResending}
+                loadingText="جارٍ إعادة الإرسال..."
               >
-                {isResending ? (
-                  <>
-                    <span className="btn__spinner" aria-hidden="true" />
-                    <span style={{ marginInlineStart: "8px" }}>جارٍ إعادة الإرسال...</span>
-                  </>
-                ) : (
-                  "إعادة إرسال رابط التفعيل"
-                )}
-              </button>
+                إعادة إرسال رابط التفعيل
+              </AuthSubmitButton>
             </form>
           )}
 
@@ -281,21 +274,13 @@ export function RegisterForm() {
       </div>
 
       {/* Submit Button */}
-      <button
-        type="submit"
-        disabled={isPending}
-        className="login-form__submit"
+      <AuthSubmitButton
         id="register-submit-btn"
+        isLoading={isPending}
+        loadingText="جارٍ إنشاء الحساب..."
       >
-        {isPending ? (
-          <>
-            <span className="btn__spinner" aria-hidden="true" />
-            <span style={{ marginInlineStart: "8px" }}>جارٍ إنشاء الحساب...</span>
-          </>
-        ) : (
-          "إنشاء حساب"
-        )}
-      </button>
+        إنشاء حساب
+      </AuthSubmitButton>
 
       {/* Login Footer */}
       <div className="login-form__footer">

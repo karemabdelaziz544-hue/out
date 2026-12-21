@@ -7,6 +7,7 @@
 export * from "./button";
 export * from "./choice-card-group";
 export * from "./input";
+export * from "./password-input";
 export * from "./badge";
 export * from "./card";
 export * from "./avatar";

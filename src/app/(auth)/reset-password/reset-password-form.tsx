@@ -5,6 +5,7 @@ import Link from "next/link";
 import { resetPasswordAction } from "@/lib/auth/actions";
 import type { ActionResult } from "@/lib/auth/actions";
 import { PasswordInput } from "@/components/auth/password-input";
+import { AuthSubmitButton } from "@/components/auth/auth-submit-button";
 import { PasswordStrength } from "@/components/auth/password-strength";
 import { routes } from "@/config/app";
 import { validateResetPasswordForm } from "@/lib/validation/forms";
@@ -90,21 +91,13 @@ export function ResetPasswordForm() {
       </div>
 
       {/* Submit Button */}
-      <button
-        type="submit"
-        disabled={isPending}
-        className="login-form__submit"
+      <AuthSubmitButton
         id="reset-password-submit-btn"
+        isLoading={isPending}
+        loadingText="جارٍ تحديث كلمة المرور..."
       >
-        {isPending ? (
-          <>
-            <span className="btn__spinner" aria-hidden="true" />
-            <span style={{ marginInlineStart: "8px" }}>جارٍ تحديث كلمة المرور...</span>
-          </>
-        ) : (
-          "تحديث كلمة المرور"
-        )}
-      </button>
+        تحديث كلمة المرور
+      </AuthSubmitButton>
 
       {/* Back to Login */}
       <div className="login-form__footer">

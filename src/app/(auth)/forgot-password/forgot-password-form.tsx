@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import Link from "next/link";
 import { forgotPasswordAction } from "@/lib/auth/actions";
 import type { ActionResult } from "@/lib/auth/actions";
+import { AuthSubmitButton } from "@/components/auth/auth-submit-button";
 import { DynamicIcon } from "@/components/ui/icon";
 import { routes } from "@/config/app";
 import { validateForgotPasswordForm } from "@/lib/validation/forms";
@@ -99,21 +100,13 @@ export function ForgotPasswordForm() {
       </div>
 
       {/* Submit Button */}
-      <button
-        type="submit"
-        disabled={isPending}
-        className="login-form__submit"
+      <AuthSubmitButton
         id="forgot-password-submit-btn"
+        isLoading={isPending}
+        loadingText="جارٍ الإرسال..."
       >
-        {isPending ? (
-          <>
-            <span className="btn__spinner" aria-hidden="true" />
-            <span style={{ marginInlineStart: "8px" }}>جارٍ الإرسال...</span>
-          </>
-        ) : (
-          "إرسال رابط إعادة تعيين كلمة المرور"
-        )}
-      </button>
+        إرسال رابط إعادة تعيين كلمة المرور
+      </AuthSubmitButton>
 
       {/* Back to Login */}
       <div className="login-form__footer">
