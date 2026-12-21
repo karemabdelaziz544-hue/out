@@ -11,4 +11,5 @@ export { DocumentsSkeleton } from "./documents-skeleton";
 export { MyDocumentsHeader } from "./my-documents-header";
 export { MyDocumentsTable } from "./my-documents-table";
 export { CustomerDocumentsSection } from "./customer-documents-section";
+export { DocumentExpiryBadge } from "./document-expiry-badge";
 

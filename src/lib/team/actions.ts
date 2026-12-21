@@ -7,6 +7,7 @@
  *  1. Add team member (service-role createUser with email_confirm: true + random password; no emails sent)
  *  2. Change role (refuses self-change or demoting the last active admin)
  *  3. Activate / disable member (refuses self-disable or disabling the last active admin)
+ *  4. Delete member (refuses self-delete or deleting the last remaining/active admin)
  * Every mutation writes an audit entry to `public.team_activity_logs`.
  */
 
@@ -409,6 +410,140 @@ export async function toggleTeamMemberActiveAction(
     return {
       success: false,
       error: "حدث خطأ أثناء تحديث حالة الحساب.",
+    };
+  }
+}
+
+export async function deleteTeamMemberAction(
+  targetUserId: string,
+  deps?: TeamActionDeps,
+): Promise<TeamActionResult> {
+  try {
+    const actingAdmin = await (deps?.requireRole ?? requireRole)(["admin"]);
+    if (!actingAdmin || actingAdmin.role !== "admin") {
+      return { success: false, error: "غير مصرح لك بحذف أعضاء الفريق." };
+    }
+
+    if (!targetUserId?.trim()) {
+      return { success: false, error: "معرّف العضو غير صالح." };
+    }
+
+    if (targetUserId === actingAdmin.id) {
+      return {
+        success: false,
+        error: "لا يمكنك حذف حسابك الخاص.",
+      };
+    }
+
+    const admin = deps?.admin ?? createAdminClient();
+    const { data: targetRow } = await admin
+      .from("profiles")
+      .select("id, full_name, email, role, is_active")
+      .eq("id", targetUserId)
+      .maybeSingle();
+
+    const target = targetRow as {
+      id: string;
+      full_name: string | null;
+      email: string;
+      role: string;
+      is_active: boolean;
+    } | null;
+
+    if (!target || target.role === "customer") {
+      return { success: false, error: "عضو الفريق غير موجود." };
+    }
+
+    if (target.role === "admin") {
+      const { data: adminRows } = await admin
+        .from("profiles")
+        .select("id, is_active")
+        .eq("role", "admin");
+
+      const allOtherAdmins = ((adminRows || []) as Array<{ id: string; is_active: boolean }>).filter(
+        (r) => r.id !== targetUserId,
+      );
+      if (allOtherAdmins.length === 0) {
+        return {
+          success: false,
+          error: "لا يمكن حذف آخر مدير نظام في المنصة.",
+        };
+      }
+      if (target.is_active && !allOtherAdmins.some((r) => r.is_active)) {
+        return {
+          success: false,
+          error: "لا يمكن حذف آخر مدير نظام نشط في المنصة.",
+        };
+      }
+    }
+
+    // Clear active stage assignments held by this user before deletion
+    try {
+      await admin
+        .from("shipment_customs_stages")
+        .update({ assigned_to: null })
+        .eq("assigned_to", targetUserId);
+    } catch {
+      // Non-blocking if assignment table is unavailable in tests
+    }
+
+    const { error: deleteErr } = await admin.auth.admin.deleteUser(targetUserId);
+    if (deleteErr) {
+      console.error("[team/actions] deleteUser failed", {
+        targetUserId,
+        error: deleteErr.message,
+      });
+      const msgLower = (deleteErr.message || "").toLowerCase();
+      if (msgLower.includes("constraint") || msgLower.includes("foreign") || msgLower.includes("referenced")) {
+        return {
+          success: false,
+          error: "لا يمكن حذف هذا العضو لارتباطه بسجلات مالية أو تشغيلية محمية. يمكنك تعطيل الحساب بدلاً من حذفه.",
+        };
+      }
+      return {
+        success: false,
+        error: "تعذر حذف حساب العضو. يرجى المحاولة مرة أخرى أو تعطيل الحساب بدلاً من حذفه.",
+      };
+    }
+
+    const targetName = target.full_name?.trim() || target.email;
+    const roleLabel = STAFF_ROLE_LABELS[target.role as StaffRole] || target.role;
+
+    const { error: logErr } = await admin.from("team_activity_logs").insert({
+      actor_id: actingAdmin.id,
+      target_user_id: null,
+      action: "member_deleted",
+      details: {
+        deleted_user_id: target.id,
+        email: target.email,
+        full_name: target.full_name,
+        role: target.role,
+        was_active: target.is_active,
+      },
+      note: `حذف ${actingAdmin.fullName} حساب العضو ${targetName} (${target.email}) — الدور السابق: «${roleLabel}»`,
+    });
+
+    if (logErr) {
+      console.error("[team/actions] member_deleted audit insert failed", {
+        targetUserId,
+        error: logErr.message,
+      });
+    }
+
+    (deps?.revalidatePath ?? revalidatePath)("/team");
+
+    return {
+      success: true,
+      memberId: target.id,
+      message: `تم حذف حساب ${targetName} نهائيًا بنجاح.`,
+    };
+  } catch (error: unknown) {
+    console.error("[team/actions] deleteTeamMemberAction error", {
+      error: error instanceof Error ? error.message : "unknown_error",
+    });
+    return {
+      success: false,
+      error: "حدث خطأ غير متوقع أثناء حذف عضو الفريق.",
     };
   }
 }

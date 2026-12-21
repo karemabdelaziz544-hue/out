@@ -46,13 +46,15 @@ export type TeamAuditAction =
   | "member_created"
   | "role_changed"
   | "member_activated"
-  | "member_disabled";
+  | "member_disabled"
+  | "member_deleted";
 
 export const TEAM_AUDIT_ACTION_LABELS: Record<TeamAuditAction, string> = {
   member_created: "إضافة عضو جديد",
   role_changed: "تغيير الدور الوظيفي",
   member_activated: "تفعيل الحساب",
   member_disabled: "تعطيل الحساب",
+  member_deleted: "حذف عضو",
 };
 
 export interface TeamActivityLogItem {

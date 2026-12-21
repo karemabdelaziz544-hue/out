@@ -133,6 +133,7 @@ export default async function MyDocumentsPage({
         documents={documentsData.documents}
         totalCount={documentsData.totalCount}
         isFiltered={isFiltered}
+        currentUserId={currentUser.id}
       />
     </div>
   );

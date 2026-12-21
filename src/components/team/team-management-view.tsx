@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Button, Modal, RoleBadge } from "@/components/ui";
+import { Button, ConfirmDialog, Modal, RoleBadge } from "@/components/ui";
 import { useToast } from "@/components/ui/toast";
 import { formatActionErrorAr } from "@/lib/ui/action-error";
 import { DynamicIcon } from "@/components/ui/icon";
@@ -10,6 +10,7 @@ import { formatDateAr } from "@/lib/utils";
 import {
   changeTeamMemberRoleAction,
   createTeamMemberAction,
+  deleteTeamMemberAction,
   toggleTeamMemberActiveAction,
 } from "@/lib/team/actions";
 import {
@@ -55,9 +56,14 @@ export function TeamManagementView({
   const [newPhone, setNewPhone] = useState("");
   const [newRole, setNewRole] = useState<StaffRole>("scout");
   const [modalError, setModalError] = useState<string | null>(null);
+  const [deleteTargetMember, setDeleteTargetMember] = useState<TeamMember | null>(null);
 
   const activeAdminCount = useMemo(
     () => members.filter((m) => m.role === "admin" && m.is_active).length,
+    [members],
+  );
+  const totalAdminCount = useMemo(
+    () => members.filter((m) => m.role === "admin").length,
     [members],
   );
 
@@ -181,6 +187,30 @@ export function TeamManagementView({
         router.refresh();
       } catch (err) {
         const msg = formatActionErrorAr(err, "تعذر تحديث حالة الحساب.");
+        setFeedback({ type: "error", text: msg });
+        toast.error(msg);
+      }
+    });
+  }
+
+  function handleConfirmDeleteMember() {
+    if (!deleteTargetMember) return;
+    setFeedback(null);
+
+    startTransition(async () => {
+      try {
+        const res = await deleteTeamMemberAction(deleteTargetMember.id);
+        if (!res.success) {
+          const msg = res.error || "تعذر حذف عضو الفريق.";
+          setFeedback({ type: "error", text: msg });
+          toast.error(msg);
+          return;
+        }
+        setDeleteTargetMember(null);
+        toast.success(res.message || "تم حذف عضو الفريق بنجاح.");
+        router.refresh();
+      } catch (err) {
+        const msg = formatActionErrorAr(err, "تعذر حذف عضو الفريق.");
         setFeedback({ type: "error", text: msg });
         toast.error(msg);
       }
@@ -320,6 +350,9 @@ export function TeamManagementView({
                     member.role === "admin" &&
                     member.is_active &&
                     activeAdminCount <= 1;
+                  const isLastAdmin =
+                    member.role === "admin" && totalAdminCount <= 1;
+                  const cannotDelete = isSelf || isLastAdmin || isLastActiveAdmin;
 
                   return (
                     <tr key={member.id}>
@@ -401,6 +434,24 @@ export function TeamManagementView({
                             onClick={() => handleToggleActive(member)}
                           >
                             <span>{member.is_active ? "تعطيل" : "تفعيل"}</span>
+                          </Button>
+
+                          <Button
+                            type="button"
+                            variant="danger"
+                            size="sm"
+                            disabled={isPending || cannotDelete}
+                            title={
+                              isSelf
+                                ? "لا يمكنك حذف حسابك الخاص"
+                                : isLastAdmin || isLastActiveAdmin
+                                  ? "لا يمكن حذف آخر مدير نظام"
+                                  : `حذف ${member.full_name || member.email}`
+                            }
+                            onClick={() => setDeleteTargetMember(member)}
+                          >
+                            <DynamicIcon name="Trash2" size={14} />
+                            <span>حذف</span>
                           </Button>
                         </div>
                       </td>
@@ -565,6 +616,24 @@ export function TeamManagementView({
           </div>
         </form>
       </Modal>
+
+      {/* Delete Team Member Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={Boolean(deleteTargetMember)}
+        onClose={() => {
+          if (!isPending) setDeleteTargetMember(null);
+        }}
+        onConfirm={handleConfirmDeleteMember}
+        variant="danger"
+        isLoading={isPending}
+        title="تأكيد حذف عضو الفريق"
+        description={
+          deleteTargetMember
+            ? `سيتم حذف حساب العضو «${deleteTargetMember.full_name || deleteTargetMember.email}» (${deleteTargetMember.email}) نهائيًا من النظام. لا يمكن التراجع عن هذا الإجراء.`
+            : ""
+        }
+        confirmText="تأكيد الحذف النهائي"
+      />
     </div>
   );
 }

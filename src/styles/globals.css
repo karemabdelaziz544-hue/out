@@ -8755,8 +8755,12 @@ html[data-theme="dark"] .landing-station--current .landing-station__number {
 }
 
 .landing-station--upcoming {
-  color: var(--color-text-muted);
+  color: var(--color-text-secondary);
   border: 1px dashed var(--color-border-strong);
+}
+
+.landing-station--upcoming .landing-station__number {
+  color: var(--color-text-secondary);
 }
 
 /* Customs Calculator Band & Card */

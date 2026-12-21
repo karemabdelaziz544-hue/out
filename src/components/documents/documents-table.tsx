@@ -7,16 +7,20 @@
  */
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DynamicIcon } from "@/components/ui/icon";
 import { useToast } from "@/components/ui/toast";
+import { deleteCustomerDocumentAction } from "@/lib/documents/actions";
+import { formatActionErrorAr } from "@/lib/ui/action-error";
 import { formatDateAr } from "@/lib/utils";
 import {
   formatDocumentDisplayTitle,
   formatDocumentTypeLabel,
 } from "@/lib/documents/formatters";
 import { AdminDocumentModal } from "./admin-document-modal";
+import { DocumentExpiryBadge } from "./document-expiry-badge";
 import type { DocumentItem } from "@/types";
 
 interface DocumentsTableProps {
@@ -33,6 +37,26 @@ export function DocumentsTable({
   const router = useRouter();
   const toast = useToast();
   const [previewDoc, setPreviewDoc] = useState<DocumentItem | null>(null);
+  const [deleteTargetDoc, setDeleteTargetDoc] = useState<DocumentItem | null>(null);
+  const [isDeleting, startDeleteTransition] = useTransition();
+
+  const handleConfirmDelete = () => {
+    if (!deleteTargetDoc) return;
+    startDeleteTransition(async () => {
+      try {
+        const res = await deleteCustomerDocumentAction(deleteTargetDoc.id);
+        if (res.success) {
+          toast.success(res.message || "تم حذف المستند بنجاح.");
+          setDeleteTargetDoc(null);
+          router.refresh();
+        } else {
+          toast.error(res.error || "تعذر حذف المستند.");
+        }
+      } catch (err) {
+        toast.error(formatActionErrorAr(err, "تعذر حذف المستند."));
+      }
+    });
+  };
 
   const handleClear = () => {
     router.replace("/documents");
@@ -89,22 +113,25 @@ export function DocumentsTable({
           <table className="customers-table data-table-compact" aria-label="جدول المستندات">
             <thead>
               <tr>
-                <th scope="col" style={{ width: "22%" }}>
+                <th scope="col" style={{ width: "19%" }}>
                   المستند
                 </th>
-                <th scope="col" style={{ width: "16%" }}>
+                <th scope="col" style={{ width: "13%" }}>
                   العميل
                 </th>
-                <th scope="col" style={{ width: "14%" }}>
+                <th scope="col" style={{ width: "12%" }}>
                   الشحنة
                 </th>
-                <th scope="col" style={{ width: "13%" }}>
+                <th scope="col" style={{ width: "11%" }}>
                   النوع
                 </th>
-                <th scope="col" style={{ width: "11%" }}>
+                <th scope="col" style={{ width: "10%" }}>
                   تاريخ الرفع
                 </th>
-                <th scope="col" style={{ width: "12%" }}>
+                <th scope="col" style={{ width: "13%" }}>
+                  تاريخ الانتهاء
+                </th>
+                <th scope="col" style={{ width: "10%" }}>
                   الحالة
                 </th>
                 <th scope="col" style={{ width: "12%", textAlign: "center" }}>
@@ -236,7 +263,12 @@ export function DocumentsTable({
                       </span>
                     </td>
 
-                    {/* 6. Status */}
+                    {/* 6. Expiry Date */}
+                    <td>
+                      <DocumentExpiryBadge expiresAt={doc.expires_at} />
+                    </td>
+
+                    {/* 7. Status */}
                     <td>
                       <span
                         className="status-badge"
@@ -309,6 +341,18 @@ export function DocumentsTable({
                             <DynamicIcon name="User" size={13} />
                           </Link>
                         )}
+
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTargetDoc(doc)}
+                          className="customer-action-btn customer-action-btn--toggle-danger"
+                          style={{ padding: "0.25rem 0.45rem", fontSize: "11px" }}
+                          title="حذف المستند"
+                          aria-label={`حذف مستند ${displayTitle}`}
+                        >
+                          <DynamicIcon name="Trash2" size={13} />
+                          <span>حذف</span>
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -370,6 +414,10 @@ export function DocumentsTable({
                     <span style={{ color: "var(--color-text-muted)" }}>التاريخ: </span>
                     <span>{dateStr}</span>
                   </div>
+                  <div>
+                    <span style={{ color: "var(--color-text-muted)" }}>تاريخ الانتهاء: </span>
+                    <DocumentExpiryBadge expiresAt={doc.expires_at} />
+                  </div>
                 </div>
 
                 <div className="mobile-record-card__actions">
@@ -387,6 +435,14 @@ export function DocumentsTable({
                       <span>العميل</span>
                     </Link>
                   )}
+                  <button
+                    type="button"
+                    onClick={() => setDeleteTargetDoc(doc)}
+                    className="customer-action-btn customer-action-btn--toggle-danger"
+                  >
+                    <DynamicIcon name="Trash2" size={14} />
+                    <span>حذف</span>
+                  </button>
                 </div>
               </div>
             );
@@ -404,6 +460,24 @@ export function DocumentsTable({
           setPreviewDoc(null);
           router.refresh();
         }}
+      />
+
+      {/* Delete Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={Boolean(deleteTargetDoc)}
+        onClose={() => {
+          if (!isDeleting) setDeleteTargetDoc(null);
+        }}
+        onConfirm={handleConfirmDelete}
+        variant="danger"
+        isLoading={isDeleting}
+        title="تأكيد حذف المستند"
+        description={
+          deleteTargetDoc
+            ? `سيتم حذف المستند «${formatDocumentDisplayTitle(deleteTargetDoc)}» والملف المرتبط به نهائيًا. لا يمكن التراجع عن هذا الإجراء.`
+            : ""
+        }
+        confirmText="تأكيد الحذف النهائي"
       />
     </>
   );

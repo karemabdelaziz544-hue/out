@@ -10,6 +10,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireAuth, requireRole } from "@/lib/auth/guards";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { parseOptionalIsoDate } from "@/lib/company/expiry";
 import { DEFAULT_DOCUMENT_TYPES } from "@/types";
@@ -34,6 +35,13 @@ const ALLOWED_MIME_TYPES = [
 export interface UploadCustomerDocumentDeps {
   requireAuth?: typeof requireAuth;
   createClient?: typeof createClient;
+  revalidatePath?: typeof revalidatePath;
+}
+
+export interface DeleteCustomerDocumentDeps {
+  requireAuth?: typeof requireAuth;
+  createClient?: typeof createClient;
+  createAdminClient?: typeof createAdminClient;
   revalidatePath?: typeof revalidatePath;
 }
 
@@ -177,6 +185,7 @@ export async function uploadCustomerDocumentAction(
       status: "pending",
       approved_at: null,
       approved_by: null,
+      uploaded_by: currentUser.id,
     };
     if (targetCompanyId !== undefined) {
       insertPayload.company_id = targetCompanyId;
@@ -418,52 +427,71 @@ export async function replaceCustomerDocumentFileAction(
 }
 
 /**
- * Delete a customer document and its storage file.
- * STRICT SECURITY: Rejects if document is already approved.
+ * Delete a document and its stored file, writing an immutable audit entry
+ * into `public.document_deletions`.
+ *
+ * Authorization:
+ * - Admin: may delete any document (including approved or shipment-linked).
+ * - Customer: may delete only non-approved documents they uploaded themselves.
+ * - All other roles: denied.
  */
 export async function deleteCustomerDocumentAction(
   documentId: string,
+  deps?: DeleteCustomerDocumentDeps,
 ): Promise<DocumentActionResult> {
   try {
-    const currentUser = await requireAuth();
+    const currentUser = await (deps?.requireAuth ?? requireAuth)();
 
-    if (!documentId) {
+    if (!documentId || !documentId.trim()) {
       return { success: false, error: "معرّف المستند غير صالح." };
     }
 
-    const supabase = await createClient();
+    if (currentUser.role !== "admin" && currentUser.role !== "customer") {
+      return { success: false, error: "غير مصرح لك بحذف هذا المستند." };
+    }
 
-    // 1. Fetch document and verify ownership + lock status
+    const admin = deps?.createAdminClient
+      ? deps.createAdminClient()
+      : createAdminClient();
+
+    // 1. Fetch document record
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { data: doc, error: queryError } = await (supabase.from("documents") as any)
-      .select("id, customer_id, file_path, status")
+    const { data: doc, error: queryError } = await (admin.from("documents") as any)
+      .select(
+        "id, title, file_name, file_path, document_type, status, customer_id, company_id, shipment_id, expires_at, uploaded_by",
+      )
       .eq("id", documentId)
-      .single();
+      .maybeSingle();
 
     if (queryError || !doc) {
       return { success: false, error: "المستند غير موجود." };
     }
 
-    if (doc.customer_id !== currentUser.id && currentUser.role !== "admin") {
-      return { success: false, error: "غير مصرح لك بحذف هذا المستند." };
+    // 2. Enforce strict ownership & self-upload rules for customers
+    if (currentUser.role === "customer") {
+      if (doc.customer_id !== currentUser.id) {
+        return { success: false, error: "غير مصرح لك بحذف هذا المستند." };
+      }
+
+      if (doc.uploaded_by && doc.uploaded_by !== currentUser.id) {
+        return {
+          success: false,
+          error: "يمكنك حذف المستندات التي قمت برفعها بنفسك فقط.",
+        };
+      }
+
+      if (doc.status === "approved") {
+        return {
+          success: false,
+          error: "هذا المستند معتمد ولا يمكن حذفه.",
+        };
+      }
     }
 
-    // 2. Lock check: Approved documents CANNOT be deleted by customers
-    if (doc.status === "approved" && currentUser.role !== "admin") {
-      return {
-        success: false,
-        error: "هذا المستند معتمد ولا يمكن حذفه.",
-      };
-    }
-
-    // 3. Remove file from storage if path exists
-    if (doc.file_path) {
-      await supabase.storage.from("documents").remove([doc.file_path]);
-    }
-
-    // 4. Delete document record
+    // 3. Delete database record first so a failed DB delete never orphans metadata
+    //    without a file; if DB delete succeeds, remove the storage object.
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { error: deleteError } = await (supabase.from("documents") as any)
+    const { error: deleteError } = await (admin.from("documents") as any)
       .delete()
       .eq("id", documentId);
 
@@ -471,9 +499,58 @@ export async function deleteCustomerDocumentAction(
       return { success: false, error: "تعذر حذف المستند من قاعدة البيانات." };
     }
 
-    revalidatePath("/my-documents");
-    revalidatePath("/documents");
-    revalidatePath(`/customers/${doc.customer_id}`);
+    // 4. Remove stored file from the 'documents' bucket if present
+    if (doc.file_path) {
+      const { error: storageError } = await admin.storage
+        .from("documents")
+        .remove([doc.file_path]);
+      if (storageError) {
+        console.error("[deleteCustomerDocumentAction] Storage remove warning:", {
+          documentId,
+          filePath: doc.file_path,
+          error: storageError.message,
+        });
+      }
+    }
+
+    // 5. Write audit entry into public.document_deletions
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { error: auditError } = await (admin.from("document_deletions") as any).insert({
+      document_id: doc.id,
+      title: doc.title || doc.file_name || "مستند بدون عنوان",
+      file_name: doc.file_name ?? null,
+      file_path: doc.file_path ?? null,
+      document_type: doc.document_type ?? null,
+      customer_id: doc.customer_id ?? null,
+      company_id: doc.company_id ?? null,
+      shipment_id: doc.shipment_id ?? null,
+      expires_at: doc.expires_at ?? null,
+      deleted_by: currentUser.id,
+      deleted_by_name: currentUser.fullName ?? null,
+      deleted_by_email: currentUser.email ?? null,
+      deleted_by_role: currentUser.role,
+    });
+
+    if (auditError) {
+      console.error("[deleteCustomerDocumentAction] Audit insert warning:", {
+        documentId,
+        error: auditError.message,
+      });
+    }
+
+    const revalidate = deps?.revalidatePath ?? revalidatePath;
+    revalidate("/my-documents");
+    revalidate("/documents");
+    revalidate("/company");
+    revalidate("/dashboard");
+    revalidate("/company-expiry");
+    if (doc.customer_id) {
+      revalidate(`/customers/${doc.customer_id}`);
+    }
+    if (doc.shipment_id) {
+      revalidate(`/shipments/${doc.shipment_id}`);
+      revalidate(`/my-shipments/${doc.shipment_id}`);
+    }
 
     return {
       success: true,

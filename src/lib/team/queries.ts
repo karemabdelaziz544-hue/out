@@ -84,19 +84,29 @@ export async function getTeamMembers(deps?: {
     created_at: string;
   }>;
 
-  const activityLogs: TeamActivityLogItem[] = rawLogs.map((l) => ({
-    id: l.id,
-    actor_id: l.actor_id,
-    actor_name: l.actor_id ? (nameById.get(l.actor_id) ?? "مدير النظام") : "النظام",
-    target_user_id: l.target_user_id,
-    target_name: l.target_user_id
-      ? (nameById.get(l.target_user_id) ?? "عضو")
-      : null,
-    action: l.action,
-    details: l.details || {},
-    note: l.note,
-    created_at: l.created_at,
-  }));
+  const activityLogs: TeamActivityLogItem[] = rawLogs.map((l) => {
+    const details = l.details || {};
+    const detailName =
+      typeof details.full_name === "string" && details.full_name.trim()
+        ? details.full_name.trim()
+        : typeof details.email === "string" && details.email.trim()
+          ? details.email.trim()
+          : null;
+
+    return {
+      id: l.id,
+      actor_id: l.actor_id,
+      actor_name: l.actor_id ? (nameById.get(l.actor_id) ?? "مدير النظام") : "النظام",
+      target_user_id: l.target_user_id,
+      target_name: l.target_user_id
+        ? (nameById.get(l.target_user_id) ?? detailName ?? "عضو")
+        : detailName,
+      action: l.action,
+      details,
+      note: l.note,
+      created_at: l.created_at,
+    };
+  });
 
   return {
     members,

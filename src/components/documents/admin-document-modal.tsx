@@ -11,14 +11,21 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DynamicIcon } from "@/components/ui/icon";
+import { useToast } from "@/components/ui/toast";
 import { PdfInlineViewer } from "@/components/documents/pdf-inline-viewer";
+import { DocumentExpiryBadge } from "@/components/documents/document-expiry-badge";
 import {
   isImageDocument,
   isPdfDocument,
 } from "@/lib/shipments/document-validation";
+import { formatActionErrorAr } from "@/lib/ui/action-error";
 import { formatDateAr } from "@/lib/utils";
-import { approveDocumentAction } from "@/lib/documents/actions";
+import {
+  approveDocumentAction,
+  deleteCustomerDocumentAction,
+} from "@/lib/documents/actions";
 import type { DocumentItem } from "@/types";
 
 interface AdminDocumentModalProps {
@@ -35,7 +42,9 @@ export function AdminDocumentModal({
   onSuccess,
 }: AdminDocumentModalProps) {
   const router = useRouter();
+  const toast = useToast();
   const [isPending, startTransition] = useTransition();
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   if (!isOpen || !document) return null;
@@ -66,12 +75,43 @@ export function AdminDocumentModal({
   const handleApprove = () => {
     setErrorMsg(null);
     startTransition(async () => {
-      const res = await approveDocumentAction(document.id);
-      if (res.success) {
-        onSuccess?.(res.message || "تم اعتماد المستند بنجاح.");
-        router.refresh();
-      } else {
-        setErrorMsg(res.error || "تعذر اعتماد المستند.");
+      try {
+        const res = await approveDocumentAction(document.id);
+        if (res.success) {
+          onSuccess?.(res.message || "تم اعتماد المستند بنجاح.");
+          router.refresh();
+        } else {
+          const msg = res.error || "تعذر اعتماد المستند.";
+          setErrorMsg(msg);
+          toast.error(msg);
+        }
+      } catch (err) {
+        const msg = formatActionErrorAr(err, "تعذر اعتماد المستند.");
+        setErrorMsg(msg);
+        toast.error(msg);
+      }
+    });
+  };
+
+  const handleConfirmDelete = () => {
+    setErrorMsg(null);
+    startTransition(async () => {
+      try {
+        const res = await deleteCustomerDocumentAction(document.id);
+        if (res.success) {
+          setIsDeleteOpen(false);
+          onSuccess?.(res.message || "تم حذف المستند بنجاح.");
+          onClose();
+          router.refresh();
+        } else {
+          const msg = res.error || "تعذر حذف المستند.";
+          setErrorMsg(msg);
+          toast.error(msg);
+        }
+      } catch (err) {
+        const msg = formatActionErrorAr(err, "تعذر حذف المستند.");
+        setErrorMsg(msg);
+        toast.error(msg);
       }
     });
   };
@@ -272,6 +312,33 @@ export function AdminDocumentModal({
             </div>
           )}
 
+          {/* Expiry Date Metadata Row */}
+          <div
+            style={{
+              padding: "0.75rem 1rem",
+              backgroundColor: "var(--color-surface-raised)",
+              border: "1px solid var(--color-border)",
+              borderRadius: "var(--radius-md)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              flexWrap: "wrap",
+              gap: "0.75rem",
+              fontSize: "var(--font-size-xs)",
+            }}
+          >
+            <div>
+              <span style={{ color: "var(--color-text-muted)" }}>تاريخ الانتهاء: </span>
+              <DocumentExpiryBadge expiresAt={document.expires_at} showEmptyLabel />
+            </div>
+            <div>
+              <span style={{ color: "var(--color-text-muted)" }}>حجم الملف: </span>
+              <strong dir="ltr" className="ship-ltr">
+                {formatFileSize(document.file_size)}
+              </strong>
+            </div>
+          </div>
+
           {/* Preview Area */}
           <div
             style={{
@@ -346,6 +413,17 @@ export function AdminDocumentModal({
                 <span>مستند معتمد</span>
               </div>
             )}
+
+            <button
+              type="button"
+              onClick={() => setIsDeleteOpen(true)}
+              disabled={isPending}
+              className="customer-action-btn customer-action-btn--toggle-danger"
+              title="حذف المستند"
+            >
+              <DynamicIcon name="Trash2" size={15} />
+              <span>حذف المستند</span>
+            </button>
           </div>
 
           <div style={{ display: "flex", gap: "0.5rem" }}>
@@ -372,6 +450,19 @@ export function AdminDocumentModal({
           </div>
         </div>
       </div>
+
+      <ConfirmDialog
+        isOpen={isDeleteOpen}
+        onClose={() => {
+          if (!isPending) setIsDeleteOpen(false);
+        }}
+        onConfirm={handleConfirmDelete}
+        variant="danger"
+        isLoading={isPending}
+        title="تأكيد حذف المستند"
+        description={`سيتم حذف المستند «${document.title}» والملف المرتبط به نهائيًا. لا يمكن التراجع عن هذا الإجراء.`}
+        confirmText="تأكيد الحذف النهائي"
+      />
     </div>
   );
 }

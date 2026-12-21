@@ -7,12 +7,16 @@
  * Uses the exact same database records with preview and download capabilities.
  */
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DynamicIcon } from "@/components/ui/icon";
 import { useToast } from "@/components/ui/toast";
+import { deleteCustomerDocumentAction } from "@/lib/documents/actions";
+import { formatActionErrorAr } from "@/lib/ui/action-error";
 import { formatDateAr } from "@/lib/utils";
 import { AdminDocumentModal } from "./admin-document-modal";
+import { DocumentExpiryBadge } from "./document-expiry-badge";
 import type { DocumentItem } from "@/types";
 
 interface CustomerDocumentsSectionProps {
@@ -25,6 +29,26 @@ export function CustomerDocumentsSection({
   const router = useRouter();
   const toast = useToast();
   const [previewDoc, setPreviewDoc] = useState<DocumentItem | null>(null);
+  const [deleteTargetDoc, setDeleteTargetDoc] = useState<DocumentItem | null>(null);
+  const [isDeleting, startDeleteTransition] = useTransition();
+
+  const handleConfirmDelete = () => {
+    if (!deleteTargetDoc) return;
+    startDeleteTransition(async () => {
+      try {
+        const res = await deleteCustomerDocumentAction(deleteTargetDoc.id);
+        if (res.success) {
+          toast.success(res.message || "تم حذف المستند بنجاح.");
+          setDeleteTargetDoc(null);
+          router.refresh();
+        } else {
+          toast.error(res.error || "تعذر حذف المستند.");
+        }
+      } catch (err) {
+        toast.error(formatActionErrorAr(err, "تعذر حذف المستند."));
+      }
+    });
+  };
 
   const formatFileSize = (bytes?: number | null) => {
     if (!bytes) return "—";
@@ -87,22 +111,25 @@ export function CustomerDocumentsSection({
           <table className="customers-table" aria-label="مستندات العميل">
             <thead>
               <tr>
-                <th scope="col" style={{ width: "30%" }}>
+                <th scope="col" style={{ width: "24%" }}>
                   المستند
                 </th>
-                <th scope="col" style={{ width: "16%" }}>
+                <th scope="col" style={{ width: "13%" }}>
                   النوع
                 </th>
-                <th scope="col" style={{ width: "14%" }}>
+                <th scope="col" style={{ width: "12%" }}>
                   الشحنة
                 </th>
-                <th scope="col" style={{ width: "14%" }}>
+                <th scope="col" style={{ width: "11%" }}>
                   تاريخ الرفع
                 </th>
-                <th scope="col" style={{ width: "14%" }}>
+                <th scope="col" style={{ width: "15%" }}>
+                  تاريخ الانتهاء
+                </th>
+                <th scope="col" style={{ width: "11%" }}>
                   الحالة
                 </th>
-                <th scope="col" style={{ width: "12%", textAlign: "center" }}>
+                <th scope="col" style={{ width: "14%", textAlign: "center" }}>
                   الإجراءات
                 </th>
               </tr>
@@ -178,6 +205,9 @@ export function CustomerDocumentsSection({
                       <span className="customer-cell-date">{formatDateAr(doc.created_at)}</span>
                     </td>
                     <td>
+                      <DocumentExpiryBadge expiresAt={doc.expires_at} />
+                    </td>
+                    <td>
                       <span
                         className="status-badge"
                         style={{
@@ -221,6 +251,16 @@ export function CustomerDocumentsSection({
                             <DynamicIcon name="Download" size={14} />
                           </a>
                         )}
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTargetDoc(doc)}
+                          className="customer-action-btn customer-action-btn--toggle-danger"
+                          title="حذف المستند"
+                          aria-label={`حذف مستند ${doc.title}`}
+                        >
+                          <DynamicIcon name="Trash2" size={14} />
+                          <span>حذف</span>
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -241,6 +281,24 @@ export function CustomerDocumentsSection({
           setPreviewDoc(null);
           router.refresh();
         }}
+      />
+
+      {/* Delete Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={Boolean(deleteTargetDoc)}
+        onClose={() => {
+          if (!isDeleting) setDeleteTargetDoc(null);
+        }}
+        onConfirm={handleConfirmDelete}
+        variant="danger"
+        isLoading={isDeleting}
+        title="تأكيد حذف المستند"
+        description={
+          deleteTargetDoc
+            ? `سيتم حذف المستند «${deleteTargetDoc.title}» والملف المرتبط به نهائيًا. لا يمكن التراجع عن هذا الإجراء.`
+            : ""
+        }
+        confirmText="تأكيد الحذف النهائي"
       />
     </div>
   );

@@ -11,11 +11,14 @@
 import { useState, useTransition, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { DynamicIcon } from "@/components/ui/icon";
+import { useToast } from "@/components/ui/toast";
 import { PdfInlineViewer } from "@/components/documents/pdf-inline-viewer";
+import { DocumentExpiryBadge } from "@/components/documents/document-expiry-badge";
 import {
   isImageDocument,
   isPdfDocument,
 } from "@/lib/shipments/document-validation";
+import { formatActionErrorAr } from "@/lib/ui/action-error";
 import { formatDateAr } from "@/lib/utils";
 import {
   editCustomerDocumentAction,
@@ -30,6 +33,7 @@ interface CustomerDocumentModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess?: (message: string) => void;
+  currentUserId?: string;
 }
 
 export function CustomerDocumentModal({
@@ -37,8 +41,10 @@ export function CustomerDocumentModal({
   isOpen,
   onClose,
   onSuccess,
+  currentUserId,
 }: CustomerDocumentModalProps) {
   const router = useRouter();
+  const toast = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [activeTab, setActiveTab] = useState<"view" | "edit" | "replace" | "delete">("view");
 
@@ -56,6 +62,9 @@ export function CustomerDocumentModal({
   if (!isOpen || !document) return null;
 
   const isApproved = document.status === "approved";
+  const isSelfUpload =
+    !document.uploaded_by || !currentUserId || document.uploaded_by === currentUserId;
+  const canDelete = !isApproved && isSelfUpload;
 
   const isPdf = isPdfDocument({
     fileType: document.file_type,
@@ -136,13 +145,21 @@ export function CustomerDocumentModal({
   const handleConfirmDelete = () => {
     setErrorMsg(null);
     startTransition(async () => {
-      const res = await deleteCustomerDocumentAction(document.id);
-      if (res.success) {
-        onSuccess?.(res.message || "تم حذف المستند بنجاح.");
-        onClose();
-        router.refresh();
-      } else {
-        setErrorMsg(res.error || "تعذر حذف المستند.");
+      try {
+        const res = await deleteCustomerDocumentAction(document.id);
+        if (res.success) {
+          onSuccess?.(res.message || "تم حذف المستند بنجاح.");
+          onClose();
+          router.refresh();
+        } else {
+          const msg = res.error || "تعذر حذف المستند.";
+          setErrorMsg(msg);
+          toast.error(msg);
+        }
+      } catch (err) {
+        const msg = formatActionErrorAr(err, "تعذر حذف المستند.");
+        setErrorMsg(msg);
+        toast.error(msg);
       }
     });
   };
@@ -338,7 +355,7 @@ export function CustomerDocumentModal({
               <div
                 style={{
                   display: "grid",
-                  gridTemplateColumns: "repeat(3, 1fr)",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))",
                   gap: "0.75rem",
                   padding: "0.75rem",
                   backgroundColor: "var(--color-surface-raised)",
@@ -353,7 +370,11 @@ export function CustomerDocumentModal({
                 </div>
                 <div>
                   <span style={{ color: "var(--color-text-muted)" }}>حجم الملف:</span>{" "}
-                  <strong>{formatFileSize(document.file_size)}</strong>
+                  <strong dir="ltr" className="ship-ltr">{formatFileSize(document.file_size)}</strong>
+                </div>
+                <div>
+                  <span style={{ color: "var(--color-text-muted)" }}>تاريخ الانتهاء:</span>{" "}
+                  <DocumentExpiryBadge expiresAt={document.expires_at} showEmptyLabel />
                 </div>
                 <div>
                   <span style={{ color: "var(--color-text-muted)" }}>حالة الاعتماد:</span>{" "}
@@ -559,14 +580,16 @@ export function CustomerDocumentModal({
                     <span>استبدال الملف</span>
                   </button>
 
-                  <button
-                    type="button"
-                    onClick={handleOpenDelete}
-                    className="customer-action-btn customer-action-btn--toggle-danger"
-                    title="حذف المستند"
-                  >
-                    <span>حذف</span>
-                  </button>
+                  {canDelete && (
+                    <button
+                      type="button"
+                      onClick={handleOpenDelete}
+                      className="customer-action-btn customer-action-btn--toggle-danger"
+                      title="حذف المستند"
+                    >
+                      <span>حذف</span>
+                    </button>
+                  )}
                 </>
               ) : (
                 <div style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-muted)", display: "flex", alignItems: "center", gap: "4px" }}>

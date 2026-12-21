@@ -152,6 +152,7 @@ export async function getDocuments(
         company_id,
         shipment_id,
         expires_at,
+        uploaded_by,
         created_at,
         updated_at,
         profiles:customer_id (
@@ -279,6 +280,7 @@ export async function getDocuments(
       shipment_id: row.shipment_id ?? null,
       shipment_number: row.shipment_id ? (shipmentRefMap.get(row.shipment_id) ?? null) : null,
       expires_at: row.expires_at ? String(row.expires_at).trim().slice(0, 10) : null,
+      uploaded_by: row.uploaded_by ?? null,
       created_at: row.created_at,
       updated_at: row.updated_at,
     }));
@@ -348,6 +350,7 @@ export async function getCustomerDocuments(
         company_id,
         shipment_id,
         expires_at,
+        uploaded_by,
         created_at,
         updated_at,
         profiles:customer_id (
@@ -460,6 +463,7 @@ export async function getCustomerDocuments(
       shipment_id: row.shipment_id ?? null,
       shipment_number: row.shipment_id ? (shipmentRefMap.get(row.shipment_id) ?? null) : null,
       expires_at: row.expires_at ? String(row.expires_at).trim().slice(0, 10) : null,
+      uploaded_by: row.uploaded_by ?? null,
       created_at: row.created_at,
       updated_at: row.updated_at,
     }));

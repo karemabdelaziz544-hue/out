@@ -6,16 +6,20 @@
  * Dedicated table for customer's /my-documents view with preview and upload triggers.
  */
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DynamicIcon } from "@/components/ui/icon";
 import { useToast } from "@/components/ui/toast";
+import { deleteCustomerDocumentAction } from "@/lib/documents/actions";
+import { formatActionErrorAr } from "@/lib/ui/action-error";
 import { formatDateAr } from "@/lib/utils";
 import {
   formatDocumentDisplayTitle,
   formatDocumentTypeLabel,
 } from "@/lib/documents/formatters";
 import { CustomerDocumentModal } from "./customer-document-modal";
+import { DocumentExpiryBadge } from "./document-expiry-badge";
 import { DocumentUploadModal } from "./document-upload-modal";
 import type { DocumentItem } from "@/types";
 
@@ -23,17 +27,39 @@ interface MyDocumentsTableProps {
   documents: DocumentItem[];
   totalCount: number;
   isFiltered: boolean;
+  currentUserId?: string;
 }
 
 export function MyDocumentsTable({
   documents,
   totalCount,
   isFiltered,
+  currentUserId,
 }: MyDocumentsTableProps) {
   const router = useRouter();
   const toast = useToast();
   const [previewDoc, setPreviewDoc] = useState<DocumentItem | null>(null);
   const [isUploadOpen, setIsUploadOpen] = useState(false);
+  const [deleteTargetDoc, setDeleteTargetDoc] = useState<DocumentItem | null>(null);
+  const [isDeleting, startDeleteTransition] = useTransition();
+
+  const handleConfirmDelete = () => {
+    if (!deleteTargetDoc) return;
+    startDeleteTransition(async () => {
+      try {
+        const res = await deleteCustomerDocumentAction(deleteTargetDoc.id);
+        if (res.success) {
+          toast.success(res.message || "تم حذف المستند بنجاح.");
+          setDeleteTargetDoc(null);
+          router.refresh();
+        } else {
+          toast.error(res.error || "تعذر حذف المستند.");
+        }
+      } catch (err) {
+        toast.error(formatActionErrorAr(err, "تعذر حذف المستند."));
+      }
+    });
+  };
 
   const handleClear = () => {
     router.replace("/my-documents");
@@ -117,22 +143,25 @@ export function MyDocumentsTable({
           <table className="customers-table" aria-label="جدول مستنداتي">
             <thead>
               <tr>
-                <th scope="col" style={{ width: "30%" }}>
+                <th scope="col" style={{ width: "24%" }}>
                   المستند
                 </th>
-                <th scope="col" style={{ width: "16%" }}>
+                <th scope="col" style={{ width: "13%" }}>
                   النوع
                 </th>
-                <th scope="col" style={{ width: "14%" }}>
+                <th scope="col" style={{ width: "12%" }}>
                   الشحنة
                 </th>
-                <th scope="col" style={{ width: "14%" }}>
+                <th scope="col" style={{ width: "11%" }}>
                   تاريخ الرفع
                 </th>
-                <th scope="col" style={{ width: "14%" }}>
+                <th scope="col" style={{ width: "15%" }}>
+                  تاريخ الانتهاء
+                </th>
+                <th scope="col" style={{ width: "11%" }}>
                   الحالة
                 </th>
-                <th scope="col" style={{ width: "12%", textAlign: "center" }}>
+                <th scope="col" style={{ width: "14%", textAlign: "center" }}>
                   الإجراءات
                 </th>
               </tr>
@@ -141,6 +170,10 @@ export function MyDocumentsTable({
               {documents.map((doc) => {
                 const dateStr = formatDateAr(doc.created_at);
                 const isApproved = doc.status === "approved";
+                const isSelfUpload =
+                  !doc.uploaded_by || !currentUserId || doc.uploaded_by === currentUserId;
+                const canDelete = !isApproved && isSelfUpload;
+                const displayTitle = formatDocumentDisplayTitle(doc);
 
                 return (
                   <tr key={doc.id}>
@@ -217,7 +250,12 @@ export function MyDocumentsTable({
                       <span className="customer-cell-date">{dateStr}</span>
                     </td>
 
-                    {/* 5. Status Badge */}
+                    {/* 5. Expiry Date */}
+                    <td>
+                      <DocumentExpiryBadge expiresAt={doc.expires_at} />
+                    </td>
+
+                    {/* 6. Status Badge */}
                     <td>
                       {(() => {
                         const isRevisionRequired = doc.status === "revision_required";
@@ -293,6 +331,19 @@ export function MyDocumentsTable({
                             <DynamicIcon name="Download" size={14} />
                           </a>
                         )}
+
+                        {canDelete && (
+                          <button
+                            type="button"
+                            onClick={() => setDeleteTargetDoc(doc)}
+                            className="customer-action-btn customer-action-btn--toggle-danger"
+                            title="حذف المستند"
+                            aria-label={`حذف مستند ${displayTitle}`}
+                          >
+                            <DynamicIcon name="Trash2" size={14} />
+                            <span>حذف</span>
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -307,12 +358,31 @@ export function MyDocumentsTable({
       <CustomerDocumentModal
         document={previewDoc}
         isOpen={Boolean(previewDoc)}
+        currentUserId={currentUserId}
         onClose={() => setPreviewDoc(null)}
         onSuccess={(msg) => {
           toast.success(msg);
           setPreviewDoc(null);
           router.refresh();
         }}
+      />
+
+      {/* Delete Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={Boolean(deleteTargetDoc)}
+        onClose={() => {
+          if (!isDeleting) setDeleteTargetDoc(null);
+        }}
+        onConfirm={handleConfirmDelete}
+        variant="danger"
+        isLoading={isDeleting}
+        title="تأكيد حذف المستند"
+        description={
+          deleteTargetDoc
+            ? `سيتم حذف المستند «${formatDocumentDisplayTitle(deleteTargetDoc)}» والملف المرتبط به نهائيًا. لا يمكن التراجع عن هذا الإجراء.`
+            : ""
+        }
+        confirmText="تأكيد الحذف النهائي"
       />
     </>
   );
