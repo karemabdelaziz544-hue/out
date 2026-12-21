@@ -315,6 +315,9 @@ export function ShipmentDetailsView({
     customerSevenStations.stations[0];
   const currentStationObj =
     customerSevenStations.stations.find((st) => st.isCurrent) ||
+    customerSevenStations.stations.find(
+      (st) => st.number === customerSevenStations.currentStationNumber,
+    ) ||
     (customerSevenStations.isCompleted ? lastStationObj : customerSevenStations.stations[0]);
 
   const finalDocsMap = new Map<string, DocumentItem>();
@@ -547,7 +550,11 @@ export function ShipmentDetailsView({
                       onClick={() => setSelectedStation(targetStation)}
                     >
                       <span className="ship-badge-dot" aria-hidden="true" />
-                      <span>متابعة محطة الشحنة ({targetStation.number})</span>
+                      <span>
+                        {customerSevenStations.isCompleted
+                          ? `عرض المحطة النهائية (${targetStation.number})`
+                          : `متابعة محطة الشحنة (${targetStation.number})`}
+                      </span>
                       <DynamicIcon name="ChevronLeft" size={16} />
                     </Button>
                   )}
@@ -557,9 +564,15 @@ export function ShipmentDetailsView({
                       تم إلغاء الشحنة
                     </span>
                   ) : customerSevenStations.isCompleted ? (
-                    <span className="text-xs text-neutral-500">
-                      <strong className="text-neutral-800">تم إتمام جميع محطات الشحنة</strong>
-                    </span>
+                    <div className="ship-row ship-row--sm ship-row--wrap">
+                      <span className="ship-badge ship-badge--success">
+                        <DynamicIcon name="CheckCircle2" size={13} />
+                        <span>مكتملة</span>
+                      </span>
+                      <span className="text-xs text-neutral-500">
+                        <strong className="text-neutral-800">تم إتمام جميع محطات الشحنة</strong>
+                      </span>
+                    </div>
                   ) : (
                     <span className="text-xs text-neutral-500">
                       المحطة الحالية: <strong className="text-neutral-800">{currentStationObj.title}</strong>

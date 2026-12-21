@@ -390,6 +390,9 @@ export function AdminShipmentDetails({
     authoritativeJourney.stages[0];
   const currentStageObj =
     authoritativeJourney.stages.find((st) => st.isCurrent) ||
+    authoritativeJourney.stages.find(
+      (st) => st.number === authoritativeJourney.currentStageNumber,
+    ) ||
     (authoritativeJourney.isCompleted ? lastStageObj : authoritativeJourney.stages[0]);
 
   // Auto-open requested stage modal (e.g. ?stage=03 from invalid ACID correction link)
@@ -805,10 +808,15 @@ export function AdminShipmentDetails({
                       شحنة ملغاة — السجلات محفوظة للقراءة فقط
                     </span>
                   ) : authoritativeJourney.isCompleted ? (
-                    <span className="ship-muted ship-row ship-row--sm">
-                      <DynamicIcon name="Check" size={14} />
-                      <strong>الرحلة مكتملة — تم التسليم للعميل</strong>
-                    </span>
+                    <div className="ship-row ship-row--sm ship-row--wrap">
+                      <span className="ship-badge ship-badge--success">
+                        <DynamicIcon name="CheckCircle2" size={13} />
+                        <span>مكتملة</span>
+                      </span>
+                      <span className="ship-muted">
+                        <strong>الرحلة مكتملة — تم التسليم للعميل</strong>
+                      </span>
+                    </div>
                   ) : (
                     <span className="ship-muted">
                       المرحلة النشطة: <strong>{currentStageObj.title}</strong>
@@ -1029,6 +1037,7 @@ export function AdminShipmentDetails({
           journey={authoritativeJourney}
           onSelectStage={(st) => setSelectedStage(st)}
           selectedStageNumber={selectedStage?.number}
+          canOpenStage={(stage) => canViewPricing || stage.key !== "02_pricing"}
           isAdmin={true}
         />
       </section>

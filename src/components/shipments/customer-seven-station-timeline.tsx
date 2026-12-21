@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Button, StageSectionSkeleton } from "@/components/ui";
 import { DynamicIcon } from "@/components/ui/icon";
 import type {
@@ -16,26 +16,37 @@ interface CustomerSevenStationTimelineProps {
   isLoading?: boolean;
 }
 
+type StationVisualState = "completed" | "warning" | "current" | "upcoming";
+
+function getShortStationTitle(title: string): string {
+  return title.replace(/^\d{2}\s*[—–-]\s*/, "").trim() || title;
+}
+
 function resolveStationVisuals(st: CustomerJourneyStation, journeyIsCompleted: boolean) {
   const isCompleted = st.isCompleted || journeyIsCompleted;
   const isCurrent = !journeyIsCompleted && st.isCurrent;
   const isActionRequired = !journeyIsCompleted && st.isActionRequired;
 
-  let statusBadgeClass = "ship-badge";
+  let state: StationVisualState = "upcoming";
+  let statusBadgeClass = "ship-badge ship-badge--neutral";
   let statusIcon = "Clock";
 
   if (isCompleted) {
-    statusBadgeClass = "ship-badge ship-badge--dark";
+    state = "completed";
+    statusBadgeClass = "ship-badge ship-badge--success";
     statusIcon = "Check";
+  } else if (isActionRequired) {
+    state = "warning";
+    statusBadgeClass = "ship-badge ship-badge--warning";
+    statusIcon = "AlertTriangle";
   } else if (isCurrent) {
+    state = "current";
     statusBadgeClass = "ship-badge ship-badge--accent";
     statusIcon = "RotateCw";
-  } else if (isActionRequired) {
-    statusBadgeClass = "ship-badge ship-badge--accent-soft";
-    statusIcon = "AlertCircle";
   }
 
   return {
+    state,
     isCompleted,
     isCurrent,
     isActionRequired,
@@ -50,11 +61,18 @@ export function CustomerSevenStationTimeline({
   selectedStationNumber,
   isLoading = false,
 }: CustomerSevenStationTimelineProps) {
-  const [expandedStationNumber, setExpandedStationNumber] =
+  const [activeStationNumber, setActiveStationNumber] =
     useState<CustomerStationNumber | null>(null);
+  const [prevSelectedStationNumber, setPrevSelectedStationNumber] =
+    useState<CustomerStationNumber | null>(selectedStationNumber ?? null);
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const itemRefs = useRef<Map<CustomerStationNumber, HTMLLIElement | null>>(new Map());
 
-  if (isLoading) {
-    return <StageSectionSkeleton rows={3} />;
+  if ((selectedStationNumber ?? null) !== prevSelectedStationNumber) {
+    setPrevSelectedStationNumber(selectedStationNumber ?? null);
+    if (selectedStationNumber) {
+      setActiveStationNumber(selectedStationNumber);
+    }
   }
 
   const {
@@ -68,10 +86,39 @@ export function CustomerSevenStationTimeline({
   const currentStationIndex = stations.findIndex((s) => s.isCurrent);
   const defaultStationNumber = journeyIsCompleted
     ? stations[stations.length - 1]?.number
-    : stations.find((s) => s.isCurrent)?.number || stations[0]?.number;
+    : stations.find((s) => s.isCurrent)?.number ||
+      stations.find((s) => s.number === journey.currentStationNumber)?.number ||
+      stations[0]?.number;
 
   const activePanelNumber =
-    selectedStationNumber || expandedStationNumber || defaultStationNumber;
+    activeStationNumber || selectedStationNumber || defaultStationNumber;
+
+  useEffect(() => {
+    const container = scrollContainerRef.current;
+    if (!container || !activePanelNumber) return;
+    if (container.scrollWidth <= container.clientWidth) return;
+
+    const item = itemRefs.current.get(activePanelNumber);
+    if (!item) return;
+
+    const containerRect = container.getBoundingClientRect();
+    const itemRect = item.getBoundingClientRect();
+    const itemCenter = itemRect.left + itemRect.width / 2;
+    const containerCenter = containerRect.left + containerRect.width / 2;
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+    container.scrollTo({
+      left: container.scrollLeft + (itemCenter - containerCenter),
+      behavior: prefersReducedMotion ? "auto" : "smooth",
+    });
+  }, [activePanelNumber]);
+
+  if (isLoading) {
+    return <StageSectionSkeleton rows={3} />;
+  }
+
   const panelStation =
     stations.find((s) => s.number === activePanelNumber) || stations[0];
   const panelVisuals = panelStation
@@ -79,17 +126,20 @@ export function CustomerSevenStationTimeline({
     : null;
 
   const panelModifierClass =
-    panelStation && panelVisuals
-      ? selectedStationNumber === panelStation.number
-        ? "ship-stepper__panel--selected"
-        : panelVisuals.isCurrent
-        ? "ship-stepper__panel--current"
-        : panelVisuals.isActionRequired
-        ? "ship-stepper__panel--action"
-        : panelVisuals.isCompleted
-        ? "ship-stepper__panel--completed"
-        : ""
+    panelVisuals?.state === "warning"
+      ? "ship-stepper__panel--warning"
+      : panelVisuals?.state === "current"
+      ? "ship-stepper__panel--current"
+      : panelVisuals?.state === "completed"
+      ? "ship-stepper__panel--completed"
       : "";
+
+  const groupingLabel =
+    panelStation && panelStation.underlyingStageNumbers.length > 1
+      ? panelStation.number === "06"
+        ? `تشمل (${panelStation.underlyingStageNumbers.length}) مراحل (التثمين والتسوية المالية)`
+        : `تشمل (${panelStation.underlyingStageNumbers.length}) مراحل`
+      : "محطة تشغيلية";
 
   return (
     <div className="ship-stack ship-stack--lg" dir="rtl">
@@ -132,106 +182,125 @@ export function CustomerSevenStationTimeline({
         </div>
       </div>
 
-      {/* ── Clickable 7-Station Stepper + Inline Detail Panel ── */}
+      {/* ── Clickable Horizontal 7-Station Stepper + Inline Detail Panel ── */}
       <div className="ship-stepper" role="region" aria-label="محطات الشحنة">
-        <ol className="ship-stepper__track ship-stepper__track--7">
-          {stations.map((st, idx) => {
-            const visuals = resolveStationVisuals(st, journeyIsCompleted);
-            const isSelected = activePanelNumber === st.number;
-            const isConnectorFilled =
-              journeyIsCompleted ||
-              visuals.isCompleted ||
-              (currentStationIndex > idx && currentStationIndex !== -1);
+        <div className="ship-stepper__scroll" ref={scrollContainerRef}>
+          <ol className="ship-stepper__track ship-stepper__track--7">
+            {stations.map((st, idx) => {
+              const visuals = resolveStationVisuals(st, journeyIsCompleted);
+              const isSelected = activePanelNumber === st.number;
+              const isConnectorFilled =
+                journeyIsCompleted ||
+                visuals.isCompleted ||
+                (currentStationIndex > idx && currentStationIndex !== -1);
 
-            const markerModifier = visuals.isCompleted
-              ? "ship-stepper__marker--completed"
-              : visuals.isCurrent
-              ? "ship-stepper__marker--current"
-              : visuals.isActionRequired
-              ? "ship-stepper__marker--action"
-              : "ship-stepper__marker--pending";
+              const markerModifier =
+                visuals.state === "completed"
+                  ? "ship-stepper__marker--completed"
+                  : visuals.state === "warning"
+                  ? `ship-stepper__marker--warning${
+                      visuals.isCurrent ? " ship-stepper__marker--current-ring" : ""
+                    }`
+                  : visuals.state === "current"
+                  ? "ship-stepper__marker--current"
+                  : "ship-stepper__marker--pending";
 
-            const labelModifier = visuals.isCurrent
-              ? "ship-stepper__label--current"
-              : visuals.isActionRequired
-              ? "ship-stepper__label--action"
-              : visuals.isCompleted
-              ? "ship-stepper__label--completed"
-              : "";
+              const labelModifier =
+                visuals.state === "current"
+                  ? "ship-stepper__label--current"
+                  : visuals.state === "warning"
+                  ? "ship-stepper__label--action"
+                  : visuals.state === "completed"
+                  ? "ship-stepper__label--completed"
+                  : "";
 
-            const stepClasses = [
-              "ship-stepper__step",
-              isSelected ? "ship-stepper__step--selected" : "",
-            ]
-              .filter(Boolean)
-              .join(" ");
+              const stepClasses = [
+                "ship-stepper__step",
+                isSelected ? "ship-stepper__step--selected" : "",
+              ]
+                .filter(Boolean)
+                .join(" ");
 
-            return (
-              <li key={st.key} className="ship-stepper__item">
-                {idx < stations.length - 1 && (
-                  <span
-                    aria-hidden="true"
-                    className={
-                      isConnectorFilled
-                        ? "ship-stepper__connector ship-stepper__connector--filled"
-                        : "ship-stepper__connector"
-                    }
-                  />
-                )}
-
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className={stepClasses}
-                  title={st.title}
-                  aria-current={visuals.isCurrent ? "step" : undefined}
-                  aria-expanded={isSelected}
-                  onClick={() => {
-                    setExpandedStationNumber(st.number);
-                    onSelectStation(st);
+              return (
+                <li
+                  key={st.key}
+                  className="ship-stepper__item"
+                  ref={(el) => {
+                    itemRefs.current.set(st.number, el);
                   }}
                 >
-                  <span
-                    className={`ship-stepper__marker ${markerModifier}${
-                      isSelected && !visuals.isCurrent ? " ship-stepper__marker--selected" : ""
-                    }`}
-                    aria-hidden="true"
+                  {idx < stations.length - 1 && (
+                    <span
+                      aria-hidden="true"
+                      className={
+                        isConnectorFilled
+                          ? "ship-stepper__connector ship-stepper__connector--filled"
+                          : "ship-stepper__connector"
+                      }
+                    />
+                  )}
+
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className={stepClasses}
+                    title={st.title}
+                    aria-current={visuals.isCurrent ? "step" : undefined}
+                    aria-expanded={isSelected}
+                    onClick={() => setActiveStationNumber(st.number)}
                   >
-                    {visuals.isCompleted ? (
-                      <DynamicIcon name="Check" size={16} />
-                    ) : (
-                      <span className="ship-ltr">{st.number}</span>
-                    )}
-                  </span>
-
-                  <span className="ship-stepper__text">
-                    <span className={`ship-stepper__label ${labelModifier}`}>
-                      {st.title}
+                    <span
+                      className={`ship-stepper__marker ${markerModifier}${
+                        isSelected && !visuals.isCurrent ? " ship-stepper__marker--selected" : ""
+                      }`}
+                      aria-hidden="true"
+                    >
+                      {visuals.state === "completed" ? (
+                        <DynamicIcon name="Check" size={16} />
+                      ) : visuals.state === "warning" ? (
+                        <DynamicIcon name="AlertTriangle" size={15} />
+                      ) : (
+                        <span className="ship-ltr">{st.number}</span>
+                      )}
                     </span>
 
-                    <span className={`${visuals.statusBadgeClass} ship-stepper__status`}>
-                      <DynamicIcon name={visuals.statusIcon} size={12} />
-                      <span className="truncate">{st.statusLabel}</span>
+                    <span className="ship-stepper__text">
+                      <span className="ship-stepper__step-head">
+                        <span className="ship-stepper__num ship-ltr">{st.number}</span>
+                        <span className={`ship-stepper__label ${labelModifier}`}>
+                          {getShortStationTitle(st.title)}
+                        </span>
+                      </span>
+
+                      <span className={`${visuals.statusBadgeClass} ship-stepper__status`}>
+                        <DynamicIcon name={visuals.statusIcon} size={12} />
+                        <span className="truncate">{st.statusLabel}</span>
+                      </span>
                     </span>
-                  </span>
-                </Button>
-              </li>
-            );
-          })}
-        </ol>
+                  </Button>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
 
         {/* ── Expanded Inline Detail Panel for Selected Station ── */}
         {panelStation && panelVisuals && (
           <div
             className={`ship-stepper__panel ${panelModifierClass}`}
             aria-live="polite"
+            data-station-panel={panelStation.number}
           >
             <div className="ship-row ship-row--between ship-row--wrap">
               <div className="ship-row ship-row--sm ship-grow">
                 <span
                   className={
-                    panelVisuals.isCompleted || panelVisuals.isCurrent
-                      ? "ship-icon-box ship-icon-box--dark"
+                    panelVisuals.state === "completed"
+                      ? "ship-icon-box ship-icon-box--success"
+                      : panelVisuals.state === "warning"
+                      ? "ship-icon-box ship-icon-box--warning"
+                      : panelVisuals.state === "current"
+                      ? "ship-icon-box ship-icon-box--accent"
                       : "ship-icon-box"
                   }
                 >
@@ -254,12 +323,15 @@ export function CustomerSevenStationTimeline({
               </div>
             )}
 
+            {!panelVisuals.isCompleted && panelStation.customerActionRequired && (
+              <div className="ship-box ship-box--warning ship-row ship-row--sm">
+                <DynamicIcon name="AlertTriangle" size={16} />
+                <span>{panelStation.customerActionRequired}</span>
+              </div>
+            )}
+
             <div className="ship-stepper__panel-footer">
-              <span className="ship-muted">
-                {panelStation.underlyingStageNumbers.length > 1
-                  ? `تشمل (${panelStation.underlyingStageNumbers.length}) مراحل`
-                  : "المرحلة التشغيلية"}
-              </span>
+              <span className="ship-muted">{groupingLabel}</span>
 
               <Button
                 type="button"
@@ -267,7 +339,11 @@ export function CustomerSevenStationTimeline({
                 size="sm"
                 onClick={() => onSelectStation(panelStation)}
               >
-                <span>تفاصيل</span>
+                <span>
+                  {panelVisuals.isActionRequired
+                    ? "إكمال الإجراء المطلوب"
+                    : "عرض التفاصيل"}
+                </span>
                 <DynamicIcon name="ChevronLeft" size={14} />
               </Button>
             </div>

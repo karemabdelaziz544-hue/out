@@ -171,9 +171,12 @@ export function ScoutShipmentDetails({
     });
   };
 
-  const currentStageBadgeLabel = authoritativeJourney.isCompleted
-    ? "الرحلة مكتملة"
+  const formattedCurrentStageTitle = currentStage.title.startsWith(currentStage.number)
+    ? currentStage.title
     : `${currentStage.number} — ${currentStage.title}`;
+  const currentStageBadgeLabel = authoritativeJourney.isCompleted
+    ? "مكتملة"
+    : formattedCurrentStageTitle;
 
   const scoutRowStatus: CustomsStageStatus = scoutStageRow?.status || "pending";
   const isShipmentBeforeScouting =
@@ -434,7 +437,7 @@ export function ScoutShipmentDetails({
             <span>
               الشحنة حاليًا في المرحلة{" "}
               <strong>
-                {currentStage.number} — {currentStage.title}
+                {formattedCurrentStageTitle}
               </strong>
               . يمكنك حفظ ملاحظاتك المبدئية الآن، وسيُتاح اعتماد اكتمال الكشف الميداني بعد إتمام المراحل السابقة.
             </span>
