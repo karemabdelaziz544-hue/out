@@ -50,6 +50,7 @@ import {
   customerApproveFinalPriceAction,
 } from "@/lib/shipments/pricing-actions";
 import { isShipmentCancelled } from "@/lib/shipments/cancelled-guard";
+import { formatShipmentActivityActionLabel } from "@/lib/shipments/price-correction";
 import { customerResubmitInvoiceAction } from "@/lib/shipments/invoice-review-actions";
 import { customerUploadShipmentDocumentAction } from "@/lib/shipments/document-actions";
 import {
@@ -1624,9 +1625,7 @@ export function ShipmentDetailsView({
                       </div>
                       <div>
                         <strong className="text-neutral-900 block font-bold">
-                          {item.action === "shipment_cancelled"
-                            ? "إلغاء الشحنة"
-                            : item.action}
+                          {formatShipmentActivityActionLabel(item.action)}
                         </strong>
                         {item.note && (
                           <span className="text-neutral-500 text-[11px] block">

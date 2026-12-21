@@ -50,7 +50,14 @@ import { DutyEstimateCard, DutyEstimateForm } from "@/components/tariff";
 import {
   submitPriceEstimateAction,
   adminSetFinalPriceAction,
+  adminCorrectServicePriceAfterSettlementAction,
 } from "@/lib/shipments/pricing-actions";
+import {
+  PRICE_CORRECTION_MIN_REASON_LENGTH,
+  computePriceCorrectionPreview,
+  formatShipmentActivityActionLabel,
+  formatSignedMoneyDiff,
+} from "@/lib/shipments/price-correction";
 import {
   assignShipmentStaffAction,
   type ShipmentAssignmentSlot,
@@ -237,6 +244,87 @@ export function AdminShipmentDetails({
     text: string;
   } | null>(null);
   const [lifecycleBusy, setLifecycleBusy] = useState<"delete" | "cancel" | null>(null);
+
+  // Admin post-settlement service price correction modal state
+  const [isPriceCorrectionOpen, setIsPriceCorrectionOpen] = useState(false);
+  const [correctionNewPrice, setCorrectionNewPrice] = useState("");
+  const [correctionReason, setCorrectionReason] = useState("");
+  const [correctionFeedback, setCorrectionFeedback] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+  const [isCorrectingPrice, setIsCorrectingPrice] = useState(false);
+
+  const correctionPreview = computePriceCorrectionPreview(
+    pricing?.final_price ?? 0,
+    correctionNewPrice,
+  );
+  const hasCorrectionReasonTooShort =
+    correctionReason.length > 0 &&
+    correctionReason.trim().length < PRICE_CORRECTION_MIN_REASON_LENGTH;
+
+  const handleOpenPriceCorrectionModal = () => {
+    setCorrectionNewPrice(
+      pricing?.final_price != null ? String(pricing.final_price) : "",
+    );
+    setCorrectionReason("");
+    setCorrectionFeedback(null);
+    setIsPriceCorrectionOpen(true);
+  };
+
+  const handlePriceCorrectionSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isPending || isCorrectingPrice) return;
+    setCorrectionFeedback(null);
+
+    if (!correctionPreview.valid) {
+      setCorrectionFeedback({
+        type: "error",
+        text: correctionPreview.error || "يرجى إدخال سعر جديد صالح يختلف عن السعر الحالي.",
+      });
+      return;
+    }
+
+    if (correctionReason.trim().length < PRICE_CORRECTION_MIN_REASON_LENGTH) {
+      setCorrectionFeedback({
+        type: "error",
+        text: `يرجى إدخال سبب التصحيح (${PRICE_CORRECTION_MIN_REASON_LENGTH} أحرف على الأقل).`,
+      });
+      return;
+    }
+
+    const fd = new FormData();
+    fd.append("shipment_id", shipment.id);
+    fd.append("new_price", correctionNewPrice.trim());
+    fd.append("reason", correctionReason.trim());
+
+    setIsCorrectingPrice(true);
+    startTransition(async () => {
+      try {
+        const res = await adminCorrectServicePriceAfterSettlementAction(fd);
+        if (res.success) {
+          setIsPriceCorrectionOpen(false);
+          toast.success(
+            res.message || "تم تصحيح سعر الخدمة وتحديث دفتر الأستاذ المالي بنجاح.",
+          );
+          router.refresh();
+        } else {
+          setCorrectionFeedback({
+            type: "error",
+            text: res.error || "تعذر تصحيح سعر الخدمة.",
+          });
+        }
+      } catch (err) {
+        console.error("[admin-shipment-details] price correction failed:", err);
+        setCorrectionFeedback({
+          type: "error",
+          text: "حدث خطأ غير متوقع أثناء تصحيح سعر الخدمة.",
+        });
+      } finally {
+        setIsCorrectingPrice(false);
+      }
+    });
+  };
 
   const handleOpenDeleteModal = () => {
     setDeleteConfirmRef("");
@@ -1522,6 +1610,52 @@ export function AdminShipmentDetails({
                           </div>
                         )}
 
+                        {isFinalPriceLockedBySettlement &&
+                          currentUserRole === "admin" &&
+                          !isCancelled &&
+                          pricing?.final_price != null &&
+                          pricing.final_price > 0 && (
+                            <div className="ship-box ship-box--white ship-stack ship-stack--sm">
+                              <div className="ship-row ship-row--between ship-row--wrap">
+                                <span className="ship-muted">
+                                  اكتملت التسوية المالية (المرحلة 09). يمكنك تصحيح سعر الخدمة دون إعادة فتح أي مرحلة.
+                                </span>
+                                <Button
+                                  type="button"
+                                  variant="secondary"
+                                  size="sm"
+                                  onClick={handleOpenPriceCorrectionModal}
+                                  disabled={isPending || isCorrectingPrice}
+                                >
+                                  <DynamicIcon name="Edit" size={14} />
+                                  <span>تصحيح سعر الخدمة</span>
+                                </Button>
+                              </div>
+                              {financialSummary && (
+                                <div className="ship-grid ship-grid--3">
+                                  <div className="ship-stack ship-stack--xs">
+                                    <span className="ship-muted">إجمالي المستحق لـ OUT</span>
+                                    <strong className="ship-ltr">
+                                      {financialSummary.total_customer_receivable_to_out.toLocaleString("ar-EG")} {pricing.currency || "EGP"}
+                                    </strong>
+                                  </div>
+                                  <div className="ship-stack ship-stack--xs">
+                                    <span className="ship-muted">المحصل من العميل</span>
+                                    <strong className="ship-ltr">
+                                      {financialSummary.total_received_by_out.toLocaleString("ar-EG")} {pricing.currency || "EGP"}
+                                    </strong>
+                                  </div>
+                                  <div className="ship-stack ship-stack--xs">
+                                    <span className="ship-muted">الرصيد المتبقي</span>
+                                    <strong className="ship-ltr">
+                                      {financialSummary.outstanding_balance_to_out.toLocaleString("ar-EG")} {pricing.currency || "EGP"}
+                                    </strong>
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          )}
+
                         {!isFinalPriceLockedBySettlement && (
                           <fieldset disabled={isCancelled} className="ship-fieldset-reset">
                             <form noValidate onSubmit={handleAdminSetFinalPrice} className="space-y-3 pt-1">
@@ -1606,7 +1740,9 @@ export function AdminShipmentDetails({
                     >
                       <div className="flex items-center gap-2">
                         <DynamicIcon name="History" className="w-3.5 h-3.5 text-neutral-400" />
-                        <span className="font-bold text-neutral-900">{item.action}</span>
+                        <span className="font-bold text-neutral-900">
+                          {formatShipmentActivityActionLabel(item.action)}
+                        </span>
                         {item.notes && <span className="text-neutral-500">— {item.notes}</span>}
                       </div>
                       <span className="text-[11px] font-mono text-neutral-400">
@@ -1705,9 +1841,7 @@ export function AdminShipmentDetails({
                       </div>
                       <div>
                         <strong className="text-neutral-900 block font-bold">
-                          {item.action === "shipment_cancelled"
-                            ? "إلغاء الشحنة"
-                            : item.action}
+                          {formatShipmentActivityActionLabel(item.action)}
                         </strong>
                         {item.note && (
                           <span className="text-neutral-500 text-[11px] block">
@@ -2012,6 +2146,166 @@ export function AdminShipmentDetails({
           </div>
         </form>
       </Modal>
+
+      {/* ── 9. Admin Post-Settlement Service Price Correction Modal ── */}
+      {currentUserRole === "admin" && isPriceCorrectionOpen && pricing?.final_price != null && (
+        <Modal
+          isOpen={isPriceCorrectionOpen}
+          onClose={() => setIsPriceCorrectionOpen(false)}
+          size="md"
+          preventClose={isCorrectingPrice}
+          title="تصحيح سعر الخدمة"
+          subtitle={
+            <span dir="ltr" className="ship-ltr">
+              {shipment.reference_number}
+            </span>
+          }
+          feedback={correctionFeedback}
+          footer={
+            <div className="ship-row ship-row--between ship-row--wrap ship-grow">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setIsPriceCorrectionOpen(false)}
+                disabled={isCorrectingPrice}
+              >
+                إلغاء
+              </Button>
+              <Button
+                type="submit"
+                form="admin-price-correction-form"
+                variant="primary"
+                size="md"
+                isLoading={isCorrectingPrice}
+                disabled={
+                  isCorrectingPrice ||
+                  !correctionPreview.valid ||
+                  correctionReason.trim().length < PRICE_CORRECTION_MIN_REASON_LENGTH
+                }
+              >
+                <DynamicIcon name="Check" size={15} />
+                <span>تأكيد تصحيح السعر</span>
+              </Button>
+            </div>
+          }
+        >
+          <div className="ship-box ship-box--warning">
+            <div className="ship-stack ship-stack--xs">
+              <strong>تنبيه تدقيقي مهم</strong>
+              <span>
+                لن يتم إعادة فتح المراحل 02 إلى 09 أو إلغاء اعتماد العميل السابق؛ سيتم تسجيل قيد تدقيق غير قابل للتعديل وتحديث رصيد التسوية المالية تلقائيًا.
+              </span>
+            </div>
+          </div>
+
+          {/* Before-save preview: Current / New / Difference */}
+          <div className="ship-box ship-box--white ship-grid ship-grid--3">
+            <div className="ship-stack ship-stack--xs">
+              <span className="ship-muted">السعر الحالي</span>
+              <strong className="ship-ltr">
+                {correctionPreview.oldPrice.toLocaleString("ar-EG")} {pricing.currency || "EGP"}
+              </strong>
+            </div>
+            <div className="ship-stack ship-stack--xs">
+              <span className="ship-muted">السعر الجديد</span>
+              <strong className="ship-ltr">
+                {correctionPreview.newPrice !== null
+                  ? `${correctionPreview.newPrice.toLocaleString("ar-EG")} ${pricing.currency || "EGP"}`
+                  : "—"}
+              </strong>
+            </div>
+            <div className="ship-stack ship-stack--xs">
+              <span className="ship-muted">الفرق</span>
+              <strong
+                className="ship-ltr"
+                style={{
+                  color:
+                    correctionPreview.difference === null || correctionPreview.difference === 0
+                      ? "var(--color-text-muted)"
+                      : correctionPreview.difference > 0
+                      ? "var(--color-danger)"
+                      : "var(--color-success)",
+                }}
+              >
+                {correctionPreview.difference !== null
+                  ? formatSignedMoneyDiff(
+                      correctionPreview.difference,
+                      pricing.currency || "EGP",
+                    )
+                  : "—"}
+              </strong>
+            </div>
+          </div>
+
+          <form
+            id="admin-price-correction-form"
+            noValidate
+            onSubmit={handlePriceCorrectionSubmit}
+            className="ship-stack ship-stack--md"
+          >
+            <div className="ship-stack ship-stack--xs">
+              <label htmlFor="price-correction-new-price" className="ship-label">
+                السعر الجديد ({pricing.currency || "EGP"}) *
+              </label>
+              <input
+                id="price-correction-new-price"
+                name="new_price"
+                type="number"
+                step="0.01"
+                min="0.01"
+                value={correctionNewPrice}
+                onChange={(e) => setCorrectionNewPrice(e.target.value)}
+                className={
+                  correctionNewPrice.length > 0 && correctionPreview.error
+                    ? "ship-input ship-input--mono ship-input--error"
+                    : "ship-input ship-input--mono"
+                }
+                disabled={isCorrectingPrice}
+                placeholder="مثال: 7000"
+                required
+              />
+              {correctionNewPrice.length > 0 && correctionPreview.error && (
+                <p className="ship-error" role="alert">
+                  {correctionPreview.error}
+                </p>
+              )}
+            </div>
+
+            <div className="ship-stack ship-stack--xs">
+              <div className="ship-row ship-row--between">
+                <label htmlFor="price-correction-reason" className="ship-label">
+                  سبب التصحيح ({PRICE_CORRECTION_MIN_REASON_LENGTH} أحرف على الأقل) *
+                </label>
+                <span className="ship-muted ship-ltr">
+                  {correctionReason.trim().length}/{PRICE_CORRECTION_MIN_REASON_LENGTH}
+                </span>
+              </div>
+              <textarea
+                id="price-correction-reason"
+                name="reason"
+                rows={3}
+                value={correctionReason}
+                onChange={(e) => setCorrectionReason(e.target.value)}
+                className={
+                  hasCorrectionReasonTooShort
+                    ? "ship-textarea ship-textarea--error"
+                    : "ship-textarea"
+                }
+                disabled={isCorrectingPrice}
+                placeholder="اكتب سببًا واضحًا لتصحيح سعر الخدمة بعد التسوية..."
+                aria-invalid={hasCorrectionReasonTooShort}
+                required
+              />
+              {hasCorrectionReasonTooShort && (
+                <p className="ship-error" role="alert">
+                  يرجى إدخال سبب التصحيح ({PRICE_CORRECTION_MIN_REASON_LENGTH} أحرف على الأقل).
+                </p>
+              )}
+            </div>
+          </form>
+        </Modal>
+      )}
     </div>
   );
 }

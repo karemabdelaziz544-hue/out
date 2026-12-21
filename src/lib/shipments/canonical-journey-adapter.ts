@@ -338,10 +338,18 @@ export function buildAuthoritativeTenStageJourney(
       ? String((st9.stage_data as Record<string, unknown>).legacy_financial_resolution || "")
       : "";
   const isLegacyTerminalExempt = legacyResolution === "exempt_terminal_shipment";
+  const isPostSettlementPriceCorrected = Boolean(
+    st9?.status === "completed" &&
+      st9.stage_data &&
+      typeof st9.stage_data === "object" &&
+      (st9.stage_data as Record<string, unknown>).post_settlement_price_corrected === true,
+  );
   const outstandingDutiesBalance = computeCustomsOutstandingBalance(settlementData);
 
   const isS9Done = isLegacyTerminalExempt
     ? true
+    : isPostSettlementPriceCorrected
+    ? !financialSummary || financialSummary.total_customer_receivable_to_out >= 0
     : financialSummary
     ? st9?.status === "completed" && financialSummary.is_financial_settlement_complete
     : st9?.status === "completed" && outstandingDutiesBalance <= 0;

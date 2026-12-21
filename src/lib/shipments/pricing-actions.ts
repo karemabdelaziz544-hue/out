@@ -27,6 +27,7 @@ import {
 import { recordShipmentActivityEvent } from "./activity-log";
 import { CANCELLED_SHIPMENT_ERROR, isShipmentCancelled } from "./cancelled-guard";
 import { persistStage2PricingCompleted } from "./stage-completion-context";
+import { validatePriceCorrectionInput } from "./price-correction";
 import type { PricingApprovalChannel, PricingApprovalType } from "@/types";
 
 export interface PricingActionResult {
@@ -1272,5 +1273,117 @@ export async function adminRecordCustomerPriceApprovalAction(
       console.error("[adminRecordCustomerPriceApprovalAction] Exception:", err);
     }
     return { success: false, error: "حدث خطأ غير متوقع أثناء توثيق موافقة العميل." };
+  }
+}
+
+export interface PriceCorrectionActionResult extends PricingActionResult {
+  correction?: {
+    correction_id: string;
+    old_price: number;
+    new_price: number;
+    difference: number;
+    currency: string;
+    reason: string;
+    corrected_by: string;
+    corrected_at: string;
+    summary?: Record<string, unknown>;
+  };
+}
+
+/**
+ * 7. Admin-only post-settlement service price correction.
+ * Calls the atomic PostgreSQL RPC `correct_service_price_after_settlement_atomic`:
+ *  - Admin only (never manager or customer)
+ *  - Updates shipment_pricing.final_price in place (single source of truth for the ledger)
+ *  - Preserves customer approval fields and NEVER reopens stages 02–09
+ *  - Writes immutable audit, pricing history, and activity log entries
+ */
+export async function adminCorrectServicePriceAfterSettlementAction(
+  formData: FormData,
+  deps?: SubmitPriceEstimateDeps,
+): Promise<PriceCorrectionActionResult> {
+  try {
+    const auth = await authorizeActionRole(["admin"], deps?.requireRole);
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
+    }
+
+    const shipmentId = String(formData.get("shipment_id") || "").trim();
+    const newPriceRaw = formData.get("new_price") as string | null;
+    const reasonRaw = formData.get("reason") as string | null;
+
+    if (!shipmentId) {
+      return { success: false, error: "معرف الشحنة غير محدد." };
+    }
+
+    const validation = validatePriceCorrectionInput({
+      newPriceRaw,
+      reason: reasonRaw,
+    });
+    if (!validation.valid) {
+      return { success: false, error: validation.error };
+    }
+
+    const supabase = await (deps?.createClient ?? createClient)();
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data, error } = await (supabase.rpc as any)(
+      "correct_service_price_after_settlement_atomic",
+      {
+        p_shipment_id: shipmentId,
+        p_new_price: validation.newPrice,
+        p_reason: validation.reason,
+      },
+    );
+
+    if (error) {
+      const rawMessage = error.message || "";
+      if (rawMessage.includes("UNAUTHORIZED_FINANCIAL_ACCESS")) {
+        return { success: false, error: "غير مصرح لك بهذا الإجراء." };
+      }
+      if (rawMessage.includes("SETTLEMENT_NOT_COMPLETED")) {
+        return {
+          success: false,
+          error: "تصحيح سعر الخدمة متاح فقط بعد اكتمال التسوية المالية (المرحلة التاسعة).",
+        };
+      }
+      if (rawMessage.includes("INVALID_FINANCIAL_BALANCE")) {
+        return {
+          success: false,
+          error: "لا يمكن أن يصبح إجمالي مستحقات OUT أقل من صفر.",
+        };
+      }
+      if (rawMessage.includes("VALIDATION_ERROR")) {
+        const cleaned = rawMessage.split("VALIDATION_ERROR:").pop()?.trim();
+        return {
+          success: false,
+          error: cleaned || "بيانات تصحيح السعر غير صالحة.",
+        };
+      }
+      return {
+        success: false,
+        error: "تعذر تصحيح سعر الخدمة بعد التسوية. يرجى المحاولة مرة أخرى.",
+      };
+    }
+
+    const revalidate = deps?.revalidatePath ?? revalidatePath;
+    revalidate("/shipments");
+    revalidate(`/shipments/${shipmentId}`);
+    revalidate("/my-shipments");
+    revalidate(`/my-shipments/${shipmentId}`);
+
+    return {
+      success: true,
+      message: "تم تصحيح سعر الخدمة وتحديث دفتر الأستاذ المالي بنجاح.",
+      correction: data ?? undefined,
+    };
+  } catch (err) {
+    if (process.env.NODE_ENV === "development") {
+      console.error("[adminCorrectServicePriceAfterSettlementAction] Exception:", err);
+    }
+    return {
+      success: false,
+      error: "حدث خطأ غير متوقع أثناء تصحيح سعر الخدمة.",
+    };
   }
 }

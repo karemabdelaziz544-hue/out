@@ -8,8 +8,11 @@
 
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { inspectServiceRoleKey } from "@/lib/notifications/queries";
+import { formatShipmentActivityActionLabel } from "./price-correction";
 import type { Database } from "@/types/database";
 import type { ShipmentPricingHistoryItem, ShipmentStageHistoryItem } from "@/types";
+
+export { formatShipmentActivityActionLabel };
 
 const DEDUPE_WINDOW_MS = 10_000;
 
@@ -34,8 +37,12 @@ export function buildPricingActivityNote(item: {
       return item.final_price !== null && item.final_price !== undefined
         ? `تم اعتماد السعر النهائي (${item.final_price} ${currency})`
         : "تم اعتماد عرض السعر من العميل";
+    case "price_corrected_after_settlement":
+      return item.final_price !== null && item.final_price !== undefined
+        ? `تم تصحيح سعر الخدمة بعد التسوية إلى (${item.final_price} ${currency})`
+        : "تم تصحيح سعر الخدمة بعد التسوية";
     default:
-      return item.action;
+      return formatShipmentActivityActionLabel(item.action);
   }
 }
 
