@@ -2068,7 +2068,7 @@ function AdminStageDetailModalContent({
               <div className="flex flex-col gap-3 pt-3 border-t border-neutral-200">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                   <div className="flex items-center gap-2">
-                    <span className="w-5 h-5 rounded-full bg-accent text-neutral-950 text-[11px] font-black flex items-center justify-center">ب</span>
+                    <span className="w-5 h-5 rounded-full bg-accent text-accent-ink text-[11px] font-black flex items-center justify-center">ب</span>
                     <h3 className="text-xs sm:text-sm font-black text-neutral-950">
                       استخراج وتأكيد رقم 46 الجمركي (بوابة المرحلة 05):
                     </h3>

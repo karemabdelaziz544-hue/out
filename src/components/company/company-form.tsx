@@ -12,6 +12,11 @@ import { useRouter } from "next/navigation";
 import { DynamicIcon } from "@/components/ui/icon";
 import { useToast } from "@/components/ui/toast";
 import { saveCustomerCompanyAction } from "@/lib/company/actions";
+import {
+  getCairoTodayIso,
+  getExpiryFieldFlag,
+  parseOptionalIsoDate,
+} from "@/lib/company/expiry";
 import type { Company } from "@/types";
 
 interface CompanyFormProps {
@@ -51,6 +56,11 @@ export function CompanyForm({ initialCompany }: CompanyFormProps) {
 
   // Notification / Feedback states
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const todayIso = getCairoTodayIso();
+  const crnExpiryFlag = getExpiryFieldFlag(commercialRegExpiry, todayIso);
+  const taxExpiryFlag = getExpiryFieldFlag(taxCardExpiry, todayIso);
+  const impExpiryFlag = getExpiryFieldFlag(importCardExpiry, todayIso);
+  const vatExpiryFlag = getExpiryFieldFlag(vatExpiry, todayIso);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -65,6 +75,20 @@ export function CompanyForm({ initialCompany }: CompanyFormProps) {
     if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       setErrorMessage("البريد الإلكتروني للشركة غير صحيح.");
       return;
+    }
+
+    const expiryChecks: Array<[string, string]> = [
+      [commercialRegExpiry, "تاريخ انتهاء السجل التجاري"],
+      [taxCardExpiry, "تاريخ انتهاء البطاقة الضريبية"],
+      [importCardExpiry, "تاريخ انتهاء البطاقة الاستيرادية"],
+      [vatExpiry, "تاريخ انتهاء شهادة القيمة المضافة"],
+    ];
+    for (const [val, label] of expiryChecks) {
+      const parsed = parseOptionalIsoDate(val, label);
+      if (!parsed.valid) {
+        setErrorMessage(parsed.error);
+        return;
+      }
     }
 
     const formData = new FormData();
@@ -248,6 +272,21 @@ export function CompanyForm({ initialCompany }: CompanyFormProps) {
                 disabled={isPending}
                 style={{ direction: "ltr", textAlign: "right" }}
               />
+              {crnExpiryFlag && (
+                <span
+                  role="status"
+                  style={{
+                    fontSize: "var(--font-size-xs)",
+                    fontWeight: 600,
+                    color:
+                      crnExpiryFlag.state === "expired"
+                        ? "var(--color-danger)"
+                        : "var(--color-warning)",
+                  }}
+                >
+                  {crnExpiryFlag.message}
+                </span>
+              )}
             </div>
 
             {/* 3. Tax Card Number + Expiry */}
@@ -281,6 +320,21 @@ export function CompanyForm({ initialCompany }: CompanyFormProps) {
                 disabled={isPending}
                 style={{ direction: "ltr", textAlign: "right" }}
               />
+              {taxExpiryFlag && (
+                <span
+                  role="status"
+                  style={{
+                    fontSize: "var(--font-size-xs)",
+                    fontWeight: 600,
+                    color:
+                      taxExpiryFlag.state === "expired"
+                        ? "var(--color-danger)"
+                        : "var(--color-warning)",
+                  }}
+                >
+                  {taxExpiryFlag.message}
+                </span>
+              )}
             </div>
 
             {/* 4. Import Card Number + Expiry */}
@@ -314,6 +368,21 @@ export function CompanyForm({ initialCompany }: CompanyFormProps) {
                 disabled={isPending}
                 style={{ direction: "ltr", textAlign: "right" }}
               />
+              {impExpiryFlag && (
+                <span
+                  role="status"
+                  style={{
+                    fontSize: "var(--font-size-xs)",
+                    fontWeight: 600,
+                    color:
+                      impExpiryFlag.state === "expired"
+                        ? "var(--color-danger)"
+                        : "var(--color-warning)",
+                  }}
+                >
+                  {impExpiryFlag.message}
+                </span>
+              )}
             </div>
 
             {/* 5. VAT Number + Expiry */}
@@ -347,6 +416,21 @@ export function CompanyForm({ initialCompany }: CompanyFormProps) {
                 disabled={isPending}
                 style={{ direction: "ltr", textAlign: "right" }}
               />
+              {vatExpiryFlag && (
+                <span
+                  role="status"
+                  style={{
+                    fontSize: "var(--font-size-xs)",
+                    fontWeight: 600,
+                    color:
+                      vatExpiryFlag.state === "expired"
+                        ? "var(--color-danger)"
+                        : "var(--color-warning)",
+                  }}
+                >
+                  {vatExpiryFlag.message}
+                </span>
+              )}
             </div>
 
             {/* 6. Phone Number */}

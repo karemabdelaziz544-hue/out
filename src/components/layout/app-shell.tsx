@@ -6,6 +6,7 @@ import { Header } from "./header";
 import { MobileSidebar } from "./mobile-sidebar";
 import { cn } from "@/lib/utils";
 import type { UserRole, Profile, CurrentUser } from "@/types";
+import type { HeaderExpiryAlert } from "@/lib/company/expiry";
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -14,6 +15,7 @@ interface AppShellProps {
   profile?: Profile | null;
   userEmail?: string;
   unreadNotificationsCount?: number;
+  expiryAlert?: HeaderExpiryAlert | null;
 }
 
 // ─── External Store for Sidebar Collapse State ────────────────────────────────
@@ -44,6 +46,7 @@ export function AppShell({
   profile,
   userEmail,
   unreadNotificationsCount = 0,
+  expiryAlert = null,
 }: AppShellProps) {
   const effectiveRole = role ?? currentUser?.role ?? "customer";
   const effectiveEmail = userEmail ?? currentUser?.email;
@@ -96,6 +99,7 @@ export function AppShell({
           profile={profile}
           userEmail={effectiveEmail}
           unreadNotificationsCount={unreadNotificationsCount}
+          expiryAlert={expiryAlert}
           onOpenMobileMenu={() => setIsMobileOpen(true)}
         />
         <main className="app-shell__content">

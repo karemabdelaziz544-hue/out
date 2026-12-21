@@ -7,6 +7,7 @@ import { DynamicIcon } from "@/components/ui/icon";
 import { RoleBadge } from "@/components/ui/badge";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import type { UserRole, Profile, CurrentUser } from "@/types";
+import type { HeaderExpiryAlert } from "@/lib/company/expiry";
 
 interface HeaderProps {
   role?: UserRole | null;
@@ -14,6 +15,7 @@ interface HeaderProps {
   profile?: Profile | null;
   userEmail?: string;
   unreadNotificationsCount?: number;
+  expiryAlert?: HeaderExpiryAlert | null;
   onOpenMobileMenu?: () => void;
 }
 
@@ -27,6 +29,9 @@ const PAGE_TITLES: Record<string, string> = {
   "/my-documents": "مستنداتي",
   "/company": "بيانات الشركة",
   "/company-documents": "مستندات الشركات",
+  "/company-expiry": "صلاحية مستندات الشركات",
+  "/intake": "طلبات واتساب",
+  "/calculator": "حاسبة الجمارك",
   "/tasks": "المهام والعمليات",
   "/team": "فريق العمل",
   "/notifications": "الإشعارات",
@@ -41,6 +46,7 @@ export function Header({
   profile,
   userEmail,
   unreadNotificationsCount = 0,
+  expiryAlert = null,
   onOpenMobileMenu,
 }: HeaderProps) {
   const pathname = usePathname();
@@ -68,8 +74,25 @@ export function Header({
         </div>
       </div>
 
-      {/* ─── Left: Theme Toggle, Notifications & User Summary ──────────────── */}
+      {/* ─── Left: Expiry Alert, Theme Toggle, Notifications & User Summary ── */}
       <div className="app-header__left">
+        {expiryAlert && (
+          <Link
+            href={expiryAlert.href}
+            role="status"
+            title={expiryAlert.title}
+            aria-label={expiryAlert.title}
+            className={`header-expiry-alert ${
+              expiryAlert.state === "expired"
+                ? "header-expiry-alert--expired"
+                : "header-expiry-alert--expiring"
+            }`}
+          >
+            <DynamicIcon name="AlertTriangle" size={15} />
+            <span>{expiryAlert.label}</span>
+          </Link>
+        )}
+
         {/* Theme Toggle */}
         <ThemeToggle variant="icon" />
 

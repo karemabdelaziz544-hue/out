@@ -2210,6 +2210,52 @@ html[data-theme="dark"] .login-form__link--highlight {
   cursor: pointer;
 }
 
+.header-expiry-alert {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 34px;
+  padding-block: var(--space-1);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.2;
+  white-space: nowrap;
+  text-decoration: none;
+  border: 1px solid transparent;
+  transition: opacity var(--transition-fast), border-color var(--transition-fast);
+}
+
+.header-expiry-alert:hover {
+  opacity: 0.9;
+}
+
+.header-expiry-alert--expired {
+  background-color: var(--color-danger-bg);
+  color: var(--color-danger);
+  border-color: var(--color-danger-border);
+}
+
+.header-expiry-alert--expiring {
+  background-color: var(--color-warning-bg);
+  color: var(--color-warning);
+  border-color: var(--color-warning-border);
+}
+
+@media (max-width: 639px) {
+  .header-expiry-alert {
+    padding-inline: var(--space-2);
+    font-size: 0.7rem;
+  }
+
+  .header-expiry-alert span {
+    max-width: 110px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
 .header-icon-btn:hover {
   background-color: var(--color-hover-overlay);
   color: var(--color-text-primary);
@@ -3575,6 +3621,9 @@ html[data-theme="dark"] .login-form__link--highlight {
 .text-gray-500 { color: var(--color-text-muted); }
 
 .text-accent { color: var(--color-text-accent); }
+.text-accent-ink { color: var(--color-accent-ink); }
+.bg-accent.text-neutral-950,
+.bg-accent .text-neutral-950 { color: var(--color-accent-ink); }
 .text-blue-600 { color: var(--color-info); }
 .text-blue-700 { color: var(--color-info); }
 .text-blue-800 { color: var(--color-info); }

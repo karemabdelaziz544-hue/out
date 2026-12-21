@@ -368,3 +368,125 @@ export function countCompanyExpiryFilters<
     valid,
   };
 }
+
+export interface HeaderExpiryAlert {
+  state: "expired" | "expiring";
+  expiredCount: number;
+  expiringCount: number;
+  href: string;
+  label: string;
+  title: string;
+}
+
+/**
+ * Builds the dashboard header expiry badge/link for a customer company.
+ */
+export function buildHeaderExpiryAlertFromAlerts(
+  alerts: readonly CompanyExpiryAlertItem[],
+  href = "/company",
+): HeaderExpiryAlert | null {
+  if (alerts.length === 0) return null;
+  let expiredCount = 0;
+  let expiringCount = 0;
+  for (const a of alerts) {
+    if (a.state === "expired") expiredCount++;
+    else expiringCount++;
+  }
+
+  const namesSummary = alerts
+    .slice(0, 4)
+    .map((a) =>
+      a.daysLeft <= 0
+        ? a.daysLeft === 0
+          ? `${a.labelAr} (ينتهي اليوم)`
+          : `${a.labelAr} (منتهي منذ ${Math.abs(a.daysLeft)} يوم)`
+        : `${a.labelAr} (باقي ${a.daysLeft} يوم)`,
+    )
+    .join("، ");
+
+  if (expiredCount > 0) {
+    return {
+      state: "expired",
+      expiredCount,
+      expiringCount,
+      href,
+      label: `مستندات منتهية (${expiredCount})`,
+      title: `مستندات الشركة منتهية أو قريبة الانتهاء: ${namesSummary}`,
+    };
+  }
+
+  return {
+    state: "expiring",
+    expiredCount: 0,
+    expiringCount,
+    href,
+    label: `صلاحية قريبة (${expiringCount})`,
+    title: `مستندات شركة تنتهي خلال ${EXPIRY_WARNING_WINDOW_DAYS} يومًا: ${namesSummary}`,
+  };
+}
+
+/**
+ * Builds the dashboard header expiry badge/link for admin, manager, and data_entry staff.
+ */
+export function buildAdminHeaderExpiryAlert(
+  counts: { expired: number; expiring: number },
+  href = "/company-expiry",
+): HeaderExpiryAlert | null {
+  if (counts.expired === 0 && counts.expiring === 0) return null;
+
+  if (counts.expired > 0) {
+    const extra =
+      counts.expiring > 0 ? ` و${counts.expiring} شركة قريبة الانتهاء` : "";
+    return {
+      state: "expired",
+      expiredCount: counts.expired,
+      expiringCount: counts.expiring,
+      href,
+      label: `شركات منتهية (${counts.expired})`,
+      title: `توجد ${counts.expired} شركة لديها مستندات منتهية الصلاحية${extra}`,
+    };
+  }
+
+  return {
+    state: "expiring",
+    expiredCount: 0,
+    expiringCount: counts.expiring,
+    href,
+    label: `صلاحية قريبة (${counts.expiring})`,
+    title: `توجد ${counts.expiring} شركة لديها مستندات تنتهي خلال ${EXPIRY_WARNING_WINDOW_DAYS} يومًا`,
+  };
+}
+
+/**
+ * Computes an immediate inline field warning when an expiry date is in the past,
+ * today, or within the 30-day warning window. Past dates are explicitly allowed.
+ */
+export function getExpiryFieldFlag(
+  rawDate: string | null | undefined,
+  todayIso: string = getCairoTodayIso(),
+): { state: "expired" | "expiring"; message: string } | null {
+  const parsed = parseOptionalIsoDate(rawDate);
+  if (!parsed.valid || !parsed.value) return null;
+
+  const daysLeft = diffCalendarDays(parsed.value, todayIso);
+  if (daysLeft === null) return null;
+
+  if (daysLeft <= 0) {
+    return {
+      state: "expired",
+      message:
+        daysLeft === 0
+          ? "ينتهي اليوم — يُسمح بالحفظ ولكن يُنصح بالتجديد فورًا لتجنب إيقاف إنشاء الشحنات."
+          : `منتهي منذ ${Math.abs(daysLeft)} يوم — يُسمح بالحفظ ولكن سيتوقف إنشاء الشحنات الجديدة حتى التجديد.`,
+    };
+  }
+
+  if (daysLeft <= EXPIRY_WARNING_WINDOW_DAYS) {
+    return {
+      state: "expiring",
+      message: `ينتهي خلال ${daysLeft} يوم — يُنصح بالتجديد قريبًا.`,
+    };
+  }
+
+  return null;
+}

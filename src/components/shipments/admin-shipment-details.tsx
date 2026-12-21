@@ -973,7 +973,7 @@ export function AdminShipmentDetails({
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="space-y-3 min-w-0 flex-1">
               <div className="flex items-center gap-2.5 flex-wrap">
-                <span className="w-8 h-8 rounded-xl bg-accent text-neutral-950 font-black text-sm flex items-center justify-center font-mono shadow-xs shrink-0">
+                <span className="w-8 h-8 rounded-xl bg-accent text-accent-ink font-black text-sm flex items-center justify-center font-mono shadow-xs shrink-0">
                   {opAction.stageNumber}
                 </span>
                 <h2 className="text-lg sm:text-xl font-black text-white tracking-tight">

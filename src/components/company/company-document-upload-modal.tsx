@@ -14,6 +14,11 @@ import {
   uploadCompanyDocumentAction,
   replaceCompanyDocumentAction,
 } from "@/lib/company-documents/actions";
+import {
+  getCairoTodayIso,
+  getExpiryFieldFlag,
+  parseOptionalIsoDate,
+} from "@/lib/company/expiry";
 import type { CompanyDocument, CompanyDocumentType } from "@/types";
 import { COMPANY_DOCUMENT_TYPE_LABELS } from "@/types";
 
@@ -49,6 +54,7 @@ export function CompanyDocumentUploadModal({
 
   const isReplace = Boolean(existingDocument);
   const docTitle = COMPANY_DOCUMENT_TYPE_LABELS[documentType] || documentType;
+  const expiryFlag = getExpiryFieldFlag(expiresAt, getCairoTodayIso());
 
   const handleFileValidation = (file: File): boolean => {
     setErrorMessage(null);
@@ -92,6 +98,14 @@ export function CompanyDocumentUploadModal({
     if (!selectedFile) {
       setErrorMessage("يرجى اختيار ملف أولاً.");
       return;
+    }
+
+    if (expiresAt.trim()) {
+      const parsedExpiry = parseOptionalIsoDate(expiresAt, "تاريخ الانتهاء");
+      if (!parsedExpiry.valid) {
+        setErrorMessage(parsedExpiry.error);
+        return;
+      }
     }
 
     setIsSubmitting(true);
@@ -357,6 +371,26 @@ export function CompanyDocumentUploadModal({
               className="input-group__input"
               style={{ direction: "ltr", textAlign: "right" }}
             />
+            {expiryFlag && (
+              <span
+                role="status"
+                style={{
+                  fontSize: "var(--font-size-xs)",
+                  fontWeight: 600,
+                  color:
+                    expiryFlag.state === "expired"
+                      ? "var(--color-danger)"
+                      : "var(--color-warning)",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "0.35rem",
+                  marginTop: "0.25rem",
+                }}
+              >
+                <DynamicIcon name="AlertTriangle" size={14} />
+                <span>{expiryFlag.message}</span>
+              </span>
+            )}
           </div>
 
           {/* Action Buttons */}
@@ -372,7 +406,7 @@ export function CompanyDocumentUploadModal({
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="btn btn-secondary"
+              className="btn btn--ghost btn--md"
               style={{ fontSize: "var(--font-size-sm)" }}
             >
               إلغاء
@@ -381,7 +415,7 @@ export function CompanyDocumentUploadModal({
             <button
               type="submit"
               disabled={!selectedFile || isSubmitting}
-              className="btn btn-primary"
+              className="btn btn--primary btn--md"
               style={{
                 fontSize: "var(--font-size-sm)",
                 display: "inline-flex",
