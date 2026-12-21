@@ -3,6 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Modal, RoleBadge } from "@/components/ui";
+import { useToast } from "@/components/ui/toast";
 import { DynamicIcon } from "@/components/ui/icon";
 import { formatDateAr } from "@/lib/utils";
 import {
@@ -32,6 +33,7 @@ export function TeamManagementView({
   currentAdminId,
 }: TeamManagementViewProps) {
   const router = useRouter();
+  const toast = useToast();
   const [isPending, startTransition] = useTransition();
 
   // Search & Filter State
@@ -118,12 +120,10 @@ export function TeamManagementView({
 
       setIsAddOpen(false);
       resetAddModal();
-      setFeedback({
-        type: "success",
-        text:
-          res.message ||
+      toast.success(
+        res.message ||
           "تم إضافة عضو الفريق بنجاح. يدخل العضو عبر /forgot-password لتعيين كلمة المرور الخاصة به.",
-      });
+      );
       router.refresh();
     });
   }
@@ -138,10 +138,7 @@ export function TeamManagementView({
         setFeedback({ type: "error", text: res.error || "تعذر تغيير الدور." });
         return;
       }
-      setFeedback({
-        type: "success",
-        text: res.message || "تم تغيير الدور الوظيفي بنجاح.",
-      });
+      toast.success(res.message || "تم تغيير الدور الوظيفي بنجاح.");
       router.refresh();
     });
   }
@@ -159,10 +156,7 @@ export function TeamManagementView({
         });
         return;
       }
-      setFeedback({
-        type: "success",
-        text: res.message || "تم تحديث حالة الحساب بنجاح.",
-      });
+      toast.success(res.message || "تم تحديث حالة الحساب بنجاح.");
       router.refresh();
     });
   }

@@ -12,6 +12,7 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Modal, StageSectionSkeleton } from "@/components/ui";
+import { useToast } from "@/components/ui/toast";
 import { DynamicIcon } from "@/components/ui/icon";
 import { formatDateAr, formatCurrency } from "@/lib/utils";
 import { DocumentPreviewModal } from "@/components/documents/document-preview-modal";
@@ -42,6 +43,7 @@ export function AdminInvoiceReviewSection({
   isLoading = false,
 }: AdminInvoiceReviewSectionProps) {
   const router = useRouter();
+  const toast = useToast();
   const [previewDoc, setPreviewDoc] = useState<DocumentItem | null>(null);
 
   // Revision Modal State
@@ -90,7 +92,7 @@ export function AdminInvoiceReviewSection({
       if (!res.success) {
         setActionError(res.error || "تعذر اعتماد الفاتورة.");
       } else {
-        setActionSuccess(res.message || "تم اعتماد الفاتورة المبدئية بنجاح.");
+        toast.success(res.message || "تم اعتماد الفاتورة المبدئية بنجاح.");
         router.refresh();
       }
     } catch {
@@ -125,7 +127,7 @@ export function AdminInvoiceReviewSection({
       if (!res.success) {
         setActionError(res.error || "تعذر إرسال طلب التعديل.");
       } else {
-        setActionSuccess(res.message || "تم إرسال طلب التعديل بنجاح.");
+        toast.success(res.message || "تم إرسال طلب التعديل بنجاح.");
         setIsRevisionModalOpen(false);
         setRevisionNote("");
         router.refresh();

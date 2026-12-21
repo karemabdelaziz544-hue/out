@@ -145,7 +145,11 @@ export function SiteHeader() {
           <button
             type="button"
             className="landing-theme-toggle"
-            aria-label={landingHeaderCopy.themeToggleLabel}
+            aria-label={
+              isDark
+                ? landingHeaderCopy.themeToggleToLightLabel
+                : landingHeaderCopy.themeToggleLabel
+            }
             aria-pressed={isDark}
             onClick={() => theme?.toggleTheme()}
           >

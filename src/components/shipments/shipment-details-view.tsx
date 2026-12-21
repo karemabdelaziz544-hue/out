@@ -30,6 +30,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DynamicIcon } from "@/components/ui/icon";
 import { Button } from "@/components/ui";
+import { useToast } from "@/components/ui/toast";
 import { ShipmentStatusBadge } from "./shipment-status-badge";
 import { DocumentPreviewModal } from "@/components/documents/document-preview-modal";
 import { CustomerSevenStationTimeline } from "./customer-seven-station-timeline";
@@ -113,6 +114,7 @@ export function ShipmentDetailsView({
   dutyEstimate = null,
 }: ShipmentDetailsViewProps) {
   const router = useRouter();
+  const toast = useToast();
   const [isPending, startTransition] = useTransition();
   const [clientActionFeedback, setClientActionFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
@@ -145,7 +147,7 @@ export function ShipmentDetailsView({
       try {
         const res = await customerApproveEstimateAction(fd);
         if (res.success) {
-          setClientActionFeedback({ type: "success", text: res.message || "تم اعتماد تقدير السعر بنجاح." });
+          toast.success(res.message || "تم اعتماد تقدير السعر بنجاح.");
           router.refresh();
         } else {
           setClientActionFeedback({ type: "error", text: res.error || "فشل اعتماد السعر." });
@@ -169,7 +171,7 @@ export function ShipmentDetailsView({
       try {
         const res = await customerRequestNegotiationAction(fd);
         if (res.success) {
-          setClientActionFeedback({ type: "success", text: res.message || "تم طلب التفاوض على السعر بنجاح." });
+          toast.success(res.message || "تم طلب التفاوض على السعر بنجاح.");
           router.refresh();
         } else {
           setClientActionFeedback({ type: "error", text: res.error || "فشل إرسال طلب التفاوض." });
@@ -198,7 +200,7 @@ export function ShipmentDetailsView({
       try {
         const res = await customerApproveFinalPriceAction(fd);
         if (res.success) {
-          setClientActionFeedback({ type: "success", text: res.message || "تم اعتماد السعر النهائي بنجاح." });
+          toast.success(res.message || "تم اعتماد السعر النهائي بنجاح.");
           router.refresh();
         } else {
           setClientActionFeedback({ type: "error", text: res.error || "فشل اعتماد السعر النهائي." });
@@ -230,7 +232,7 @@ export function ShipmentDetailsView({
       try {
         const res = await customerResubmitInvoiceAction(fd);
         if (res.success) {
-          setClientActionFeedback({ type: "success", text: res.message || "تم رفع الفاتورة المحدثة بنجاح." });
+          toast.success(res.message || "تم رفع الفاتورة المحدثة بنجاح.");
           setInvoiceFile(null);
           if (invoiceFileInputRef.current) invoiceFileInputRef.current.value = "";
           router.refresh();
@@ -264,7 +266,7 @@ export function ShipmentDetailsView({
       try {
         const res = await customerUploadShipmentDocumentAction(fd);
         if (res.success) {
-          setClientActionFeedback({ type: "success", text: res.message || "تم رفع المستند بنجاح." });
+          toast.success(res.message || "تم رفع المستند بنجاح.");
           router.refresh();
         } else {
           setClientActionFeedback({ type: "error", text: res.error || "فشل رفع المستند." });
@@ -357,6 +359,7 @@ export function ShipmentDetailsView({
     }
     setCopiedRef(true);
     setTimeout(() => setCopiedRef(false), 2500);
+    toast.success("تم نسخ رقم الشحنة بنجاح");
   };
 
   const categoryLabel = journey?.goods_category
@@ -1660,7 +1663,7 @@ export function ShipmentDetailsView({
           customsObligations={customsObligations}
           dutyEstimate={dutyEstimate}
           onPreviewDocument={(doc) => setPreviewDoc(doc)}
-          onFeedback={(fb) => setClientActionFeedback(fb)}
+          onFeedback={(fb) => setClientActionFeedback(fb.type === "error" ? fb : null)}
           onActionClick={(tab) => {
             setSelectedStation(null);
             setActiveTab(tab);
@@ -1703,14 +1706,6 @@ export function ShipmentDetailsView({
           >
             <DynamicIcon name="X" size={14} />
           </Button>
-        </div>
-      )}
-
-      {/* Copy Confirmation Toast */}
-      {copiedRef && (
-        <div className="ship-toast ship-toast--success" role="status" aria-live="polite">
-          <DynamicIcon name="Check" size={16} />
-          <span>تم نسخ رقم الشحنة بنجاح</span>
         </div>
       )}
     </div>

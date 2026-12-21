@@ -1,7 +1,9 @@
+import { Suspense } from "react";
 import { connection } from "next/server";
 import { requireAuth } from "@/lib/auth/guards";
 import { getUnreadNotificationCount } from "@/lib/notifications/queries";
 import { AppShell } from "@/components/layout";
+import { DashboardSkeleton } from "@/components/ui";
 import type { Metadata } from "next";
 
 export const instant = false;
@@ -28,7 +30,9 @@ export default async function DashboardLayout({
       userEmail={currentUser.email}
       unreadNotificationsCount={unreadNotificationsCount}
     >
-      {children}
+      <Suspense fallback={<DashboardSkeleton />}>
+        {children}
+      </Suspense>
     </AppShell>
   );
 }

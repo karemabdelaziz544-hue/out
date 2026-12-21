@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { connection } from "next/server";
 import { requireAuth } from "@/lib/auth/guards";
 import { getRoleLabel } from "@/lib/utils";
@@ -7,6 +8,8 @@ import { getCairoTodayIso } from "@/lib/company/expiry";
 import { getCustomerShipments, getAdminShipments } from "@/lib/shipments/queries";
 import { createClient } from "@/lib/supabase/server";
 import { CustomerDashboardView, AdminDashboardView } from "@/components/dashboard";
+import { DashboardSkeleton } from "@/components/ui";
+import type { CurrentUser } from "@/types";
 import type { Metadata } from "next";
 
 export const instant = false;
@@ -16,10 +19,7 @@ export const metadata: Metadata = {
   description: "لوحة العمليات الرئيسية لمتابعة طلبات التخليص الجمركي والشحنات والمستندات.",
 };
 
-export default async function DashboardPage() {
-  await connection();
-  const currentUser = await requireAuth();
-
+async function DashboardContent({ currentUser }: { currentUser: CurrentUser }) {
   const displayName = currentUser.fullName || currentUser.email || "المستخدم";
   const roleLabel = getRoleLabel(currentUser.role);
 
@@ -87,5 +87,16 @@ export default async function DashboardPage() {
         recentShipments={adminShipmentsResult.shipments}
       />
     </div>
+  );
+}
+
+export default async function DashboardPage() {
+  await connection();
+  const currentUser = await requireAuth();
+
+  return (
+    <Suspense fallback={<DashboardSkeleton />}>
+      <DashboardContent currentUser={currentUser} />
+    </Suspense>
   );
 }

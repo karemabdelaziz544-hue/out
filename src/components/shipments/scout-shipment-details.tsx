@@ -16,6 +16,7 @@ import React, { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui";
+import { useToast } from "@/components/ui/toast";
 import { DynamicIcon } from "@/components/ui/icon";
 import { ShipmentStatusBadge } from "./shipment-status-badge";
 import { buildAuthoritativeTenStageJourney } from "@/lib/shipments/canonical-journey-adapter";
@@ -69,6 +70,7 @@ export function ScoutShipmentDetails({
   currentUserId,
 }: ScoutShipmentDetailsProps) {
   const router = useRouter();
+  const toast = useToast();
   const [isPending, startTransition] = useTransition();
   const [copiedRef, setCopiedRef] = useState(false);
 
@@ -152,10 +154,7 @@ export function ScoutShipmentDetails({
       try {
         const res = await updateCustomsStageAction(fd);
         if (res.success) {
-          setFeedback({
-            type: "success",
-            text: res.message || "تم حفظ وتحديث نتائج الكشف الميداني بنجاح.",
-          });
+          toast.success(res.message || "تم حفظ وتحديث نتائج الكشف الميداني بنجاح.");
           router.refresh();
         } else {
           setFeedback({

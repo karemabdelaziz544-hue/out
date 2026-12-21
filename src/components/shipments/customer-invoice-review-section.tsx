@@ -14,6 +14,7 @@
 import React, { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Modal, StageSectionSkeleton } from "@/components/ui";
+import { useToast } from "@/components/ui/toast";
 import { DynamicIcon } from "@/components/ui/icon";
 import { formatDateAr } from "@/lib/utils";
 import { DocumentPreviewModal } from "@/components/documents/document-preview-modal";
@@ -34,6 +35,7 @@ export function CustomerInvoiceReviewSection({
   isLoading = false,
 }: CustomerInvoiceReviewSectionProps) {
   const router = useRouter();
+  const toast = useToast();
   const [previewDoc, setPreviewDoc] = useState<DocumentItem | null>(null);
 
   // Replace / Resubmit Modal State
@@ -139,7 +141,7 @@ export function CustomerInvoiceReviewSection({
       if (!res.success) {
         setErrorMessage(res.error || "تعذر إعادة رفع الفاتورة.");
       } else {
-        setSuccessMessage(res.message || "تم إعادة رفع الفاتورة بنجاح.");
+        toast.success(res.message || "تم إعادة رفع الفاتورة بنجاح.");
         setIsResubmitModalOpen(false);
         setSelectedFile(null);
         router.refresh();

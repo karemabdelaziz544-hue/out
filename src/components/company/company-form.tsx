@@ -10,6 +10,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { DynamicIcon } from "@/components/ui/icon";
+import { useToast } from "@/components/ui/toast";
 import { saveCustomerCompanyAction } from "@/lib/company/actions";
 import type { Company } from "@/types";
 
@@ -19,6 +20,7 @@ interface CompanyFormProps {
 
 export function CompanyForm({ initialCompany }: CompanyFormProps) {
   const router = useRouter();
+  const toast = useToast();
   const [isPending, startTransition] = useTransition();
 
   // Local state for all fields
@@ -48,15 +50,7 @@ export function CompanyForm({ initialCompany }: CompanyFormProps) {
   const [address, setAddress] = useState(initialCompany?.address || "");
 
   // Notification / Feedback states
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => {
-      setToastMessage(null);
-    }, 4500);
-  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -90,7 +84,7 @@ export function CompanyForm({ initialCompany }: CompanyFormProps) {
     startTransition(async () => {
       const res = await saveCustomerCompanyAction(formData);
       if (res.success) {
-        showToast(res.message || "تم حفظ بيانات الشركة بنجاح.");
+        toast.success(res.message || "تم حفظ بيانات الشركة بنجاح.");
         if (res.company) {
           setName(res.company.name || "");
           setCommercialRegNumber(res.company.commercial_registration_number || "");
@@ -450,14 +444,6 @@ export function CompanyForm({ initialCompany }: CompanyFormProps) {
           </div>
         </form>
       </div>
-
-      {/* Success Toast */}
-      {toastMessage && (
-        <div className="feedback-toast feedback-toast--success" role="status">
-          <DynamicIcon name="Check" size={18} />
-          <span>{toastMessage}</span>
-        </div>
-      )}
     </>
   );
 }

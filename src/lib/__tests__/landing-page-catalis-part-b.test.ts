@@ -270,7 +270,7 @@ describe("OUT landing page — header theme toggle", () => {
         React.createElement(SiteHeader),
       ),
     );
-    assert.match(darkHtml, /aria-label="تبديل الوضع الليلي" aria-pressed="true"/);
+    assert.match(darkHtml, /aria-label="تبديل الوضع الفاتح" aria-pressed="true"/);
     assert.match(darkHtml, /lucide-sun/);
 
     const layoutSrc = readFile("src/app/layout.tsx");

@@ -4,6 +4,7 @@ import React, { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DynamicIcon } from "@/components/ui/icon";
+import { useToast } from "@/components/ui/toast";
 import {
   markNotificationAsReadAction,
   markAllNotificationsAsReadAction,
@@ -20,6 +21,7 @@ export function NotificationsView({
   initialNotifications,
 }: NotificationsViewProps) {
   const router = useRouter();
+  const toast = useToast();
   const [filter, setFilter] = useState<"all" | "unread">("all");
   const [isPending, startTransition] = useTransition();
   const [actionError, setActionError] = useState<string | null>(null);
@@ -37,6 +39,7 @@ export function NotificationsView({
       if (!res.success && res.error) {
         setActionError(res.error);
       } else {
+        toast.success("تم تعليم جميع الإشعارات كمقروءة.");
         router.refresh();
       }
     });
@@ -49,6 +52,7 @@ export function NotificationsView({
       if (!res.success && res.error) {
         setActionError(res.error);
       } else {
+        toast.success("تم تعليم جميع الإشعارات كمقروءة.");
         router.refresh();
       }
     });

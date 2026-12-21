@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState, useTransition } from "react";
 import { Button } from "@/components/ui";
+import { useToast } from "@/components/ui/toast";
 import { DynamicIcon } from "@/components/ui/icon";
 import {
   overrideDutyEstimateAction,
@@ -67,6 +68,7 @@ export function DutyEstimateForm({
   onDraftChange,
   onCancel,
 }: DutyEstimateFormProps) {
+  const toast = useToast();
   const [isSearching, startSearchTransition] = useTransition();
   const [isSubmitting, startSubmitTransition] = useTransition();
 
@@ -425,10 +427,7 @@ export function DutyEstimateForm({
         mode === "override" ? overrideDutyEstimateAction : saveDutyEstimateAction;
       const res = await actionFn(fd);
       if (res.success && res.estimate) {
-        setFeedback({
-          type: "success",
-          text: res.message || "تم حفظ التقدير الجمركي بنجاح.",
-        });
+        toast.success(res.message || "تم حفظ التقدير الجمركي بنجاح.");
         onSaved?.(res.estimate);
       } else {
         setFeedback({

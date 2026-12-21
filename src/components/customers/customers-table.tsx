@@ -11,6 +11,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Avatar } from "@/components/ui/avatar";
 import { DynamicIcon } from "@/components/ui/icon";
+import { useToast } from "@/components/ui/toast";
 import { formatDateAr } from "@/lib/utils";
 import { StatusToggleModal } from "./status-toggle-modal";
 import type { Customer } from "@/types";
@@ -28,15 +29,8 @@ export function CustomersTable({
   isFiltered,
 }: CustomersTableProps) {
   const router = useRouter();
+  const toast = useToast();
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => {
-      setToastMessage(null);
-    }, 4000);
-  };
 
   const handleClear = () => {
     router.replace("/customers");
@@ -214,18 +208,10 @@ export function CustomersTable({
         isOpen={!!selectedCustomer}
         onClose={() => setSelectedCustomer(null)}
         onSuccess={(msg) => {
-          showToast(msg);
+          toast.success(msg);
           router.refresh();
         }}
       />
-
-      {/* Toast Feedback */}
-      {toastMessage && (
-        <div className="feedback-toast feedback-toast--success" role="status">
-          <DynamicIcon name="Check" size={18} />
-          <span>{toastMessage}</span>
-        </div>
-      )}
     </>
   );
 }

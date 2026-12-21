@@ -21,6 +21,7 @@ import {
   ShipmentFormSkeleton,
   type ChoiceCardOption,
 } from "@/components/ui";
+import { useToast } from "@/components/ui/toast";
 import { createOrSaveShipmentAction } from "@/lib/shipments/actions";
 import {
   clearPersistedGoodsCategory,
@@ -172,10 +173,10 @@ export function CreateShipmentForm({
   const [isDragging, setIsDragging] = useState(false);
 
   // Status feedback
+  const toast = useToast();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<NewShipmentField, string>>>({});
   const [errorSummaryList, setErrorSummaryList] = useState<string[]>([]);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   // Check if an invoice is already attached in this draft
   const existingInvoice = existingDocuments.find(
@@ -320,7 +321,7 @@ export function CreateShipmentForm({
     setErrorSummaryList([]);
     setFieldErrors({});
     setFileError(null);
-    setSuccessMessage(null);
+    setErrorMessage(null);
 
     if (isStaffCreator) {
       if (!selectedCompanyId) {
@@ -429,20 +430,18 @@ export function CreateShipmentForm({
             }
           }
           clearPersistedGoodsCategory(initialDraft?.id);
-          setSuccessMessage((res.message || "تمت العملية بنجاح.") + extraMsg);
-          setTimeout(() => {
-            if (isStaffCreator) {
-              if (res.shipmentId) {
-                router.push(`/shipments/${res.shipmentId}`);
-              } else {
-                router.push("/shipments");
-              }
-            } else if (res.shipmentId) {
-              router.push(`/my-shipments/${res.shipmentId}`);
+          toast.success((res.message || "تمت العملية بنجاح.") + extraMsg);
+          if (isStaffCreator) {
+            if (res.shipmentId) {
+              router.push(`/shipments/${res.shipmentId}`);
             } else {
-              router.push("/my-shipments");
+              router.push("/shipments");
             }
-          }, 900);
+          } else if (res.shipmentId) {
+            router.push(`/my-shipments/${res.shipmentId}`);
+          } else {
+            router.push("/my-shipments");
+          }
         } else {
           setErrorMessage(res.error || "تعذر إتمام العملية.");
         }
@@ -700,27 +699,6 @@ export function CreateShipmentForm({
               ))}
             </ul>
           )}
-        </div>
-      )}
-
-      {successMessage && (
-        <div
-          style={{
-            marginBottom: "1.25rem",
-            padding: "0.875rem 1rem",
-            backgroundColor: "var(--color-accent-subtle)",
-            border: "1px solid var(--color-accent-border)",
-            borderRadius: "var(--radius-md)",
-            color: "var(--color-text-primary)",
-            display: "flex",
-            alignItems: "center",
-            gap: "0.5rem",
-            fontWeight: "var(--font-weight-medium)",
-          }}
-          role="status"
-        >
-          <DynamicIcon name="CheckCircle" size={18} />
-          <span>{successMessage}</span>
         </div>
       )}
 

@@ -18,6 +18,7 @@
 import React, { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Modal, StageSectionSkeleton } from "@/components/ui";
+import { useToast } from "@/components/ui/toast";
 import { DynamicIcon } from "@/components/ui/icon";
 import { formatDateAr } from "@/lib/utils";
 import { recordExternalOperationAction } from "@/lib/shipments/external-operations-actions";
@@ -47,6 +48,7 @@ export function AdminExternalOperationsSection({
   isLoading = false,
 }: AdminExternalOperationsSectionProps) {
   const router = useRouter();
+  const toast = useToast();
   const [isPending, startTransition] = useTransition();
 
   // Filter States
@@ -136,15 +138,13 @@ export function AdminExternalOperationsSection({
     startTransition(async () => {
       const res = await recordExternalOperationAction(formData);
       if (res.success) {
-        setFormSuccess(res.message || "تم تسجيل الإجراء الخارجي بنجاح.");
-        setTimeout(() => {
-          setIsModalOpen(false);
-          setFormSuccess(null);
-          setFormDescription("");
-          setFormExternalRef("");
-          setFormExternalResponse("");
-          router.refresh();
-        }, 800);
+        toast.success(res.message || "تم تسجيل الإجراء الخارجي بنجاح.");
+        setIsModalOpen(false);
+        setFormSuccess(null);
+        setFormDescription("");
+        setFormExternalRef("");
+        setFormExternalResponse("");
+        router.refresh();
       } else {
         setFormError(res.error || "تعذر حفظ الإجراء الخارجي.");
       }

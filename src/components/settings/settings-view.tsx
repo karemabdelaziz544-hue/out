@@ -13,6 +13,7 @@ import React, { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DynamicIcon } from "@/components/ui/icon";
+import { useToast } from "@/components/ui/toast";
 import { updateNotificationPreferencesAction } from "@/lib/settings/actions";
 import {
   DEFAULT_NOTIFICATION_PREFERENCES,
@@ -32,6 +33,7 @@ export function SettingsView({
   isReadOnly = false,
 }: SettingsViewProps) {
   const router = useRouter();
+  const toast = useToast();
   const [isPending, startTransition] = useTransition();
   const [notifyShipmentStatus, setNotifyShipmentStatus] = useState(
     initialPreferences.notifyShipmentStatus,
@@ -40,12 +42,10 @@ export function SettingsView({
   const [notifyInvoice, setNotifyInvoice] = useState(initialPreferences.notifyInvoice);
   const [notifyAcid, setNotifyAcid] = useState(initialPreferences.notifyAcid);
   const [notifyDocs, setNotifyDocs] = useState(initialPreferences.notifyDocs);
-  const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
 
   const handleSavePreferences = () => {
     if (isReadOnly) return;
-    setSaveSuccess(null);
     setSaveError(null);
 
     startTransition(async () => {
@@ -58,11 +58,8 @@ export function SettingsView({
       });
 
       if (res.success) {
-        setSaveSuccess(res.message || "تم حفظ تفضيلات الإشعارات بنجاح.");
+        toast.success(res.message || "تم حفظ تفضيلات الإشعارات بنجاح.");
         router.refresh();
-        setTimeout(() => {
-          setSaveSuccess(null);
-        }, 3500);
       } else {
         setSaveError(res.error || "تعذر حفظ تفضيلات الإشعارات.");
       }
@@ -138,28 +135,7 @@ export function SettingsView({
         </Link>
       </div>
 
-      {/* Save Success / Error Alert */}
-      {saveSuccess && (
-        <div
-          role="status"
-          style={{
-            padding: "0.875rem 1.25rem",
-            backgroundColor: "var(--color-success-bg)",
-            border: "1px solid var(--color-success-border)",
-            borderRadius: "var(--radius-md)",
-            color: "var(--color-success)",
-            display: "flex",
-            alignItems: "center",
-            gap: "0.625rem",
-            fontSize: "var(--font-size-sm)",
-            fontWeight: "var(--font-weight-medium)",
-          }}
-        >
-          <DynamicIcon name="CheckCircle" size={18} />
-          <span>{saveSuccess}</span>
-        </div>
-      )}
-
+      {/* Save Error Alert */}
       {saveError && (
         <div
           role="alert"

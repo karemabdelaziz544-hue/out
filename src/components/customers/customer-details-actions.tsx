@@ -9,6 +9,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { DynamicIcon } from "@/components/ui/icon";
+import { useToast } from "@/components/ui/toast";
 import { StatusToggleModal } from "./status-toggle-modal";
 import type { Customer } from "@/types";
 
@@ -18,15 +19,8 @@ interface CustomerDetailsActionsProps {
 
 export function CustomerDetailsActions({ customer }: CustomerDetailsActionsProps) {
   const router = useRouter();
+  const toast = useToast();
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => {
-      setToastMessage(null);
-    }, 4000);
-  };
 
   return (
     <>
@@ -55,18 +49,10 @@ export function CustomerDetailsActions({ customer }: CustomerDetailsActionsProps
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         onSuccess={(msg) => {
-          showToast(msg);
+          toast.success(msg);
           router.refresh();
         }}
       />
-
-      {/* Toast Feedback */}
-      {toastMessage && (
-        <div className="feedback-toast feedback-toast--success" role="status">
-          <DynamicIcon name="Check" size={18} />
-          <span>{toastMessage}</span>
-        </div>
-      )}
     </>
   );
 }

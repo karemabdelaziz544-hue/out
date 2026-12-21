@@ -29,6 +29,7 @@ export interface ActionResult {
   success: boolean;
   error?: string;
   message?: string;
+  redirectTo?: string;
   requiresEmailConfirmation?: boolean;
 }
 
@@ -95,10 +96,13 @@ export async function loginAction(
     }
   }
 
-  // Redirect safely to destination or dashboard (Open Redirect protection)
+  // Return safe destination so the client paints the dashboard skeleton immediately during transition
   const redirectParam = formData.get("redirect") as string | null;
   const safeRedirectUrl = getSafeRedirectUrl(redirectParam, routes.dashboard);
-  redirect(safeRedirectUrl);
+  return {
+    success: true,
+    redirectTo: safeRedirectUrl,
+  };
 }
 
 // ─── Register Action ──────────────────────────────────────────────────────────

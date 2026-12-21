@@ -4,6 +4,7 @@ import React, { useState, useTransition, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DynamicIcon } from "@/components/ui/icon";
+import { useToast } from "@/components/ui/toast";
 import { formatDateAr } from "@/lib/utils";
 import type { AdminTaskItem } from "@/types/task";
 import type { CustomsStageStatus } from "@/types/journey";
@@ -38,6 +39,7 @@ function TaskDetailModalContent({
   onTaskUpdated?: () => void;
 }) {
   const router = useRouter();
+  const toast = useToast();
   const [isPending, startTransition] = useTransition();
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
 
@@ -74,10 +76,7 @@ function TaskDetailModalContent({
     startTransition(async () => {
       const res = await updateTaskStatusAction(fd);
       if (res.success) {
-        setFeedback({
-          type: "success",
-          message: res.message || "تم تحديث المهمة التشغيلية بنجاح.",
-        });
+        toast.success(res.message || "تم تحديث المهمة التشغيلية بنجاح.");
         if (onTaskUpdated) onTaskUpdated();
         router.refresh();
       } else {

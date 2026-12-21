@@ -22,6 +22,7 @@
 import React, { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Modal, StageSectionSkeleton } from "@/components/ui";
+import { useToast } from "@/components/ui/toast";
 import { DynamicIcon } from "@/components/ui/icon";
 import { formatDateAr } from "@/lib/utils";
 import { DocumentPreviewModal } from "@/components/documents/document-preview-modal";
@@ -55,6 +56,7 @@ export function CustomerFinalDocumentsSection({
   isLoading = false,
 }: CustomerFinalDocumentsSectionProps) {
   const router = useRouter();
+  const toast = useToast();
 
   // Document Preview Modal State
   const [previewDoc, setPreviewDoc] = useState<DocumentItem | null>(null);
@@ -181,11 +183,9 @@ export function CustomerFinalDocumentsSection({
       if (!res.success) {
         setErrorMessage(res.error || "تعذر رفع المستند.");
       } else {
-        setSuccessMessage(res.message || "تم رفع المستند بنجاح.");
-        setTimeout(() => {
-          closeUploadModal();
-          router.refresh();
-        }, 1200);
+        toast.success(res.message || "تم رفع المستند بنجاح.");
+        closeUploadModal();
+        router.refresh();
       }
     } catch {
       setErrorMessage("حدث خطأ غير متوقع أثناء معالجة الملف.");

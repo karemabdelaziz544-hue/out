@@ -20,6 +20,7 @@
 import React, { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Modal, StageSectionSkeleton } from "@/components/ui";
+import { useToast } from "@/components/ui/toast";
 import { DynamicIcon } from "@/components/ui/icon";
 import { formatDateAr } from "@/lib/utils";
 import { DocumentPreviewModal } from "@/components/documents/document-preview-modal";
@@ -54,6 +55,7 @@ export function AdminFinalDocumentsSection({
   isLoading = false,
 }: AdminFinalDocumentsSectionProps) {
   const router = useRouter();
+  const toast = useToast();
 
   // Preview Modal
   const [previewDoc, setPreviewDoc] = useState<DocumentItem | null>(null);
@@ -170,7 +172,7 @@ export function AdminFinalDocumentsSection({
       if (!res.success) {
         setActionError(res.error || "تعذر رفع المستند.");
       } else {
-        setActionSuccess(
+        toast.success(
           res.message || "تم رفع المستند نيابة عن العميل بنجاح.",
         );
         setSlotFiles((prev) => ({ ...prev, [type]: null }));
@@ -203,7 +205,7 @@ export function AdminFinalDocumentsSection({
       if (!res.success) {
         setActionError(res.error || "تعذر اعتماد المستند.");
       } else {
-        setActionSuccess(res.message || "تم اعتماد المستند بنجاح.");
+        toast.success(res.message || "تم اعتماد المستند بنجاح.");
         router.refresh();
       }
     } catch {
@@ -246,7 +248,7 @@ export function AdminFinalDocumentsSection({
       if (!res.success) {
         setActionError(res.error || "تعذر إرسال طلب التعديل.");
       } else {
-        setActionSuccess(res.message || "تم إرسال طلب التعديل بنجاح.");
+        toast.success(res.message || "تم إرسال طلب التعديل بنجاح.");
         setRevisionDoc(null);
         setRevisionNote("");
         router.refresh();

@@ -14,6 +14,7 @@ import React, { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { DynamicIcon } from "@/components/ui/icon";
 import { Button, StageSectionSkeleton } from "@/components/ui";
+import { useToast } from "@/components/ui/toast";
 import {
   submitPriceEstimateAction,
   adminSetFinalPriceAction,
@@ -34,6 +35,7 @@ export function AdminPricingSection({
   isLoading = false,
 }: AdminPricingSectionProps) {
   const router = useRouter();
+  const toast = useToast();
   const [isPending, startTransition] = useTransition();
 
   // Estimate inputs
@@ -52,7 +54,6 @@ export function AdminPricingSection({
 
   const [isEditingEstimate, setIsEditingEstimate] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const formatPrice = (val?: number | null, curr = "جنيه") => {
     if (val === undefined || val === null) return "—";
@@ -62,7 +63,6 @@ export function AdminPricingSection({
   const handleEstimateSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
-    setSuccessMessage(null);
 
     const min = parseFloat(minPrice);
     const max = parseFloat(maxPrice);
@@ -89,7 +89,7 @@ export function AdminPricingSection({
     startTransition(async () => {
       const res = await submitPriceEstimateAction(formData);
       if (res.success) {
-        setSuccessMessage(res.message || "تم تقديم تقدير السعر بنجاح.");
+        toast.success(res.message || "تم تقديم تقدير السعر بنجاح.");
         setIsEditingEstimate(false);
         router.refresh();
       } else {
@@ -101,7 +101,6 @@ export function AdminPricingSection({
   const handleFinalPriceSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
-    setSuccessMessage(null);
 
     const price = parseFloat(finalPrice);
     if (isNaN(price) || price <= 0) {
@@ -116,7 +115,7 @@ export function AdminPricingSection({
     startTransition(async () => {
       const res = await adminSetFinalPriceAction(formData);
       if (res.success) {
-        setSuccessMessage(res.message || "تم حفظ السعر النهائي بنجاح.");
+        toast.success(res.message || "تم حفظ السعر النهائي بنجاح.");
         router.refresh();
       } else {
         setErrorMessage(res.error || "تعذر حفظ السعر النهائي.");
@@ -182,26 +181,6 @@ export function AdminPricingSection({
         <div className="customers-error-banner" style={{ marginBottom: "1rem" }}>
           <DynamicIcon name="AlertCircle" size={18} />
           <span>{errorMessage}</span>
-        </div>
-      )}
-
-      {successMessage && (
-        <div
-          style={{
-            marginBottom: "1rem",
-            padding: "0.75rem 1rem",
-            backgroundColor: "var(--color-success-bg)",
-            border: "1px solid var(--color-success-border)",
-            borderRadius: "var(--radius-md)",
-            color: "var(--color-success)",
-            display: "flex",
-            alignItems: "center",
-            gap: "0.5rem",
-            fontSize: "var(--font-size-sm)",
-          }}
-        >
-          <DynamicIcon name="CheckCircle" size={16} />
-          <span>{successMessage}</span>
         </div>
       )}
 

@@ -16,6 +16,7 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Modal, StageSectionSkeleton } from "@/components/ui";
+import { useToast } from "@/components/ui/toast";
 import { DynamicIcon } from "@/components/ui/icon";
 import { formatDateAr } from "@/lib/utils";
 import {
@@ -46,6 +47,7 @@ export function AdminAcidSection({
   isLoading = false,
 }: AdminAcidSectionProps) {
   const router = useRouter();
+  const toast = useToast();
 
   // Issue Form State
   const [acidFieldError, setAcidFieldError] = useState<string | null>(null);
@@ -105,7 +107,7 @@ export function AdminAcidSection({
       if (!res.success) {
         setActionError(res.error || "تعذر بدء معالجة ACID.");
       } else {
-        setActionSuccess(res.message || "تم بدء معالجة ACID بنجاح.");
+        toast.success(res.message || "تم بدء معالجة ACID بنجاح.");
         router.refresh();
       }
     } catch {
@@ -143,7 +145,7 @@ export function AdminAcidSection({
       if (!res.success) {
         setActionError(res.error || "تعذر تسجيل وإصدار رقم ACID.");
       } else {
-        setActionSuccess(res.message || "تم تسجيل وإصدار رقم ACID بنجاح.");
+        toast.success(res.message || "تم تسجيل وإصدار رقم ACID بنجاح.");
         router.refresh();
       }
     } catch {
@@ -177,7 +179,7 @@ export function AdminAcidSection({
         setAcidFieldError(res.error || "تعذر تصحيح رقم ACID.");
         setActionError(res.error || "تعذر تصحيح رقم ACID.");
       } else {
-        setActionSuccess(res.message || "تم تصحيح رقم ACID بنجاح.");
+        toast.success(res.message || "تم تصحيح رقم ACID بنجاح.");
         setShowCorrectForm(false);
         setCorrectReason("");
         router.refresh();
@@ -212,7 +214,7 @@ export function AdminAcidSection({
       if (!res.success) {
         setActionError(res.error || "تعذر تسجيل حالة التعثر.");
       } else {
-        setActionSuccess(res.message || "تم تسجيل حالة التعثر.");
+        toast.success(res.message || "تم تسجيل حالة التعثر.");
         setIsFailModalOpen(false);
         setFailReason("");
         router.refresh();

@@ -9,19 +9,13 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { DynamicIcon } from "@/components/ui/icon";
+import { useToast } from "@/components/ui/toast";
 import { DocumentUploadModal } from "./document-upload-modal";
 
 export function MyDocumentsHeader() {
   const router = useRouter();
+  const toast = useToast();
   const [isUploadOpen, setIsUploadOpen] = useState(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => {
-      setToastMessage(null);
-    }, 4000);
-  };
 
   return (
     <>
@@ -51,18 +45,10 @@ export function MyDocumentsHeader() {
         isOpen={isUploadOpen}
         onClose={() => setIsUploadOpen(false)}
         onSuccess={(msg) => {
-          showToast(msg);
+          toast.success(msg);
           router.refresh();
         }}
       />
-
-      {/* Toast Feedback */}
-      {toastMessage && (
-        <div className="feedback-toast feedback-toast--success" role="status">
-          <DynamicIcon name="Check" size={18} />
-          <span>{toastMessage}</span>
-        </div>
-      )}
     </>
   );
 }

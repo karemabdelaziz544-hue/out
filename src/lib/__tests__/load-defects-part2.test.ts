@@ -220,8 +220,9 @@ describe("Load Defects Part 2 of 2 (Items 1–11)", () => {
 
       assert.match(pricingSrc, /customerApproveEstimateAction[\s\S]*notifyAdmins[\s\S]*finalizeNotificationDispatch/);
       assert.match(modalSrc, /props\.onFeedback\?\.\(next\)/);
-      assert.match(viewSrc, /onFeedback=\{\(fb\) => setClientActionFeedback\(fb\)\}/);
-      assert.match(viewSrc, /clientActionFeedback && \(\s*<div\s+className=\{`ship-toast/);
+      assert.match(modalSrc, /toast\.success\(next\.text\)/);
+      assert.match(viewSrc, /onFeedback=\{\(fb\) => setClientActionFeedback\(fb\.type === "error" \? fb : null\)\}/);
+      assert.match(viewSrc, /toast\.success\(res\.message \|\| "تم اعتماد تقدير السعر بنجاح\."\)/);
     });
   });
 });

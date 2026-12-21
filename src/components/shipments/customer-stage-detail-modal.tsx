@@ -3,6 +3,7 @@
 import React, { useState, useTransition, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Modal } from "@/components/ui";
+import { useToast } from "@/components/ui/toast";
 import { DynamicIcon } from "@/components/ui/icon";
 import { formatDateAr } from "@/lib/utils";
 import { DutyEstimateCard } from "@/components/tariff";
@@ -64,6 +65,7 @@ interface CustomerStageDetailModalContentProps extends CustomerStageDetailModalP
 }
 
 export function CustomerStageDetailModal(props: CustomerStageDetailModalProps) {
+  const toast = useToast();
   const [feedbackState, setFeedbackState] = useState<{
     scopeKey: string;
     feedback: { type: "success" | "error"; text: string } | null;
@@ -73,6 +75,12 @@ export function CustomerStageDetailModal(props: CustomerStageDetailModalProps) {
   const scopeKey = `${props.station?.key || props.stage?.key || ""}_${props.shipment?.id || ""}`;
   const activeFeedback = feedbackState.scopeKey === scopeKey ? feedbackState.feedback : null;
   const setFeedback = (next: { type: "success" | "error"; text: string } | null) => {
+    if (next?.type === "success") {
+      setFeedbackState({ scopeKey, feedback: null });
+      toast.success(next.text);
+      props.onFeedback?.(next);
+      return;
+    }
     setFeedbackState({ scopeKey, feedback: next });
     if (next) {
       props.onFeedback?.(next);

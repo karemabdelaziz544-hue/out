@@ -4,6 +4,7 @@ import React, { useState, useTransition, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button, Modal } from "@/components/ui";
+import { useToast } from "@/components/ui/toast";
 import { DynamicIcon } from "@/components/ui/icon";
 import { formatDateAr } from "@/lib/utils";
 import { getCairoTodayIso } from "@/lib/company/expiry";
@@ -98,6 +99,7 @@ interface AdminStageDetailModalProps {
 }
 
 export function AdminStageDetailModal(props: AdminStageDetailModalProps) {
+  const toast = useToast();
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [feedbackStageKey, setFeedbackStageKey] = useState<string>(props.stage.key);
 
@@ -106,6 +108,11 @@ export function AdminStageDetailModal(props: AdminStageDetailModalProps) {
   const activeFeedback = feedbackStageKey === props.stage.key ? feedback : null;
   const handleSetFeedback = (next: { type: "success" | "error"; text: string } | null) => {
     setFeedbackStageKey(props.stage.key);
+    if (next?.type === "success") {
+      toast.success(next.text);
+      setFeedback(null);
+      return;
+    }
     setFeedback(next);
   };
 

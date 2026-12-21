@@ -1,23 +1,40 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
+import { useActionState, useEffect, useState, useTransition } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { loginAction, resendConfirmationAction } from "@/lib/auth/actions";
 import type { ActionResult } from "@/lib/auth/actions";
 import { PasswordInput } from "@/components/auth/password-input";
+import { AppShellDashboardSkeleton } from "@/components/ui/skeleton";
+import { triggerNavigationProgress } from "@/components/ui/navigation-progress";
 import { routes } from "@/config/app";
 import { validateLoginForm } from "@/lib/validation/forms";
 
 const initialState: ActionResult = { success: true };
 
 export function LoginForm() {
+  const router = useRouter();
   const [state, formAction, isPending] = useActionState(loginAction, initialState);
+  const [isRedirecting, setIsRedirecting] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
   const [resendFeedback, setResendFeedback] = useState<string | null>(null);
   const [isResending, startResendTransition] = useTransition();
+
+  useEffect(() => {
+    if (state.success && state.redirectTo) {
+      const target = state.redirectTo;
+      triggerNavigationProgress();
+      const frame = requestAnimationFrame(() => {
+        setIsRedirecting(true);
+        router.replace(target);
+        router.refresh();
+      });
+      return () => cancelAnimationFrame(frame);
+    }
+  }, [state.success, state.redirectTo, router]);
 
   const searchParams = useSearchParams();
   const resetSuccess = searchParams.get("reset") === "success";
@@ -50,8 +67,16 @@ export function LoginForm() {
     setFieldErrors({});
   };
 
+  const showTransitionSkeleton = isRedirecting || Boolean(state.success && state.redirectTo);
+
   return (
-    <form action={formAction} onSubmit={handleSubmit} className="login-form" noValidate>
+    <>
+      {showTransitionSkeleton && (
+        <div className="login-transition-overlay">
+          <AppShellDashboardSkeleton />
+        </div>
+      )}
+      <form action={formAction} onSubmit={handleSubmit} className="login-form" noValidate>
       {redirectParam && (
         <input type="hidden" name="redirect" value={redirectParam} />
       )}
@@ -187,6 +212,7 @@ export function LoginForm() {
         </Link>
       </div>
     </form>
+    </>
   );
 }
 

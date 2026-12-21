@@ -4,6 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui";
+import { useToast } from "@/components/ui/toast";
 import { DynamicIcon } from "@/components/ui/icon";
 import { searchTariffLinesAction } from "@/lib/tariff/actions";
 import type { ExtractedInvoiceAmount } from "@/lib/tariff/invoice-amount";
@@ -56,6 +57,7 @@ export function IntakeDetailView({
   initialInvoiceAmount = null,
 }: IntakeDetailViewProps) {
   const router = useRouter();
+  const toast = useToast();
   const {
     draft,
     goodsCategory: initialGoodsCategory,
@@ -158,7 +160,7 @@ export function IntakeDetailView({
         notes,
       });
       if (res.success) {
-        setFeedback({ type: "success", text: res.message || "تم حفظ التعديلات." });
+        toast.success(res.message || "تم حفظ التعديلات.");
         router.refresh();
       } else {
         setFeedback({ type: "error", text: res.error || "تعذر حفظ التعديلات." });
@@ -171,7 +173,7 @@ export function IntakeDetailView({
     startTransition(async () => {
       const res = await updateIntakeDocumentTypeAction(draft.id, docId, newType);
       if (res.success) {
-        setFeedback({ type: "success", text: res.message || "تم تحديث تصنيف المستند." });
+        toast.success(res.message || "تم تحديث تصنيف المستند.");
         router.refresh();
       } else {
         setFeedback({ type: "error", text: res.error || "تعذر تحديث تصنيف المستند." });
@@ -190,7 +192,7 @@ export function IntakeDetailView({
       const res = await relinkIntakeToCustomerAction(draft.id, selectedCustomerId);
       if (res.success) {
         setShowRelinkBox(false);
-        setFeedback({ type: "success", text: res.message || "تم ربط العميل بنجاح." });
+        toast.success(res.message || "تم ربط العميل بنجاح.");
         router.refresh();
       } else {
         setFeedback({ type: "error", text: res.error || "تعذر ربط العميل." });
@@ -211,6 +213,7 @@ export function IntakeDetailView({
           : null;
       const res = await convertIntakeToDraftShipmentAction(draft.id, dutyPayload);
       if (res.success && res.shipmentId) {
+        toast.success(res.message || "تم تحويل الطلب إلى شحنة بنجاح.");
         router.push(`/shipments/${res.shipmentId}`);
       } else {
         setFeedback({
@@ -226,12 +229,10 @@ export function IntakeDetailView({
     startTransition(async () => {
       const res = await resendPasswordSetupLinkAction(draft.id);
       if (res.success) {
-        setFeedback({
-          type: "success",
-          text:
-            res.message ||
+        toast.success(
+          res.message ||
             "تم إرسال رابط تعيين كلمة المرور للعميل عبر واتساب بنجاح.",
-        });
+        );
         router.refresh();
       } else {
         setFeedback({

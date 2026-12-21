@@ -3,6 +3,8 @@ import { cookies } from "next/headers";
 import "@/styles/globals.css";
 import { brand } from "@/config/app";
 import { ThemeProvider } from "@/components/theme/theme-provider";
+import { NavigationProgress } from "@/components/ui/navigation-progress";
+import { ToastProvider } from "@/components/ui/toast";
 import {
   getThemeInitScript,
   parseThemeCookie,
@@ -45,7 +47,8 @@ export default async function RootLayout({
       </head>
       <body>
         <ThemeProvider initialCookieTheme={cookieTheme}>
-          {children}
+          <NavigationProgress />
+          <ToastProvider>{children}</ToastProvider>
         </ThemeProvider>
       </body>
     </html>

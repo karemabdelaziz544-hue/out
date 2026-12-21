@@ -10,6 +10,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { DynamicIcon } from "@/components/ui/icon";
+import { useToast } from "@/components/ui/toast";
 import { formatDateAr } from "@/lib/utils";
 import {
   formatDocumentDisplayTitle,
@@ -30,15 +31,8 @@ export function DocumentsTable({
   isFiltered,
 }: DocumentsTableProps) {
   const router = useRouter();
+  const toast = useToast();
   const [previewDoc, setPreviewDoc] = useState<DocumentItem | null>(null);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => {
-      setToastMessage(null);
-    }, 4000);
-  };
 
   const handleClear = () => {
     router.replace("/documents");
@@ -406,19 +400,11 @@ export function DocumentsTable({
         isOpen={Boolean(previewDoc)}
         onClose={() => setPreviewDoc(null)}
         onSuccess={(msg) => {
-          showToast(msg);
+          toast.success(msg);
           setPreviewDoc(null);
           router.refresh();
         }}
       />
-
-      {/* Toast Feedback */}
-      {toastMessage && (
-        <div className="feedback-toast feedback-toast--success" role="status">
-          <DynamicIcon name="Check" size={18} />
-          <span>{toastMessage}</span>
-        </div>
-      )}
     </>
   );
 }

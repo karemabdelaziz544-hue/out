@@ -10,6 +10,7 @@
 import { useState, useTransition } from "react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { DynamicIcon } from "@/components/ui/icon";
+import { useToast } from "@/components/ui/toast";
 import { formatDateAr } from "@/lib/utils";
 import { approveCompanyDocumentAction } from "@/lib/company-documents/actions";
 import { AdminCompanyDocumentModal } from "./admin-company-document-modal";
@@ -32,19 +33,20 @@ export function CompanyDocumentsAdminTable({
   totalPages,
 }: CompanyDocumentsAdminTableProps) {
   const router = useRouter();
+  const toast = useToast();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
 
   const [previewDoc, setPreviewDoc] = useState<AdminCompanyDocumentItem | null>(null);
   const [approvingId, setApprovingId] = useState<string | null>(null);
-  const [toastMessage, setToastMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   const showToast = (text: string, type: "success" | "error" = "success") => {
-    setToastMessage({ text, type });
-    setTimeout(() => {
-      setToastMessage(null);
-    }, 4000);
+    if (type === "error") {
+      toast.error(text);
+    } else {
+      toast.success(text);
+    }
   };
 
   const handleRefresh = () => {
@@ -55,7 +57,6 @@ export function CompanyDocumentsAdminTable({
 
   const handleInlineApprove = async (docId: string) => {
     setApprovingId(docId);
-    setToastMessage(null);
 
     try {
       const res = await approveCompanyDocumentAction(docId);
@@ -124,34 +125,6 @@ export function CompanyDocumentsAdminTable({
 
   return (
     <>
-      {/* Toast Notification */}
-      {toastMessage && (
-        <div
-          style={{
-            position: "fixed",
-            bottom: "2rem",
-            left: "2rem",
-            zIndex: "var(--z-modal)",
-            backgroundColor: toastMessage.type === "success" ? "var(--color-success)" : "var(--color-danger)",
-            color: "var(--color-text-inverse)",
-            padding: "0.75rem 1.25rem",
-            borderRadius: "var(--radius-lg)",
-            boxShadow: "var(--shadow-lg)",
-            display: "flex",
-            alignItems: "center",
-            gap: "0.5rem",
-            fontSize: "var(--font-size-sm)",
-            fontWeight: 600,
-          }}
-        >
-          <DynamicIcon
-            name={toastMessage.type === "success" ? "CheckCircle2" : "AlertCircle"}
-            size={18}
-          />
-          <span>{toastMessage.text}</span>
-        </div>
-      )}
-
       {/* Main Table Card */}
       <div className="customers-table-card">
         <div className="customers-table-wrapper">

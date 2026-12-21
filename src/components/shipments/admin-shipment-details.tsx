@@ -29,6 +29,7 @@ import React, { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button, Modal } from "@/components/ui";
+import { useToast } from "@/components/ui/toast";
 import { DynamicIcon } from "@/components/ui/icon";
 import { ShipmentStatusBadge } from "./shipment-status-badge";
 import { DocumentPreviewModal } from "@/components/documents/document-preview-modal";
@@ -122,6 +123,7 @@ export function AdminShipmentDetails({
   dutyEstimate = null,
 }: AdminShipmentDetailsProps) {
   const router = useRouter();
+  const toast = useToast();
   const canViewPricing =
     currentUserRole === "admin" || currentUserRole === "manager";
   const canEditPricing = currentUserRole === "admin";
@@ -171,7 +173,7 @@ export function AdminShipmentDetails({
     startTransition(async () => {
       const res = await submitPriceEstimateAction(fd);
       if (res.success) {
-        setPricingFeedback({ type: "success", text: res.message || "تم حفظ وتقديم تقدير السعر للعميل بنجاح." });
+        toast.success(res.message || "تم حفظ وتقديم تقدير السعر للعميل بنجاح.");
         setIsEditingEstimate(false);
         router.refresh();
       } else {
@@ -195,7 +197,7 @@ export function AdminShipmentDetails({
     startTransition(async () => {
       const res = await adminSetFinalPriceAction(fd);
       if (res.success) {
-        setPricingFeedback({ type: "success", text: res.message || "تم تسجيل السعر النهائي المتفق عليه بنجاح." });
+        toast.success(res.message || "تم تسجيل السعر النهائي المتفق عليه بنجاح.");
         router.refresh();
       } else {
         setPricingFeedback({ type: "error", text: res.error || "فشل تسجيل السعر النهائي." });
@@ -235,10 +237,6 @@ export function AdminShipmentDetails({
     text: string;
   } | null>(null);
   const [lifecycleBusy, setLifecycleBusy] = useState<"delete" | "cancel" | null>(null);
-  const [lifecycleToast, setLifecycleToast] = useState<{
-    type: "success" | "error";
-    text: string;
-  } | null>(null);
 
   const handleOpenDeleteModal = () => {
     setDeleteConfirmRef("");
@@ -286,6 +284,7 @@ export function AdminShipmentDetails({
         const res = await adminDeleteShipmentAction(fd);
         if (res.success) {
           setIsDeleteModalOpen(false);
+          toast.success(res.message || "تم حذف الشحنة نهائيًا بنجاح.");
           router.push(
             `/shipments?deleted=${encodeURIComponent(
               res.referenceNumber || shipment.reference_number,
@@ -337,7 +336,7 @@ export function AdminShipmentDetails({
           const msg = res.notificationWarning
             ? `${res.message || "تم إلغاء الشحنة."} (${res.notificationWarning})`
             : res.message || "تم إلغاء الشحنة بنجاح.";
-          setLifecycleToast({ type: "success", text: msg });
+          toast.success(msg);
           router.refresh();
         } else {
           setCancelModalFeedback({
@@ -471,6 +470,7 @@ export function AdminShipmentDetails({
     }
     setCopiedRef(true);
     setTimeout(() => setCopiedRef(false), 2500);
+    toast.success("تم نسخ رقم الشحنة بنجاح");
   };
 
   const categoryLabel = journey?.goods_category
@@ -658,10 +658,7 @@ export function AdminShipmentDetails({
                     memberId: memberId || null,
                   });
                   if (res.success) {
-                    setAssignmentFeedback({
-                      type: "success",
-                      text: res.message || "تم تحديث تعيين الشحنة.",
-                    });
+                    toast.success(res.message || "تم تحديث تعيين الشحنة.");
                     router.refresh();
                   } else {
                     setAssignmentFeedback({
@@ -1772,43 +1769,6 @@ export function AdminShipmentDetails({
           showCustomerLink={currentUserRole === "admin" || currentUserRole === "data_entry"}
           customerName={customer?.full_name || customer?.email || null}
         />
-      )}
-
-      {/* Copy Confirmation Toast */}
-      {copiedRef && (
-        <div className="ship-toast" role="status" aria-live="polite">
-          <DynamicIcon name="Check" size={16} />
-          <span>تم نسخ رقم الشحنة بنجاح</span>
-        </div>
-      )}
-
-      {/* Lifecycle Action Feedback Toast */}
-      {lifecycleToast && (
-        <div
-          className={`ship-toast ${
-            lifecycleToast.type === "success"
-              ? "ship-toast--success"
-              : "ship-toast--error"
-          }`}
-          role="status"
-          aria-live="polite"
-        >
-          <DynamicIcon
-            name={lifecycleToast.type === "success" ? "CheckCircle" : "AlertTriangle"}
-            size={16}
-          />
-          <span>{lifecycleToast.text}</span>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="btn--icon"
-            onClick={() => setLifecycleToast(null)}
-            aria-label="إغلاق التنبيه"
-          >
-            <DynamicIcon name="X" size={14} />
-          </Button>
-        </div>
       )}
 
       {/* ── 7. Admin Delete Shipment Modal ── */}

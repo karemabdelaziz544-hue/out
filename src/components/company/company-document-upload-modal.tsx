@@ -9,6 +9,7 @@
 
 import { useState, useRef } from "react";
 import { DynamicIcon } from "@/components/ui/icon";
+import { useToast } from "@/components/ui/toast";
 import {
   uploadCompanyDocumentAction,
   replaceCompanyDocumentAction,
@@ -34,6 +35,7 @@ export function CompanyDocumentUploadModal({
   existingDocument,
   onSuccess,
 }: CompanyDocumentUploadModalProps) {
+  const toast = useToast();
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [expiresAt, setExpiresAt] = useState<string>(
     existingDocument?.expires_at || "",
@@ -41,7 +43,6 @@ export function CompanyDocumentUploadModal({
   const [isDragging, setIsDragging] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   if (!isOpen) return null;
@@ -95,7 +96,6 @@ export function CompanyDocumentUploadModal({
 
     setIsSubmitting(true);
     setErrorMessage(null);
-    setSuccessMessage(null);
 
     const formData = new FormData();
     formData.append("file", selectedFile);
@@ -114,11 +114,9 @@ export function CompanyDocumentUploadModal({
       }
 
       if (res.success) {
-        setSuccessMessage(res.message || "تم حفظ المستند بنجاح وهو الآن قيد المراجعة.");
-        setTimeout(() => {
-          onSuccess();
-          onClose();
-        }, 1200);
+        toast.success(res.message || "تم حفظ المستند بنجاح وهو الآن قيد المراجعة.");
+        onSuccess();
+        onClose();
       } else {
         setErrorMessage(res.error || "حدث خطأ أثناء رفع المستند.");
       }
@@ -241,26 +239,6 @@ export function CompanyDocumentUploadModal({
             >
               <DynamicIcon name="AlertCircle" size={16} />
               <span>{errorMessage}</span>
-            </div>
-          )}
-
-          {successMessage && (
-            <div
-              style={{
-                padding: "0.75rem 1rem",
-                borderRadius: "var(--radius-md)",
-                backgroundColor: "var(--color-success-bg)",
-                border: "1px solid var(--color-success-border)",
-                color: "var(--color-success)",
-                fontSize: "var(--font-size-xs)",
-                display: "flex",
-                alignItems: "center",
-                gap: "0.5rem",
-                marginBottom: "1rem",
-              }}
-            >
-              <DynamicIcon name="CheckCircle2" size={16} />
-              <span>{successMessage}</span>
             </div>
           )}
 

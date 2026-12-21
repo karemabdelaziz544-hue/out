@@ -26,6 +26,7 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { DynamicIcon } from "@/components/ui/icon";
 import { Button, StageSectionSkeleton } from "@/components/ui";
+import { useToast } from "@/components/ui/toast";
 import { formatDateAr } from "@/lib/utils";
 import { evaluateShipmentReadiness } from "@/lib/shipments/readiness";
 import { markShipmentReadyForExternalStageAction } from "@/lib/shipments/readiness-actions";
@@ -58,6 +59,7 @@ export function AdminReadinessSection({
   isLoading = false,
 }: AdminReadinessSectionProps) {
   const router = useRouter();
+  const toast = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
@@ -97,7 +99,7 @@ export function AdminReadinessSection({
     try {
       const res = await markShipmentReadyForExternalStageAction(shipment.id);
       if (res.success) {
-        setActionSuccess(res.message || "تم تجهيز الشحنة للمرحلة الخارجية بنجاح ✅");
+        toast.success(res.message || "تم تجهيز الشحنة للمرحلة الخارجية بنجاح.");
         router.refresh();
       } else {
         setActionError(res.error || "فشل تجهيز الشحنة للمرحلة الخارجية.");

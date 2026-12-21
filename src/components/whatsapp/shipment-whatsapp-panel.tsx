@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Modal } from "@/components/ui";
+import { useToast } from "@/components/ui/toast";
 import { DynamicIcon } from "@/components/ui/icon";
 import {
   sendWhatsAppMessageToConversationAction,
@@ -52,6 +53,7 @@ export function ShipmentWhatsAppPanel({
   thread,
 }: ShipmentWhatsAppPanelProps) {
   const router = useRouter();
+  const toast = useToast();
   const [isPending, startTransition] = useTransition();
   const [messageText, setMessageText] = useState("");
   const [feedback, setFeedback] = useState<{
@@ -138,10 +140,7 @@ export function ShipmentWhatsAppPanel({
       );
       if (res.success) {
         setIsTemplateOpen(false);
-        setFeedback({
-          type: "success",
-          text: res.message || "تم إرسال القالب المعتمد عبر واتساب بنجاح.",
-        });
+        toast.success(res.message || "تم إرسال القالب المعتمد عبر واتساب بنجاح.");
         router.refresh();
       } else {
         setTemplateError(res.error || "تعذر إرسال القالب عبر واتساب.");
@@ -174,10 +173,7 @@ export function ShipmentWhatsAppPanel({
       );
       if (res.success) {
         setMessageText("");
-        setFeedback({
-          type: "success",
-          text: res.message || "تم إرسال الرسالة عبر واتساب بنجاح.",
-        });
+        toast.success(res.message || "تم إرسال الرسالة عبر واتساب بنجاح.");
         router.refresh();
       } else {
         setFeedback({

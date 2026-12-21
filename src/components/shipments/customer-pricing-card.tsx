@@ -14,6 +14,7 @@ import React, { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { DynamicIcon } from "@/components/ui/icon";
 import { Button, StageSectionSkeleton } from "@/components/ui";
+import { useToast } from "@/components/ui/toast";
 import {
   customerApproveEstimateAction,
   customerRequestNegotiationAction,
@@ -33,12 +34,12 @@ export function CustomerPricingCard({
   isLoading = false,
 }: CustomerPricingCardProps) {
   const router = useRouter();
+  const toast = useToast();
   const [isPending, startTransition] = useTransition();
   const [busyAction, setBusyAction] = useState<
     "approve_estimate" | "request_negotiation" | "approve_final_price" | null
   >(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   if (isLoading) {
     return <StageSectionSkeleton />;
@@ -58,7 +59,6 @@ export function CustomerPricingCard({
   const handleApproveEstimate = () => {
     if (!pricing || isWorking) return;
     setErrorMessage(null);
-    setSuccessMessage(null);
     setBusyAction("approve_estimate");
 
     const formData = new FormData();
@@ -69,7 +69,7 @@ export function CustomerPricingCard({
       try {
         const res = await customerApproveEstimateAction(formData);
         if (res.success) {
-          setSuccessMessage(res.message || "تم اعتماد السعر بنجاح.");
+          toast.success(res.message || "تم اعتماد السعر بنجاح.");
           router.refresh();
         } else {
           setErrorMessage(res.error || "تعذر اعتماد السعر.");
@@ -85,7 +85,6 @@ export function CustomerPricingCard({
   const handleRequestNegotiation = () => {
     if (isWorking) return;
     setErrorMessage(null);
-    setSuccessMessage(null);
     setBusyAction("request_negotiation");
 
     const formData = new FormData();
@@ -95,7 +94,7 @@ export function CustomerPricingCard({
       try {
         const res = await customerRequestNegotiationAction(formData);
         if (res.success) {
-          setSuccessMessage(res.message || "تم إرسال طلب التفاوض بنجاح.");
+          toast.success(res.message || "تم إرسال طلب التفاوض بنجاح.");
           router.refresh();
         } else {
           setErrorMessage(res.error || "تعذر إرسال طلب التفاوض.");
@@ -111,7 +110,6 @@ export function CustomerPricingCard({
   const handleApproveFinalPrice = () => {
     if (!pricing || pricing.final_price === null || isWorking) return;
     setErrorMessage(null);
-    setSuccessMessage(null);
     setBusyAction("approve_final_price");
 
     const formData = new FormData();
@@ -122,7 +120,7 @@ export function CustomerPricingCard({
       try {
         const res = await customerApproveFinalPriceAction(formData);
         if (res.success) {
-          setSuccessMessage(res.message || "تم اعتماد السعر النهائي بنجاح.");
+          toast.success(res.message || "تم اعتماد السعر النهائي بنجاح.");
           router.refresh();
         } else {
           setErrorMessage(res.error || "تعذر اعتماد السعر النهائي.");
@@ -238,27 +236,6 @@ export function CustomerPricingCard({
         >
           <DynamicIcon name="AlertCircle" size={18} />
           <span>{errorMessage}</span>
-        </div>
-      )}
-
-      {successMessage && (
-        <div
-          style={{
-            marginBottom: "1.25rem",
-            padding: "0.875rem 1rem",
-            backgroundColor: "var(--color-success-bg)",
-            border: "1px solid var(--color-success-border)",
-            borderRadius: "var(--radius-md)",
-            color: "var(--color-success)",
-            display: "flex",
-            alignItems: "center",
-            gap: "0.5rem",
-            fontSize: "var(--font-size-sm)",
-            fontWeight: "var(--font-weight-medium)",
-          }}
-        >
-          <DynamicIcon name="CheckCircle" size={18} />
-          <span>{successMessage}</span>
         </div>
       )}
 
