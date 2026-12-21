@@ -41,6 +41,7 @@ export async function submitContactMessageAction(
         validation.fieldErrors.name ||
         validation.fieldErrors.phone ||
         validation.fieldErrors.email ||
+        validation.fieldErrors.shipmentType ||
         validation.fieldErrors.subject ||
         validation.fieldErrors.message ||
         "يرجى مراجعة البيانات المدخلة.";
@@ -54,7 +55,7 @@ export async function submitContactMessageAction(
     const { normalized } = validation;
     const admin = (deps?.createAdminClient ?? createAdminClient)();
 
-    // 1. Persist contact message
+    // 1. Persist contact message (selected shipmentType maps to `subject` — no migration)
     const { data: inserted, error: insertError } = await admin
       .from("contact_messages")
       .insert({
@@ -76,14 +77,14 @@ export async function submitContactMessageAction(
       });
       return {
         success: false,
-        error: "تعذر إرسال رسالتك حاليًا. يرجى المحاولة مرة أخرى.",
+        error: "الرسالة ماوصلتش. جرّب تاني.",
       };
     }
 
     // 2. Notify active team (admin/manager) via existing notification path
     const summaryParts = [`الهاتف: ${normalized.phone}`];
     if (normalized.email) summaryParts.push(`الإيميل: ${normalized.email}`);
-    if (normalized.subject) summaryParts.push(`الموضوع: ${normalized.subject}`);
+    if (normalized.subject) summaryParts.push(`نوع الشحنة: ${normalized.subject}`);
     if (normalized.message) {
       const snippet =
         normalized.message.length > 240
@@ -108,7 +109,7 @@ export async function submitContactMessageAction(
       });
       return {
         success: false,
-        error: "تم حفظ رسالتك لكن تعذر إشعار الفريق حاليًا. يرجى المحاولة مرة أخرى.",
+        error: "الرسالة ماوصلتش. جرّب تاني.",
         messageId: inserted.id,
       };
     }
@@ -126,7 +127,7 @@ export async function submitContactMessageAction(
     return {
       success: true,
       messageId: inserted.id,
-      message: "تم إرسال رسالتك بنجاح. سيتواصل معك فريق OUT قريبًا.",
+      message: "وصلتنا رسالتك. فريق OUT هيتواصل معاك في أقرب وقت.",
     };
   } catch (err) {
     console.error("[contact/actions] submitContactMessageAction unexpected error:", {
@@ -134,7 +135,7 @@ export async function submitContactMessageAction(
     });
     return {
       success: false,
-      error: "حدث خطأ غير متوقع أثناء إرسال الرسالة. يرجى المحاولة مرة أخرى.",
+      error: "الرسالة ماوصلتش. جرّب تاني.",
     };
   }
 }

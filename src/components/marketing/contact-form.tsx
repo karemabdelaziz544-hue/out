@@ -5,26 +5,40 @@ import { AlertCircle, CheckCircle2, Send } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
 import { formatActionErrorAr } from "@/lib/ui/action-error";
 import {
+  CONTACT_SHIPMENT_TYPES,
   validateContactFormInput,
   type ContactFieldErrors,
 } from "@/lib/contact/validation";
 import { submitContactMessageAction } from "@/lib/contact/actions";
+import {
+  contactInfo,
+  getWhatsAppUrl,
+  type ContactInfoConfig,
+} from "@/lib/public/contact-info";
 import { contactPageCopy } from "@/config/public-pages";
 
-export function ContactForm() {
+export interface ContactFormProps {
+  contact?: ContactInfoConfig;
+}
+
+export function ContactForm({ contact = contactInfo }: ContactFormProps) {
   const toast = useToast();
   const [isPending, startTransition] = useTransition();
 
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
-  const [subject, setSubject] = useState("");
+  const [shipmentType, setShipmentType] = useState("");
   const [message, setMessage] = useState("");
   const [fieldErrors, setFieldErrors] = useState<ContactFieldErrors>({});
   const [feedback, setFeedback] = useState<{
     type: "success" | "error";
     text: string;
+    isSubmitError?: boolean;
   } | null>(null);
+
+  const whatsappUrl = getWhatsAppUrl(contact);
+  const { formCopy } = contactPageCopy;
 
   const clearFieldError = (field: keyof ContactFieldErrors) => {
     setFieldErrors((prev) =>
@@ -40,7 +54,7 @@ export function ContactForm() {
       name,
       phone,
       email,
-      subject,
+      shipmentType,
       message,
     });
 
@@ -50,10 +64,10 @@ export function ContactForm() {
         validation.fieldErrors.name ||
         validation.fieldErrors.phone ||
         validation.fieldErrors.email ||
-        validation.fieldErrors.subject ||
+        validation.fieldErrors.shipmentType ||
         validation.fieldErrors.message ||
         "يرجى مراجعة البيانات المدخلة.";
-      setFeedback({ type: "error", text: firstErr });
+      setFeedback({ type: "error", text: firstErr, isSubmitError: false });
       toast.error(firstErr);
       return;
     }
@@ -66,39 +80,37 @@ export function ContactForm() {
           name,
           phone,
           email,
-          subject,
+          shipmentType,
           message,
         });
 
         if (!res.success) {
-          const msg = res.error || "تعذر إرسال رسالتك حاليًا. يرجى المحاولة مرة أخرى.";
+          const msg = res.error || formCopy.errorMessage;
           if (res.fieldErrors) setFieldErrors(res.fieldErrors);
-          setFeedback({ type: "error", text: msg });
+          setFeedback({ type: "error", text: msg, isSubmitError: true });
           toast.error(msg);
           return;
         }
 
-        const successMsg =
-          res.message || "تم إرسال رسالتك بنجاح. سيتواصل معك فريق OUT قريبًا.";
+        const successMsg = res.message || formCopy.successMessage;
         setFeedback({ type: "success", text: successMsg });
         toast.success(successMsg);
         setName("");
         setPhone("");
         setEmail("");
-        setSubject("");
+        setShipmentType("");
         setMessage("");
       } catch (err) {
-        const msg = formatActionErrorAr(
-          err,
-          "تعذر إرسال رسالتك حاليًا. يرجى المحاولة مرة أخرى.",
-        );
-        setFeedback({ type: "error", text: msg });
+        const msg = formatActionErrorAr(err, formCopy.errorMessage);
+        setFeedback({ type: "error", text: msg, isSubmitError: true });
         toast.error(msg);
       }
     });
   };
 
-  const { formCopy } = contactPageCopy;
+  const responseNote = contact.workingHours?.trim()
+    ? `${formCopy.responseTimePrefix} ${contact.workingHours.trim()}`
+    : formCopy.responseTimeFallback;
 
   return (
     <div className="public-form-card" data-reveal="">
@@ -121,7 +133,22 @@ export function ContactForm() {
           ) : (
             <AlertCircle size={18} strokeWidth={2} aria-hidden="true" />
           )}
-          <span>{feedback.text}</span>
+          <span>
+            {feedback.text}
+            {feedback.isSubmitError && whatsappUrl && (
+              <>
+                {" "}
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="public-legal-link"
+                >
+                  {formCopy.errorWhatsappSuffix}
+                </a>
+              </>
+            )}
+          </span>
         </div>
       )}
 
@@ -142,8 +169,9 @@ export function ContactForm() {
                 setName(e.target.value);
                 clearFieldError("name");
               }}
-              placeholder="الاسم بالكامل"
+              placeholder={formCopy.namePlaceholder}
               disabled={isPending}
+              aria-required="true"
               aria-invalid={Boolean(fieldErrors.name)}
               aria-describedby={fieldErrors.name ? "contact-name-error" : undefined}
               required
@@ -176,8 +204,9 @@ export function ContactForm() {
                 setPhone(e.target.value);
                 clearFieldError("phone");
               }}
-              placeholder="010xxxxxxxx"
+              placeholder={formCopy.phonePlaceholder}
               disabled={isPending}
+              aria-required="true"
               aria-invalid={Boolean(fieldErrors.phone)}
               aria-describedby={fieldErrors.phone ? "contact-phone-error" : undefined}
               required
@@ -211,7 +240,7 @@ export function ContactForm() {
                 setEmail(e.target.value);
                 clearFieldError("email");
               }}
-              placeholder="name@company.com"
+              placeholder={formCopy.emailPlaceholder}
               disabled={isPending}
               aria-invalid={Boolean(fieldErrors.email)}
               aria-describedby={fieldErrors.email ? "contact-email-error" : undefined}
@@ -228,31 +257,42 @@ export function ContactForm() {
           </div>
 
           <div className="public-field">
-            <label htmlFor="contact-subject" className="public-label">
-              {formCopy.subjectLabel}
+            <label htmlFor="contact-shipment-type" className="public-label">
+              {formCopy.shipmentTypeLabel} *
             </label>
-            <input
-              id="contact-subject"
-              name="subject"
-              type="text"
-              className="public-input"
-              value={subject}
+            <select
+              id="contact-shipment-type"
+              name="shipmentType"
+              className="public-input public-select"
+              value={shipmentType}
               onChange={(e) => {
-                setSubject(e.target.value);
-                clearFieldError("subject");
+                setShipmentType(e.target.value);
+                clearFieldError("shipmentType");
               }}
-              placeholder="مثال: استفسار عن تخليص حاوية"
               disabled={isPending}
-              aria-invalid={Boolean(fieldErrors.subject)}
-              aria-describedby={fieldErrors.subject ? "contact-subject-error" : undefined}
-            />
-            {fieldErrors.subject && (
+              aria-required="true"
+              aria-invalid={Boolean(fieldErrors.shipmentType)}
+              aria-describedby={
+                fieldErrors.shipmentType
+                  ? "contact-shipment-type-error"
+                  : undefined
+              }
+              required
+            >
+              <option value="">{formCopy.shipmentTypePlaceholder}</option>
+              {CONTACT_SHIPMENT_TYPES.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </select>
+            {fieldErrors.shipmentType && (
               <span
-                id="contact-subject-error"
+                id="contact-shipment-type-error"
                 className="public-field-error"
                 role="alert"
               >
-                {fieldErrors.subject}
+                {fieldErrors.shipmentType}
               </span>
             )}
           </div>
@@ -260,7 +300,7 @@ export function ContactForm() {
 
         <div className="public-field">
           <label htmlFor="contact-message" className="public-label">
-            {formCopy.messageLabel}
+            {formCopy.messageLabel} *
           </label>
           <textarea
             id="contact-message"
@@ -272,10 +312,12 @@ export function ContactForm() {
               setMessage(e.target.value);
               clearFieldError("message");
             }}
-            placeholder="اكتب تفاصيل شحنتك أو سؤالك..."
+            placeholder={formCopy.messagePlaceholder}
             disabled={isPending}
+            aria-required="true"
             aria-invalid={Boolean(fieldErrors.message)}
             aria-describedby={fieldErrors.message ? "contact-message-error" : undefined}
+            required
           />
           {fieldErrors.message && (
             <span
@@ -300,6 +342,8 @@ export function ContactForm() {
             </span>
           </button>
         </div>
+
+        <p className="public-form__note">{responseNote}</p>
       </form>
     </div>
   );

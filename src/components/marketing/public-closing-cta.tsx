@@ -1,8 +1,13 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { LandingBadge } from "@/components/marketing/landing-badge";
 import { publicClosingCtaCopy } from "@/config/public-pages";
 
-export function PublicClosingCta() {
+export interface PublicClosingCtaProps {
+  footnote?: ReactNode;
+}
+
+export function PublicClosingCta({ footnote }: PublicClosingCtaProps) {
   return (
     <section
       className="landing-band landing-final-cta"
@@ -17,6 +22,11 @@ export function PublicClosingCta() {
           {publicClosingCtaCopy.title}
         </h2>
         <p className="landing-section__lead">{publicClosingCtaCopy.lead}</p>
+        {footnote && (
+          <p className="landing-section__lead public-closing-cta__note">
+            {footnote}
+          </p>
+        )}
         <div className="landing-final-cta__actions">
           <Link
             href={publicClosingCtaCopy.primaryCta.href}

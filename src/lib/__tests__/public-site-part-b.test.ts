@@ -23,33 +23,52 @@ function readFile(rel: string): string {
   return fs.readFileSync(path.join(REPO_ROOT, rel), "utf8");
 }
 
-describe("Public site Part B — /services page", () => {
-  it("renders hero, all 4 service blocks with exact Arabic copy, 12 bullets, /quote links, closing CTA, and metadata", () => {
-    assert.equal(servicesMetadata.title, "خدماتنا");
+function assertValidHeadingOrder(html: string, label: string) {
+  const levels = Array.from(html.matchAll(/<h([1-6])\b/g), (m) => Number(m[1]));
+  assert.equal(
+    levels.filter((l) => l === 1).length,
+    1,
+    `${label} must have exactly one h1`,
+  );
+  for (let i = 1; i < levels.length; i++) {
     assert.ok(
-      typeof servicesMetadata.description === "string" &&
-        servicesMetadata.description.length > 20,
+      levels[i] <= levels[i - 1] + 1,
+      `${label} skips heading level from h${levels[i - 1]} to h${levels[i]}`,
     );
+  }
+}
+
+describe("Public site — /services page", () => {
+  it("renders intro lead, all 6 service blocks with exact copy, note on card #1, fallback /contact CTA on WhatsApp card while null, valid headings, and metadata", () => {
+    assert.equal(servicesMetadata.title, "خدماتنا");
+    assert.equal(
+      servicesMetadata.description,
+      "تخليص جمركي، ومستندات وأرقام جمركية (ACID و46)، وتقييم وتسوية، وحاسبة جمارك، ومتابعة شحنة من بوابة العميل.",
+    );
+    assert.equal(servicesMetadata.alternates?.canonical, "/services");
+    assert.ok(servicesMetadata.openGraph);
 
     const html = renderToStaticMarkup(React.createElement(ServicesPage));
-    assert.match(html, /<h1[^>]*>خدماتنا<\/h1>/);
-    assert.ok(
-      html.includes("من أول المستند لحد الإفراج، إحنا ماسكين الرحلة كلها."),
-    );
+    assertValidHeadingOrder(html, "/services");
 
+    assert.match(html, /<h1[^>]*>خدماتنا<\/h1>/);
+    assert.ok(html.includes(servicesPageCopy.introLead));
     assert.equal(
       (html.match(/class="public-service-block"/g) || []).length,
-      4,
+      6,
     );
     assert.equal(
       (html.match(/class="public-service-block__bullet"/g) || []).length,
-      12,
+      25,
     );
-    assert.equal(
-      (html.match(/class="public-service-block__cta" href="\/quote"/g) || [])
-        .length,
-      4,
+    assert.ok(
+      html.includes(
+        "المدة بتتحدد حسب نوع البضاعة والميناء، وبنقولها لك في عرض السعر قبل ما نبدأ.",
+      ),
     );
+    assert.doesNotMatch(html, /href="https:\/\/wa\.me/);
+    assert.match(html, /href="\/#calculator"/);
+    assert.match(html, /href="\/track"/);
 
     for (const block of servicesPageCopy.blocks) {
       assert.ok(html.includes(block.title), `Missing title: ${block.title}`);
@@ -58,19 +77,18 @@ describe("Public site Part B — /services page", () => {
         assert.ok(html.includes(bullet), `Missing bullet: ${bullet}`);
       }
     }
-
-    assert.match(html, /href="\/quote"/);
-    assert.match(html, /href="\/contact"/);
   });
 });
 
-describe("Public site Part B — /how-it-works page", () => {
-  it("renders 7-station vertical stepper using exact CUSTOMER_STATIONS_CONFIG titles, descriptions, closing CTA, and metadata", () => {
+describe("Public site — /how-it-works page", () => {
+  it("renders intro, 7-station stepper with 14 meta rows, mapping list, notifications list, FAQ footnote, valid headings, and metadata", () => {
     assert.equal(howItWorksMetadata.title, "كيف نعمل");
-    assert.ok(
-      typeof howItWorksMetadata.description === "string" &&
-        howItWorksMetadata.description.length > 20,
+    assert.equal(
+      howItWorksMetadata.description,
+      "سبع محطات من طلب الشحنة لحد التسليم: التسعير والموافقة، المستندات وACID و46، الإجراءات الميدانية، التقييم والتسوية، الإفراج.",
     );
+    assert.equal(howItWorksMetadata.alternates?.canonical, "/how-it-works");
+    assert.ok(howItWorksMetadata.openGraph);
 
     assert.equal(howItWorksPageCopy.stations.length, 7);
     assert.deepEqual(
@@ -79,36 +97,39 @@ describe("Public site Part B — /how-it-works page", () => {
     );
 
     const html = renderToStaticMarkup(React.createElement(HowItWorksPage));
+    assertValidHeadingOrder(html, "/how-it-works");
+
     assert.match(html, /<h1[^>]*>كيف نعمل<\/h1>/);
-    assert.ok(html.includes("سبع محطات من طلب الشحنة لحد التسليم."));
+    assert.ok(html.includes(howItWorksPageCopy.intro));
     assert.match(html, /<ol class="public-stepper">/);
     assert.equal(
       (html.match(/class="public-stepper__item"/g) || []).length,
       7,
     );
+    assert.equal(
+      (html.match(/class="public-stepper__meta-row"/g) || []).length,
+      14,
+    );
+    assert.equal(
+      (html.match(/class="public-mapping-list__row"/g) || []).length,
+      7,
+    );
+    assert.doesNotMatch(html, /<table\b/);
 
     for (const station of howItWorksPageCopy.stations) {
-      assert.ok(
-        html.includes(`>${station.number}</span>`),
-        `Missing number: ${station.number}`,
-      );
-      assert.ok(
-        html.includes(station.title),
-        `Missing station title: ${station.title}`,
-      );
-      assert.ok(
-        html.includes(station.description),
-        `Missing station description: ${station.description}`,
-      );
+      assert.ok(html.includes(station.title), `Missing station: ${station.title}`);
+      assert.ok(html.includes(station.neededFromYou), `Missing needed: ${station.key}`);
+      assert.ok(html.includes(station.visibleInAccount), `Missing visible: ${station.key}`);
     }
-
-    assert.match(html, /href="\/quote"/);
-    assert.match(html, /href="\/contact"/);
+    for (const item of howItWorksPageCopy.notificationsSection.items) {
+      assert.ok(html.includes(item), `Missing notification item: ${item}`);
+    }
+    assert.match(html, /href="\/faq"[^>]*>الأسئلة الشائعة</);
   });
 });
 
 describe("Public site Part B — CSS invariants", () => {
-  it("keeps Part B styles strictly on tokens and logical RTL properties", () => {
+  it("keeps Part B and content-addition styles strictly on tokens and logical RTL properties", () => {
     const css = readFile("src/styles/globals.css");
     const marker = "/* Public Site Sub-Pages (Part B: Services & How It Works) */";
     const idx = css.indexOf(marker);

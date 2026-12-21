@@ -6,10 +6,22 @@
 
 import { normalizeArabicDigits, validateEmailAddress } from "@/lib/whatsapp/phone";
 
+export const CONTACT_SHIPMENT_TYPES = [
+  "تخليص شحنة واردة",
+  "تخليص شحنة صادرة",
+  "استفسار عن سعر",
+  "متابعة شحنة قائمة",
+  "استفسار عام",
+] as const;
+
+export type ContactShipmentType = (typeof CONTACT_SHIPMENT_TYPES)[number];
+
 export interface ContactFormInput {
   name: string;
   phone: string;
   email?: string | null;
+  shipmentType?: string | null;
+  /** @deprecated Mapped from `shipmentType` into `contact_messages.subject` */
   subject?: string | null;
   message?: string | null;
 }
@@ -18,6 +30,7 @@ export interface ContactFieldErrors {
   name?: string;
   phone?: string;
   email?: string;
+  shipmentType?: string;
   subject?: string;
   message?: string;
 }
@@ -26,6 +39,7 @@ export interface NormalizedContactInput {
   name: string;
   phone: string;
   email: string | null;
+  shipmentType: ContactShipmentType | null;
   subject: string | null;
   message: string | null;
 }
@@ -114,24 +128,36 @@ export function validateContactFormInput(input: ContactFormInput): {
     }
   }
 
+  const rawShipmentType = (input.shipmentType ?? "").trim();
   const rawSubject = (input.subject ?? "").trim();
+  let shipmentType: ContactShipmentType | null = null;
   let subject: string | null = null;
-  if (rawSubject) {
+
+  if (rawShipmentType) {
+    if (!(CONTACT_SHIPMENT_TYPES as readonly string[]).includes(rawShipmentType)) {
+      fieldErrors.shipmentType = "يرجى اختيار نوع الشحنة.";
+    } else {
+      shipmentType = rawShipmentType as ContactShipmentType;
+      subject = rawShipmentType;
+    }
+  } else if (rawSubject) {
     if (rawSubject.length > 150) {
       fieldErrors.subject = "الموضوع أطول من الحد المسموح به (150 حرفًا).";
     } else {
       subject = rawSubject;
     }
+  } else {
+    fieldErrors.shipmentType = "يرجى اختيار نوع الشحنة.";
   }
 
   const rawMessage = (input.message ?? "").trim();
   let message: string | null = null;
-  if (rawMessage) {
-    if (rawMessage.length > 2000) {
-      fieldErrors.message = "الرسالة أطول من الحد المسموح به (2000 حرف).";
-    } else {
-      message = rawMessage;
-    }
+  if (rawMessage.length < 5) {
+    fieldErrors.message = "يرجى كتابة تفاصيل رسالتك (5 أحرف على الأقل).";
+  } else if (rawMessage.length > 2000) {
+    fieldErrors.message = "الرسالة أطول من الحد المسموح به (2000 حرف).";
+  } else {
+    message = rawMessage;
   }
 
   return {
@@ -141,6 +167,7 @@ export function validateContactFormInput(input: ContactFormInput): {
       name,
       phone: phoneCheck.valid ? phoneCheck.normalized : "",
       email,
+      shipmentType,
       subject,
       message,
     },

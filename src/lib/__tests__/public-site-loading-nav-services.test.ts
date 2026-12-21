@@ -131,7 +131,7 @@ describe("Public site — scroll padding, services cards, and CSS invariants", (
     const html = renderToStaticMarkup(React.createElement(ServicesPage));
     assert.equal(
       (html.match(/class="public-service-block__bottom"/g) || []).length,
-      4,
+      6,
     );
     assert.doesNotMatch(html, /class="public-service-block"[^>]*data-reveal/);
   });
