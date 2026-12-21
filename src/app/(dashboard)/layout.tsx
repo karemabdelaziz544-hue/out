@@ -4,6 +4,7 @@ import { requireAuth } from "@/lib/auth/guards";
 import { getUnreadNotificationCount } from "@/lib/notifications/queries";
 import { getAdminCompanyExpiryList, getCustomerCompany } from "@/lib/company/queries";
 import { getCustomerCompanyDocuments } from "@/lib/company-documents/queries";
+import { getCustomerExpiringDocuments } from "@/lib/documents/queries";
 import {
   buildAdminHeaderExpiryAlert,
   buildHeaderExpiryAlertFromAlerts,
@@ -38,9 +39,12 @@ export default async function DashboardLayout({
       if (currentUser.role === "customer") {
         const company = await getCustomerCompany();
         if (!company) return null;
-        const docs = await getCustomerCompanyDocuments();
+        const [docs, customerDocs] = await Promise.all([
+          getCustomerCompanyDocuments(),
+          getCustomerExpiringDocuments(currentUser.id),
+        ]);
         return buildHeaderExpiryAlertFromAlerts(
-          getCompanyExpiryAlerts(company, docs, todayCairoIso),
+          getCompanyExpiryAlerts(company, docs, todayCairoIso, customerDocs),
           "/company",
         );
       }

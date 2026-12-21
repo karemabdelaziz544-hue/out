@@ -13,7 +13,7 @@ import { requireAuth, requireRole } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
 import { getCustomerCompany } from "@/lib/company/queries";
 import { parseOptionalIsoDate } from "@/lib/company/expiry";
-import type { CompanyDocumentType } from "@/types";
+import type { CompanyDocument, CompanyDocumentType } from "@/types";
 import { COMPANY_DOCUMENT_TYPES } from "@/types";
 
 export interface CompanyDocumentActionResult {
@@ -21,6 +21,7 @@ export interface CompanyDocumentActionResult {
   message?: string;
   error?: string;
   documentId?: string;
+  document?: CompanyDocument;
   signedUrl?: string;
 }
 
@@ -141,6 +142,7 @@ export async function uploadCompanyDocumentAction(
 
     // 4. Save or update DB record
     let docId: string;
+    let savedDoc: CompanyDocument;
 
     if (existingDoc) {
       // Update existing record
@@ -158,7 +160,7 @@ export async function uploadCompanyDocumentAction(
           approved_by: null,
         })
         .eq("id", existingDoc.id)
-        .select("id")
+        .select("*")
         .single();
 
       if (updateError || !updatedDoc) {
@@ -176,6 +178,7 @@ export async function uploadCompanyDocumentAction(
       }
 
       docId = updatedDoc.id;
+      savedDoc = updatedDoc as CompanyDocument;
     } else {
       // Insert new record
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -191,7 +194,7 @@ export async function uploadCompanyDocumentAction(
           status: "pending",
           uploaded_at: new Date().toISOString(),
         })
-        .select("id")
+        .select("*")
         .single();
 
       if (insertError || !insertedDoc) {
@@ -204,6 +207,7 @@ export async function uploadCompanyDocumentAction(
       }
 
       docId = insertedDoc.id;
+      savedDoc = insertedDoc as CompanyDocument;
     }
 
     revalidatePath("/company");
@@ -215,6 +219,7 @@ export async function uploadCompanyDocumentAction(
       success: true,
       message: "تم رفع المستند بنجاح وهو الآن قيد المراجعة.",
       documentId: docId,
+      document: savedDoc,
     };
   } catch (error) {
     return {
@@ -328,7 +333,7 @@ export async function replaceCompanyDocumentAction(
 
     // 4. Update DB record
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { error: updateError } = await (supabase.from("company_documents") as any)
+    const { data: updatedDoc, error: updateError } = await (supabase.from("company_documents") as any)
       .update({
         file_name: file.name,
         file_path: newStoragePath,
@@ -341,9 +346,11 @@ export async function replaceCompanyDocumentAction(
         approved_by: null,
       })
       .eq("id", documentId)
-      .eq("company_id", company.id);
+      .eq("company_id", company.id)
+      .select("*")
+      .single();
 
-    if (updateError) {
+    if (updateError || !updatedDoc) {
       await supabase.storage.from("company-documents").remove([newStoragePath]);
       return {
         success: false,
@@ -365,6 +372,7 @@ export async function replaceCompanyDocumentAction(
       success: true,
       message: "تم استبدال المستند بنجاح وهو الآن قيد المراجعة.",
       documentId,
+      document: updatedDoc as CompanyDocument,
     };
   } catch (error) {
     return {
@@ -438,6 +446,8 @@ export async function deleteCompanyDocumentAction(
     }
 
     revalidatePath("/company");
+    revalidatePath("/dashboard");
+    revalidatePath("/company-expiry");
     revalidatePath("/customers", "layout");
 
     return {

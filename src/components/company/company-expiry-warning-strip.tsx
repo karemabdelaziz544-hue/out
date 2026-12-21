@@ -2,12 +2,16 @@
 
 import Link from "next/link";
 import { DynamicIcon } from "@/components/ui/icon";
-import { getCompanyExpiryAlerts } from "@/lib/company/expiry";
+import {
+  getCompanyExpiryAlerts,
+  type CustomerDocumentExpiryInput,
+} from "@/lib/company/expiry";
 import type { Company, CompanyDocument } from "@/types";
 
 interface CompanyExpiryWarningStripProps {
   company: Company | null;
   companyDocuments?: readonly CompanyDocument[];
+  customerDocuments?: readonly CustomerDocumentExpiryInput[];
   todayIso: string;
   showManageLink?: boolean;
 }
@@ -15,10 +19,16 @@ interface CompanyExpiryWarningStripProps {
 export function CompanyExpiryWarningStrip({
   company,
   companyDocuments = [],
+  customerDocuments = [],
   todayIso,
   showManageLink = false,
 }: CompanyExpiryWarningStripProps) {
-  const alerts = getCompanyExpiryAlerts(company, companyDocuments, todayIso);
+  const alerts = getCompanyExpiryAlerts(
+    company,
+    companyDocuments,
+    todayIso,
+    customerDocuments,
+  );
   if (alerts.length === 0) return null;
 
   const hasExpired = alerts.some((a) => a.state === "expired");

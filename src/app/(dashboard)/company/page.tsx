@@ -13,13 +13,11 @@ import { requireAuth } from "@/lib/auth/guards";
 import { routes } from "@/config/app";
 import { getCustomerCompany } from "@/lib/company/queries";
 import { getCustomerCompanyDocumentsSummary } from "@/lib/company-documents/queries";
+import { getCustomerExpiringDocuments } from "@/lib/documents/queries";
 import { getCairoTodayIso } from "@/lib/company/expiry";
 import {
   CompanyHeader,
-  CompanyStatusBanner,
-  CompanyExpiryWarningStrip,
-  CompanyForm,
-  CompanyDocumentsSection,
+  CompanyPageClient,
 } from "@/components/company";
 
 export const instant = false;
@@ -39,14 +37,12 @@ export default async function CompanyPage() {
     redirect(routes.dashboard);
   }
 
-  // 3. Fetch the customer's linked company record (or null if none exists yet)
-  const company = await getCustomerCompany();
-
-  // 4. Fetch the company documents summary
-  const docsSummary = await getCustomerCompanyDocumentsSummary();
-  const uploadedDocs = Object.values(docsSummary.documents).filter(
-    (d): d is NonNullable<typeof d> => d !== null,
-  );
+  // 3. Fetch the customer's linked company, company documents, and expiring uploaded documents
+  const [company, docsSummary, customerExpiringDocs] = await Promise.all([
+    getCustomerCompany(),
+    getCustomerCompanyDocumentsSummary(),
+    getCustomerExpiringDocuments(currentUser.id),
+  ]);
   const todayCairoIso = getCairoTodayIso();
 
   return (
@@ -54,24 +50,13 @@ export default async function CompanyPage() {
       {/* 1. Header */}
       <CompanyHeader />
 
-      {/* 2. Company Completion Status Banner */}
-      <CompanyStatusBanner company={company} />
-
-      {/* 2b. Expiry Warning Strip */}
-      <CompanyExpiryWarningStrip
-        company={company}
-        companyDocuments={uploadedDocs}
-        todayIso={todayCairoIso}
-      />
-
-      {/* 3. Company Information Form */}
-      <CompanyForm initialCompany={company} />
-
-      {/* 4. Company Documents Section */}
-      <CompanyDocumentsSection
-        documentsMap={docsSummary.documents}
-        completedCount={docsSummary.completedCount}
+      {/* 2–4. Live-synced Status Banner, Expiry Warning Strip, Company Form & Documents */}
+      <CompanyPageClient
+        initialCompany={company}
+        initialDocumentsMap={docsSummary.documents}
         totalCount={docsSummary.totalCount}
+        todayCairoIso={todayCairoIso}
+        customerDocuments={customerExpiringDocs}
       />
     </div>
   );

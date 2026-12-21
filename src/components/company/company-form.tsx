@@ -22,9 +22,10 @@ import type { Company } from "@/types";
 
 interface CompanyFormProps {
   initialCompany: Company | null;
+  onCompanySaved?: (company: Company) => void;
 }
 
-export function CompanyForm({ initialCompany }: CompanyFormProps) {
+export function CompanyForm({ initialCompany, onCompanySaved }: CompanyFormProps) {
   const router = useRouter();
   const toast = useToast();
   const [isPending, startTransition] = useTransition();
@@ -129,6 +130,7 @@ export function CompanyForm({ initialCompany }: CompanyFormProps) {
             setPhone(res.company.phone || "");
             setEmail(res.company.email || "");
             setAddress(res.company.address || "");
+            onCompanySaved?.(res.company);
           }
           router.refresh();
         } else {

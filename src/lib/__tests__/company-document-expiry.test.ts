@@ -38,6 +38,7 @@ function createExpiryTestDb(seed?: Partial<Record<string, Row[]>>) {
   const tables: Record<string, Row[]> = {
     companies: seed?.companies ? [...seed.companies] : [],
     company_documents: seed?.company_documents ? [...seed.company_documents] : [],
+    documents: seed?.documents ? [...seed.documents] : [],
     profiles: seed?.profiles ? [...seed.profiles] : [],
     document_reminders: seed?.document_reminders ? [...seed.document_reminders] : [],
     whatsapp_conversations: seed?.whatsapp_conversations ? [...seed.whatsapp_conversations] : [],

@@ -8734,7 +8734,24 @@ html[data-theme="dark"] {
 }
 
 .landing-station--current .landing-station__number {
+  color: var(--color-accent-ink);
+  background-color: var(--color-accent);
+  padding-inline: var(--space-1);
+  border-radius: var(--radius-sm);
+}
+
+html[data-theme="dark"] .landing-station--current .landing-station__number {
   color: var(--color-text-accent);
+  background-color: transparent;
+  padding-inline: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .landing-station--current .landing-station__number {
+    color: var(--color-text-accent);
+    background-color: transparent;
+    padding-inline: 0;
+  }
 }
 
 .landing-station--upcoming {

@@ -11,6 +11,7 @@
 import { revalidatePath } from "next/cache";
 import { requireAuth, requireRole } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
+import { parseOptionalIsoDate } from "@/lib/company/expiry";
 import { DEFAULT_DOCUMENT_TYPES } from "@/types";
 
 export interface DocumentActionResult {
@@ -53,6 +54,16 @@ export async function uploadCustomerDocumentAction(
     const documentTypeInput = formData.get("document_type") as string | null;
     const requestedCustomerId =
       (formData.get("customer_id") as string | null)?.trim() || "";
+    const expiresAtParsed = parseOptionalIsoDate(
+      formData.get("expires_at"),
+      "تاريخ انتهاء المستند",
+    );
+    if (!expiresAtParsed.valid) {
+      return {
+        success: false,
+        error: expiresAtParsed.error,
+      };
+    }
 
     if (requestedCustomerId && currentUser.role !== "admin") {
       return {
@@ -100,6 +111,19 @@ export async function uploadCustomerDocumentAction(
 
       targetCustomerId = targetProfile.id;
       targetCompanyId = targetProfile.company_id ?? null;
+    } else {
+      try {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const { data: selfProfile } = await (supabase.from("profiles") as any)
+          .select("company_id")
+          .eq("id", currentUser.id)
+          .maybeSingle();
+        if (selfProfile?.company_id) {
+          targetCompanyId = selfProfile.company_id;
+        }
+      } catch {
+        // Optional lookup; do not block upload if profile company_id cannot be read
+      }
     }
 
     const documentType =
@@ -157,6 +181,9 @@ export async function uploadCustomerDocumentAction(
     if (targetCompanyId !== undefined) {
       insertPayload.company_id = targetCompanyId;
     }
+    if (expiresAtParsed.value !== null) {
+      insertPayload.expires_at = expiresAtParsed.value;
+    }
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { error: dbError } = await (supabase.from("documents") as any).insert(insertPayload);
@@ -176,6 +203,9 @@ export async function uploadCustomerDocumentAction(
     const revalidate = deps?.revalidatePath ?? revalidatePath;
     revalidate("/my-documents");
     revalidate("/documents");
+    revalidate("/company");
+    revalidate("/dashboard");
+    revalidate("/company-expiry");
     revalidate(`/customers/${targetCustomerId}`);
 
     return {

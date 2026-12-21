@@ -127,6 +127,7 @@ export interface DocumentItem {
   company_id?: string | null;
   shipment_id?: string | null;
   shipment_number?: string | null;
+  expires_at?: string | null;
   created_at: string;
   updated_at?: string;
 }

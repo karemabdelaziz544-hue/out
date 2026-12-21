@@ -9,6 +9,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { DynamicIcon } from "@/components/ui/icon";
+import { useToast } from "@/components/ui/toast";
 import type { AdminCustomerOption } from "@/lib/documents/queries";
 import { DocumentUploadModal } from "./document-upload-modal";
 
@@ -18,6 +19,7 @@ interface DocumentsHeaderProps {
 
 export function DocumentsHeader({ customers }: DocumentsHeaderProps) {
   const router = useRouter();
+  const toast = useToast();
   const [isPending, startTransition] = useTransition();
   const [isUploadOpen, setIsUploadOpen] = useState(false);
 
@@ -73,7 +75,10 @@ export function DocumentsHeader({ customers }: DocumentsHeaderProps) {
           isOpen={isUploadOpen}
           onClose={() => setIsUploadOpen(false)}
           customers={customers}
-          onSuccess={() => router.refresh()}
+          onSuccess={(msg) => {
+            toast.success(msg);
+            router.refresh();
+          }}
         />
       )}
     </div>

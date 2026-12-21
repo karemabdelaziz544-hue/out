@@ -28,6 +28,7 @@ import { DynamicIcon } from "@/components/ui/icon";
 import { Button, StageSectionSkeleton } from "@/components/ui";
 import { useToast } from "@/components/ui/toast";
 import { formatActionErrorAr } from "@/lib/ui/action-error";
+import { formatShipmentActivityActionLabel } from "@/lib/shipments/price-correction";
 import { formatDateAr } from "@/lib/utils";
 import { evaluateShipmentReadiness } from "@/lib/shipments/readiness";
 import { markShipmentReadyForExternalStageAction } from "@/lib/shipments/readiness-actions";
@@ -538,7 +539,7 @@ export function AdminReadinessSection({
                 <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                   <span style={{ color: "var(--color-success)", fontWeight: "bold" }}>●</span>
                   <span style={{ fontWeight: "var(--font-weight-semibold)", color: "var(--color-text-primary)" }}>
-                    {item.note || item.action}
+                    {item.note || formatShipmentActivityActionLabel(item.action)}
                   </span>
                   {item.performed_by_name && (
                     <span style={{ color: "var(--color-text-muted)" }}>

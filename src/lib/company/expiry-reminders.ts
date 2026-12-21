@@ -81,6 +81,7 @@ interface CandidatePaper {
   expiresOn: string;
   daysLeft: number;
   thresholdDays: number;
+  link: string;
 }
 
 function resolveCompanyWhatsAppTarget(rawPhone: string | null): { toWaId: string } | null {
@@ -106,7 +107,25 @@ export async function runDocumentExpiryReminders(
   const waSendText = deps?.sendText ?? sendText;
   const waSendTemplate = deps?.sendTemplate ?? sendTemplate;
 
-  const [companiesRes, companyDocsRes, customersRes, existingRemindersRes, waConversationsRes] =
+  const safeCustomerDocsQuery = async () => {
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      return await (admin.from("documents") as any)
+        .select("id, customer_id, company_id, title, document_type, expires_at")
+        .not("expires_at", "is", null);
+    } catch {
+      return { data: [], error: null };
+    }
+  };
+
+  const [
+    companiesRes,
+    companyDocsRes,
+    customerDocsRes,
+    customersRes,
+    existingRemindersRes,
+    waConversationsRes,
+  ] =
     await Promise.all([
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (admin.from("companies") as any).select(
@@ -116,6 +135,7 @@ export async function runDocumentExpiryReminders(
       (admin.from("company_documents") as any)
         .select("id, company_id, document_type, expires_at")
         .not("expires_at", "is", null),
+      safeCustomerDocsQuery(),
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (admin.from("profiles") as any)
         .select("id, company_id, phone, is_active")
@@ -148,6 +168,7 @@ export async function runDocumentExpiryReminders(
   const companyById = new Map(companies.map((c) => [c.id, c]));
 
   const customersByCompany = new Map<string, Array<{ id: string; phone: string | null }>>();
+  const companyIdByCustomerId = new Map<string, string>();
   for (const cust of (customersRes.data ?? []) as Array<{
     id: string;
     company_id: string | null;
@@ -155,6 +176,7 @@ export async function runDocumentExpiryReminders(
     is_active?: boolean;
   }>) {
     if (!cust.company_id || cust.is_active === false) continue;
+    companyIdByCustomerId.set(cust.id, cust.company_id);
     const list = customersByCompany.get(cust.company_id) ?? [];
     list.push({ id: cust.id, phone: cust.phone ?? null });
     customersByCompany.set(cust.company_id, list);
@@ -208,6 +230,7 @@ export async function runDocumentExpiryReminders(
         expiresOn,
         daysLeft,
         thresholdDays,
+        link: "/company",
       });
     }
   }
@@ -236,6 +259,40 @@ export async function runDocumentExpiryReminders(
       expiresOn,
       daysLeft,
       thresholdDays,
+      link: "/company",
+    });
+  }
+
+  for (const doc of (customerDocsRes?.data ?? []) as Array<{
+    id: string;
+    customer_id: string | null;
+    company_id: string | null;
+    title: string | null;
+    document_type: string | null;
+    expires_at: string | null;
+  }>) {
+    if (!doc.expires_at) continue;
+    const resolvedCompanyId =
+      doc.company_id || (doc.customer_id ? companyIdByCustomerId.get(doc.customer_id) : null) || null;
+    if (!resolvedCompanyId) continue;
+    const company = companyById.get(resolvedCompanyId);
+    if (!company) continue;
+    const expiresOn = String(doc.expires_at).trim().slice(0, 10);
+    const daysLeft = diffCalendarDays(expiresOn, todayCairo);
+    if (daysLeft === null) continue;
+    const thresholdDays = resolveReminderThreshold(daysLeft);
+    if (thresholdDays === null) continue;
+
+    candidates.push({
+      companyId: company.id,
+      companyName: company.name,
+      companyPhone: company.phone ?? null,
+      documentKey: `document:${doc.id}`,
+      documentName: doc.title?.trim() || doc.document_type?.trim() || "مستند مرفوع",
+      expiresOn,
+      daysLeft,
+      thresholdDays,
+      link: "/my-documents",
     });
   }
 
@@ -302,7 +359,7 @@ export async function runDocumentExpiryReminders(
             : `تنبيه تجديد ${item.documentName}`,
         message: reminderBody,
         type: "warning",
-        link: "/company",
+        link: item.link,
       });
       if (notifRes.ok) {
         notifCountForItem++;

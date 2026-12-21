@@ -4,6 +4,7 @@ import { requireAuth } from "@/lib/auth/guards";
 import { getRoleLabel } from "@/lib/utils";
 import { getCustomerCompany } from "@/lib/company/queries";
 import { getCustomerCompanyDocuments } from "@/lib/company-documents/queries";
+import { getCustomerExpiringDocuments } from "@/lib/documents/queries";
 import { getCairoTodayIso } from "@/lib/company/expiry";
 import { getCustomerShipments, getAdminShipments } from "@/lib/shipments/queries";
 import { createClient } from "@/lib/supabase/server";
@@ -25,9 +26,10 @@ async function DashboardContent({ currentUser }: { currentUser: CurrentUser }) {
 
   // ─── 1. Customer View ────────────────────────────────────────────────────────
   if (currentUser.role === "customer") {
-    const [company, companyDocuments, shipments] = await Promise.all([
+    const [company, companyDocuments, customerExpiringDocs, shipments] = await Promise.all([
       getCustomerCompany(),
       getCustomerCompanyDocuments(),
+      getCustomerExpiringDocuments(currentUser.id),
       getCustomerShipments(),
     ]);
     const todayCairoIso = getCairoTodayIso();
@@ -38,6 +40,7 @@ async function DashboardContent({ currentUser }: { currentUser: CurrentUser }) {
           displayName={displayName}
           company={company}
           companyDocuments={companyDocuments}
+          customerDocuments={customerExpiringDocs}
           todayCairoIso={todayCairoIso}
           shipments={shipments}
         />

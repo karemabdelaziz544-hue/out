@@ -10,12 +10,14 @@ import {
 } from "@/lib/shipments/customer-summary";
 import { formatDateAr } from "@/lib/utils";
 import { CompanyExpiryWarningStrip } from "@/components/company/company-expiry-warning-strip";
+import type { CustomerDocumentExpiryInput } from "@/lib/company/expiry";
 import type { Shipment, Company, CompanyDocument } from "@/types";
 
 interface CustomerDashboardViewProps {
   displayName: string;
   company: Company | null;
   companyDocuments?: CompanyDocument[];
+  customerDocuments?: CustomerDocumentExpiryInput[];
   todayCairoIso?: string;
   shipments: Shipment[];
 }
@@ -24,6 +26,7 @@ export function CustomerDashboardView({
   displayName,
   company,
   companyDocuments = [],
+  customerDocuments = [],
   todayCairoIso = "",
   shipments,
 }: CustomerDashboardViewProps) {
@@ -151,6 +154,7 @@ export function CustomerDashboardView({
         <CompanyExpiryWarningStrip
           company={company}
           companyDocuments={companyDocuments}
+          customerDocuments={customerDocuments}
           todayIso={todayCairoIso}
           showManageLink
         />

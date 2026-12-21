@@ -28,7 +28,7 @@ interface CompanyDocumentUploadModalProps {
   onClose: () => void;
   documentType: CompanyDocumentType;
   existingDocument?: CompanyDocument | null;
-  onSuccess: () => void;
+  onSuccess: (savedDocument?: CompanyDocument) => void;
 }
 
 const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20 MB
@@ -137,7 +137,7 @@ export function CompanyDocumentUploadModal({
 
       if (res.success) {
         toast.success(res.message || "تم حفظ المستند بنجاح وهو الآن قيد المراجعة.");
-        onSuccess();
+        onSuccess(res.document);
         onClose();
       } else {
         const msg = res.error || "حدث خطأ أثناء رفع المستند.";

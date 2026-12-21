@@ -151,6 +151,7 @@ export async function getDocuments(
         customer_id,
         company_id,
         shipment_id,
+        expires_at,
         created_at,
         updated_at,
         profiles:customer_id (
@@ -277,6 +278,7 @@ export async function getDocuments(
       company_id: row.company_id ?? null,
       shipment_id: row.shipment_id ?? null,
       shipment_number: row.shipment_id ? (shipmentRefMap.get(row.shipment_id) ?? null) : null,
+      expires_at: row.expires_at ? String(row.expires_at).trim().slice(0, 10) : null,
       created_at: row.created_at,
       updated_at: row.updated_at,
     }));
@@ -345,6 +347,7 @@ export async function getCustomerDocuments(
         customer_id,
         company_id,
         shipment_id,
+        expires_at,
         created_at,
         updated_at,
         profiles:customer_id (
@@ -456,6 +459,7 @@ export async function getCustomerDocuments(
       company_id: row.company_id ?? null,
       shipment_id: row.shipment_id ?? null,
       shipment_number: row.shipment_id ? (shipmentRefMap.get(row.shipment_id) ?? null) : null,
+      expires_at: row.expires_at ? String(row.expires_at).trim().slice(0, 10) : null,
       created_at: row.created_at,
       updated_at: row.updated_at,
     }));
@@ -482,6 +486,53 @@ export async function getCustomerDocuments(
       totalPages: 1,
       availableTypes: [],
     };
+  }
+}
+
+/**
+ * Fetch uploaded customer documents that have an expiry date set,
+ * used by the expiry warning strip and dashboard header badge.
+ */
+export interface ExpiringCustomerDocument {
+  id: string;
+  title: string | null;
+  document_type: string | null;
+  expires_at: string;
+}
+
+export async function getCustomerExpiringDocuments(
+  customerId: string,
+): Promise<ExpiringCustomerDocument[]> {
+  if (!customerId) return [];
+  try {
+    const supabase = await createClient();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data, error } = await (supabase.from("documents") as any)
+      .select("id, title, document_type, expires_at")
+      .eq("customer_id", customerId)
+      .not("expires_at", "is", null);
+
+    if (error || !data) {
+      return [];
+    }
+
+    return (data as Array<{
+      id: string;
+      title?: string | null;
+      document_type?: string | null;
+      expires_at?: string | null;
+    }>)
+      .filter((d): d is { id: string; title?: string | null; document_type?: string | null; expires_at: string } =>
+        Boolean(d.id && d.expires_at),
+      )
+      .map((d) => ({
+        id: d.id,
+        title: d.title ?? null,
+        document_type: d.document_type ?? null,
+        expires_at: String(d.expires_at).trim().slice(0, 10),
+      }));
+  } catch {
+    return [];
   }
 }
 

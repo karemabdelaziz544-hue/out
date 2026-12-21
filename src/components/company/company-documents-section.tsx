@@ -30,12 +30,16 @@ interface CompanyDocumentsSectionProps {
   documentsMap: Record<CompanyDocumentType, CompanyDocument | null>;
   completedCount: number;
   totalCount: number;
+  onDocumentSaved?: (savedDocument: CompanyDocument) => void;
+  onDocumentDeleted?: (deletedType: CompanyDocumentType) => void;
 }
 
 export function CompanyDocumentsSection({
   documentsMap,
   completedCount,
   totalCount = 4,
+  onDocumentSaved,
+  onDocumentDeleted,
 }: CompanyDocumentsSectionProps) {
   const router = useRouter();
   const [, startTransition] = useTransition();
@@ -70,8 +74,10 @@ export function CompanyDocumentsSection({
     try {
       const res = await deleteCompanyDocumentAction(confirmDeleteDoc.id);
       if (res.success) {
+        const deletedType = confirmDeleteDoc.document_type;
         setFeedbackMessage({ type: "success", text: res.message || "تم حذف المستند بنجاح." });
         setConfirmDeleteDoc(null);
+        onDocumentDeleted?.(deletedType);
         handleRefresh();
       } else {
         setFeedbackMessage({ type: "error", text: res.error || "تعذر حذف المستند." });
@@ -552,7 +558,10 @@ export function CompanyDocumentsSection({
           documentType={uploadModalState.type}
           existingDocument={uploadModalState.existingDoc}
           onClose={() => setUploadModalState(null)}
-          onSuccess={() => {
+          onSuccess={(savedDoc) => {
+            if (savedDoc) {
+              onDocumentSaved?.(savedDoc);
+            }
             handleRefresh();
           }}
         />

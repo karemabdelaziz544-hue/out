@@ -1,11 +1,13 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Avatar } from "@/components/ui/avatar";
 import { DynamicIcon } from "@/components/ui/icon";
 import { RoleBadge } from "@/components/ui/badge";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
+import { COMPANY_EXPIRY_UPDATED_EVENT } from "@/lib/company/expiry-sync";
 import type { UserRole, Profile, CurrentUser } from "@/types";
 import type { HeaderExpiryAlert } from "@/lib/company/expiry";
 
@@ -50,9 +52,27 @@ export function Header({
   onOpenMobileMenu,
 }: HeaderProps) {
   const pathname = usePathname();
+  const [prevExpiryProp, setPrevExpiryProp] = useState<HeaderExpiryAlert | null>(expiryAlert);
+  const [liveExpiryAlert, setLiveExpiryAlert] = useState<HeaderExpiryAlert | null>(expiryAlert);
   const pageTitle = PAGE_TITLES[pathname] || "لوحة التحكم";
   const activeRole = role ?? currentUser?.role ?? "customer";
   const displayName = currentUser?.fullName || profile?.full_name || userEmail || "المستخدم";
+
+  if (expiryAlert !== prevExpiryProp) {
+    setPrevExpiryProp(expiryAlert);
+    setLiveExpiryAlert(expiryAlert);
+  }
+
+  useEffect(() => {
+    const handleExpiryUpdate = (event: Event) => {
+      const detail = (event as CustomEvent<HeaderExpiryAlert | null>).detail;
+      setLiveExpiryAlert(detail ?? null);
+    };
+    window.addEventListener(COMPANY_EXPIRY_UPDATED_EVENT, handleExpiryUpdate);
+    return () => {
+      window.removeEventListener(COMPANY_EXPIRY_UPDATED_EVENT, handleExpiryUpdate);
+    };
+  }, []);
 
   return (
     <header className="app-header" aria-label="الشريط العلوي">
@@ -76,20 +96,20 @@ export function Header({
 
       {/* ─── Left: Expiry Alert, Theme Toggle, Notifications & User Summary ── */}
       <div className="app-header__left">
-        {expiryAlert && (
+        {liveExpiryAlert && (
           <Link
-            href={expiryAlert.href}
+            href={liveExpiryAlert.href}
             role="status"
-            title={expiryAlert.title}
-            aria-label={expiryAlert.title}
+            title={liveExpiryAlert.title}
+            aria-label={liveExpiryAlert.title}
             className={`header-expiry-alert ${
-              expiryAlert.state === "expired"
+              liveExpiryAlert.state === "expired"
                 ? "header-expiry-alert--expired"
                 : "header-expiry-alert--expiring"
             }`}
           >
             <DynamicIcon name="AlertTriangle" size={15} />
-            <span>{expiryAlert.label}</span>
+            <span>{liveExpiryAlert.label}</span>
           </Link>
         )}
 

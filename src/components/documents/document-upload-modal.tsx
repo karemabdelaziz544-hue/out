@@ -9,6 +9,13 @@
 
 import { useState, useRef, useTransition } from "react";
 import { DynamicIcon } from "@/components/ui/icon";
+import { useToast } from "@/components/ui/toast";
+import { formatActionErrorAr } from "@/lib/ui/action-error";
+import {
+  getCairoTodayIso,
+  getExpiryFieldFlag,
+  parseOptionalIsoDate,
+} from "@/lib/company/expiry";
 import { uploadCustomerDocumentAction } from "@/lib/documents/actions";
 import type { AdminCustomerOption } from "@/lib/documents/queries";
 import { DEFAULT_DOCUMENT_TYPES } from "@/types";
@@ -29,11 +36,13 @@ export function DocumentUploadModal({
   onSuccess,
   customers,
 }: DocumentUploadModalProps) {
+  const toast = useToast();
   const isAdminCustomerSelect = Boolean(customers);
   const [selectedCustomerId, setSelectedCustomerId] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [title, setTitle] = useState("");
   const [documentType, setDocumentType] = useState<string>(DEFAULT_DOCUMENT_TYPES[0]);
+  const [expiresAt, setExpiresAt] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [uploadProgress, setUploadProgress] = useState<number>(0);
   const [isPending, startTransition] = useTransition();
@@ -41,6 +50,8 @@ export function DocumentUploadModal({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   if (!isOpen) return null;
+
+  const expiryFlag = getExpiryFieldFlag(expiresAt, getCairoTodayIso());
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setErrorMsg(null);
@@ -94,12 +105,25 @@ export function DocumentUploadModal({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (isAdminCustomerSelect && !selectedCustomerId) {
-      setErrorMsg("يرجى اختيار العميل المراد رفع المستند له.");
+      const msg = "يرجى اختيار العميل المراد رفع المستند له.";
+      setErrorMsg(msg);
+      toast.error(msg);
       return;
     }
     if (!file) {
-      setErrorMsg("يرجى اختيار ملف لرفعه.");
+      const msg = "يرجى اختيار ملف لرفعه.";
+      setErrorMsg(msg);
+      toast.error(msg);
       return;
+    }
+
+    if (expiresAt.trim()) {
+      const parsedExpiry = parseOptionalIsoDate(expiresAt, "تاريخ الانتهاء");
+      if (!parsedExpiry.valid) {
+        setErrorMsg(parsedExpiry.error);
+        toast.error(parsedExpiry.error);
+        return;
+      }
     }
 
     setErrorMsg(null);
@@ -109,20 +133,32 @@ export function DocumentUploadModal({
     formData.append("file", file);
     formData.append("title", title.trim() || file.name);
     formData.append("document_type", documentType);
+    if (expiresAt.trim()) {
+      formData.append("expires_at", expiresAt.trim());
+    }
     if (isAdminCustomerSelect && selectedCustomerId) {
       formData.append("customer_id", selectedCustomerId);
     }
 
     startTransition(async () => {
-      setUploadProgress(60);
-      const res = await uploadCustomerDocumentAction(formData);
-      setUploadProgress(100);
+      try {
+        setUploadProgress(60);
+        const res = await uploadCustomerDocumentAction(formData);
+        setUploadProgress(100);
 
-      if (res.success) {
-        onSuccess?.(res.message || "تم رفع المستند بنجاح.");
-        handleClose();
-      } else {
-        setErrorMsg(res.error || "تعذر رفع المستند.");
+        if (res.success) {
+          onSuccess?.(res.message || "تم رفع المستند بنجاح.");
+          handleClose();
+        } else {
+          const msg = res.error || "تعذر رفع المستند.";
+          setErrorMsg(msg);
+          toast.error(msg);
+          setUploadProgress(0);
+        }
+      } catch (err) {
+        const msg = formatActionErrorAr(err, "تعذر رفع المستند.");
+        setErrorMsg(msg);
+        toast.error(msg);
         setUploadProgress(0);
       }
     });
@@ -134,6 +170,7 @@ export function DocumentUploadModal({
     setFile(null);
     setTitle("");
     setDocumentType(DEFAULT_DOCUMENT_TYPES[0]);
+    setExpiresAt("");
     setErrorMsg(null);
     setUploadProgress(0);
     onClose();
@@ -275,8 +312,11 @@ export function DocumentUploadModal({
 
             {/* Document Type Field */}
             <div className="input-group">
-              <label className="input-group__label">نوع المستند</label>
+              <label htmlFor="doc-type-select" className="input-group__label">
+                نوع المستند
+              </label>
               <select
+                id="doc-type-select"
                 value={documentType}
                 onChange={(e) => setDocumentType(e.target.value)}
                 className="input-group__input"
@@ -289,6 +329,43 @@ export function DocumentUploadModal({
                   </option>
                 ))}
               </select>
+            </div>
+
+            {/* Optional Document Expiry Date (available for all 8 document types) */}
+            <div className="input-group">
+              <label htmlFor="doc-expires-at" className="input-group__label">
+                تاريخ الانتهاء (اختياري)
+              </label>
+              <input
+                id="doc-expires-at"
+                name="expires_at"
+                type="date"
+                value={expiresAt}
+                onChange={(e) => setExpiresAt(e.target.value)}
+                disabled={isPending}
+                className="input-group__input"
+                style={{ direction: "ltr", textAlign: "right" }}
+              />
+              {expiryFlag && (
+                <span
+                  role="status"
+                  style={{
+                    fontSize: "var(--font-size-xs)",
+                    fontWeight: 600,
+                    color:
+                      expiryFlag.state === "expired"
+                        ? "var(--color-danger)"
+                        : "var(--color-warning)",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "0.35rem",
+                    marginTop: "0.25rem",
+                  }}
+                >
+                  <DynamicIcon name="AlertTriangle" size={14} />
+                  <span>{expiryFlag.message}</span>
+                </span>
+              )}
             </div>
 
             {/* Progress Bar */}

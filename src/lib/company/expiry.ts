@@ -55,7 +55,14 @@ export interface CompanyExpiryAlertItem {
   expiresOn: string;
   daysLeft: number;
   state: "expired" | "expiring";
-  source: "company_profile" | "company_document";
+  source: "company_profile" | "company_document" | "customer_document";
+}
+
+export interface CustomerDocumentExpiryInput {
+  id: string;
+  title?: string | null;
+  document_type?: string | null;
+  expires_at?: string | null;
 }
 
 export type CompanyExpiryInputs = Partial<
@@ -244,13 +251,15 @@ const UPLOADED_DOC_LABELS: Record<CompanyDocumentType, string> = {
 };
 
 /**
- * Collects every expired or <= 30-day expiring paper across both the 4 company profile dates
- * and uploaded company_documents.expires_at rows, sorted nearest expiry first.
+ * Collects every expired or <= 30-day expiring paper across the 4 company profile dates,
+ * uploaded company_documents.expires_at rows, and uploaded documents.expires_at rows,
+ * sorted nearest expiry first.
  */
 export function getCompanyExpiryAlerts(
   company: Company | null | undefined,
   companyDocuments: readonly CompanyDocument[] = [],
   todayIso: string = getCairoTodayIso(),
+  customerDocuments: readonly CustomerDocumentExpiryInput[] = [],
 ): CompanyExpiryAlertItem[] {
   if (!company) return [];
   const alerts: CompanyExpiryAlertItem[] = [];
@@ -286,6 +295,23 @@ export function getCompanyExpiryAlerts(
         daysLeft,
         state: daysLeft <= 0 ? "expired" : "expiring",
         source: "company_document",
+      });
+    }
+  }
+
+  for (const doc of customerDocuments) {
+    if (!doc.expires_at) continue;
+    const cleanDate = String(doc.expires_at).trim().slice(0, 10);
+    const daysLeft = diffCalendarDays(cleanDate, todayIso);
+    if (daysLeft === null) continue;
+    if (daysLeft <= EXPIRY_WARNING_WINDOW_DAYS) {
+      alerts.push({
+        documentKey: `document:${doc.id}`,
+        labelAr: doc.title?.trim() || doc.document_type?.trim() || "مستند مرفوع",
+        expiresOn: cleanDate,
+        daysLeft,
+        state: daysLeft <= 0 ? "expired" : "expiring",
+        source: "customer_document",
       });
     }
   }
