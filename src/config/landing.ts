@@ -62,6 +62,7 @@ export const landingHeaderCopy = {
   closeMenuLabel: "إغلاق القائمة",
   homeAriaLabel: "الصفحة الرئيسية لمنصة OUT",
   skipToContentLabel: "انتقل إلى المحتوى الرئيسي",
+  themeToggleLabel: "تبديل الوضع الليلي",
 } as const;
 
 export const landingHeroCopy = {

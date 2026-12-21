@@ -1,4 +1,3 @@
-import { Anchor } from "lucide-react";
 import { landingPortImages, landingPortsCopy } from "@/config/landing";
 
 function MarqueeItem({
@@ -16,20 +15,11 @@ function MarqueeItem({
       <img
         src={src}
         alt={label}
-        width={320}
-        height={200}
+        width={420}
+        height={260}
         loading={loading}
         className="landing-marquee__img"
       />
-      <figcaption className="landing-marquee__caption">
-        <Anchor
-          size={14}
-          strokeWidth={1.75}
-          className="landing-marquee__caption-icon"
-          aria-hidden="true"
-        />
-        <span>{label}</span>
-      </figcaption>
     </figure>
   );
 }
@@ -41,18 +31,6 @@ export function PortsMarquee() {
       className="landing-ports"
       aria-label={landingPortsCopy.sectionAriaLabel}
     >
-      <div className="landing-container">
-        <p className="landing-ports__caption">
-          <Anchor
-            size={14}
-            strokeWidth={1.75}
-            className="landing-ports__icon"
-            aria-hidden="true"
-          />
-          <span>{landingPortsCopy.label}</span>
-        </p>
-      </div>
-
       <div className="landing-marquee" dir="ltr">
         <div className="landing-marquee__track">
           <div className="landing-marquee__group">

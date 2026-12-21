@@ -163,7 +163,7 @@ describe("OUT landing page Part 1 — route and CSS invariants", () => {
       ".landing-hero__actions",
       ".landing-hero__cards",
       ".landing-ports",
-      ".landing-ports__caption",
+      ".landing-theme-toggle",
       ".landing-marquee",
     ];
     for (const sel of requiredSelectors) {

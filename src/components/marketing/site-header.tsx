@@ -2,12 +2,19 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Menu, X } from "lucide-react";
+import { Menu, Moon, Sun, X } from "lucide-react";
 import { landingHeaderCopy } from "@/config/landing";
+import { useOptionalTheme } from "@/components/theme/theme-provider";
 
 const MOBILE_MENU_ID = "landing-mobile-menu";
 
 export function SiteHeader() {
+  const theme = useOptionalTheme();
+  const isDark = theme
+    ? theme.isHydrated || theme.preference !== "system"
+      ? theme.resolvedTheme === "dark"
+      : false
+    : false;
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
@@ -134,6 +141,20 @@ export function SiteHeader() {
           >
             {landingHeaderCopy.primaryCta.label}
           </Link>
+
+          <button
+            type="button"
+            className="landing-theme-toggle"
+            aria-label={landingHeaderCopy.themeToggleLabel}
+            aria-pressed={isDark}
+            onClick={() => theme?.toggleTheme()}
+          >
+            {isDark ? (
+              <Sun size={18} strokeWidth={1.75} aria-hidden="true" />
+            ) : (
+              <Moon size={18} strokeWidth={1.75} aria-hidden="true" />
+            )}
+          </button>
 
           <button
             ref={menuButtonRef}

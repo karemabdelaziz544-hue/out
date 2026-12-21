@@ -18,7 +18,9 @@ import { CalculatorSection } from "@/components/marketing/calculator-section";
 import { WhatsappSection } from "@/components/marketing/whatsapp-section";
 import { FaqSection } from "@/components/marketing/faq-section";
 import { FinalCtaSection } from "@/components/marketing/final-cta-section";
+import { SiteHeader } from "@/components/marketing/site-header";
 import { SiteFooter } from "@/components/marketing/site-footer";
+import { ThemeProvider } from "@/components/theme/theme-provider";
 
 const REPO_ROOT = process.cwd();
 
@@ -43,7 +45,10 @@ describe("OUT landing page Catalis Part B — ports image marquee and assets", (
 
     const html = renderToStaticMarkup(React.createElement(PortsMarquee));
     assert.match(html, /id="ports"/);
-    assert.match(html, /نعمل في موانئ/);
+    assert.doesNotMatch(html, /نعمل في موانئ/);
+    assert.doesNotMatch(html, /<figcaption/);
+    assert.doesNotMatch(html, /landing-ports__caption/);
+    assert.doesNotMatch(html, /landing-marquee__caption/);
     assert.doesNotMatch(html, /landing-chip/);
     assert.match(html, /<div class="landing-marquee" dir="ltr">/);
     assert.doesNotMatch(html, /data-reveal/);
@@ -69,6 +74,11 @@ describe("OUT landing page Catalis Part B — ports image marquee and assets", (
         2,
         `Expected ${item.src} rendered once in each group`,
       );
+      assert.equal(
+        (html.match(new RegExp(`alt="${item.label}"`, "g")) || []).length,
+        2,
+        `Expected accessible alt text preserved for ${item.label}`,
+      );
       assert.ok(
         !landingPorts.some((port) => item.label.includes(port)),
         `Generic marquee label must not name an Egyptian port: ${item.label}`,
@@ -81,10 +91,24 @@ describe("OUT landing page Catalis Part B — ports image marquee and assets", (
     const css = readFile("src/styles/globals.css");
     const viewportRule = css.match(/\.landing-marquee\s*\{([^}]*)\}/);
     const trackRule = css.match(/\.landing-marquee__track\s*\{([^}]*)\}/);
+    const itemRule = css.match(/\.landing-marquee__item\s*\{([^}]*)\}/);
     assert.ok(viewportRule, "Missing .landing-marquee rule");
     assert.ok(trackRule, "Missing .landing-marquee__track rule");
+    assert.ok(itemRule, "Missing .landing-marquee__item rule");
     assert.match(viewportRule[1], /direction:\s*ltr;/);
     assert.match(trackRule[1], /direction:\s*ltr;/);
+    assert.match(itemRule[1], /width:\s*420px;/);
+    assert.match(itemRule[1], /height:\s*260px;/);
+    assert.match(
+      css,
+      /@media\s*\(max-width:\s*1023px\)\s*\{\s*\.landing-marquee__item\s*\{[^}]*width:\s*300px;[^}]*height:\s*186px;/,
+    );
+    assert.match(
+      css,
+      /@media\s*\(max-width:\s*639px\)\s*\{\s*\.landing-marquee__item\s*\{[^}]*width:\s*260px;[^}]*height:\s*160px;/,
+    );
+    assert.doesNotMatch(css, /\.landing-ports__caption\b/);
+    assert.doesNotMatch(css, /\.landing-marquee__caption\b/);
   });
 
   it("stores all 6 real JPEG files (>100 KB) and README.md with Pexels credits", () => {
@@ -220,5 +244,37 @@ describe("OUT landing page Catalis Part B — motion system and noscript fallbac
         assert.ok(delay <= 280, `${name} exceeded 280ms stagger cap: ${delay}ms`);
       }
     }
+  });
+});
+
+describe("OUT landing page — header theme toggle", () => {
+  it("renders the theme toggle button with aria-label and reuses ThemeProvider / out_theme", () => {
+    const standaloneHtml = renderToStaticMarkup(React.createElement(SiteHeader));
+    assert.match(standaloneHtml, /class="landing-theme-toggle"/);
+    assert.match(standaloneHtml, /aria-label="تبديل الوضع الليلي"/);
+
+    const lightHtml = renderToStaticMarkup(
+      React.createElement(
+        ThemeProvider,
+        { initialCookieTheme: "light" } as React.ComponentProps<typeof ThemeProvider>,
+        React.createElement(SiteHeader),
+      ),
+    );
+    assert.match(lightHtml, /aria-label="تبديل الوضع الليلي" aria-pressed="false"/);
+    assert.match(lightHtml, /lucide-moon/);
+
+    const darkHtml = renderToStaticMarkup(
+      React.createElement(
+        ThemeProvider,
+        { initialCookieTheme: "dark" } as React.ComponentProps<typeof ThemeProvider>,
+        React.createElement(SiteHeader),
+      ),
+    );
+    assert.match(darkHtml, /aria-label="تبديل الوضع الليلي" aria-pressed="true"/);
+    assert.match(darkHtml, /lucide-sun/);
+
+    const layoutSrc = readFile("src/app/layout.tsx");
+    assert.match(layoutSrc, /getThemeInitScript\(\)/);
+    assert.match(layoutSrc, /<ThemeProvider initialCookieTheme=\{cookieTheme\}>/);
   });
 });
