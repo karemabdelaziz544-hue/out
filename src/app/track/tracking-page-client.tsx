@@ -7,7 +7,6 @@ import {
   Globe,
   ArrowRight,
   ShieldCheck,
-  LogIn,
   Ship,
   Info,
   PackageCheck,
@@ -103,24 +102,7 @@ function TrackingPageContent() {
   const isError = result && !isSuccessful;
 
   return (
-    <div className="tracking-page-wrapper" dir="rtl">
-      {/* ─── Header: Navigation & Brand ─────────────────────────────────────── */}
-      <header className="tracking-top-nav">
-        <div className="tracking-nav-container">
-          <Link href="/" className="tracking-brand-link" aria-label="الصفحة الرئيسية لمنصة OUT">
-            <span className="tracking-brand-logo">OUT</span>
-            <span className="tracking-brand-badge">تتبع دولي</span>
-          </Link>
-
-          <div className="tracking-nav-actions">
-            <Link href="/login" className="tracking-login-link">
-              <LogIn size={15} />
-              <span>دخول العملاء</span>
-            </Link>
-          </div>
-        </div>
-      </header>
-
+    <>
       {/* ─── Hero Section: Title & Search ──────────────────────────────────── */}
       <section className="tracking-hero-section">
         <div className="tracking-hero-container">
@@ -282,7 +264,7 @@ function TrackingPageContent() {
           </div>
         </div>
       </footer>
-    </div>
+    </>
   );
 }
 

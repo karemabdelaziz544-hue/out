@@ -2,7 +2,10 @@ import { connection } from "next/server";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Clock, LogIn } from "lucide-react";
+import { getOptionalAuthUserFast } from "@/lib/auth/session";
 import { isPublicTrackingEnabled } from "@/lib/tracking/config";
+import { SiteHeader } from "@/components/marketing/site-header";
+import { PublicPrefetchLinks } from "@/components/marketing/public-prefetch-links";
 import TrackingPageClient from "./tracking-page-client";
 
 export const instant = false;
@@ -14,25 +17,15 @@ export const metadata: Metadata = {
 
 export default async function TrackPage() {
   await connection();
+  const user = await getOptionalAuthUserFast();
+  const isAuthenticated = Boolean(user);
 
-  if (!isPublicTrackingEnabled()) {
-    return (
-      <div className="tracking-page-wrapper" dir="rtl">
-        <header className="tracking-top-nav">
-          <div className="tracking-nav-container">
-            <Link href="/" className="tracking-brand-link" aria-label="الصفحة الرئيسية لمنصة OUT">
-              <span className="tracking-brand-logo">OUT</span>
-            </Link>
+  return (
+    <div className="tracking-page-wrapper" dir="rtl">
+      <PublicPrefetchLinks />
+      <SiteHeader isAuthenticated={isAuthenticated} />
 
-            <div className="tracking-nav-actions">
-              <Link href="/login" className="tracking-login-link">
-                <LogIn size={15} />
-                <span>دخول العملاء</span>
-              </Link>
-            </div>
-          </div>
-        </header>
-
+      {!isPublicTrackingEnabled() ? (
         <main
           className="tracking-results-section"
           style={{
@@ -40,7 +33,7 @@ export default async function TrackPage() {
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            padding: "2rem 1rem",
+            padding: "calc(var(--space-24) + var(--space-8)) 1rem 2rem",
           }}
         >
           <div
@@ -114,9 +107,9 @@ export default async function TrackPage() {
             </Link>
           </div>
         </main>
-      </div>
-    );
-  }
-
-  return <TrackingPageClient />;
+      ) : (
+        <TrackingPageClient />
+      )}
+    </div>
+  );
 }

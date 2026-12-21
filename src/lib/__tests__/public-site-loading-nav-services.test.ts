@@ -111,6 +111,19 @@ describe("Public site — prefetch, RevealObserver, and signed-in landing page",
     assert.match(observerSrc, /MutationObserver/);
     assert.match(observerSrc, /\[pathname\]/);
   });
+
+  it("uses the shared SiteHeader with server-resolved auth state on /track", () => {
+    const trackPageSrc = readFile("src/app/track/page.tsx");
+    assert.match(trackPageSrc, /getOptionalAuthUserFast\(\)/);
+    assert.match(trackPageSrc, /<PublicPrefetchLinks\s*\/>/);
+    assert.match(trackPageSrc, /<SiteHeader isAuthenticated=\{isAuthenticated\}\s*\/>/);
+    assert.doesNotMatch(trackPageSrc, /tracking-top-nav/);
+    assert.doesNotMatch(trackPageSrc, /تتبع دولي/);
+
+    const trackClientSrc = readFile("src/app/track/tracking-page-client.tsx");
+    assert.doesNotMatch(trackClientSrc, /tracking-top-nav/);
+    assert.doesNotMatch(trackClientSrc, /تتبع دولي/);
+  });
 });
 
 describe("Public site — scroll padding, services cards, and CSS invariants", () => {
