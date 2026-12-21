@@ -1,9 +1,12 @@
+import { CUSTOMER_STATIONS_CONFIG, type CustomerStationKey } from "@/types/journey";
+
 /**
  * Public Marketing Sub-Pages Configuration & Copy
  *
  * Centralizes Arabic copy and structured content for `/about`, `/contact`,
- * and the shared closing CTA band. Contact values are intentionally marked
- * placeholders — replace with real company details before enabling indexing.
+ * `/services`, `/how-it-works`, and the shared closing CTA band. Contact values
+ * are intentionally marked placeholders — replace with real company details
+ * before enabling indexing.
  */
 
 export const publicClosingCtaCopy = {
@@ -161,4 +164,114 @@ export const contactPageCopy = {
     submitLabel: "إرسال",
     submittingLabel: "جاري الإرسال...",
   },
+} as const;
+
+export type ServicePageIcon =
+  | "Package"
+  | "FileCheck"
+  | "Calculator"
+  | "Ship";
+
+export interface ServicePageBlock {
+  key: string;
+  icon: ServicePageIcon;
+  title: string;
+  body: string;
+  bullets: readonly [string, string, string];
+  href: string;
+}
+
+export const servicesPageCopy = {
+  metadata: {
+    title: "خدماتنا",
+    description:
+      "خدمات OUT للتخليص الجمركي واللوجستيات في مصر: التخليص الجمركي، المستندات والتراخيص واستخراج ACID ورقم 46، التقييم الجمركي والتسوية، والمتابعة والتتبع.",
+  },
+  hero: {
+    badge: "خدماتنا",
+    title: "خدماتنا",
+    lead: "من أول المستند لحد الإفراج، إحنا ماسكين الرحلة كلها.",
+  },
+  ctaLabel: "اطلب تسعيرة",
+  blocks: [
+    {
+      key: "customs-clearance",
+      icon: "Package",
+      title: "التخليص الجمركي",
+      body: "بنتولى إجراءات الإفراج الجمركي للشحنات الواردة والصادرة، من تسجيل الشحنة لحد خروجها من الميناء.",
+      bullets: [
+        "تسجيل الشحنة وتصنيفها",
+        "متابعة الإجراءات الميدانية",
+        "الإفراج والتسليم",
+      ],
+      href: "/quote",
+    },
+    {
+      key: "documents-licenses",
+      icon: "FileCheck",
+      title: "المستندات والتراخيص",
+      body: "بنجهز وبنراجع مستندات الشحنة وبنستخرج الأرقام المطلوبة قبل الشحن، عشان الشحنة ما تتعطلش في الميناء.",
+      bullets: [
+        "الفاتورة التجارية وقائمة التعبئة",
+        "بوليصة الشحن وشهادة المنشأ",
+        "استخراج ACID ورقم 46",
+      ],
+      href: "/quote",
+    },
+    {
+      key: "valuation-settlement",
+      icon: "Calculator",
+      title: "التقييم الجمركي والتسوية",
+      body: "بنحسب القيمة الجمركية والرسوم والضرائب، وبنوثق السداد خطوة بخطوة.",
+      bullets: [
+        "حساب القيمة الجمركية",
+        "الرسوم والضرائب المستحقة",
+        "توثيق المدفوعات والمتبقي",
+      ],
+      href: "/quote",
+    },
+    {
+      key: "tracking-followup",
+      icon: "Ship",
+      title: "المتابعة والتتبع",
+      body: "العميل بيعرف شحنته فين في أي وقت، من غير ما يسأل.",
+      bullets: [
+        "حالة كل مرحلة في حسابه",
+        "إشعارات على واتساب",
+        "سجل كامل للمستندات",
+      ],
+      href: "/quote",
+    },
+  ] as ReadonlyArray<ServicePageBlock>,
+} as const;
+
+const STATION_MARKETING_DESCRIPTIONS: Record<CustomerStationKey, string> = {
+  "01_intake": "بتبعت بيانات الشحنة والمستندات، وبنفتح لك ملف شحنة برقم خاص.",
+  "02_pricing_approval": "بنبعت عرض السعر، وبتوافق عليه من حسابك قبل ما نبدأ.",
+  "03_invoice_nafeza_acid": "بنستخرج رقم ACID ونرفع الفاتورة المبدئية.",
+  "04_documents_procedures": "بنراجع المستندات النهائية ونستخرج رقم 46 من الجمارك.",
+  "05_inspection_data_entry": "الكشف والمعاينة على أرض الميناء.",
+  "06_valuation_settlement": "بيتم تحديد القيمة الجمركية وسداد المستحقات وتوثيقها.",
+  "07_release_delivery": "الشحنة بتخرج من الميناء وبتتسلم، وبيوصلك إشعار بكل خطوة.",
+};
+
+export const howItWorksPageCopy = {
+  metadata: {
+    title: "كيف نعمل",
+    description:
+      "رحلة التخليص الجمركي في OUT عبر سبع محطات واضحة من تقديم طلب الشحنة والتسعير واستخراج ACID ورقم 46 حتى الإفراج والتسليم.",
+  },
+  hero: {
+    badge: "كيف نعمل",
+    title: "كيف نعمل",
+    lead: "سبع محطات من طلب الشحنة لحد التسليم.",
+  },
+  sectionBadge: "رحلة الشحنة",
+  sectionTitle: "سبع محطات واضحة",
+  stations: CUSTOMER_STATIONS_CONFIG.map((station) => ({
+    number: station.number,
+    key: station.key,
+    title: station.title,
+    description: STATION_MARKETING_DESCRIPTIONS[station.key],
+  })),
 } as const;
