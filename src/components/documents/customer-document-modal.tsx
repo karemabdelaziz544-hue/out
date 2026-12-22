@@ -25,6 +25,7 @@ import {
   replaceCustomerDocumentFileAction,
   deleteCustomerDocumentAction,
 } from "@/lib/documents/actions";
+import { dispatchCompanyExpiryAlert } from "@/lib/company/expiry-sync";
 import { DEFAULT_DOCUMENT_TYPES } from "@/types";
 import type { DocumentItem } from "@/types";
 
@@ -152,6 +153,9 @@ export function CustomerDocumentModal({
         if (res.success) {
           const removedId = res.deletedDocumentId ?? res.documentId ?? document.id;
           onDeleted?.(removedId);
+          if ("headerExpiryAlert" in res) {
+            dispatchCompanyExpiryAlert(res.headerExpiryAlert ?? null);
+          }
           onSuccess?.(res.message || "تم حذف المستند بنجاح.");
           onClose();
           router.refresh();

@@ -26,6 +26,8 @@ interface TasksDashboardViewProps {
   currentPage: number;
   totalPages: number;
   canCreateManualTask?: boolean;
+  canCancelManualTask?: boolean;
+  canDeleteManualTask?: boolean;
   shipmentOptions?: ManualTaskShipmentOption[];
   teamMembers?: ManualTaskMemberOption[];
 }
@@ -37,6 +39,8 @@ export function TasksDashboardView({
   currentPage,
   totalPages,
   canCreateManualTask = false,
+  canCancelManualTask = false,
+  canDeleteManualTask = false,
   shipmentOptions = [],
   teamMembers = [],
 }: TasksDashboardViewProps) {
@@ -154,12 +158,33 @@ export function TasksDashboardView({
         else if (existing.status === "in_progress") next.inProgressTasks = Math.max(0, next.inProgressTasks - 1);
         else if (existing.status === "completed") next.completedTasks = Math.max(0, next.completedTasks - 1);
 
-        if (updated.status === "pending") next.pendingTasks += 1;
-        else if (updated.status === "in_progress") next.inProgressTasks += 1;
-        else if (updated.status === "completed") {
-          next.completedTasks += 1;
+        if (updated.status === "cancelled" && existing.status !== "cancelled") {
+          next.totalTasks = Math.max(0, next.totalTasks - 1);
           if (existing.isOverdue) next.overdueTasks = Math.max(0, next.overdueTasks - 1);
+        } else {
+          if (existing.status === "cancelled") next.totalTasks += 1;
+          if (updated.status === "pending") next.pendingTasks += 1;
+          else if (updated.status === "in_progress") next.inProgressTasks += 1;
+          else if (updated.status === "completed") {
+            next.completedTasks += 1;
+            if (existing.isOverdue) next.overdueTasks = Math.max(0, next.overdueTasks - 1);
+          }
         }
+        return next;
+      });
+    }
+  };
+
+  const handleManualTaskDeleted = (deletedTaskId: string) => {
+    const existing = taskList.find((t) => t.id === deletedTaskId);
+    setTaskList((prev) => prev.filter((t) => t.id !== deletedTaskId));
+    if (existing && existing.status !== "cancelled") {
+      setTaskStats((prev) => {
+        const next = { ...prev, totalTasks: Math.max(0, prev.totalTasks - 1) };
+        if (existing.status === "pending") next.pendingTasks = Math.max(0, next.pendingTasks - 1);
+        else if (existing.status === "in_progress") next.inProgressTasks = Math.max(0, next.inProgressTasks - 1);
+        else if (existing.status === "completed") next.completedTasks = Math.max(0, next.completedTasks - 1);
+        if (existing.isOverdue) next.overdueTasks = Math.max(0, next.overdueTasks - 1);
         return next;
       });
     }
@@ -318,7 +343,10 @@ export function TasksDashboardView({
         onTaskUpdated={() => {
           router.refresh();
         }}
+        canCancelManualTask={canCancelManualTask}
+        canDeleteManualTask={canDeleteManualTask}
         onManualTaskUpdated={handleManualTaskUpdated}
+        onManualTaskDeleted={handleManualTaskDeleted}
       />
 
       {/* ─── 7. Create Manual Task Modal ──────────────────────────────────────── */}

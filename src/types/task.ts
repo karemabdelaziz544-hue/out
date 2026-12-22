@@ -10,7 +10,7 @@ import type { StaffRole } from "@/lib/team/types";
 
 export type TaskKind = "stage" | "manual";
 export type TaskStatus = CustomsStageStatus;
-export type ManualTaskStatus = "pending" | "in_progress" | "completed";
+export type ManualTaskStatus = "pending" | "in_progress" | "completed" | "cancelled";
 export type TaskPriority = "urgent" | "high" | "medium" | "low";
 
 export const TASK_PRIORITY_LABELS: Record<TaskPriority, string> = {
@@ -33,7 +33,7 @@ export interface AdminTaskItem {
   goodsDescription?: string | null;
   companyName?: string | null;
   customerName?: string | null;
-  status: CustomsStageStatus;
+  status: CustomsStageStatus | "cancelled";
   statusLabel: string;
   expectedRole: OperationalRole | StaffRole;
   roleLabel: string;

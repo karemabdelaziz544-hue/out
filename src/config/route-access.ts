@@ -57,6 +57,7 @@ export const ROUTE_ACCESS_RULES: RouteAccessRule[] = [
   { prefix: "/settings", allowedRoles: ["admin", "manager"] },
   { prefix: "/reports", allowedRoles: ["admin", "manager"] },
   { prefix: "/tasks", allowedRoles: ["admin", "manager"] },
+  { prefix: "/messages", allowedRoles: ["admin", "manager"] },
 
   // Staff operational routes (never customers)
   { prefix: "/shipments", allowedRoles: STAFF_OPERATIONAL_ROLES },

@@ -42,13 +42,15 @@ function getRoleLabelSafe(role: string): string {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function mapManualTaskRow(mt: any, nowMs: number): AdminTaskItem {
-  const status = (mt.status || "pending") as CustomsStageStatus;
-  const statusCfg = CUSTOMS_STAGE_STATUS_CONFIG[status];
+  const status = (mt.status || "pending") as CustomsStageStatus | "cancelled";
+  const isCancelled = status === "cancelled";
+  const statusCfg = isCancelled ? null : CUSTOMS_STAGE_STATUS_CONFIG[status];
   const assignedRoleRaw = (mt.assigned_role || mt.assignee?.role || "admin") as StaffRole;
   const priority = (mt.priority || "medium") as TaskPriority;
   const dueDate: string | null = mt.due_date || null;
   const isOverdue =
     status !== "completed" &&
+    status !== "cancelled" &&
     dueDate !== null &&
     nowMs > new Date(dueDate).getTime();
 
@@ -66,7 +68,7 @@ function mapManualTaskRow(mt: any, nowMs: number): AdminTaskItem {
     companyName: mt.shipments?.companies?.name || null,
     customerName: mt.shipments?.profiles?.full_name || null,
     status,
-    statusLabel: statusCfg?.label || status,
+    statusLabel: isCancelled ? "ملغاة" : statusCfg?.label || status,
     expectedRole: assignedRoleRaw,
     roleLabel: getRoleLabelSafe(assignedRoleRaw),
     assignedTo: mt.assigned_to || null,
@@ -230,11 +232,13 @@ export async function getAdminTasksInternal({
   // Map manual tasks (displayed first, newest created at top)
   const manualMappedTasks: AdminTaskItem[] = roleScopedManual.map((mt) => {
     const mapped = mapManualTaskRow(mt, now);
-    totalTasks++;
-    if (mapped.status === "pending") pendingTasks++;
-    else if (mapped.status === "in_progress") inProgressTasks++;
-    else if (mapped.status === "completed") completedTasks++;
-    if (mapped.isOverdue) overdueTasks++;
+    if (mapped.status !== "cancelled") {
+      totalTasks++;
+      if (mapped.status === "pending") pendingTasks++;
+      else if (mapped.status === "in_progress") inProgressTasks++;
+      else if (mapped.status === "completed") completedTasks++;
+      if (mapped.isOverdue) overdueTasks++;
+    }
     return mapped;
   });
 
@@ -491,7 +495,7 @@ export async function getMyAssignedManualTasks(): Promise<AdminTaskItem[]> {
         profiles:customer_id ( full_name )
       )
     `)
-    .neq("status", "completed")
+    .not("status", "in", "(completed,cancelled)")
     .order("due_date", { ascending: true, nullsFirst: false })
     .order("created_at", { ascending: false })
     .limit(20);

@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { requireAuth } from "@/lib/auth/guards";
 import { getUnreadNotificationCount } from "@/lib/notifications/queries";
+import { getUnreadContactMessagesCount } from "@/lib/contact/queries";
 import { getAdminCompanyExpiryList, getCustomerCompany } from "@/lib/company/queries";
 import { getCustomerCompanyDocuments } from "@/lib/company-documents/queries";
 import { getCustomerExpiringDocuments } from "@/lib/documents/queries";
@@ -62,10 +63,14 @@ export default async function DashboardLayout({
     return null;
   };
 
-  const [unreadNotificationsCount, headerExpiryAlert] = await Promise.all([
-    getUnreadNotificationCount(currentUser.id),
-    resolveHeaderExpiryAlert(),
-  ]);
+  const [unreadNotificationsCount, unreadMessagesCount, headerExpiryAlert] =
+    await Promise.all([
+      getUnreadNotificationCount(currentUser.id),
+      currentUser.role === "admin" || currentUser.role === "manager"
+        ? getUnreadContactMessagesCount()
+        : Promise.resolve(0),
+      resolveHeaderExpiryAlert(),
+    ]);
 
   return (
     <AppShell
@@ -73,6 +78,7 @@ export default async function DashboardLayout({
       currentUser={currentUser}
       userEmail={currentUser.email}
       unreadNotificationsCount={unreadNotificationsCount}
+      unreadMessagesCount={unreadMessagesCount}
       expiryAlert={headerExpiryAlert}
     >
       <Suspense fallback={<DashboardSkeleton />}>

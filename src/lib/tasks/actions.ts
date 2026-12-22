@@ -76,6 +76,7 @@ const VALID_MANUAL_STATUSES: readonly ManualTaskStatus[] = [
   "pending",
   "in_progress",
   "completed",
+  "cancelled",
 ];
 
 function formatRoleLabel(role: StaffRole): string {
@@ -381,7 +382,10 @@ export async function updateManualTaskStatusAction(
       updatedTask: {
         id: input.taskId,
         status: input.status,
-        statusLabel: CUSTOMS_STAGE_STATUS_CONFIG[input.status].label,
+        statusLabel:
+          input.status === "cancelled"
+            ? "ملغاة"
+            : CUSTOMS_STAGE_STATUS_CONFIG[input.status].label,
         notes: nextNotes,
         completedAt: isCompleting ? nowIso : null,
         completedBy: isCompleting ? actor.id : null,
@@ -390,15 +394,150 @@ export async function updateManualTaskStatusAction(
       },
       message: isCompleting
         ? "تم إكمال المهمة اليدوية بنجاح دون التأثير على مراحل الشحنة."
-        : "تم تحديث المهمة اليدوية بنجاح.",
+        : input.status === "cancelled"
+          ? "تم إلغاء المهمة اليدوية دون التأثير على مراحل الشحنة."
+          : "تم تحديث المهمة اليدوية بنجاح.",
     };
   } catch (err) {
-    console.error("[tasks/actions] updateManualTaskStatusAction unexpected error", {
+    console.error("[tasks/actions] updateManualTaskStatusAction unexpected error:", {
       error: err instanceof Error ? err.message : "unknown_error",
     });
     return {
       success: false,
       error: "حدث خطأ غير متوقع أثناء تحديث المهمة اليدوية.",
+    };
+  }
+}
+
+export async function cancelManualTaskAction(
+  taskId: string,
+  deps?: ManualTaskActionDeps,
+): Promise<ManualTaskActionResult> {
+  try {
+    const actor = await (deps?.requireRole ?? requireRole)(["admin", "manager"]);
+    if (!actor || (actor.role !== "admin" && actor.role !== "manager")) {
+      return { success: false, error: "غير مصرح لك بإلغاء المهام اليدوية." };
+    }
+
+    if (!taskId?.trim()) {
+      return { success: false, error: "معرّف المهمة غير صالح." };
+    }
+
+    const supabase = await (deps?.createClient ?? createClient)();
+    const { data: existing, error: fetchErr } = await supabase
+      .from("manual_tasks")
+      .select("id, status, notes")
+      .eq("id", taskId)
+      .maybeSingle();
+
+    if (fetchErr || !existing) {
+      return { success: false, error: "المهمة اليدوية غير موجودة." };
+    }
+
+    const nowIso = new Date().toISOString();
+    // Intentionally updates ONLY `manual_tasks` — never touches shipments or stages
+    const { error: updateErr } = await supabase
+      .from("manual_tasks")
+      .update({
+        status: "cancelled",
+        cancelled_at: nowIso,
+        cancelled_by: actor.id,
+        updated_at: nowIso,
+      })
+      .eq("id", taskId);
+
+    if (updateErr) {
+      console.error("[tasks/actions] cancelManualTaskAction failed", {
+        taskId,
+        error: updateErr.message,
+      });
+      return { success: false, error: "تعذر إلغاء المهمة اليدوية." };
+    }
+
+    const revalidate = deps?.revalidatePath ?? revalidatePath;
+    revalidate("/tasks");
+    revalidate("/dashboard");
+
+    return {
+      success: true,
+      updatedTask: {
+        id: taskId,
+        status: "cancelled",
+        statusLabel: "ملغاة",
+        notes: existing.notes ?? null,
+        completedAt: null,
+        completedBy: null,
+        completedByName: null,
+        updatedAt: nowIso,
+      },
+      message: "تم إلغاء المهمة اليدوية دون التأثير على مراحل الشحنة.",
+    };
+  } catch (err) {
+    console.error("[tasks/actions] cancelManualTaskAction unexpected error", {
+      error: err instanceof Error ? err.message : "unknown_error",
+    });
+    return {
+      success: false,
+      error: "حدث خطأ غير متوقع أثناء إلغاء المهمة اليدوية.",
+    };
+  }
+}
+
+export async function deleteManualTaskAction(
+  taskId: string,
+  deps?: ManualTaskActionDeps,
+): Promise<{ success: boolean; deletedTaskId?: string; message?: string; error?: string }> {
+  try {
+    const actor = await (deps?.requireRole ?? requireRole)(["admin"]);
+    if (!actor || actor.role !== "admin") {
+      return { success: false, error: "غير مصرح لك بحذف المهام اليدوية." };
+    }
+
+    if (!taskId?.trim()) {
+      return { success: false, error: "معرّف المهمة غير صالح." };
+    }
+
+    const supabase = await (deps?.createClient ?? createClient)();
+    const { data: existing, error: fetchErr } = await supabase
+      .from("manual_tasks")
+      .select("id")
+      .eq("id", taskId)
+      .maybeSingle();
+
+    if (fetchErr || !existing) {
+      return { success: false, error: "المهمة اليدوية غير موجودة." };
+    }
+
+    // Intentionally deletes ONLY from `manual_tasks` — never touches shipments or stages
+    const { error: deleteErr } = await supabase
+      .from("manual_tasks")
+      .delete()
+      .eq("id", taskId);
+
+    if (deleteErr) {
+      console.error("[tasks/actions] deleteManualTaskAction failed", {
+        taskId,
+        error: deleteErr.message,
+      });
+      return { success: false, error: "تعذر حذف المهمة اليدوية." };
+    }
+
+    const revalidate = deps?.revalidatePath ?? revalidatePath;
+    revalidate("/tasks");
+    revalidate("/dashboard");
+
+    return {
+      success: true,
+      deletedTaskId: taskId,
+      message: "تم حذف المهمة اليدوية بنجاح دون التأثير على مراحل الشحنة.",
+    };
+  } catch (err) {
+    console.error("[tasks/actions] deleteManualTaskAction unexpected error", {
+      error: err instanceof Error ? err.message : "unknown_error",
+    });
+    return {
+      success: false,
+      error: "حدث خطأ غير متوقع أثناء حذف المهمة اليدوية.",
     };
   }
 }

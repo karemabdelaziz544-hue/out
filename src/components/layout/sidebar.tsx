@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { SidebarItem } from "./sidebar-item";
 import { Avatar } from "@/components/ui/avatar";
@@ -7,6 +8,8 @@ import { RoleBadge } from "@/components/ui/badge";
 import { DynamicIcon } from "@/components/ui/icon";
 import { useToast } from "@/components/ui/toast";
 import { logoutAction } from "@/lib/auth/actions";
+import { CONTACT_MESSAGES_UNREAD_EVENT } from "@/lib/contact/messages-sync";
+import { PROFILE_NAME_UPDATED_EVENT } from "@/lib/profile/profile-sync";
 import { formatActionErrorAr } from "@/lib/ui/action-error";
 import { getNavigationForRole, BOTTOM_NAVIGATION } from "@/config/navigation";
 import { hasPermission } from "@/config/permissions";
@@ -18,6 +21,7 @@ interface SidebarProps {
   currentUser?: CurrentUser | null;
   profile?: Profile | null;
   userEmail?: string;
+  unreadMessagesCount?: number;
   isCollapsed?: boolean;
   onToggleCollapse?: () => void;
   onNavigate?: () => void;
@@ -29,6 +33,7 @@ export function Sidebar({
   currentUser,
   profile,
   userEmail,
+  unreadMessagesCount = 0,
   isCollapsed = false,
   onToggleCollapse,
   onNavigate,
@@ -36,8 +41,51 @@ export function Sidebar({
 }: SidebarProps) {
   const toast = useToast();
   const activeRole = role ?? currentUser?.role ?? "customer";
-  const navItems = getNavigationForRole(activeRole);
-  const displayName = currentUser?.fullName || profile?.full_name || userEmail || "المستخدم";
+  const baseNavItems = getNavigationForRole(activeRole);
+  const propDisplayName =
+    currentUser?.fullName || profile?.full_name || userEmail || "المستخدم";
+
+  const [prevDisplayNameProp, setPrevDisplayNameProp] = useState(propDisplayName);
+  const [liveDisplayName, setLiveDisplayName] = useState(propDisplayName);
+  if (propDisplayName !== prevDisplayNameProp) {
+    setPrevDisplayNameProp(propDisplayName);
+    setLiveDisplayName(propDisplayName);
+  }
+
+  const [prevUnreadProp, setPrevUnreadProp] = useState(unreadMessagesCount);
+  const [liveUnreadMessages, setLiveUnreadMessages] = useState(unreadMessagesCount);
+  if (unreadMessagesCount !== prevUnreadProp) {
+    setPrevUnreadProp(unreadMessagesCount);
+    setLiveUnreadMessages(unreadMessagesCount);
+  }
+
+  useEffect(() => {
+    const handleProfileName = (event: Event) => {
+      const name = (event as CustomEvent<string>).detail;
+      if (typeof name === "string" && name.trim()) {
+        setLiveDisplayName(name.trim());
+      }
+    };
+    const handleUnreadMessages = (event: Event) => {
+      const count = (event as CustomEvent<number>).detail;
+      if (typeof count === "number") {
+        setLiveUnreadMessages(Math.max(0, count));
+      }
+    };
+    window.addEventListener(PROFILE_NAME_UPDATED_EVENT, handleProfileName);
+    window.addEventListener(CONTACT_MESSAGES_UNREAD_EVENT, handleUnreadMessages);
+    return () => {
+      window.removeEventListener(PROFILE_NAME_UPDATED_EVENT, handleProfileName);
+      window.removeEventListener(CONTACT_MESSAGES_UNREAD_EVENT, handleUnreadMessages);
+    };
+  }, []);
+
+  const displayName = liveDisplayName;
+  const navItems = baseNavItems.map((item) =>
+    item.id === "messages" && liveUnreadMessages > 0
+      ? { ...item, badge: liveUnreadMessages > 99 ? "99+" : String(liveUnreadMessages) }
+      : item,
+  );
 
   return (
     <aside

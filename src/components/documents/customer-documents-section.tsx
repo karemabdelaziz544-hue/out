@@ -13,6 +13,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DynamicIcon } from "@/components/ui/icon";
 import { useToast } from "@/components/ui/toast";
 import { deleteCustomerDocumentAction } from "@/lib/documents/actions";
+import { dispatchCompanyExpiryAlert } from "@/lib/company/expiry-sync";
 import { formatActionErrorAr } from "@/lib/ui/action-error";
 import { formatDateAr } from "@/lib/utils";
 import { AdminDocumentModal } from "./admin-document-modal";
@@ -55,6 +56,9 @@ export function CustomerDocumentsSection({
           const removedId =
             res.deletedDocumentId ?? res.documentId ?? deleteTargetDoc.id;
           removeDocumentLocally(removedId);
+          if ("headerExpiryAlert" in res) {
+            dispatchCompanyExpiryAlert(res.headerExpiryAlert ?? null);
+          }
           toast.success(res.message || "تم حذف المستند بنجاح.");
           setDeleteTargetDoc(null);
           router.refresh();

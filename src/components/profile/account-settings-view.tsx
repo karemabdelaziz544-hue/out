@@ -23,6 +23,7 @@ import {
   requestEmailChangeAction,
   updateAccountProfileAction,
 } from "@/lib/profile/actions";
+import { dispatchProfileNameUpdated } from "@/lib/profile/profile-sync";
 import { routes } from "@/config/app";
 
 interface AccountSettingsViewProps {
@@ -120,6 +121,7 @@ export function AccountSettingsView({
         if (res.profile) {
           setFullName(res.profile.fullName);
           setPhone(res.profile.phone ?? "");
+          dispatchProfileNameUpdated(res.profile.fullName);
         }
         toast.success(res.message || "تم تحديث بيانات الحساب بنجاح.");
         router.refresh();

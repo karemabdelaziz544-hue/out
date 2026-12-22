@@ -12,7 +12,7 @@ import { CustomerDashboardView, AdminDashboardView } from "@/components/dashboar
 import { QuoteLeadsCard } from "@/components/dashboard/quote-leads-card";
 import { MyManualTasksCard } from "@/components/tasks";
 import { getMyAssignedManualTasks } from "@/lib/tasks/queries";
-import { getDashboardQuoteLeads } from "@/lib/quote/queries";
+import { getDashboardQuoteLeadsBuckets } from "@/lib/quote/queries";
 import { DashboardSkeleton } from "@/components/ui";
 import type { CurrentUser } from "@/types";
 import type { Metadata } from "next";
@@ -65,7 +65,7 @@ async function DashboardContent({ currentUser }: { currentUser: CurrentUser }) {
     readyExternalRes,
     customersCountRes,
     myManualTasks,
-    quoteLeads,
+    quoteLeadBuckets,
   ] = await Promise.all([
     getAdminShipments({ page: 1, pageSize: 5 }),
     supabase.from("shipments").select("id", { count: "exact", head: true }).neq("status", "cancelled"),
@@ -76,7 +76,7 @@ async function DashboardContent({ currentUser }: { currentUser: CurrentUser }) {
     supabase.from("shipments").select("id", { count: "exact", head: true }).eq("status", "ready_for_external_stage"),
     supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "customer"),
     getMyAssignedManualTasks(),
-    getDashboardQuoteLeads(15),
+    getDashboardQuoteLeadsBuckets(50),
   ]);
 
   const stats = {
@@ -98,8 +98,13 @@ async function DashboardContent({ currentUser }: { currentUser: CurrentUser }) {
         recentShipments={adminShipmentsResult.shipments}
       />
       <QuoteLeadsCard
-        leads={quoteLeads}
+        leads={quoteLeadBuckets.activeLeads}
+        archivedLeads={quoteLeadBuckets.archivedLeads}
         canUpdateStatus={
+          currentUser.role === "admin" || currentUser.role === "data_entry"
+        }
+        canDeleteAny={currentUser.role === "admin"}
+        canDeleteArchived={
           currentUser.role === "admin" || currentUser.role === "data_entry"
         }
       />

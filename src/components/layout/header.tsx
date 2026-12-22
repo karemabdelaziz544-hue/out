@@ -8,6 +8,7 @@ import { DynamicIcon } from "@/components/ui/icon";
 import { RoleBadge } from "@/components/ui/badge";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { COMPANY_EXPIRY_UPDATED_EVENT } from "@/lib/company/expiry-sync";
+import { PROFILE_NAME_UPDATED_EVENT } from "@/lib/profile/profile-sync";
 import type { UserRole, Profile, CurrentUser } from "@/types";
 import type { HeaderExpiryAlert } from "@/lib/company/expiry";
 
@@ -36,6 +37,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/calculator": "حاسبة الجمارك",
   "/tasks": "المهام والعمليات",
   "/team": "فريق العمل",
+  "/messages": "رسايل التواصل",
   "/notifications": "الإشعارات",
   "/reports": "التقارير والإحصائيات",
   "/settings": "الإعدادات",
@@ -56,7 +58,15 @@ export function Header({
   const [liveExpiryAlert, setLiveExpiryAlert] = useState<HeaderExpiryAlert | null>(expiryAlert);
   const pageTitle = PAGE_TITLES[pathname] || "لوحة التحكم";
   const activeRole = role ?? currentUser?.role ?? "customer";
-  const displayName = currentUser?.fullName || profile?.full_name || userEmail || "المستخدم";
+  const propDisplayName = currentUser?.fullName || profile?.full_name || userEmail || "المستخدم";
+  const [prevDisplayNameProp, setPrevDisplayNameProp] = useState(propDisplayName);
+  const [liveDisplayName, setLiveDisplayName] = useState(propDisplayName);
+  const displayName = liveDisplayName;
+
+  if (propDisplayName !== prevDisplayNameProp) {
+    setPrevDisplayNameProp(propDisplayName);
+    setLiveDisplayName(propDisplayName);
+  }
 
   if (expiryAlert !== prevExpiryProp) {
     setPrevExpiryProp(expiryAlert);
@@ -68,9 +78,17 @@ export function Header({
       const detail = (event as CustomEvent<HeaderExpiryAlert | null>).detail;
       setLiveExpiryAlert(detail ?? null);
     };
+    const handleProfileName = (event: Event) => {
+      const name = (event as CustomEvent<string>).detail;
+      if (typeof name === "string" && name.trim()) {
+        setLiveDisplayName(name.trim());
+      }
+    };
     window.addEventListener(COMPANY_EXPIRY_UPDATED_EVENT, handleExpiryUpdate);
+    window.addEventListener(PROFILE_NAME_UPDATED_EVENT, handleProfileName);
     return () => {
       window.removeEventListener(COMPANY_EXPIRY_UPDATED_EVENT, handleExpiryUpdate);
+      window.removeEventListener(PROFILE_NAME_UPDATED_EVENT, handleProfileName);
     };
   }, []);
 

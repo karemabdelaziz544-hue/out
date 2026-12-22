@@ -8,6 +8,9 @@
  * via the existing `notifyAdmins` notification path. Never fakes success.
  */
 
+import { revalidatePath } from "next/cache";
+import { requireRole } from "@/lib/auth/guards";
+import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notifyAdmins } from "@/lib/notifications/queries";
 import {
@@ -15,6 +18,7 @@ import {
   type ContactFieldErrors,
   type ContactFormInput,
 } from "./validation";
+import type { CurrentUser } from "@/types";
 
 export interface ContactActionResult {
   success: boolean;
@@ -99,7 +103,7 @@ export async function submitContactMessageAction(
       title: `رسالة تواصل جديدة من ${normalized.name}`,
       message: summaryParts.join(" — "),
       type: "info",
-      link: "/notifications",
+      link: `/messages?open=${inserted.id}`,
     });
 
     if (!notifyRes.ok) {
@@ -137,5 +141,167 @@ export async function submitContactMessageAction(
       success: false,
       error: "الرسالة ماوصلتش. جرّب تاني.",
     };
+  }
+}
+
+export interface ContactMessageMutationResult {
+  success: boolean;
+  message?: string;
+  error?: string;
+  messageId?: string;
+  deletedId?: string;
+  readAt?: string;
+  unreadCount?: number;
+}
+
+export interface ContactMessageMutationDeps {
+  requireRole?: (roles: string[]) => Promise<CurrentUser>;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  createClient?: () => Promise<any>;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  createAdminClient?: () => any;
+  revalidatePath?: typeof revalidatePath;
+}
+
+export async function markContactMessageReadAction(
+  messageId: string,
+  deps?: ContactMessageMutationDeps,
+): Promise<ContactMessageMutationResult> {
+  try {
+    const actor = await (deps?.requireRole ?? requireRole)(["admin", "manager"]);
+    if (!actor || (actor.role !== "admin" && actor.role !== "manager")) {
+      return { success: false, error: "غير مصرح لك بتعديل حالة الرسائل." };
+    }
+
+    if (!messageId?.trim()) {
+      return { success: false, error: "معرّف الرسالة غير صالح." };
+    }
+
+    const supabase = await (deps?.createClient ?? createClient)();
+    const nowIso = new Date().toISOString();
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { error: updateError } = await (supabase.from("contact_messages") as any)
+      .update({
+        read_at: nowIso,
+        read_by: actor.id,
+        status: "reviewed",
+      })
+      .eq("id", messageId);
+
+    if (updateError) {
+      console.error("[contact/actions] markContactMessageReadAction failed:", {
+        messageId,
+        error: updateError.message,
+      });
+      return { success: false, error: "تعذر تمييز الرسالة كمقروءة." };
+    }
+
+    let unreadCount: number | undefined;
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { count } = await (supabase.from("contact_messages") as any)
+        .select("id", { count: "exact", head: true })
+        .is("read_at", null);
+      if (typeof count === "number") unreadCount = count;
+    } catch {
+      // Non-blocking badge count recompute
+    }
+
+    const revalidate = deps?.revalidatePath ?? revalidatePath;
+    revalidate("/messages");
+    revalidate("/dashboard");
+
+    return {
+      success: true,
+      messageId,
+      readAt: nowIso,
+      unreadCount,
+      message: "تم تمييز الرسالة كمقروءة.",
+    };
+  } catch (err) {
+    console.error("[contact/actions] markContactMessageReadAction exception:", {
+      error: err instanceof Error ? err.message : "unknown_error",
+    });
+    return { success: false, error: "تعذر تمييز الرسالة كمقروءة." };
+  }
+}
+
+export async function deleteContactMessageAction(
+  messageId: string,
+  deps?: ContactMessageMutationDeps,
+): Promise<ContactMessageMutationResult> {
+  try {
+    const actor = await (deps?.requireRole ?? requireRole)(["admin"]);
+    if (!actor || actor.role !== "admin") {
+      return { success: false, error: "غير مصرح لك بحذف رسائل التواصل." };
+    }
+
+    if (!messageId?.trim()) {
+      return { success: false, error: "معرّف الرسالة غير صالح." };
+    }
+
+    const admin = (deps?.createAdminClient ?? createAdminClient)();
+
+    const { data: existing, error: fetchError } = await admin
+      .from("contact_messages")
+      .select("id")
+      .eq("id", messageId)
+      .maybeSingle();
+
+    if (fetchError || !existing) {
+      return { success: false, error: "الرسالة غير موجودة." };
+    }
+
+    const { error: deleteError } = await admin
+      .from("contact_messages")
+      .delete()
+      .eq("id", messageId);
+
+    if (deleteError) {
+      console.error("[contact/actions] deleteContactMessageAction failed:", {
+        messageId,
+        error: deleteError.message,
+      });
+      return { success: false, error: "تعذر حذف الرسالة." };
+    }
+
+    // Best-effort cleanup of linked notifications
+    try {
+      await admin
+        .from("notifications")
+        .delete()
+        .eq("link", `/messages?open=${messageId}`);
+    } catch {
+      // Non-blocking notification cleanup
+    }
+
+    let unreadCount: number | undefined;
+    try {
+      const { count } = await admin
+        .from("contact_messages")
+        .select("id", { count: "exact", head: true })
+        .is("read_at", null);
+      if (typeof count === "number") unreadCount = count;
+    } catch {
+      // Non-blocking badge count recompute
+    }
+
+    const revalidate = deps?.revalidatePath ?? revalidatePath;
+    revalidate("/messages");
+    revalidate("/notifications");
+    revalidate("/dashboard");
+
+    return {
+      success: true,
+      deletedId: messageId,
+      unreadCount,
+      message: "تم حذف الرسالة بنجاح.",
+    };
+  } catch (err) {
+    console.error("[contact/actions] deleteContactMessageAction exception:", {
+      error: err instanceof Error ? err.message : "unknown_error",
+    });
+    return { success: false, error: "تعذر حذف الرسالة." };
   }
 }

@@ -8,9 +8,14 @@ import type { AdminTaskItem } from "@/types/task";
 import type { CustomsStageStatus } from "@/types/journey";
 
 const TASK_STATUS_STYLE: Record<
-  CustomsStageStatus,
+  CustomsStageStatus | "cancelled",
   { bg: string; color: string; borderColor: string }
 > = {
+  cancelled: {
+    bg: "var(--color-danger-bg)",
+    color: "var(--color-danger)",
+    borderColor: "var(--color-danger-border)",
+  },
   not_applicable: {
     bg: "var(--color-surface-subtle)",
     color: "var(--color-text-muted)",

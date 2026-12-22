@@ -267,3 +267,100 @@ export async function updateQuoteLeadStatusAction(
     };
   }
 }
+
+export interface QuoteDeleteActionResult {
+  success: boolean;
+  message?: string;
+  error?: string;
+  deletedLeadId?: string;
+  referenceCode?: string;
+}
+
+export interface QuoteDeleteDeps {
+  requireRole?: (roles: string[]) => Promise<CurrentUser>;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  createAdminClient?: () => any;
+  revalidatePath?: typeof revalidatePath;
+}
+
+export async function deleteQuoteLeadAction(
+  leadId: string,
+  deps?: QuoteDeleteDeps,
+): Promise<QuoteDeleteActionResult> {
+  try {
+    const actor = await (deps?.requireRole ?? requireRole)(["admin", "data_entry"]);
+    if (!actor || (actor.role !== "admin" && actor.role !== "data_entry")) {
+      return {
+        success: false,
+        error: "غير مصرح لك بحذف طلبات التسعيرة.",
+      };
+    }
+
+    if (!leadId?.trim()) {
+      return { success: false, error: "معرّف الطلب غير صالح." };
+    }
+
+    const admin = (deps?.createAdminClient ?? createAdminClient)();
+
+    const { data: existing, error: fetchError } = await admin
+      .from("quote_requests")
+      .select("id, reference_code, status")
+      .eq("id", leadId)
+      .maybeSingle();
+
+    if (fetchError || !existing) {
+      return { success: false, error: "طلب التسعيرة غير موجود." };
+    }
+
+    if (actor.role !== "admin" && existing.status !== "archived") {
+      return {
+        success: false,
+        error: "يمكن حذف الطلبات المؤرشفة فقط. الحذف الكامل للطلبات النشطة متاح للمدير العام فقط.",
+      };
+    }
+
+    const { error: deleteError } = await admin
+      .from("quote_requests")
+      .delete()
+      .eq("id", leadId);
+
+    if (deleteError) {
+      console.error("[quote/actions] deleteQuoteLeadAction failed:", {
+        leadId,
+        error: deleteError.message,
+      });
+      return { success: false, error: "تعذر حذف طلب التسعيرة." };
+    }
+
+    // Remove matching notifications referencing this lead's reference_code
+    if (existing.reference_code) {
+      try {
+        await admin
+          .from("notifications")
+          .delete()
+          .ilike("title", `%${existing.reference_code}%`);
+      } catch {
+        // Non-blocking notification cleanup
+      }
+    }
+
+    const revalidate = deps?.revalidatePath ?? revalidatePath;
+    revalidate("/dashboard");
+    revalidate("/notifications");
+
+    return {
+      success: true,
+      deletedLeadId: leadId,
+      referenceCode: existing.reference_code,
+      message: "تم حذف طلب التسعيرة وإشعاره بنجاح.",
+    };
+  } catch (err) {
+    console.error("[quote/actions] deleteQuoteLeadAction unexpected error:", {
+      error: err instanceof Error ? err.message : "unknown_error",
+    });
+    return {
+      success: false,
+      error: "حدث خطأ غير متوقع أثناء حذف طلب التسعيرة.",
+    };
+  }
+}

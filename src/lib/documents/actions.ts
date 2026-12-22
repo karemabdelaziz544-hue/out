@@ -12,7 +12,18 @@ import { revalidatePath } from "next/cache";
 import { requireAuth, requireRole } from "@/lib/auth/guards";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { parseOptionalIsoDate } from "@/lib/company/expiry";
+import {
+  buildAdminHeaderExpiryAlert,
+  buildHeaderExpiryAlertFromAlerts,
+  countCompanyExpiryFilters,
+  getCairoTodayIso,
+  getCompanyExpiryAlerts,
+  parseOptionalIsoDate,
+  type HeaderExpiryAlert,
+} from "@/lib/company/expiry";
+import { getAdminCompanyExpiryList, getCustomerCompany } from "@/lib/company/queries";
+import { getCustomerCompanyDocuments } from "@/lib/company-documents/queries";
+import { getCustomerExpiringDocuments } from "@/lib/documents/queries";
 import { DEFAULT_DOCUMENT_TYPES } from "@/types";
 
 export interface DocumentActionResult {
@@ -22,6 +33,7 @@ export interface DocumentActionResult {
   documentId?: string;
   deletedDocumentId?: string;
   signedUrl?: string;
+  headerExpiryAlert?: HeaderExpiryAlert | null;
 }
 
 const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20 MB
@@ -553,10 +565,42 @@ export async function deleteCustomerDocumentAction(
       revalidate(`/my-shipments/${doc.shipment_id}`);
     }
 
+    let headerExpiryAlert: HeaderExpiryAlert | null | undefined;
+    // Recompute header expiry badge when running against real server context (not unit-test mocks)
+    if (!deps?.createClient) {
+      try {
+        const todayCairoIso = getCairoTodayIso();
+        if (currentUser.role === "customer") {
+          const company = await getCustomerCompany();
+          if (company) {
+            const [companyDocs, customerDocs] = await Promise.all([
+              getCustomerCompanyDocuments(),
+              getCustomerExpiringDocuments(currentUser.id),
+            ]);
+            headerExpiryAlert = buildHeaderExpiryAlertFromAlerts(
+              getCompanyExpiryAlerts(company, companyDocs, todayCairoIso, customerDocs),
+              "/company",
+            );
+          } else {
+            headerExpiryAlert = null;
+          }
+        } else if (["admin", "manager", "data_entry"].includes(currentUser.role)) {
+          const rows = await getAdminCompanyExpiryList(todayCairoIso);
+          headerExpiryAlert = buildAdminHeaderExpiryAlert(
+            countCompanyExpiryFilters(rows),
+            "/company-expiry",
+          );
+        }
+      } catch {
+        // Non-blocking expiry badge recompute
+      }
+    }
+
     return {
       success: true,
       documentId,
       deletedDocumentId: documentId,
+      ...(headerExpiryAlert !== undefined ? { headerExpiryAlert } : {}),
       message: "تم حذف المستند بنجاح.",
     };
   } catch (err) {

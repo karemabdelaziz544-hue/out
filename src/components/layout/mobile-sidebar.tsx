@@ -12,6 +12,7 @@ interface MobileSidebarProps {
   currentUser?: CurrentUser | null;
   profile?: Profile | null;
   userEmail?: string;
+  unreadMessagesCount?: number;
 }
 
 export function MobileSidebar({
@@ -21,6 +22,7 @@ export function MobileSidebar({
   currentUser,
   profile,
   userEmail,
+  unreadMessagesCount = 0,
 }: MobileSidebarProps) {
   // Prevent background scrolling when drawer is open
   useEffect(() => {
@@ -63,6 +65,7 @@ export function MobileSidebar({
           currentUser={currentUser}
           profile={profile}
           userEmail={userEmail}
+          unreadMessagesCount={unreadMessagesCount}
           isCollapsed={false}
           onNavigate={onClose}
           className="app-sidebar--mobile"

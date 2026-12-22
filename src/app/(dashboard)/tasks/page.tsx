@@ -48,6 +48,10 @@ export default async function TasksPage({ searchParams }: TasksPageProps) {
         canCreateManualTask={
           currentUser.role === "admin" || currentUser.role === "manager"
         }
+        canCancelManualTask={
+          currentUser.role === "admin" || currentUser.role === "manager"
+        }
+        canDeleteManualTask={currentUser.role === "admin"}
         shipmentOptions={formOptions.shipments}
         teamMembers={formOptions.teamMembers}
       />

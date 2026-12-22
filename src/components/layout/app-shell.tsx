@@ -15,6 +15,7 @@ interface AppShellProps {
   profile?: Profile | null;
   userEmail?: string;
   unreadNotificationsCount?: number;
+  unreadMessagesCount?: number;
   expiryAlert?: HeaderExpiryAlert | null;
 }
 
@@ -46,6 +47,7 @@ export function AppShell({
   profile,
   userEmail,
   unreadNotificationsCount = 0,
+  unreadMessagesCount = 0,
   expiryAlert = null,
 }: AppShellProps) {
   const effectiveRole = role ?? currentUser?.role ?? "customer";
@@ -76,6 +78,7 @@ export function AppShell({
         currentUser={currentUser}
         profile={profile}
         userEmail={effectiveEmail}
+        unreadMessagesCount={unreadMessagesCount}
         isCollapsed={isCollapsed}
         onToggleCollapse={handleToggleCollapse}
         className="app-sidebar--desktop"
@@ -89,6 +92,7 @@ export function AppShell({
         currentUser={currentUser}
         profile={profile}
         userEmail={effectiveEmail}
+        unreadMessagesCount={unreadMessagesCount}
       />
 
       {/* Main Container: Header + Content */}

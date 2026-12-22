@@ -3,6 +3,7 @@
 import React, { useState, useTransition, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DynamicIcon } from "@/components/ui/icon";
 import { useToast } from "@/components/ui/toast";
 import { formatActionErrorAr } from "@/lib/ui/action-error";
@@ -10,6 +11,8 @@ import { formatDateAr } from "@/lib/utils";
 import type { AdminTaskItem, ManualTaskStatus } from "@/types/task";
 import type { CustomsStageStatus } from "@/types/journey";
 import {
+  cancelManualTaskAction,
+  deleteManualTaskAction,
   updateManualTaskStatusAction,
   updateTaskStatusAction,
 } from "@/lib/tasks/actions";
@@ -19,6 +22,8 @@ interface TaskDetailModalProps {
   isOpen: boolean;
   onClose: () => void;
   onTaskUpdated?: () => void;
+  canCancelManualTask?: boolean;
+  canDeleteManualTask?: boolean;
   onManualTaskUpdated?: (updated: {
     id: string;
     status: ManualTaskStatus;
@@ -29,6 +34,7 @@ interface TaskDetailModalProps {
     completedByName: string | null;
     updatedAt: string;
   }) => void;
+  onManualTaskDeleted?: (taskId: string) => void;
 }
 
 export function TaskDetailModal(props: TaskDetailModalProps) {
@@ -39,7 +45,10 @@ export function TaskDetailModal(props: TaskDetailModalProps) {
         key={`${props.task.id}_${props.task.updatedAt}`}
         task={props.task}
         onClose={props.onClose}
+        canCancelManualTask={props.canCancelManualTask}
+        canDeleteManualTask={props.canDeleteManualTask}
         onManualTaskUpdated={props.onManualTaskUpdated}
+        onManualTaskDeleted={props.onManualTaskDeleted}
       />
     );
   }
@@ -55,20 +64,32 @@ export function TaskDetailModal(props: TaskDetailModalProps) {
 function ManualTaskDetailModalContent({
   task,
   onClose,
+  canCancelManualTask = false,
+  canDeleteManualTask = false,
   onManualTaskUpdated,
+  onManualTaskDeleted,
 }: {
   task: AdminTaskItem;
   onClose: () => void;
+  canCancelManualTask?: boolean;
+  canDeleteManualTask?: boolean;
   onManualTaskUpdated?: TaskDetailModalProps["onManualTaskUpdated"];
+  onManualTaskDeleted?: TaskDetailModalProps["onManualTaskDeleted"];
 }) {
   const router = useRouter();
   const toast = useToast();
   const [isPending, startTransition] = useTransition();
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
   const [status, setStatus] = useState<ManualTaskStatus>(
-    task.status === "in_progress" || task.status === "completed" ? task.status : "pending",
+    task.status === "in_progress" ||
+      task.status === "completed" ||
+      task.status === "cancelled"
+      ? task.status
+      : "pending",
   );
   const [notes, setNotes] = useState(task.notes || "");
+  const [confirmMode, setConfirmMode] = useState<"cancel" | "delete" | null>(null);
+  const [isConfirming, startConfirmTransition] = useTransition();
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -108,6 +129,45 @@ function ManualTaskDetailModalContent({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     submitUpdate(status);
+  };
+
+  const handleConfirmAction = () => {
+    if (!confirmMode) return;
+    const mode = confirmMode;
+    startConfirmTransition(async () => {
+      try {
+        if (mode === "cancel") {
+          const res = await cancelManualTaskAction(task.id);
+          if (!res.success || !res.updatedTask) {
+            toast.error(res.error || "تعذر إلغاء المهمة اليدوية.");
+            return;
+          }
+          toast.success(res.message || "تم إلغاء المهمة اليدوية.");
+          onManualTaskUpdated?.(res.updatedTask);
+          setConfirmMode(null);
+          onClose();
+          router.refresh();
+        } else {
+          const res = await deleteManualTaskAction(task.id);
+          if (!res.success) {
+            toast.error(res.error || "تعذر حذف المهمة اليدوية.");
+            return;
+          }
+          toast.success(res.message || "تم حذف المهمة اليدوية.");
+          onManualTaskDeleted?.(task.id);
+          setConfirmMode(null);
+          onClose();
+          router.refresh();
+        }
+      } catch (err) {
+        toast.error(
+          formatActionErrorAr(
+            err,
+            mode === "cancel" ? "تعذر إلغاء المهمة اليدوية." : "تعذر حذف المهمة اليدوية.",
+          ),
+        );
+      }
+    });
   };
 
   return (
@@ -338,11 +398,11 @@ function ManualTaskDetailModalContent({
             flexShrink: 0,
           }}
         >
-          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-            {task.status !== "completed" && (
+          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
+            {task.status !== "completed" && task.status !== "cancelled" && (
               <button
                 type="button"
-                disabled={isPending}
+                disabled={isPending || isConfirming}
                 onClick={() => submitUpdate("completed")}
                 style={{
                   height: "40px",
@@ -361,6 +421,30 @@ function ManualTaskDetailModalContent({
               >
                 <DynamicIcon name="CheckCircle2" size={16} />
                 <span>إكمال المهمة</span>
+              </button>
+            )}
+            {canCancelManualTask &&
+              task.status !== "completed" &&
+              task.status !== "cancelled" && (
+                <button
+                  type="button"
+                  disabled={isPending || isConfirming}
+                  onClick={() => setConfirmMode("cancel")}
+                  className="btn btn--secondary btn--sm"
+                  style={{ height: "40px" }}
+                >
+                  إلغاء المهمة
+                </button>
+              )}
+            {canDeleteManualTask && (
+              <button
+                type="button"
+                disabled={isPending || isConfirming}
+                onClick={() => setConfirmMode("delete")}
+                className="btn btn--danger btn--sm"
+                style={{ height: "40px" }}
+              >
+                حذف المهمة
               </button>
             )}
           </div>
@@ -408,6 +492,22 @@ function ManualTaskDetailModalContent({
           </div>
         </div>
       </div>
+
+      <ConfirmDialog
+        isOpen={confirmMode !== null}
+        onClose={() => !isConfirming && setConfirmMode(null)}
+        onConfirm={handleConfirmAction}
+        title={confirmMode === "delete" ? "حذف المهمة اليدوية" : "إلغاء المهمة اليدوية"}
+        description={
+          confirmMode === "delete"
+            ? `هل أنت متأكد من حذف المهمة اليدوية «${task.title}» نهائيًا؟ لن يؤثر ذلك على أي مرحلة من مراحل الشحنة.`
+            : `هل أنت متأكد من إلغاء المهمة اليدوية «${task.title}»؟ لن يؤثر ذلك على أي مرحلة من مراحل الشحنة.`
+        }
+        confirmText={confirmMode === "delete" ? "تأكيد الحذف" : "تأكيد الإلغاء"}
+        cancelText="تراجع"
+        variant={confirmMode === "delete" ? "danger" : "primary"}
+        isLoading={isConfirming}
+      />
     </div>
   );
 }
@@ -427,8 +527,10 @@ function TaskDetailModalContent({
   const [isPending, startTransition] = useTransition();
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
 
-  // Form local state initialized cleanly from task props
-  const [status, setStatus] = useState<CustomsStageStatus>(task.status);
+  // Form local state initialized cleanly from task props (stage-derived tasks never have "cancelled")
+  const [status, setStatus] = useState<CustomsStageStatus>(
+    task.status === "cancelled" ? "pending" : task.status,
+  );
   const [referenceNumber, setReferenceNumber] = useState(task.referenceNumber || "");
   const [notes, setNotes] = useState(task.notes || "");
   const [rejectionOrDelayReason, setRejectionOrDelayReason] = useState(

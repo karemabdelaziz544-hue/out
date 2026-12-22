@@ -26,6 +26,7 @@ import {
   approveDocumentAction,
   deleteCustomerDocumentAction,
 } from "@/lib/documents/actions";
+import { dispatchCompanyExpiryAlert } from "@/lib/company/expiry-sync";
 import type { DocumentItem } from "@/types";
 
 interface AdminDocumentModalProps {
@@ -106,6 +107,9 @@ export function AdminDocumentModal({
         if (res.success) {
           const removedId = res.deletedDocumentId ?? res.documentId ?? document.id;
           setIsDeleteOpen(false);
+          if ("headerExpiryAlert" in res) {
+            dispatchCompanyExpiryAlert(res.headerExpiryAlert ?? null);
+          }
           onDeleted?.(removedId);
           onSuccess?.(res.message || "تم حذف المستند بنجاح.");
           onClose();

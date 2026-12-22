@@ -59,6 +59,7 @@ export const routes = {
   documents: "/documents",
   tasks: "/tasks",
   team: "/team",
+  messages: "/messages",
   notifications: "/notifications",
   reports: "/reports",
   settings: "/settings",

@@ -130,6 +130,12 @@ export const ROLE_NAVIGATION: RoleNavigation = {
       icon: "UsersRound",
     },
     {
+      id: "messages",
+      label: "رسايل التواصل",
+      href: routes.messages,
+      icon: "Mail",
+    },
+    {
       id: "notifications",
       label: "الإشعارات",
       href: routes.notifications,
@@ -192,6 +198,12 @@ export const ROLE_NAVIGATION: RoleNavigation = {
       label: "الفريق",
       href: routes.team,
       icon: "UsersRound",
+    },
+    {
+      id: "messages",
+      label: "رسايل التواصل",
+      href: routes.messages,
+      icon: "Mail",
     },
     {
       id: "notifications",
